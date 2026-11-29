@@ -15,13 +15,38 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     mavenCentral()
+    // ArcadiaBuild (éditeur de salles, facultatif) : publié par son dépôt avec publishToMavenLocal.
+    mavenLocal {
+        content { includeGroup 'fr.arcadia' }
+    }
+}
+
+// Éditeur de salles dans ArcadiaBuild, dépendance FACULTATIVE (docs/EDITEUR.md) : compilé seulement si le jar est
+// dans mavenLocal (et sans -PnoArcadiaBuild) ; sinon le paquet integration.arcadiabuild est laissé de côté et le mod
+// marche sans lui. Jamais embarqué, jamais chargé par les GameTests.
+def arcadiaBuildVersion = '0.2.0'
+def arcadiaBuildJar = new File(System.getProperty('user.home'),
+        ".m2/repository/fr/arcadia/arcadiabuild/${arcadiaBuildVersion}/arcadiabuild-${arcadiaBuildVersion}.jar")
+def withArcadiaBuild = arcadiaBuildJar.exists() && !project.hasProperty('noArcadiaBuild')
+if (!withArcadiaBuild) {
+    logger.lifecycle('ArcadiaBuild absent : éditeur de salles non compilé')
+}
+
+configurations {
+    // Mods chargés par runClient seulement (ni build, ni GameTests).
+    localRuntime
 }
 
 sourceSets {
     // Le code indépendant du loader est compilé dans le mod.
     main.java.srcDir project(':core').file('src/main/java')
+    if (!withArcadiaBuild) {
+        main.java.exclude 'com/arcadia/dungeon/integration/arcadiabuild/**'
+    }
     // Les GameTests ne sont pas livrés dans le jar.
     gametest
+    // Auto-test client de l'éditeur de donjon (runSelfTest), jamais dans le jar ; seulement avec ArcadiaBuild.
+    selftest
 }
 
 neoForge {
@@ -33,17 +58,20 @@ neoForge {
     }
 
     addModdingDependenciesTo sourceSets.gametest
+    addModdingDependenciesTo sourceSets.selftest
 
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
             sourceSet sourceSets.gametest
+            if (withArcadiaBuild) sourceSet sourceSets.selftest
         }
     }
 
     runs {
         client {
             client()
+            additionalRuntimeClasspathConfiguration.extendsFrom configurations.localRuntime
             gameDirectory = rootProject.file('run/client')
             // -Pworld="Nom" ouvre directement ce monde.
             if (providers.gradleProperty('world').present) {
@@ -60,11 +88,27 @@ neoForge {
             gameDirectory = rootProject.file('run/gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
+        // ./gradlew :neoforge:runSelfTest : vrai client (dossier run/selftest) avec ArcadiaBuild, joue les scénarios de
+        // l'éditeur de donjon, captures dans run/selftest/selftest-shots, rapport run/selftest/selftest-report.json, puis
+        // quitte seul (code 0 si tout passe, 1 sinon). -Pselftest=markers,pieces pour certains scénarios seulement.
+        selfTest {
+            client()
+            gameDirectory = rootProject.file('run/selftest')
+            sourceSet = sourceSets.selftest
+            systemProperty 'arcadia_dungeon.selftest', (project.findProperty('selftest') ?: 'all').toString()
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
     }
 }
 
 dependencies {
     gametestImplementation sourceSets.main.output
+    selftestImplementation sourceSets.main.output
+    if (withArcadiaBuild) {
+        compileOnly "fr.arcadia:arcadiabuild:${arcadiaBuildVersion}"
+        selftestCompileOnly "fr.arcadia:arcadiabuild:${arcadiaBuildVersion}"
+        // chargé au lancement via run/client/mods (tâche syncArcadiaBuild)
+    }
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -96,4 +140,28 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// En dev, un jar sur le classpath n'est pas chargé comme mod : on copie ArcadiaBuild dans run/client/mods.
+def syncArcadiaBuild = tasks.register('syncArcadiaBuild', Sync) {
+    into rootProject.file('run/client/mods')
+    if (withArcadiaBuild) from arcadiaBuildJar
+    preserve { include '**' ; exclude 'arcadiabuild-*.jar' }
+}
+tasks.matching { it.name == 'runClient' }.configureEach { dependsOn syncArcadiaBuild }
+
+def syncArcadiaBuildSelfTest = tasks.register('syncArcadiaBuildSelfTest', Sync) {
+    into rootProject.file('run/selftest/mods')
+    if (withArcadiaBuild) from arcadiaBuildJar
+    preserve { include '**' ; exclude 'arcadiabuild-*.jar' }
+}
+tasks.matching { it.name == 'runSelfTest' }.configureEach {
+    dependsOn syncArcadiaBuildSelfTest
+    if (!withArcadiaBuild) {
+        doFirst { throw new GradleException('runSelfTest demande ArcadiaBuild dans mavenLocal (voir docs/EDITEUR.md)') }
+    }
+}
+// Sans ArcadiaBuild, l'auto-test n'a rien à compiler.
+if (!withArcadiaBuild) {
+    sourceSets.selftest.java.exclude '**'
 }

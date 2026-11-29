@@ -1,4 +1,4 @@
-"""Génère le kit de test (blocs vanilla) : structures .nbt, manifeste JSON et gabarit des GameTests.
+"""Génère le kit de test (blocs vanilla) : structures .nbt, manifeste JSON (schéma 2) et gabarit des GameTests.
 
     pip install nbtlib
     python tools/kit/generate_test_kit.py
@@ -32,7 +32,7 @@ class Piece:
         self.id, self.kind, self.role = pid, kind, role
         self.weight, self.max_count, self.size = weight, max_count, size
         self.w, self.h, self.d = (n * CELL for n in size)
-        self.blocks, self.nbt, self.exits, self.markers = {}, {}, [], {}
+        self.blocks, self.nbt, self.exits, self.points, self.markers = {}, {}, [], {}, []
         self.rng = random.Random(pid)
 
     def set(self, x, y, z, state):
@@ -91,12 +91,28 @@ class Piece:
             self.set(x, y, z, state)
 
     def mark(self, name, x, z, y=FLOOR + 1):
-        self.markers.setdefault(name, []).append([x, y, z])
+        """Point nommé (schéma 1 : player_spawns, wave_spawns, boss_spawns)."""
+        self.points.setdefault(name, []).append([x, y, z])
 
-    def chest(self, x, z, facing, loot="minecraft:chests/simple_dungeon"):
+    def marker(self, mid, mtype, pos=None, box=None, facing=None, params=None, links=None):
+        """Marqueur typé (schéma 2, docs/KITS.md), en blocs locaux à la pièce."""
+        entry = {"id": mid, "type": mtype}
+        if box is not None:
+            entry["box"] = {"min": list(box[0]), "max": list(box[1])}
+        else:
+            entry["pos"] = list(pos)
+        if facing:
+            entry["facing"] = facing
+        if params:
+            entry["params"] = params
+        if links:
+            entry["links"] = links
+        self.markers.append(entry)
+
+    def chest(self, mid, x, z, facing, loot="minecraft:chests/simple_dungeon"):
+        """Coffre vide dans la structure, rempli en partie par son marqueur."""
         self.set(x, FLOOR + 1, z, f"minecraft:chest[facing={facing},type=single,waterlogged=false]")
-        self.nbt[(x, FLOOR + 1, z)] = Compound({"id": String("minecraft:chest"), "LootTable": String(loot)})
-        self.mark("chests", x, z)
+        self.marker(mid, "chest", pos=(x, FLOOR + 1, z), facing=facing, params={"loot_table": loot})
 
 
 def rect(x0, x1, z0, z1):
@@ -150,8 +166,9 @@ def pillar_room():
     p.shell(room_area(), doors("north", "south", "east"))
     for x, z in ((3, 3), (12, 3), (3, 12), (12, 12)):
         p.pillar(x, z)
-    for x, z in ((3, 7), (12, 8), (7, 7)):
-        p.mark("wave_spawns", x, z)
+    # Points de mobs typés : le centre reçoit deux fois plus de mobs.
+    for mid, (x, z), weight in (("mobs_west", (3, 7), 1), ("mobs_east", (12, 8), 1), ("mobs_center", (7, 7), 2)):
+        p.marker(mid, "mob_spawn", pos=(x, FLOOR + 1, z), params={"weight": weight} if weight > 1 else None)
     return p
 
 
@@ -164,6 +181,7 @@ def rest_room():
     for z in (6, 9):
         p.set(13, FLOOR + 1, z, "minecraft:barrel[facing=up,open=false]")
     p.set(13, FLOOR + 1, 8, "minecraft:lantern[hanging=false,waterlogged=false]")
+    p.marker("campfire", "rest_point", pos=(7, FLOOR + 1, 8), params={"radius": 5, "heal": 2})
     return p
 
 
@@ -176,6 +194,10 @@ def trap_room():
             if not safe:
                 p.set(x, FLOOR, z, "minecraft:magma_block")
     p.mark("wave_spawns", 8, 12)
+    # Piège à flèches dans le mur ouest : il balaie l'allée sûre du milieu.
+    p.set(0, FLOOR + 2, 7, "minecraft:dispenser[facing=east,triggered=false]")
+    p.marker("arrows", "arrow_trap", pos=(0, FLOOR + 2, 7), facing="east",
+             params={"interval_seconds": 3, "damage": 3})
     return p
 
 
@@ -241,7 +263,15 @@ def dead_end():
 def treasure():
     p = Piece("treasure", "dead_end", "treasure", weight=4, max_count=1)
     p.shell(rect(3, 12, 1, 11), doors("north"), height=6, floor="minecraft:polished_andesite")
-    p.chest(7, 10, "north")
+    # Mur du caveau en z = 8, avec une porte cachée de 4 x 4 que le levier ouvre.
+    for x in range(3, 13):
+        for y in range(FLOOR + 1, FLOOR + 7):
+            p.set(x, y, 8, "minecraft:cracked_stone_bricks" if x in range(6, 10) and y <= FLOOR + 4 else p.wall())
+    p.marker("vault_door", "hidden_door", box=((6, FLOOR + 1, 8), (9, FLOOR + 4, 8)),
+             params={"layer_seconds": 0.3})
+    p.set(4, FLOOR + 2, 7, "minecraft:lever[face=wall,facing=north,powered=false]")
+    p.marker("vault_lever", "lever", pos=(4, FLOOR + 2, 7), facing="north", links=["vault_door"])
+    p.chest("vault_chest", 7, 10, "north")
     p.set(8, FLOOR + 1, 10, "minecraft:gold_block")
     return p
 
@@ -299,10 +329,12 @@ def check_walkable(piece):
                     queue.append(target)
     for exit_ in piece.exits:
         assert doorway(exit_) in seen, f"{piece.id} : porte {exit_} inaccessible"
-    for kind, points in piece.markers.items():
-        if kind != "chests":
-            for point in points:
-                assert tuple(point) in seen, f"{piece.id} : marqueur {kind} {point} inaccessible"
+    for kind, points in piece.points.items():
+        for point in points:
+            assert tuple(point) in seen, f"{piece.id} : point {kind} {point} inaccessible"
+    for marker in piece.markers:
+        if marker["type"] in ("mob_spawn", "boss_spawn", "rest_point"):
+            assert tuple(marker["pos"]) in seen, f"{piece.id} : marqueur {marker['id']} inaccessible"
 
 
 def block_state(state):
@@ -337,8 +369,8 @@ def write_structure(path, size, blocks, nbt):
 
 def main():
     manifest = {
-        "schema_version": 1,
-        "version": 1,
+        "schema_version": 2,
+        "version": 2,
         "generation": {"min_pieces": 12, "max_pieces": 24, "min_boss_depth": 5,
                        "min_level": -1, "max_level": 2, "max_radius": 12},
         "pieces": [],
@@ -350,8 +382,10 @@ def main():
         manifest["pieces"].append({
             "id": piece.id, "structure": f"{NS}:test/{piece.id}", "kind": piece.kind, "role": piece.role,
             "weight": piece.weight, "max_count": piece.max_count, "size": list(piece.size),
-            "exits": piece.exits, "markers": piece.markers,
+            "exits": piece.exits, "points": piece.points,
         })
+        if piece.markers:
+            manifest["pieces"][-1]["markers"] = piece.markers
         print(f"{piece.id:18s} {piece.w}x{piece.h}x{piece.d}  {len(piece.blocks)} blocs")
     target = RESOURCES / "dungeon_kit" / "test.json"
     target.parent.mkdir(parents=True, exist_ok=True)

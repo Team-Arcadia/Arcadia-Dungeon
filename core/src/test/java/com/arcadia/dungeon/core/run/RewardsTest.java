@@ -6,7 +6,8 @@ import com.arcadia.dungeon.core.dungeon.RewardDefinition;
 import com.arcadia.dungeon.core.generation.DungeonAssembler;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
-import com.arcadia.dungeon.core.kit.Markers;
+import com.arcadia.dungeon.core.kit.Points;
+import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.core.kit.PieceKind;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,8 @@ class RewardsTest {
             PlacedPiece piece = layout.pieces().get(i);
             PieceKind kind = piece.definition().kind();
             boolean expected = kind != PieceKind.START && kind != PieceKind.BOSS
-                    && !piece.markers(Markers.WAVE_SPAWNS).isEmpty();
+                    && (!piece.points(Points.WAVE_SPAWNS).isEmpty()
+                        || piece.definition().hasMarker(MarkerType.MOB_SPAWN));
             assertEquals(expected, rooms.contains(i), piece.definition().id());
         }
     }

@@ -121,12 +121,14 @@ Avant tout changement, l'état complet (inventaire, armure, main secondaire, mod
 | S → C | `HubState` | profil, classes, donjons, lobbies |
 | S → C | `RunHud` | état de la partie, au plus toutes les 10 ticks et aux changements |
 | S → C | `RunResult` | résultat, durée, record, expérience, objets |
+| C → S | `EditorRequest` | éditeur de salles (opérateurs) : état et liste des pièces |
+| S → C | `EditorState` | éditeur de salles : session, marqueurs, problèmes, réponse |
 
 Un payload par agrégat, pas par écran. Tout message entrant est validé et limité en fréquence.
 
 ## Commandes
 
-`/arcadia_dungeon hub`, `class <id>`, `lobby create <donjon> [seed]`, `lobby join <joueur>`, `lobby start`, `leave`, et pour les opérateurs `generate`, `admin stop <joueur>`. La boucle entière doit rester jouable sans les écrans.
+`/arcadia_dungeon hub`, `class <id>`, `lobby create <donjon> [seed]`, `lobby join <joueur>`, `lobby start`, `leave`, et pour les opérateurs `generate`, `admin stop <joueur>`, `editor open <kit> <pièce>`, `editor save`, `editor close`. La boucle entière doit rester jouable sans les écrans.
 
 ## Interface
 
@@ -144,6 +146,8 @@ Ce qui existe (code client sous `com.arcadia.dungeon.client`, jamais chargé sur
 - Bâton du Mage : clic droit = missile arcanique, trait tické côté serveur (1,6 bloc/tick), en partie et pour le Mage seulement (refus affiché sinon), énergie et recharge de la classe ; dessiné depuis la pointe du cristal.
 - Armes de classe (paquet `item`, onglet créatif du mod, sans recette, pile de 1, incassables, nom à la couleur de la classe) : Gardien `guardian_hammer` en main et `guardian_bulwark` en main secondaire (bloque comme un bouclier, pose propre quand il bloque), Mage `mage_staff` (bâton à cristal), Ingénieur `engineer_wrench` (clé à engrenage et cellule lumineuse). Elles remplacent les armes vanilla des kits (l'arbalète et les flèches de l'Ingénieur sont retirées) ; les compétences restent sur `R` et `G`. Modèles 3D Blockbench (sources dans `art/blockbench/`) et textures 32 × 32 générés par `tools/models/generate_item_models.py` : encre, cuivre, laiton, acier, accent et lueur de la classe (cubes sans ombrage). Rendu jamais vu en jeu.
 - Tourelle de l'Ingénieur : entité `arcadia_dungeon:turret` (non vivante, invulnérable, sans collision, jamais sauvegardée ni invocable, retirée en fin de durée, de partie et au rechargement) à la place du porte-armure ; modèle Blockbench « Modded Entity » (`art/blockbench/engineer_turret.bbmodel`), géométrie Java `client.entity.TurretGeometry` et texture 64 × 64 générées par `tools/models/generate_turret_model.py` ; déploiement 0,5 s, tête qui suit la cible (visée en données d'entité), recul et éclat de bouche au tir, bobines et cristal qui pulsent, repli 0,5 s puis désintégration en étincelles vertes ; l'éclair part de la bouche du canon. Rendu jamais vu en jeu.
+
+Hors MVP : éditeur de salles dans ArcadiaBuild (dépendance facultative), voir [EDITEUR.md](EDITEUR.md).
 
 ## Tests
 

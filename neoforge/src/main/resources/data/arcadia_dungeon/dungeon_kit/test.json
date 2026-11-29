@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "version": 1,
+  "schema_version": 2,
+  "version": 2,
   "generation": {
     "min_pieces": 12,
     "max_pieces": 24,
@@ -48,7 +48,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "player_spawns": [
           [
             6,
@@ -93,7 +93,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             7,
@@ -133,7 +133,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             7,
@@ -181,7 +181,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             6,
@@ -242,7 +242,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             6,
@@ -295,25 +295,39 @@
           ]
         }
       ],
-      "markers": {
-        "wave_spawns": [
-          [
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_west",
+          "type": "mob_spawn",
+          "pos": [
             3,
             5,
             7
-          ],
-          [
+          ]
+        },
+        {
+          "id": "mobs_east",
+          "type": "mob_spawn",
+          "pos": [
             12,
             5,
             8
-          ],
-          [
+          ]
+        },
+        {
+          "id": "mobs_center",
+          "type": "mob_spawn",
+          "pos": [
             7,
             5,
             7
-          ]
-        ]
-      }
+          ],
+          "params": {
+            "weight": 2
+          }
+        }
+      ]
     },
     {
       "id": "rest_room",
@@ -345,7 +359,22 @@
           ]
         }
       ],
-      "markers": {}
+      "points": {},
+      "markers": [
+        {
+          "id": "campfire",
+          "type": "rest_point",
+          "pos": [
+            7,
+            5,
+            8
+          ],
+          "params": {
+            "radius": 5,
+            "heal": 2
+          }
+        }
+      ]
     },
     {
       "id": "trap_room",
@@ -377,7 +406,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             8,
@@ -385,7 +414,23 @@
             12
           ]
         ]
-      }
+      },
+      "markers": [
+        {
+          "id": "arrows",
+          "type": "arrow_trap",
+          "pos": [
+            0,
+            6,
+            7
+          ],
+          "facing": "east",
+          "params": {
+            "interval_seconds": 3,
+            "damage": 3
+          }
+        }
+      ]
     },
     {
       "id": "stairs",
@@ -417,7 +462,7 @@
           ]
         }
       ],
-      "markers": {}
+      "points": {}
     },
     {
       "id": "antechamber",
@@ -449,7 +494,7 @@
           ]
         }
       ],
-      "markers": {}
+      "points": {}
     },
     {
       "id": "boss_room",
@@ -473,7 +518,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "boss_spawns": [
           [
             16,
@@ -505,7 +550,7 @@
           ]
         }
       ],
-      "markers": {
+      "points": {
         "wave_spawns": [
           [
             7,
@@ -537,15 +582,54 @@
           ]
         }
       ],
-      "markers": {
-        "chests": [
-          [
+      "points": {},
+      "markers": [
+        {
+          "id": "vault_door",
+          "type": "hidden_door",
+          "box": {
+            "min": [
+              6,
+              5,
+              8
+            ],
+            "max": [
+              9,
+              8,
+              8
+            ]
+          },
+          "params": {
+            "layer_seconds": 0.3
+          }
+        },
+        {
+          "id": "vault_lever",
+          "type": "lever",
+          "pos": [
+            4,
+            6,
+            7
+          ],
+          "facing": "north",
+          "links": [
+            "vault_door"
+          ]
+        },
+        {
+          "id": "vault_chest",
+          "type": "chest",
+          "pos": [
             7,
             5,
             10
-          ]
-        ]
-      }
+          ],
+          "facing": "north",
+          "params": {
+            "loot_table": "minecraft:chests/simple_dungeon"
+          }
+        }
+      ]
     }
   ]
 }

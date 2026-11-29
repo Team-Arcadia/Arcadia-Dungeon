@@ -4,6 +4,8 @@ import com.arcadia.dungeon.core.generation.GenerationSettings;
 import com.arcadia.dungeon.core.grid.BlockPoint;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Side;
+import com.arcadia.dungeon.core.kit.marker.Marker;
+import com.arcadia.dungeon.core.kit.marker.MarkerParser;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,10 +18,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Lit le manifeste JSON d'un kit. Toute erreur devient une {@link KitException} explicite. */
+/**
+ * Lit le manifeste JSON d'un kit. Toute erreur devient une {@link KitException} explicite.
+ *
+ * <p>Schéma 1 : {@code markers} est un objet de listes de points. Schéma 2 : ces points passent
+ * dans {@code points} et {@code markers} devient une liste de marqueurs typés (docs/KITS.md).</p>
+ */
 public final class KitParser {
 
-    private static final int SCHEMA_VERSION = 1;
+    /** Schéma écrit par les outils. */
+    public static final int SCHEMA_VERSION = 2;
+    /** Schéma le plus ancien encore lu. */
+    private static final int OLDEST_SCHEMA = 1;
 
     private KitParser() {}
 
@@ -27,13 +37,13 @@ public final class KitParser {
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             int schema = required(root, "schema_version").getAsInt();
-            if (schema != SCHEMA_VERSION) {
+            if (schema < OLDEST_SCHEMA || schema > SCHEMA_VERSION) {
                 throw new KitException("schema_version " + schema + " non pris en charge (attendu "
-                        + SCHEMA_VERSION + ")");
+                        + OLDEST_SCHEMA + " à " + SCHEMA_VERSION + ")");
             }
             List<PieceDefinition> pieces = new ArrayList<>();
             for (JsonElement element : required(root, "pieces").getAsJsonArray()) {
-                pieces.add(piece(element.getAsJsonObject()));
+                pieces.add(piece(element.getAsJsonObject(), schema));
             }
             return new Kit(required(root, "version").getAsInt(), settings(root), pieces);
         } catch (JsonParseException | IllegalStateException | UnsupportedOperationException
@@ -57,7 +67,7 @@ public final class KitParser {
                 integer(o, "max_radius", defaults.maxRadius()));
     }
 
-    private static PieceDefinition piece(JsonObject o) {
+    private static PieceDefinition piece(JsonObject o, int schema) {
         String id = required(o, "id").getAsString();
         List<Exit> exits = new ArrayList<>();
         for (JsonElement element : required(o, "exits").getAsJsonArray()) {
@@ -66,17 +76,22 @@ public final class KitParser {
                     constant(Side.class, required(exit, "side").getAsString(), id),
                     exit.has("cell") ? cell(exit.getAsJsonArray("cell"), id) : Cell.ZERO));
         }
-        Map<String, List<BlockPoint>> markers = new LinkedHashMap<>();
-        if (o.has("markers")) {
-            for (Map.Entry<String, JsonElement> entry : o.getAsJsonObject("markers").entrySet()) {
-                List<BlockPoint> points = new ArrayList<>();
+        String pointsField = schema == 1 ? "markers" : "points";
+        Map<String, List<BlockPoint>> points = new LinkedHashMap<>();
+        if (o.has(pointsField)) {
+            for (Map.Entry<String, JsonElement> entry : o.getAsJsonObject(pointsField).entrySet()) {
+                List<BlockPoint> list = new ArrayList<>();
                 for (JsonElement element : entry.getValue().getAsJsonArray()) {
                     Cell c = cell(element.getAsJsonArray(), id);
-                    points.add(new BlockPoint(c.x(), c.y(), c.z()));
+                    list.add(new BlockPoint(c.x(), c.y(), c.z()));
                 }
-                markers.put(entry.getKey(), List.copyOf(points));
+                points.put(entry.getKey(), List.copyOf(list));
             }
         }
+        if (schema == 1 && o.has("points")) {
+            throw new KitException(id + " : points n'existe qu'à partir du schéma 2");
+        }
+        List<Marker> markers = schema >= 2 && o.has("markers") ? MarkerParser.parse(o.get("markers"), id) : List.of();
         return new PieceDefinition(
                 id,
                 required(o, "structure").getAsString(),
@@ -86,6 +101,7 @@ public final class KitParser {
                 integer(o, "max_count", 0),
                 cell(required(o, "size").getAsJsonArray(), id),
                 exits,
+                points,
                 markers);
     }
 

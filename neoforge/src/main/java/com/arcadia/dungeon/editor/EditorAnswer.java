@@ -1,0 +1,46 @@
+package com.arcadia.dungeon.editor;
+
+import net.minecraft.network.chat.Component;
+
+import java.util.Locale;
+
+/** Réponse du serveur à une action de l'éditeur de salles ; la clé est {@code arcadia_dungeon.editor.answer.<nom>}. */
+public enum EditorAnswer {
+    OPENED,
+    CLOSED,
+    UPDATED,
+    SAVED,
+    NOT_ALLOWED,
+    RATE_LIMITED,
+    NO_SESSION,
+    ALREADY_EDITING,
+    PIECE_BUSY,
+    WORKSHOP_FULL,
+    UNKNOWN_KIT,
+    UNKNOWN_PIECE,
+    NO_STRUCTURE,
+    NO_DIMENSION,
+    BAD_REQUEST,
+    OUTSIDE,
+    INVALID_MARKER,
+    UNKNOWN_MARKER,
+    TOO_MANY_MARKERS,
+    LINK_REFUSED,
+    SAVE_REFUSED,
+    SAVE_FAILED,
+    UNSAVED;
+
+    public boolean ok() {
+        return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED;
+    }
+
+    public String key() {
+        return "arcadia_dungeon.editor.answer." + name().toLowerCase(Locale.ROOT);
+    }
+
+    public Component message(String detail) {
+        return detail == null || detail.isEmpty()
+                ? Component.translatable(key())
+                : Component.translatable(key()).append(Component.literal(" : " + detail));
+    }
+}

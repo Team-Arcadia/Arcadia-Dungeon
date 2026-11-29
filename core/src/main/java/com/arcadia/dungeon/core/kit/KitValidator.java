@@ -2,6 +2,8 @@ package com.arcadia.dungeon.core.kit;
 
 import com.arcadia.dungeon.core.generation.GenerationSettings;
 import com.arcadia.dungeon.core.grid.Cell;
+import com.arcadia.dungeon.core.kit.marker.MarkerType;
+import com.arcadia.dungeon.core.kit.marker.MarkerValidator;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -65,8 +67,20 @@ final class KitValidator {
         if (piece.kind() == PieceKind.BOSS && piece.exits().size() != 1) {
             problems.add(piece.id() + " : une salle de boss a exactement une sortie");
         }
-        if (piece.kind() == PieceKind.START && piece.marker(Markers.PLAYER_SPAWNS).isEmpty()) {
+        if (piece.kind() == PieceKind.START && piece.points(Points.PLAYER_SPAWNS).isEmpty()) {
             problems.add(piece.id() + " : la pièce de départ doit avoir un marqueur player_spawns");
+        }
+        problems.addAll(MarkerValidator.problems(piece.id(), piece.markers(),
+                piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks()));
+        if (piece.kind() == PieceKind.BOSS && piece.hasMarker(MarkerType.BOSS_SPAWN)
+                && !piece.points(Points.BOSS_SPAWNS).isEmpty()) {
+            problems.add(piece.id() + " : boss_spawns et marqueur boss_spawn à la fois, garder l'un des deux");
+        }
+        if (piece.hasMarker(MarkerType.MOB_SPAWN) && !piece.points(Points.WAVE_SPAWNS).isEmpty()) {
+            problems.add(piece.id() + " : wave_spawns et marqueurs mob_spawn à la fois, garder l'un des deux");
+        }
+        if (piece.hasMarker(MarkerType.BOSS_SPAWN) && piece.kind() != PieceKind.BOSS) {
+            problems.add(piece.id() + " : boss_spawn n'a de sens que dans une salle de boss");
         }
         Set<Exit> seen = new HashSet<>();
         for (Exit exit : piece.exits()) {

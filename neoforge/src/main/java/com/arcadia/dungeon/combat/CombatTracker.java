@@ -7,14 +7,13 @@ import com.arcadia.dungeon.core.dungeon.MobGroup;
 import com.arcadia.dungeon.core.dungeon.Reinforcement;
 import com.arcadia.dungeon.core.fx.BossTimelines;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
-import com.arcadia.dungeon.core.grid.BlockPoint;
-import com.arcadia.dungeon.core.kit.Markers;
 import com.arcadia.dungeon.core.kit.PieceKind;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.core.run.RunResult;
 import com.arcadia.dungeon.core.run.RunRooms;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
+import com.arcadia.dungeon.world.InstanceMarkers;
 import com.arcadia.dungeon.world.PreparedDungeon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -44,7 +43,8 @@ import java.util.UUID;
 
 /**
  * Salles, vagues et boss des parties (F5, F6). Détecte l'entrée des joueurs dans les salles, fait
- * apparaître les vagues aux marqueurs {@code wave_spawns} et le boss au marqueur {@code boss_spawns},
+ * apparaître les vagues aux marqueurs {@code mob_spawn} (ou points {@code wave_spawns}) et le boss au
+ * marqueur {@code boss_spawn} (ou point {@code boss_spawns}),
  * suit chaque mob par UUID et signale à la partie les salles vidées, la seconde phase et la mort du
  * boss.
  */
@@ -111,11 +111,11 @@ public final class CombatTracker implements RunListener {
         for (int i = 0; i < pieces.size(); i++) {
             PlacedPiece piece = pieces.get(i);
             if (piece.definition().kind() == PieceKind.BOSS) {
-                List<BlockPoint> spawns = piece.markers(Markers.BOSS_SPAWNS);
-                if (state.bossRoom < 0 && !spawns.isEmpty()) {
+                Optional<BlockPos> spawn = run.markers().bossSpawn(i);
+                if (state.bossRoom < 0 && spawn.isPresent()) {
                     state.bossRoom = i;
                     state.bossBox = dungeon.pieceBounds(origin, i);
-                    state.bossSpawn = PreparedDungeon.at(origin, spawns.getFirst());
+                    state.bossSpawn = spawn.get();
                 }
             }
         }
@@ -189,7 +189,8 @@ public final class CombatTracker implements RunListener {
         ServerLevel level = run.level().orElse(null);
         DungeonDefinition definition = run.definition();
         PlacedPiece piece = run.dungeon().orElseThrow().layout().pieces().get(room);
-        List<BlockPoint> markers = piece.markers(Markers.WAVE_SPAWNS);
+        // Marqueurs mob_spawn de la salle, sinon ses points wave_spawns.
+        List<InstanceMarkers.SpawnPoint> markers = run.markers().spawnPoints(room);
         MobGroup group = definition.mobGroup(run.run().seed(), room);
         int players = run.run().playerCount();
         int count = definition.mobCount(group.count(), players, piece.depth());
@@ -197,8 +198,9 @@ public final class CombatTracker implements RunListener {
         double damage = definition.damageMultiplier(players, piece.depth());
         int spawned = 0;
         for (int i = 0; level != null && !markers.isEmpty() && i < count; i++) {
-            BlockPos at = PreparedDungeon.at(run.origin().orElseThrow(), markers.get(i % markers.size()));
-            if (spawn(state, level, group.entity(), at, room, health, damage) != null) {
+            InstanceMarkers.SpawnPoint point = markers.get(i % markers.size());
+            String entity = point.entity() != null ? point.entity() : group.entity();
+            if (spawn(state, level, entity, point.pos(), room, health, damage) != null) {
                 spawned++;
             }
         }
@@ -462,6 +464,30 @@ public final class CombatTracker implements RunListener {
             state.alive.merge(room, 1, Integer::sum);
         }
         return mob;
+    }
+
+    /**
+     * Vague d'un marqueur {@code wave_trigger} : mobs suivis et retirés en fin de partie comme les
+     * renforts, sans compter dans une salle.
+     *
+     * @return le nombre de mobs apparus
+     */
+    public int spawnWave(RunInstance run, String entity, List<BlockPos> at, int count) {
+        CombatState state = states.get(run);
+        ServerLevel level = run.level().orElse(null);
+        if (state == null || level == null || at.isEmpty() || run.phase() != RunPhase.ACTIVE) {
+            return 0;
+        }
+        int players = run.run().playerCount();
+        int spawned = 0;
+        for (int i = 0; i < count; i++) {
+            if (spawn(state, level, entity, at.get(i % at.size()), CombatState.REINFORCEMENT,
+                    run.definition().healthMultiplier(players, 0), run.definition().damageMultiplier(players, 0)) != null) {
+                spawned++;
+            }
+        }
+        CombatLog.info(run, "marker_wave", "entity", entity, "wanted", count, "spawned", spawned);
+        return spawned;
     }
 
     private static int discard(CombatState.Tracked tracked) {

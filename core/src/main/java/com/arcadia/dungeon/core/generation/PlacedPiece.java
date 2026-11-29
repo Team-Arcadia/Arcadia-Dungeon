@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Grid;
 import com.arcadia.dungeon.core.kit.Exit;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
+import com.arcadia.dungeon.core.kit.marker.Marker;
 
 import java.util.List;
 
@@ -33,11 +34,23 @@ public record PlacedPiece(PieceDefinition definition, int rotation, Cell origin,
         return new BlockPoint(origin.x() * Grid.CELL, origin.y() * Grid.CELL, origin.z() * Grid.CELL);
     }
 
-    /** Marqueurs en blocs relatifs à l'origine du donjon. */
-    public List<BlockPoint> markers(String name) {
-        return definition.marker(name).stream()
+    /** Points nommés ({@code player_spawns}…) en blocs relatifs à l'origine du donjon. */
+    public List<BlockPoint> points(String name) {
+        return definition.points(name).stream()
                 .map(point -> blockOrigin().plus(Grid.rotatePoint(
                         point, definition.widthBlocks(), definition.depthBlocks(), rotation)))
+                .toList();
+    }
+
+    /**
+     * Marqueurs typés en blocs relatifs à l'origine du donjon : même rotation que les blocs de la
+     * pièce, puis décalage au coin de son empreinte.
+     */
+    public List<Marker> markers() {
+        BlockPoint corner = blockOrigin();
+        return definition.markers().stream()
+                .map(marker -> marker.rotate(definition.widthBlocks(), definition.depthBlocks(), rotation)
+                        .translate(corner))
                 .toList();
     }
 

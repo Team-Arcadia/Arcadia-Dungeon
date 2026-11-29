@@ -8,7 +8,9 @@ import com.arcadia.dungeon.core.grid.BlockPoint;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Grid;
 import com.arcadia.dungeon.core.kit.Kit;
-import com.arcadia.dungeon.core.kit.Markers;
+import com.arcadia.dungeon.core.kit.Points;
+import com.arcadia.dungeon.core.kit.marker.Marker;
+import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.world.InstanceSlots;
 import com.arcadia.dungeon.world.PreparedDungeon;
 import com.google.gson.JsonParser;
@@ -143,10 +145,19 @@ public final class DungeonGameTests {
             }
         }
         for (PlacedPiece piece : dungeon.layout().pieces()) {
-            for (String marker : List.of(Markers.PLAYER_SPAWNS, Markers.WAVE_SPAWNS, Markers.BOSS_SPAWNS)) {
-                for (BlockPoint point : piece.markers(marker)) {
+            for (String marker : List.of(Points.PLAYER_SPAWNS, Points.WAVE_SPAWNS, Points.BOSS_SPAWNS)) {
+                for (BlockPoint point : piece.points(marker)) {
                     BlockPos position = PreparedDungeon.at(origin, point);
                     helper.assertTrue(reached.contains(position), "seed " + seed + " : " + marker
+                            + " inaccessible dans " + piece.definition().id() + " en " + position.toShortString());
+                }
+            }
+            // Marqueurs typés où se tiennent des mobs ou des joueurs.
+            for (Marker marker : piece.markers()) {
+                if (marker.type() == MarkerType.MOB_SPAWN || marker.type() == MarkerType.BOSS_SPAWN
+                        || marker.type() == MarkerType.REST_POINT) {
+                    BlockPos position = PreparedDungeon.at(origin, marker.min());
+                    helper.assertTrue(reached.contains(position), "seed " + seed + " : marqueur " + marker.id()
                             + " inaccessible dans " + piece.definition().id() + " en " + position.toShortString());
                 }
             }
@@ -180,13 +191,22 @@ public final class DungeonGameTests {
         }
     }
 
+    /** Points chests (schéma 1) : coffre avec butin ; marqueurs chest : coffre de la structure, tourné avec elle. */
     private static void checkChests(GameTestHelper helper, ServerLevel level, Layout layout, BlockPos origin) {
         for (PlacedPiece piece : layout.pieces()) {
-            for (BlockPoint point : piece.markers(Markers.CHESTS)) {
+            for (BlockPoint point : piece.points(Points.CHESTS)) {
                 BlockEntity entity = level.getBlockEntity(PreparedDungeon.at(origin, point));
                 helper.assertTrue(entity instanceof RandomizableContainerBlockEntity chest
                                 && chest.getLootTable() != null,
                         "seed " + layout.seed() + " : coffre sans butin dans " + piece.definition().id());
+            }
+            for (Marker marker : piece.markers()) {
+                if (marker.type() == MarkerType.CHEST) {
+                    BlockEntity entity = level.getBlockEntity(PreparedDungeon.at(origin, marker.min()));
+                    helper.assertTrue(entity instanceof RandomizableContainerBlockEntity,
+                            "seed " + layout.seed() + " : marqueur " + marker.id() + " hors du coffre dans "
+                                    + piece.definition().id());
+                }
             }
         }
     }

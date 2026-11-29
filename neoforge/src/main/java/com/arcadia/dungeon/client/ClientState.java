@@ -54,6 +54,11 @@ public final class ClientState implements ClientSink {
     }
 
     @Override
+    public void editorState(com.arcadia.dungeon.net.EditorState state) {
+        com.arcadia.dungeon.client.editor.EditorClientState.receive(state);
+    }
+
+    @Override
     public void skillFx(SkillFx fx) {
         com.arcadia.dungeon.client.anim.PlayerPoses.onFx(fx);
         FxEngine.receive(fx);

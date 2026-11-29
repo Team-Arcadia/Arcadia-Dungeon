@@ -1,8 +1,10 @@
-# Format des kits (schéma 1)
+# Format des kits (schéma 2)
 
 Un kit est un datapack : un manifeste dans `data/<namespace>/dungeon_kit/<nom>.json` et ses structures dans `data/<namespace>/structure/`.
 
 Exemple complet : le kit de test `arcadia_dungeon:test`, produit par `tools/kit/generate_test_kit.py`. La méthode et ses origines sont dans [GENERATION.md](GENERATION.md).
+
+Le schéma 2 ajoute les [marqueurs](#marqueurs) typés. Un kit en schéma 1 se lit toujours : son objet `markers` y tient lieu de `points` et il n'a aucun marqueur typé.
 
 ## Grille
 
@@ -19,8 +21,8 @@ Le kit doit fermer lui-même ses pièces : rien ne doit donner sur le vide.
 
 ```json
 {
-  "schema_version": 1,
-  "version": 1,
+  "schema_version": 2,
+  "version": 2,
   "generation": {
     "min_pieces": 12, "max_pieces": 24, "min_boss_depth": 5,
     "min_level": -1, "max_level": 2, "max_radius": 12
@@ -38,7 +40,10 @@ Le kit doit fermer lui-même ses pièces : rien ne doit donner sur le vide.
         { "side": "north", "cell": [0, 0, 0] },
         { "side": "south", "cell": [0, 0, 0] }
       ],
-      "markers": { "wave_spawns": [[7, 5, 7]] }
+      "points": { "wave_spawns": [[7, 5, 7]] },
+      "markers": [
+        { "id": "arrows", "type": "arrow_trap", "pos": [0, 6, 7], "facing": "east" }
+      ]
     }
   ]
 }
@@ -50,18 +55,147 @@ Le kit doit fermer lui-même ses pièces : rien ne doit donner sur le vide.
 | `role` | `combat` (défaut), `trap`, `rest`, `treasure`, `boss` |
 | `weight` | chance relative d'être tirée |
 | `max_count` | exemplaires par donjon, 0 pour illimité |
-| `markers` | `player_spawns`, `wave_spawns`, `boss_spawns`, `chests`, en blocs locaux |
+| `points` | `player_spawns`, `wave_spawns`, `boss_spawns`, `chests`, en blocs locaux (s'appelle `markers` en schéma 1) |
+| `markers` | liste de marqueurs typés (schéma 2), voir [Marqueurs](#marqueurs) |
 
 ## Obligations (vérifiées au chargement)
 
-- Au moins une pièce `start` (avec un marqueur `player_spawns`), une `antechamber` et une `boss`.
+- Au moins une pièce `start` (avec un point `player_spawns`), une `antechamber` et une `boss`.
 - `antechamber` : exactement deux sorties ; la salle de boss se branche sur la seconde.
 - `boss` et `dead_end` : exactement une sortie.
 - Au moins un `dead_end` de 1 × 1 × 1 avec `max_count` à 0.
 - Chaque sortie est sur le bord de sa pièce.
+- Les marqueurs respectent les règles de [Validation](#validation).
 
 Un kit invalide est ignoré, avec la raison dans le journal du serveur.
 
 ## Seeds
 
-La même seed, le même kit et le même algorithme donnent le même donjon. Changer l'ordre, le poids ou la liste des pièces change les donjons : augmenter alors `version`.
+La même seed, le même kit et le même algorithme donnent le même donjon. Changer l'ordre, le poids ou la liste des pièces change les donjons : augmenter alors `version`. Changer les marqueurs aussi : le test témoin `goldenMarkersDoNotDrift` le signale.
+
+## Marqueurs
+
+Un marqueur décrit ce qui vit dans une pièce pendant la partie : apparitions, coffres, repos, pièges, passages. L'éditeur de salles ([EDITEUR.md](EDITEUR.md), dans ArcadiaBuild) les pose ; ils s'écrivent aussi à la main.
+
+```json
+{
+  "id": "vault_lever",
+  "type": "lever",
+  "pos": [4, 6, 7],
+  "facing": "north",
+  "params": {},
+  "links": ["vault_door"]
+}
+```
+
+| Champ | Règle |
+|---|---|
+| `id` | unique dans la pièce, `a-z`, `0-9`, `_`, 32 caractères au plus |
+| `type` | un des types ci-dessous |
+| `pos` | `[x, y, z]` en blocs locaux à la pièce (de 0 à taille - 1) |
+| `box` | `{ "min": [x, y, z], "max": [x, y, z] }`, bornes comprises, à la place de `pos` pour les types à zone |
+| `facing` | `north`, `east`, `south`, `west`, `up`, `down`, selon le type |
+| `params` | paramètres typés du type ; ceux qui manquent prennent leur valeur par défaut |
+| `links` | identifiants d'autres marqueurs de la même pièce |
+
+Les durées s'écrivent en secondes (`*_seconds`). Les marqueurs subissent la même rotation que leur pièce : position, zone et orientation horizontale tournent comme les blocs de la structure (`up` et `down` ne bougent pas).
+
+### Validation
+
+Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le journal, si :
+
+- le type, un champ ou un paramètre est inconnu, ou une valeur est mal typée ou hors limites ;
+- `pos` et `box` manquent ou sont là tous les deux, `box` est donné à un type ponctuel, ou `box.min` dépasse `box.max` ;
+- la position sort de la pièce, ou une porte ou une fosse dépasse 1 024 blocs ;
+- `facing` manque alors qu'il est obligatoire, ou est donné à un type qui n'en a pas l'usage ;
+- deux marqueurs ont le même `id` ; un lien vise un `id` absent, le marqueur lui-même ou un type non accepté ;
+- un levier ou une zone n'a aucun lien ; un piège `linked` ou une vague n'est visé par aucune `trigger_zone` ; une zone vise un piège qui n'est pas `linked` ;
+- un paramètre est écrit sans servir (`interval_seconds` d'un piège `linked`, `cooldown_seconds` d'une zone `once`) ;
+- un coffre n'a ni `loot_table` ni `items`, ou a les deux ;
+- une pièce a à la fois des points `wave_spawns` et des `mob_spawn`, ou `boss_spawns` et `boss_spawn` ; un `boss_spawn` est hors d'une salle de boss.
+
+### Apparitions, coffres, repos
+
+| Type | Forme | `facing` | Paramètres (défaut) |
+|---|---|---|---|
+| `mob_spawn` | point | - | `group` : type de mob imposé à ce point (celui tiré pour la salle) ; `weight` 1 à 100 (1) |
+| `boss_spawn` | point | - | aucun |
+| `chest` | point | horizontal, facultatif | `loot_table` : table de butin, ou `items` : `[{ "item", "count" }]` (27 au plus, 1 à 64) |
+| `rest_point` | point | - | `radius` 1 à 16 (4), `heal` 0 à 40 PV (2), `interval_seconds` (2), `safe` (true) |
+
+- `mob_spawn` remplace les points `wave_spawns` : une pièce qui en a est une salle de combat. Le poids répète le point : le i-ème mob va au i-ème point de la liste ainsi répétée (avec `a` de poids 1 et `b` de poids 2 : `a`, `b`, `b`, `a`…).
+- `boss_spawn` remplace `boss_spawns`.
+- `chest` : le coffre de la structure est vidé puis rempli au début de la partie (tirage selon la seed de la partie et la position) ; sans coffre à cet endroit, un coffre est posé.
+- `rest_point` : à chaque battement, soigne les joueurs à moins de `radius` blocs ; `safe` repousse les mobs de la partie qui s'approchent.
+
+### Pièges
+
+| Type | Forme | `facing` | Paramètres (défaut) |
+|---|---|---|---|
+| `arrow_trap` | point | obligatoire | `trigger` `cyclic` ou `linked` (`cyclic`), `interval_seconds` (2), `damage` 0,5 à 40 (4), `speed` 0,5 à 4 (1,6) |
+| `spike_trap` | point ou zone | - | `trigger` `step`, `cyclic` ou `linked` (`step`), `damage` 0,5 à 40 (6), `delay_seconds` 0 à 10 (0,5), `interval_seconds` (3) |
+| `fire_jet` | point | obligatoire | `trigger` `cyclic` ou `linked` (`cyclic`), `duration_seconds` 0,25 à 10 (1,5), `interval_seconds` (4), `length` 1 à 8 (3), `damage` 0 à 40 (2) |
+| `pit` | point ou zone | - | `trigger` `step` ou `linked` (`step`), `delay_seconds` 0 à 10 (1), `restore_seconds` (10 ; 0 : jamais) |
+
+Déclenchement :
+
+- `cyclic` : tous les `interval_seconds`, en permanence.
+- `linked` : par une `trigger_zone` qui le vise. Une plaque de pression de la structure n'est qu'un décor : c'est la zone qui compte.
+- `step` : un joueur met le pied dans la zone du piège ; le coup part après `delay_seconds`, puis le piège se réarme après `interval_seconds`.
+
+Effets :
+
+- `arrow_trap` : tire une vraie flèche depuis le bloc du marqueur (un distributeur dans le mur, par exemple), non ramassable ; ses flèches sont retirées en fin de partie.
+- `spike_trap` : la zone est celle où se tiennent les pieds des joueurs (le bloc au-dessus du sol) ; blesse ceux qui y sont au moment du coup. Un déclic prévient pendant le délai.
+- `fire_jet` : flammes sur `length` blocs devant le marqueur pendant `duration_seconds` ; met en feu et blesse.
+- `pit` : la zone est le sol qui s'effondre quand un joueur s'y tient ; le kit construit le fond de la fosse dessous, dans la pièce. Le sol revient après `restore_seconds`, jamais sur un joueur.
+
+### Passages
+
+| Type | Forme | `facing` | Paramètres (défaut) | `links` |
+|---|---|---|---|---|
+| `hidden_door` | point ou zone | - | `layer_seconds` 0,05 à 5 (0,25), `close_after_seconds` (0 : reste ouverte), `sound` : identifiant de son (`minecraft:block.piston.contract`) | - |
+| `lever` | point | facultatif | aucun | `hidden_door`, au moins un |
+| `trigger_zone` | point ou zone | - | `once` (true), `cooldown_seconds` (2, avec `once: false`) | `hidden_door`, pièges `linked`, `wave_trigger` ; au moins un |
+| `wave_trigger` | point | - | `group` : type de mob (celui tiré pour la salle), `count` 1 à 20 (3) | `mob_spawn` (sinon son propre point) |
+
+- `hidden_door` : les blocs de la zone, mémorisés au début, disparaissent couche par couche depuis le haut avec le son à chaque couche, puis réapparaissent depuis le bas. Une couche ne se referme jamais sur un joueur : elle attend. Les blocs ne préviennent pas leurs voisins : rien ne se casse autour.
+- `lever` : un levier vanilla réel, à poser dans la structure ; sinon il est posé, orienté par `facing` (horizontal : sur un mur, `up` : au sol, `down` : au plafond). En mode aventure, le clic sur un levier marqué est autorisé explicitement. Abaissé, il ouvre ses portes ; relevé, il les referme. Tout ce qui le bascule compte (son état est lu dans le monde).
+- `trigger_zone` : un joueur qui a les pieds dans la zone déclenche ses liens : ouvre les portes, arme les pièges, lance les vagues.
+- `wave_trigger` : une seule vague par partie. Ses mobs sont suivis et retirés en fin de partie comme les renforts du boss, sans compter dans la salle.
+
+### Exemple : le caveau du kit de test
+
+```json
+"markers": [
+  { "id": "vault_door", "type": "hidden_door",
+    "box": { "min": [6, 5, 8], "max": [9, 8, 8] }, "params": { "layer_seconds": 0.3 } },
+  { "id": "vault_lever", "type": "lever", "pos": [4, 6, 7], "facing": "north", "links": ["vault_door"] },
+  { "id": "vault_chest", "type": "chest", "pos": [7, 5, 10], "facing": "north",
+    "params": { "loot_table": "minecraft:chests/simple_dungeon" } }
+]
+```
+
+### Exemple : plaque piégée, embuscade, fosse et repos
+
+```json
+"markers": [
+  { "id": "plate", "type": "trigger_zone", "box": { "min": [7, 5, 7], "max": [8, 5, 8] },
+    "links": ["flames", "ambush"] },
+  { "id": "flames", "type": "fire_jet", "pos": [15, 5, 7], "facing": "west",
+    "params": { "trigger": "linked", "length": 6 } },
+  { "id": "left", "type": "mob_spawn", "pos": [2, 5, 12] },
+  { "id": "right", "type": "mob_spawn", "pos": [13, 5, 12], "params": { "weight": 2 } },
+  { "id": "ambush", "type": "wave_trigger", "pos": [8, 5, 12],
+    "params": { "group": "minecraft:skeleton", "count": 4 }, "links": ["left", "right"] },
+  { "id": "spikes", "type": "spike_trap", "box": { "min": [3, 5, 3], "max": [5, 5, 4] },
+    "params": { "damage": 4, "delay_seconds": 0.4 } },
+  { "id": "fall", "type": "pit", "box": { "min": [10, 4, 2], "max": [12, 4, 4] },
+    "params": { "restore_seconds": 8 } },
+  { "id": "campfire", "type": "rest_point", "pos": [8, 5, 2], "params": { "radius": 3 } }
+]
+```
+
+### En partie
+
+À la construction, les marqueurs sont tournés avec leur pièce, menés en coordonnées du monde et enregistrés dans l'instance (`world.InstanceMarkers`). Au début de la partie, `marker.MarkerService` en tire les mécanismes : il mémorise les blocs des portes et des fosses, remplit les coffres et pose les leviers manquants, puis les fait vivre à chaque tick, sur le serveur seul. Les présences sont examinées tous les 5 ticks, sans allocation au tick. Un mécanisme en erreur est mis hors service et la partie continue. À la fin, les flèches sont retirées ; les blocs partent avec le nettoyage de l'instance. Effets : sons et particules vanilla sobres, aucun nouveau message réseau.

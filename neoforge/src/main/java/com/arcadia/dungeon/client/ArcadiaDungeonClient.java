@@ -40,7 +40,19 @@ public final class ArcadiaDungeonClient {
             ClientState.INSTANCE.tick();
             Keys.tick(minecraft);
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientState.INSTANCE.clear());
+        if (net.neoforged.fml.ModList.get().isLoaded("arcadiabuild")) {
+            // Éditeur de salles : classes absentes du jar quand le mod est compilé sans ArcadiaBuild.
+            try {
+                Class.forName("com.arcadia.dungeon.integration.arcadiabuild.ArcadiaBuildClient")
+                        .getMethod("register").invoke(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                ArcadiaDungeon.LOGGER.error("Éditeur de salles ArcadiaBuild indisponible côté client", e);
+            }
+        }
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            ClientState.INSTANCE.clear();
+            com.arcadia.dungeon.client.editor.EditorClientState.clear();
+        });
         // En partie, la vie est dans le HUD du mod : cœurs et faim vanilla masqués.
         NeoForge.EVENT_BUS.addListener((RenderGuiLayerEvent.Pre event) -> {
             if ((event.getName().equals(VanillaGuiLayers.PLAYER_HEALTH) || event.getName().equals(VanillaGuiLayers.FOOD_LEVEL))

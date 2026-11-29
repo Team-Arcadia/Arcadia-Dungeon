@@ -11,7 +11,7 @@ import com.arcadia.dungeon.core.dungeon.DungeonParser;
 import com.arcadia.dungeon.core.dungeon.MobGroup;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
 import com.arcadia.dungeon.core.json.DataException;
-import com.arcadia.dungeon.core.kit.Markers;
+import com.arcadia.dungeon.core.kit.Points;
 import com.arcadia.dungeon.core.run.Outcome;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.inventory.InventoryVault;
@@ -581,7 +581,7 @@ public final class CombatGameTests {
         return run.dungeon().orElseThrow().layout().pieces().get(room);
     }
 
-    /** Place le joueur sur le premier marqueur de vague de la salle, puis fait l'examen. */
+    /** Place le joueur sur le premier point d'apparition des mobs de la salle, puis fait l'examen. */
     private static void enter(Fixture f, int room) {
         enter(f.runs, f.player, f.run(), room);
         for (int i = 0; i < CombatTracker.INTERVAL; i++) {
@@ -590,7 +590,7 @@ public final class CombatGameTests {
     }
 
     private static void enter(RunManager runs, ServerPlayer player, RunInstance run, int room) {
-        BlockPos at = PreparedDungeon.at(run.origin().orElseThrow(), piece(run, room).markers(Markers.WAVE_SPAWNS).getFirst());
+        BlockPos at = run.markers().spawnPoints(room).getFirst().pos();
         runs.teleport(player, run.level().orElseThrow(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
     }
 

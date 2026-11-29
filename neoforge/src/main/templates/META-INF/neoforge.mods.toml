@@ -26,3 +26,11 @@ config="${mod_id}.mixins.json"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Éditeur de salles (docs/EDITEUR.md) : facultatif, le mod marche sans lui.
+[[dependencies.${mod_id}]]
+    modId="arcadiabuild"
+    type="optional"
+    versionRange="[0.2.0,)"
+    ordering="NONE"
+    side="BOTH"

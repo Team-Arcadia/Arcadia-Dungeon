@@ -6,6 +6,7 @@ import com.arcadia.dungeon.core.kit.Exit;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.kit.PieceKind;
 import com.arcadia.dungeon.core.kit.PieceRole;
+import com.arcadia.dungeon.core.kit.marker.Marker;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -73,6 +74,29 @@ class DungeonAssemblerTest {
     }
 
     private static final String GOLDEN = "bdb19159";
+
+    /**
+     * Témoin des marqueurs : positions, zones, orientations et liens dans le repère du donjon. S'il
+     * échoue, le kit ou la rotation des marqueurs a changé : augmenter la version du kit.
+     */
+    @Test
+    void goldenMarkersDoNotDrift() {
+        assertEquals(KIT_VERSION, kit.version(), "version du kit");
+        StringBuilder all = new StringBuilder();
+        for (long seed = 1; seed <= 20; seed++) {
+            for (PlacedPiece piece : DungeonAssembler.assemble(kit, seed).pieces()) {
+                for (Marker marker : piece.markers()) {
+                    all.append(marker.id()).append(':').append(marker.type()).append(marker.min()).append(marker.max())
+                            .append(marker.facing()).append(marker.links()).append(';');
+                }
+            }
+            all.append('\n');
+        }
+        assertEquals(GOLDEN_MARKERS, Integer.toHexString(all.toString().hashCode()));
+    }
+
+    private static final int KIT_VERSION = 2;
+    private static final String GOLDEN_MARKERS = "80d0b48f";
 
     @Test
     void impossibleLimitsFailLoudly() {

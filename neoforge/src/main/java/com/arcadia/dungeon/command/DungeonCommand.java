@@ -7,6 +7,7 @@ import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.generation.Seeds;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.run.LeaveReason;
+import com.arcadia.dungeon.editor.EditorService;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.HubStates;
 import com.arcadia.dungeon.run.RunAnswer;
@@ -37,7 +38,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Commandes : {@code hub}, {@code class <id>}, {@code lobby create <donjon> [seed]},
  * {@code lobby join <joueur>}, {@code lobby start}, {@code leave} ; pour les opérateurs
- * {@code generate [seed] [kit]} et {@code admin stop <joueur>}. La boucle se joue sans écran.
+ * {@code generate [seed] [kit]}, {@code admin stop <joueur>} et {@code editor open <kit> <pièce>},
+ * {@code editor save}, {@code editor close} (éditeur de salles, docs/EDITEUR.md). La boucle se joue sans écran.
  */
 public final class DungeonCommand {
 
@@ -46,7 +48,7 @@ public final class DungeonCommand {
     private DungeonCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
-                                KitRegistry kits, DungeonBuilder builder, RunManager runs) {
+                                KitRegistry kits, DungeonBuilder builder, RunManager runs, EditorService editor) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("hub")
                         .executes(context -> hub(context.getSource(), runs)))
@@ -55,18 +57,18 @@ public final class DungeonCommand {
                                 .suggests((context, suggestions) ->
                                         SharedSuggestionProvider.suggestResource(runs.classes().ids(), suggestions))
                                 .executes(context -> answer(context.getSource(), player -> runs.selectClass(player,
-                                        ResourceLocationArgument.getId(context, "class").toString()), "class_selected"))))
+                                        id(context, "class").toString()), "class_selected"))))
                 .then(Commands.literal("lobby")
                         .then(Commands.literal("create")
                                 .then(Commands.argument("dungeon", ResourceLocationArgument.id())
                                         .suggests((context, suggestions) ->
                                                 SharedSuggestionProvider.suggestResource(runs.dungeons().ids(), suggestions))
                                         .executes(context -> answer(context.getSource(), player -> runs.create(player,
-                                                ResourceLocationArgument.getId(context, "dungeon").toString(),
+                                                id(context, "dungeon").toString(),
                                                 ThreadLocalRandom.current().nextLong()), "lobby_created"))
                                         .then(Commands.argument("seed", StringArgumentType.string())
                                                 .executes(context -> answer(context.getSource(), player -> runs.create(player,
-                                                        ResourceLocationArgument.getId(context, "dungeon").toString(),
+                                                        id(context, "dungeon").toString(),
                                                         Seeds.parse(StringArgumentType.getString(context, "seed"))),
                                                         "lobby_created")))))
                         .then(Commands.literal("join")
@@ -102,7 +104,25 @@ public final class DungeonCommand {
                                                 SharedSuggestionProvider.suggestResource(kits.ids(), suggestions))
                                         .executes(context -> generate(context.getSource(), kits, builder,
                                                 Seeds.parse(StringArgumentType.getString(context, "seed")),
-                                                ResourceLocationArgument.getId(context, "kit"))))))
+                                                id(context, "kit"))))))
+                .then(Commands.literal("editor")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("open")
+                                .then(Commands.argument("kit", ResourceLocationArgument.id())
+                                        .suggests((context, suggestions) ->
+                                                SharedSuggestionProvider.suggestResource(kits.ids(), suggestions))
+                                        .then(Commands.argument("piece", StringArgumentType.word())
+                                                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                                        kits.get(id(context, "kit"))
+                                                                .map(kit -> kit.pieces().stream().map(p -> p.id()).toList())
+                                                                .orElse(java.util.List.of()), suggestions))
+                                                .executes(context -> editor(context.getSource(), editor, player ->
+                                                        editor.openWorkshop(player, id(context, "kit"),
+                                                                StringArgumentType.getString(context, "piece")))))))
+                        .then(Commands.literal("save")
+                                .executes(context -> editor(context.getSource(), editor, player -> editor.save(player, false))))
+                        .then(Commands.literal("close")
+                                .executes(context -> editor(context.getSource(), editor, editor::close))))
                 // Accessible à tous : sort d'un donjon.
                 .then(Commands.literal("leave")
                         .executes(context -> leave(context.getSource(), runs))));
@@ -179,6 +199,18 @@ public final class DungeonCommand {
         return 1;
     }
 
+    private static int editor(CommandSourceStack source, EditorService editor,
+                              Function<ServerPlayer, EditorService.Result> action) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        EditorService.Result result = editor.reply(player, action.apply(player));
+        if (!result.ok()) {
+            source.sendFailure(result.answer().message(result.detail()));
+            return 0;
+        }
+        source.sendSuccess(() -> result.answer().message(result.detail()), true);
+        return 1;
+    }
+
     private static int answer(CommandSourceStack source, Function<ServerPlayer, RunAnswer> action, String success)
             throws CommandSyntaxException {
         RunAnswer answer = action.apply(source.getPlayerOrException());
@@ -194,5 +226,16 @@ public final class DungeonCommand {
 
     private static Component message(String key, Object... arguments) {
         return Component.translatable(ArcadiaDungeon.MOD_ID + ".command." + key, arguments);
+    }
+
+    /** Un identifiant sans espace de noms (« test ») désigne le contenu du mod, pas minecraft. */
+    private static net.minecraft.resources.ResourceLocation id(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> context, String name) {
+        net.minecraft.resources.ResourceLocation id = ResourceLocationArgument.getId(context, name);
+        String raw = context.getInput();
+        boolean explicit = context.getNodes().stream()
+                .filter(n -> n.getNode().getName().equals(name))
+                .anyMatch(n -> n.getRange().get(raw).contains(":"));
+        return explicit ? id : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ArcadiaDungeon.MOD_ID, id.getPath());
     }
 }

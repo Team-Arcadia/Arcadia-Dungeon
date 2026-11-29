@@ -25,8 +25,10 @@ class KitParserTest {
 
     @Test
     void rejectsAnUnknownSchema() {
-        String json = TestKits.json().replace("\"schema_version\": 1", "\"schema_version\": 9");
+        String json = TestKits.json().replace("\"schema_version\": 2", "\"schema_version\": 9");
+        assertTrue(!json.equals(TestKits.json()), "schema_version introuvable dans le kit livré");
         assertThrows(KitException.class, () -> KitParser.parse(json));
+        assertThrows(KitException.class, () -> KitParser.parse(TestKits.json().replace("\"schema_version\": 2", "\"schema_version\": 0")));
     }
 
     @Test

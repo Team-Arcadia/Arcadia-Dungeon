@@ -3,6 +3,7 @@ package com.arcadia.dungeon.run;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.core.run.Run;
 import com.arcadia.dungeon.core.run.RunPhase;
+import com.arcadia.dungeon.world.InstanceMarkers;
 import com.arcadia.dungeon.world.InstanceSlots;
 import com.arcadia.dungeon.world.PreparedDungeon;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ public final class RunInstance {
     private ServerLevel level;
     private PreparedDungeon dungeon;
     private InstanceSlots.Slot slot;
+    private InstanceMarkers markers = InstanceMarkers.EMPTY;
     private boolean building;
     private boolean cleanupQueued;
 
@@ -61,6 +63,11 @@ public final class RunInstance {
     /** Origine du donjon dans le niveau. */
     public Optional<BlockPos> origin() {
         return Optional.ofNullable(slot).map(InstanceSlots.Slot::origin);
+    }
+
+    /** Marqueurs de l'instance en coordonnées du monde ; vide avant la construction. */
+    public InstanceMarkers markers() {
+        return markers;
     }
 
     public Optional<BoundingBox> bounds() {
@@ -129,6 +136,7 @@ public final class RunInstance {
         this.level = level;
         this.dungeon = dungeon;
         this.slot = slot;
+        this.markers = dungeon.markers(slot.origin());
         this.building = true;
     }
 

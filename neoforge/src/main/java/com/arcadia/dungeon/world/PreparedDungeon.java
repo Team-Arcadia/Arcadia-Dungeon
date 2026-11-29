@@ -5,7 +5,7 @@ import com.arcadia.dungeon.core.generation.PlacedPiece;
 import com.arcadia.dungeon.core.grid.BlockPoint;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Grid;
-import com.arcadia.dungeon.core.kit.Markers;
+import com.arcadia.dungeon.core.kit.Points;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -66,7 +66,12 @@ public record PreparedDungeon(Layout layout, List<StructureTemplate> templates) 
 
     /** Premier point d'apparition des joueurs. */
     public BlockPos playerSpawn(BlockPos origin) {
-        return at(origin, layout.start().markers(Markers.PLAYER_SPAWNS).getFirst());
+        return at(origin, layout.start().points(Points.PLAYER_SPAWNS).getFirst());
+    }
+
+    /** Marqueurs typés et points de mobs en coordonnées du monde, pour une instance posée en {@code origin}. */
+    public InstanceMarkers markers(BlockPos origin) {
+        return InstanceMarkers.of(layout, origin);
     }
 
     /** Étendue de tout le donjon, en blocs. */

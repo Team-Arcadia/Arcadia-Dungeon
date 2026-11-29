@@ -16,6 +16,9 @@ public interface ClientSink {
 
     default void skillFx(SkillFx fx) {}
 
+    /** État de l'éditeur de salles (opérateurs). */
+    default void editorState(EditorState state) {}
+
     static ClientSink get() {
         return Holder.sink;
     }

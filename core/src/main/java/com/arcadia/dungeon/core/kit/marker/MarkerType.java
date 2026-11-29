@@ -1,0 +1,130 @@
+package com.arcadia.dungeon.core.kit.marker;
+
+import java.util.List;
+import java.util.Locale;
+
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.bool;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.choice;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.integer;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.items;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.number;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.seconds;
+
+/** Types de marqueurs reconnus, avec leur forme, leur orientation et leurs paramètres. Voir docs/KITS.md. */
+public enum MarkerType {
+    /** Point d'apparition des mobs de la salle ; remplace {@code wave_spawns}. */
+    MOB_SPAWN(false, FacingRule.NONE,
+            ParamSpec.id("group"), integer("weight", 1, 100, 1)),
+    /** Point d'apparition du boss ; remplace {@code boss_spawns}. */
+    BOSS_SPAWN(false, FacingRule.NONE),
+    /** Coffre rempli au début de la partie, par une table de butin ou une liste. */
+    CHEST(false, FacingRule.HORIZONTAL,
+            ParamSpec.id("loot_table"), items("items")),
+    /** Soigne les joueurs proches ; zone sûre : les mobs de partie en sont repoussés. */
+    REST_POINT(false, FacingRule.NONE,
+            number("radius", 1, 16, 4), number("heal", 0, 40, 2),
+            seconds("interval_seconds", 0.25, ParamSpec.MAX_SECONDS, 2), bool("safe", true)),
+    ARROW_TRAP(false, FacingRule.REQUIRED,
+            choice("trigger", "cyclic", "cyclic", "linked"),
+            seconds("interval_seconds", 0.25, ParamSpec.MAX_SECONDS, 2),
+            number("damage", 0.5, 40, 4), number("speed", 0.5, 4, 1.6)),
+    SPIKE_TRAP(true, FacingRule.NONE,
+            choice("trigger", "step", "step", "cyclic", "linked"),
+            number("damage", 0.5, 40, 6),
+            seconds("delay_seconds", 0, 10, 0.5),
+            seconds("interval_seconds", 0.25, ParamSpec.MAX_SECONDS, 3)),
+    FIRE_JET(false, FacingRule.REQUIRED,
+            choice("trigger", "cyclic", "cyclic", "linked"),
+            seconds("duration_seconds", 0.25, 10, 1.5),
+            seconds("interval_seconds", 0.25, ParamSpec.MAX_SECONDS, 4),
+            integer("length", 1, 8, 3), number("damage", 0, 40, 2)),
+    PIT(true, FacingRule.NONE,
+            choice("trigger", "step", "step", "linked"),
+            seconds("delay_seconds", 0, 10, 1),
+            seconds("restore_seconds", 0, ParamSpec.MAX_SECONDS, 10)),
+    HIDDEN_DOOR(true, FacingRule.NONE,
+            seconds("layer_seconds", 0.05, 5, 0.25),
+            seconds("close_after_seconds", 0, ParamSpec.MAX_SECONDS, 0),
+            ParamSpec.id("sound")),
+    LEVER(false, FacingRule.ANY),
+    TRIGGER_ZONE(true, FacingRule.NONE,
+            bool("once", true), seconds("cooldown_seconds", 0.25, ParamSpec.MAX_SECONDS, 2)),
+    WAVE_TRIGGER(false, FacingRule.NONE,
+            ParamSpec.id("group"), integer("count", 1, 20, 3));
+
+    /** Ce que le champ {@code facing} accepte. */
+    public enum FacingRule { NONE, HORIZONTAL, ANY, REQUIRED }
+
+    /** Volume au-delà duquel une porte ou une fosse est une erreur de saisie. */
+    public static final int MAX_MOVING_BLOCKS = 1024;
+
+    private final boolean allowsBox;
+    private final FacingRule facing;
+    private final List<ParamSpec> params;
+
+    MarkerType(boolean allowsBox, FacingRule facing, ParamSpec... params) {
+        this.allowsBox = allowsBox;
+        this.facing = facing;
+        this.params = List.of(params);
+    }
+
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Vrai si le marqueur peut couvrir une zone ({@code box}) en plus d'un point ({@code pos}). */
+    public boolean allowsBox() {
+        return allowsBox;
+    }
+
+    public FacingRule facing() {
+        return facing;
+    }
+
+    public List<ParamSpec> params() {
+        return params;
+    }
+
+    public ParamSpec param(String name) {
+        for (ParamSpec spec : params) {
+            if (spec.name().equals(name)) {
+                return spec;
+            }
+        }
+        return null;
+    }
+
+    public boolean isTrap() {
+        return this == ARROW_TRAP || this == SPIKE_TRAP || this == FIRE_JET || this == PIT;
+    }
+
+    /** Ce marqueur fait bouger des blocs : son volume est borné. */
+    public boolean movesBlocks() {
+        return this == HIDDEN_DOOR || this == PIT;
+    }
+
+    /** Les liens que ce type peut porter. */
+    public boolean canLink(MarkerType target) {
+        return switch (this) {
+            case LEVER -> target == HIDDEN_DOOR;
+            case TRIGGER_ZONE -> target == HIDDEN_DOOR || target == WAVE_TRIGGER || target.isTrap();
+            case WAVE_TRIGGER -> target == MOB_SPAWN;
+            default -> false;
+        };
+    }
+
+    /** Un levier ou une zone sans lien ne servirait à rien. */
+    public boolean needsLinks() {
+        return this == LEVER || this == TRIGGER_ZONE;
+    }
+
+    /** @return {@code null} si le nom est inconnu */
+    static MarkerType parse(String value) {
+        for (MarkerType type : values()) {
+            if (type.id().equals(value)) {
+                return type;
+            }
+        }
+        return null;
+    }
+}
