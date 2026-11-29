@@ -2,7 +2,7 @@
 
 Un kit est un datapack : un manifeste dans `data/<namespace>/dungeon_kit/<nom>.json` et ses structures dans `data/<namespace>/structure/`.
 
-Exemple complet : le kit de test `arcadia_dungeon:test`, produit par `tools/kit/generate_test_kit.py`. La méthode et ses origines sont dans [GENERATION.md](GENERATION.md).
+Exemple complet : le kit de test `arcadia_dungeon:test`, produit par `tools/kit/generate_test_kit.py`. Premier vrai kit jouable : `arcadia_dungeon:sanctum`, voir [Kit sanctum](#kit-sanctum). La méthode et ses origines sont dans [GENERATION.md](GENERATION.md).
 
 Le schéma 2 ajoute les [marqueurs](#marqueurs) typés. Un kit en schéma 1 se lit toujours : son objet `markers` y tient lieu de `points` et il n'a aucun marqueur typé.
 
@@ -199,3 +199,47 @@ Effets :
 ### En partie
 
 À la construction, les marqueurs sont tournés avec leur pièce, menés en coordonnées du monde et enregistrés dans l'instance (`world.InstanceMarkers`). Au début de la partie, `marker.MarkerService` en tire les mécanismes : il mémorise les blocs des portes et des fosses, remplit les coffres et pose les leviers manquants, puis les fait vivre à chaque tick, sur le serveur seul. Les présences sont examinées tous les 5 ticks, sans allocation au tick. Un mécanisme en erreur est mis hors service et la partie continue. À la fin, les flèches sont retirées ; les blocs partent avec le nettoyage de l'instance. Effets : sons et particules vanilla sobres, aucun nouveau message réseau.
+
+## Kit sanctum
+
+Premier kit jouable, dans la DA « Magie et mécanique » : sanctuaire arcano-mécanique ancien (deepslate et blackstone polis, cuivre ciré et oxydé, vitraux rétroéclairés, lanternes sur chaînes, améthyste, eau et lave en accents). Blocs vanilla 1.21.1. Le donjon `arcadia_dungeon:sanctum` (`data/arcadia_dungeon/dungeon/sanctum.json`) l'utilise et le hub le propose ; le kit et le donjon `test` restent ceux des tests.
+
+```powershell
+python tools/kit/generate_sanctum_kit.py   # structures data/arcadia_dungeon/structure/sanctum/*.nbt et dungeon_kit/sanctum.json
+```
+
+Le script construit chaque pièce avec des outils communs (coque avec portes au contrat et cadres, maçonnerie, pilastres à applique, corniche, chemins de sol, lustres, lanternes suspendues, vitraux, piliers) et un hasard seedé par pièce pour les détails. Il s'arrête à la première faute :
+
+- portes : sol plein, ouverture de 6 × 5 vide, montants et linteau pleins, sur le bord de la pièce ;
+- traversée à pied de porte à porte (hauteur 2, marche d'un bloc, place pour sauter), portes cachées fermées puis ouvertes ;
+- étanchéité : l'air accessible ne sort que par les portes ;
+- lumière : propagation de la lumière de bloc dans la pièce seule, au moins 8 sur toute case où l'on se tient (marches et dalles comptées comme opaques) ;
+- supports (lanternes, bougies, cristaux, leviers) et fluides (aucune source ne coule) ;
+- marqueurs (règles ci-dessus, positions accessibles, coffre sur un bloc de coffre) ;
+- déterminisme : le kit est construit deux fois, octets comparés.
+
+| Pièce | Genre, rôle | Taille | Contenu |
+|---|---|---|---|
+| `entrance` | départ, repos | 1 | vitrail rétroéclairé, moteur de cristal, trois portes |
+| `hall_straight`, `hall_crystal`, `hall_turn` | couloirs | 1 | voûte à arcs ; vitrines de géode ; angle à engrenage |
+| `hall_junction`, `hall_cross` | jonctions | 1 | console mécanique ; rotonde au pilier de cristal |
+| `hall_stairs` | vertical | 1 × 2 × 1 | deux volées, palier, passerelle haute, lustre |
+| `hall_pillars`, `lava_bridges`, `flooded_hall`, `gallery` | salles de combat | 1 | piliers ; passerelles sur la lave ; eau éclairée par le fond et cascade ; tribunes de tireurs |
+| `engine_hall` | salle de combat | 2 × 1 × 1 | cuves de lave vitrées, pistons, volants |
+| `arrow_gallery` | couloir piège | 1 | distributeurs, plaques qui déclenchent une salve |
+| `pit_hall` | salle piège | 1 | dalles à piques, fosse sur lit de piques, jet de flammes, embuscade |
+| `vault` | trésor (cul-de-sac) | 1 | mur fissuré ouvert au levier, coffre sur socle d'or |
+| `fountain` | repos | 1 | bassin, colonne de cristal, bancs, `rest_point` |
+| `antechamber` | antichambre, repos | 1 | colonnade, braseros d'âmes, grande porte, `rest_point` |
+| `arena` | boss | 2 × 1 × 2 | balcon, grand escalier, arène en contrebas, murs de lave vitrés, piliers pour se couvrir |
+| `shrine`, `collapsed`, `archive` | culs-de-sac | 1 | oratoire ; éboulis ; archives avec coffret |
+
+Contrôles en jeu : `core` `SanctumKitTest` (1 000 seeds, toutes les pièces tirées) et GameTests `SanctumGameTests` (kit et donjon chargés et proposés, chaque pièce dans les quatre rotations avec ses marqueurs sur leurs blocs, 12 donjons construits, reliés et étanches, mécanismes démarrés). Visite en images : `./gradlew :neoforge:runSelfTest --offline -Pselftest=sanctum` (captures dans `run/selftest/selftest-shots`, une sélection dans [images/sanctum](images/sanctum)).
+
+| | |
+|---|---|
+| ![Départ](images/sanctum/depart.jpg) | ![Passerelles sur la lave](images/sanctum/combat-passerelles.jpg) |
+| ![Salle inondée](images/sanctum/combat-inondee.jpg) | ![Fosses](images/sanctum/piege-fosses.jpg) |
+| ![Flèches](images/sanctum/piege-fleches.jpg) | ![Caveau ouvert](images/sanctum/tresor.jpg) |
+| ![Fontaine](images/sanctum/repos.jpg) | ![Antichambre](images/sanctum/antichambre.jpg) |
+| ![Arène](images/sanctum/arene.jpg) | |

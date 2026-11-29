@@ -95,7 +95,7 @@ Droits : il faut être opérateur (niveau 2), vérifié par le serveur à chaque
 ## Tests
 
 - `./gradlew build :neoforge:runGameTestServer` : `EditorGameTests` (sessions, marqueurs, enregistrement, changement de pièce, garde, modifications de blocs).
-- `./gradlew :neoforge:runSelfTest --offline` : vrai client (dossier `run/selftest`, ArcadiaBuild copié dans `run/selftest/mods`), monde plat neuf, puis scénarios `mode`, `markers`, `pieces`, `save`, `leave` ; quitte seul, code 0 si tout passe. Rapport `run/selftest/selftest-report.json`, captures `run/selftest/selftest-shots/` (reprises par le manuel). Ne pas toucher la souris ni le clavier (environ 1 minute). `-Pselftest=markers,pieces` pour certains scénarios (`world` et `mode` tournent toujours). Le menu n'est pas cliqué : le test appelle `onMenuEnter` / `onMenuExit`, ce qu'appelle l'entrée du menu ; les outils reçoivent un clic construit (`Tool.onUse`), comme depuis la vue.
+- `./gradlew :neoforge:runSelfTest --offline` : vrai client (dossier `run/selftest`, ArcadiaBuild copié dans `run/selftest/mods`), monde plat neuf, puis scénarios `mode`, `markers`, `pieces`, `save`, `leave`, `sanctum` (visite du kit sanctum) ; quitte seul, code 0 si tout passe. Rapport `run/selftest/selftest-report.json`, captures `run/selftest/selftest-shots/` (reprises par le manuel). Ne pas toucher la souris ni le clavier (environ 1 minute). `-Pselftest=markers,pieces` pour certains scénarios (`world` tourne toujours, `mode` dès qu'un scénario de l'éditeur est demandé). Le menu n'est pas cliqué : le test appelle `onMenuEnter` / `onMenuExit`, ce qu'appelle l'entrée du menu ; les outils reçoivent un clic construit (`Tool.onUse`), comme depuis la vue.
 
 ## Limites connues
 

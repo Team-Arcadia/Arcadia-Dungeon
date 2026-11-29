@@ -1,0 +1,1490 @@
+{
+  "schema_version": 2,
+  "version": 1,
+  "generation": {
+    "min_pieces": 14,
+    "max_pieces": 26,
+    "min_boss_depth": 6,
+    "min_level": -1,
+    "max_level": 2,
+    "max_radius": 12
+  },
+  "pieces": [
+    {
+      "id": "entrance",
+      "structure": "arcadia_dungeon:sanctum/entrance",
+      "kind": "start",
+      "role": "rest",
+      "weight": 1,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {
+        "player_spawns": [
+          [
+            6,
+            5,
+            5
+          ],
+          [
+            9,
+            5,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "hall_straight",
+      "structure": "arcadia_dungeon:sanctum/hall_straight",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 20,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_crystal",
+      "structure": "arcadia_dungeon:sanctum/hall_crystal",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 8,
+      "max_count": 3,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_turn",
+      "structure": "arcadia_dungeon:sanctum/hall_turn",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 14,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_junction",
+      "structure": "arcadia_dungeon:sanctum/hall_junction",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_west",
+          "type": "mob_spawn",
+          "pos": [
+            5,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "mobs_east",
+          "type": "mob_spawn",
+          "pos": [
+            10,
+            5,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_cross",
+      "structure": "arcadia_dungeon:sanctum/hall_cross",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 6,
+      "max_count": 3,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_north",
+          "type": "mob_spawn",
+          "pos": [
+            5,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "mobs_south",
+          "type": "mob_spawn",
+          "pos": [
+            10,
+            5,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_stairs",
+      "structure": "arcadia_dungeon:sanctum/hall_stairs",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 7,
+      "max_count": 3,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_low",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "mobs_landing",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            13,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_pillars",
+      "structure": "arcadia_dungeon:sanctum/hall_pillars",
+      "kind": "room",
+      "role": "combat",
+      "weight": 12,
+      "max_count": 4,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_west",
+          "type": "mob_spawn",
+          "pos": [
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "mobs_east",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "mobs_center",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            5
+          ],
+          "params": {
+            "weight": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "lava_bridges",
+      "structure": "arcadia_dungeon:sanctum/lava_bridges",
+      "kind": "room",
+      "role": "combat",
+      "weight": 8,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_north",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "mobs_platform",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            9
+          ],
+          "params": {
+            "group": "minecraft:skeleton",
+            "weight": 2
+          }
+        },
+        {
+          "id": "mobs_east",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flooded_hall",
+      "structure": "arcadia_dungeon:sanctum/flooded_hall",
+      "kind": "room",
+      "role": "combat",
+      "weight": 7,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_west",
+          "type": "mob_spawn",
+          "pos": [
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "mobs_pool",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            4,
+            7
+          ],
+          "params": {
+            "group": "minecraft:drowned",
+            "weight": 2
+          }
+        },
+        {
+          "id": "mobs_south",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gallery",
+      "structure": "arcadia_dungeon:sanctum/gallery",
+      "kind": "room",
+      "role": "combat",
+      "weight": 8,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_floor",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            8
+          ],
+          "params": {
+            "weight": 2
+          }
+        },
+        {
+          "id": "mobs_west_balcony",
+          "type": "mob_spawn",
+          "pos": [
+            2,
+            10,
+            4
+          ],
+          "params": {
+            "group": "minecraft:skeleton"
+          }
+        },
+        {
+          "id": "mobs_east_balcony",
+          "type": "mob_spawn",
+          "pos": [
+            13,
+            10,
+            6
+          ],
+          "params": {
+            "group": "minecraft:skeleton"
+          }
+        }
+      ]
+    },
+    {
+      "id": "engine_hall",
+      "structure": "arcadia_dungeon:sanctum/engine_hall",
+      "kind": "room",
+      "role": "combat",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        2,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs_west",
+          "type": "mob_spawn",
+          "pos": [
+            5,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "mobs_east",
+          "type": "mob_spawn",
+          "pos": [
+            26,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "mobs_engine_north",
+          "type": "mob_spawn",
+          "pos": [
+            15,
+            5,
+            2
+          ],
+          "params": {
+            "weight": 2
+          }
+        },
+        {
+          "id": "mobs_engine_south",
+          "type": "mob_spawn",
+          "pos": [
+            16,
+            5,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arrow_gallery",
+      "structure": "arcadia_dungeon:sanctum/arrow_gallery",
+      "kind": "corridor",
+      "role": "trap",
+      "weight": 7,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "arrows_1",
+          "type": "arrow_trap",
+          "pos": [
+            5,
+            6,
+            3
+          ],
+          "facing": "east",
+          "params": {
+            "trigger": "linked",
+            "damage": 3
+          }
+        },
+        {
+          "id": "arrows_2",
+          "type": "arrow_trap",
+          "pos": [
+            10,
+            6,
+            5
+          ],
+          "facing": "west",
+          "params": {
+            "interval_seconds": 2.5,
+            "damage": 3
+          }
+        },
+        {
+          "id": "arrows_3",
+          "type": "arrow_trap",
+          "pos": [
+            5,
+            6,
+            7
+          ],
+          "facing": "east",
+          "params": {
+            "trigger": "linked",
+            "damage": 3
+          }
+        },
+        {
+          "id": "arrows_4",
+          "type": "arrow_trap",
+          "pos": [
+            10,
+            6,
+            9
+          ],
+          "facing": "west",
+          "params": {
+            "trigger": "linked",
+            "damage": 3
+          }
+        },
+        {
+          "id": "arrows_5",
+          "type": "arrow_trap",
+          "pos": [
+            5,
+            6,
+            11
+          ],
+          "facing": "east",
+          "params": {
+            "interval_seconds": 2.5,
+            "damage": 3
+          }
+        },
+        {
+          "id": "arrows_6",
+          "type": "arrow_trap",
+          "pos": [
+            10,
+            6,
+            13
+          ],
+          "facing": "west",
+          "params": {
+            "trigger": "linked",
+            "damage": 3
+          }
+        },
+        {
+          "id": "plate_north",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              6,
+              5,
+              4
+            ],
+            "max": [
+              9,
+              5,
+              4
+            ]
+          },
+          "params": {
+            "once": false,
+            "cooldown_seconds": 4
+          },
+          "links": [
+            "arrows_1",
+            "arrows_3",
+            "arrows_4",
+            "arrows_6"
+          ]
+        },
+        {
+          "id": "plate_south",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              6,
+              5,
+              12
+            ],
+            "max": [
+              9,
+              5,
+              12
+            ]
+          },
+          "params": {
+            "once": false,
+            "cooldown_seconds": 4
+          },
+          "links": [
+            "arrows_1",
+            "arrows_3",
+            "arrows_4",
+            "arrows_6"
+          ]
+        },
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            8
+          ],
+          "params": {
+            "group": "minecraft:skeleton"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pit_hall",
+      "structure": "arcadia_dungeon:sanctum/pit_hall",
+      "kind": "room",
+      "role": "trap",
+      "weight": 6,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "spikes_1",
+          "type": "spike_trap",
+          "box": {
+            "min": [
+              7,
+              5,
+              4
+            ],
+            "max": [
+              9,
+              5,
+              5
+            ]
+          },
+          "params": {
+            "damage": 4,
+            "delay_seconds": 0.4
+          }
+        },
+        {
+          "id": "spikes_2",
+          "type": "spike_trap",
+          "box": {
+            "min": [
+              11,
+              5,
+              4
+            ],
+            "max": [
+              13,
+              5,
+              6
+            ]
+          },
+          "params": {
+            "damage": 4,
+            "delay_seconds": 0.4
+          }
+        },
+        {
+          "id": "spikes_3",
+          "type": "spike_trap",
+          "box": {
+            "min": [
+              11,
+              5,
+              9
+            ],
+            "max": [
+              13,
+              5,
+              11
+            ]
+          },
+          "params": {
+            "damage": 4,
+            "delay_seconds": 0.4
+          }
+        },
+        {
+          "id": "spikes_4",
+          "type": "spike_trap",
+          "box": {
+            "min": [
+              4,
+              5,
+              9
+            ],
+            "max": [
+              5,
+              5,
+              11
+            ]
+          },
+          "params": {
+            "damage": 4,
+            "delay_seconds": 0.4
+          }
+        },
+        {
+          "id": "collapse",
+          "type": "pit",
+          "box": {
+            "min": [
+              6,
+              4,
+              7
+            ],
+            "max": [
+              9,
+              4,
+              8
+            ]
+          },
+          "params": {
+            "delay_seconds": 0.8,
+            "restore_seconds": 8
+          }
+        },
+        {
+          "id": "pit_spikes",
+          "type": "spike_trap",
+          "box": {
+            "min": [
+              7,
+              3,
+              7
+            ],
+            "max": [
+              9,
+              3,
+              8
+            ]
+          },
+          "params": {
+            "trigger": "cyclic",
+            "damage": 3,
+            "interval_seconds": 1.5
+          }
+        },
+        {
+          "id": "flames",
+          "type": "fire_jet",
+          "pos": [
+            15,
+            5,
+            3
+          ],
+          "facing": "west",
+          "params": {
+            "trigger": "linked",
+            "length": 5,
+            "duration_seconds": 1.2
+          }
+        },
+        {
+          "id": "flame_plate",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              8,
+              5,
+              2
+            ],
+            "max": [
+              10,
+              5,
+              3
+            ]
+          },
+          "params": {
+            "once": false,
+            "cooldown_seconds": 5
+          },
+          "links": [
+            "flames"
+          ]
+        },
+        {
+          "id": "ambush",
+          "type": "wave_trigger",
+          "pos": [
+            12,
+            5,
+            13
+          ],
+          "params": {
+            "group": "minecraft:skeleton",
+            "count": 3
+          }
+        },
+        {
+          "id": "ambush_zone",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              5,
+              5,
+              12
+            ],
+            "max": [
+              10,
+              5,
+              13
+            ]
+          },
+          "links": [
+            "ambush"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "structure": "arcadia_dungeon:sanctum/vault",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 4,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "vault_door",
+          "type": "hidden_door",
+          "box": {
+            "min": [
+              6,
+              5,
+              9
+            ],
+            "max": [
+              9,
+              8,
+              9
+            ]
+          },
+          "params": {
+            "layer_seconds": 0.3
+          }
+        },
+        {
+          "id": "vault_lever",
+          "type": "lever",
+          "pos": [
+            4,
+            6,
+            6
+          ],
+          "facing": "east",
+          "links": [
+            "vault_door"
+          ]
+        },
+        {
+          "id": "vault_chest",
+          "type": "chest",
+          "pos": [
+            7,
+            6,
+            12
+          ],
+          "facing": "north",
+          "params": {
+            "loot_table": "minecraft:chests/ancient_city"
+          }
+        },
+        {
+          "id": "guard",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            5
+          ],
+          "params": {
+            "group": "minecraft:stray"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fountain",
+      "structure": "arcadia_dungeon:sanctum/fountain",
+      "kind": "room",
+      "role": "rest",
+      "weight": 5,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "fountain_rest",
+          "type": "rest_point",
+          "pos": [
+            7,
+            5,
+            4
+          ],
+          "params": {
+            "radius": 6,
+            "heal": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "antechamber",
+      "structure": "arcadia_dungeon:sanctum/antechamber",
+      "kind": "antechamber",
+      "role": "rest",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "last_rest",
+          "type": "rest_point",
+          "pos": [
+            7,
+            5,
+            2
+          ],
+          "params": {
+            "radius": 4,
+            "heal": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "arena",
+      "structure": "arcadia_dungeon:sanctum/arena",
+      "kind": "boss",
+      "role": "boss",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        2,
+        1,
+        2
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "boss",
+          "type": "boss_spawn",
+          "pos": [
+            15,
+            2,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shrine",
+      "structure": "arcadia_dungeon:sanctum/shrine",
+      "kind": "dead_end",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {}
+    },
+    {
+      "id": "collapsed",
+      "structure": "arcadia_dungeon:sanctum/collapsed",
+      "kind": "dead_end",
+      "role": "combat",
+      "weight": 6,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            4
+          ],
+          "params": {
+            "group": "minecraft:cave_spider"
+          }
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "structure": "arcadia_dungeon:sanctum/archive",
+      "kind": "dead_end",
+      "role": "combat",
+      "weight": 5,
+      "max_count": 3,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "markers": [
+        {
+          "id": "archive_chest",
+          "type": "chest",
+          "pos": [
+            5,
+            5,
+            10
+          ],
+          "facing": "north",
+          "params": {
+            "items": [
+              {
+                "item": "minecraft:amethyst_shard",
+                "count": 4
+              },
+              {
+                "item": "minecraft:copper_ingot",
+                "count": 6
+              },
+              {
+                "item": "minecraft:experience_bottle",
+                "count": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "mobs",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            6
+          ],
+          "params": {
+            "group": "minecraft:skeleton"
+          }
+        }
+      ]
+    }
+  ]
+}

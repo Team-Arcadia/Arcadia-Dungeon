@@ -46,7 +46,8 @@ sourceSets {
     // Les GameTests ne sont pas livrés dans le jar.
     gametest
     // Auto-test client de l'éditeur de donjon (runSelfTest), jamais dans le jar ; seulement avec ArcadiaBuild.
-    selftest
+    // create() : un simple « selftest » lirait la propriété -Pselftest=... au lieu de déclarer le source set.
+    create('selftest')
 }
 
 neoForge {

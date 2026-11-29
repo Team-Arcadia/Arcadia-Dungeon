@@ -75,13 +75,15 @@ final class Scenarios {
     private Scenarios() {}
 
     static List<Scenario> build(String filter) {
-        List<Scenario> all = new ArrayList<>(List.of(world(), mode(), markers(), pieces(), save(), leave()));
+        List<Scenario> all = new ArrayList<>(List.of(world(), mode(), markers(), pieces(), save(), leave(),
+                SanctumScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
         List<String> want = Arrays.stream(filter.split(",")).map(String::trim).toList();
-        // le monde et l'entrée dans le mode servent à tous les autres
-        all.removeIf(s -> !s.name.equals("world") && !s.name.equals("mode") && !want.contains(s.name));
+        // le monde sert à tous ; l'entrée dans le mode, aux scénarios de l'éditeur (la visite du sanctum s'en passe)
+        boolean editor = want.stream().anyMatch(w -> !w.equals("sanctum"));
+        all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }
 

@@ -125,7 +125,7 @@ public final class DungeonGameTests {
         return kit;
     }
 
-    private static void checkWalkable(GameTestHelper helper, ServerLevel level,
+    static void checkWalkable(GameTestHelper helper, ServerLevel level,
                                       PreparedDungeon dungeon, BlockPos origin) {
         long seed = dungeon.layout().seed();
         BlockPos start = dungeon.playerSpawn(origin);
@@ -165,7 +165,7 @@ public final class DungeonGameTests {
     }
 
     /** L'air accessible depuis le départ ne sort jamais des cellules du donjon. */
-    private static void checkSealed(GameTestHelper helper, ServerLevel level,
+    static void checkSealed(GameTestHelper helper, ServerLevel level,
                                     PreparedDungeon dungeon, BlockPos origin) {
         Set<Cell> cells = new HashSet<>();
         dungeon.layout().pieces().forEach(piece -> cells.addAll(piece.footprint()));
@@ -192,7 +192,7 @@ public final class DungeonGameTests {
     }
 
     /** Points chests (schéma 1) : coffre avec butin ; marqueurs chest : coffre de la structure, tourné avec elle. */
-    private static void checkChests(GameTestHelper helper, ServerLevel level, Layout layout, BlockPos origin) {
+    static void checkChests(GameTestHelper helper, ServerLevel level, Layout layout, BlockPos origin) {
         for (PlacedPiece piece : layout.pieces()) {
             for (BlockPoint point : piece.points(Points.CHESTS)) {
                 BlockEntity entity = level.getBlockEntity(PreparedDungeon.at(origin, point));
@@ -217,7 +217,7 @@ public final class DungeonGameTests {
         return shape.isEmpty() || shape.max(Direction.Axis.Y) <= 0.2;
     }
 
-    private static boolean standable(ServerLevel level, BlockPos position) {
+    static boolean standable(ServerLevel level, BlockPos position) {
         if (!passable(level, position) || !passable(level, position.above())) {
             return false;
         }
