@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcadia.dungeon.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "HumanoidModelPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

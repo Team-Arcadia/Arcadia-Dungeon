@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "name": "arcadia_dungeon.class.mage.name",
+  "description": "arcadia_dungeon.class.mage.description",
+  "stats": { "health": 18, "energy": 140, "energy_regen": 6, "health_per_level": 1, "energy_per_level": 5 },
+  "kit": [
+    { "item": "arcadia_dungeon:mage_staff", "count": 1, "slot": "hotbar.0" },
+    { "item": "minecraft:bread", "count": 16, "slot": "hotbar.8" },
+    { "item": "minecraft:leather_helmet", "count": 1, "slot": "head" },
+    { "item": "minecraft:leather_chestplate", "count": 1, "slot": "chest" },
+    { "item": "minecraft:leather_leggings", "count": 1, "slot": "legs" },
+    { "item": "minecraft:leather_boots", "count": 1, "slot": "feet" }
+  ],
+  "passive": { "effect": "focus", "params": { "regen_multiplier": 1.5 } },
+  "skills": [
+    {
+      "effect": "bolt",
+      "cost": 20,
+      "cooldown_seconds": 1.5,
+      "params": { "damage": 7, "range": 20 }
+    },
+    {
+      "effect": "healing_circle",
+      "cost": 50,
+      "cooldown_seconds": 15,
+      "params": { "radius": 6, "heal": 8 }
+    }
+  ],
+  "basic_attack": { "style": "missile", "params": { "damage": 4, "damage_per_level": 0.25, "cost": 5, "cooldown_seconds": 0.6, "range": 24 } }
+}

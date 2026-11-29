@@ -1,0 +1,19 @@
+build/
+.gradle/
+/run/
+/runs/
+/logs/
+out/
+bin/
+.idea/
+*.iml
+.vscode/
+.claude/
+# Notes locales, jamais versionnées (dépôt public)
+docs/prive/
+_temp/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*

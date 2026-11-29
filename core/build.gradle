@@ -1,0 +1,43 @@
+// Java pur : aucune dépendance à Minecraft, testable en quelques secondes.
+plugins {
+    id 'java-library'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Gson est fourni par Minecraft à l'exécution.
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Le test de bout en bout lit le kit livré avec le mod.
+    systemProperty 'arcadia.testKit',
+            rootProject.file('neoforge/src/main/resources/data/arcadia_dungeon/dungeon_kit/test.json').absolutePath
+    inputs.file rootProject.file('neoforge/src/main/resources/data/arcadia_dungeon/dungeon_kit/test.json')
+    // Les classes et les donjons livrés avec le mod sont lus eux aussi.
+    def data = rootProject.file('neoforge/src/main/resources/data/arcadia_dungeon')
+    systemProperty 'arcadia.testData', data.absolutePath
+    inputs.dir new File(data, 'dungeon_class')
+    inputs.dir new File(data, 'dungeon')
+    // Traductions : mêmes clés en fr et en en, et toute clé utilisée par le code existe.
+    def lang = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/lang')
+    systemProperty 'arcadia.testLang', lang.absolutePath
+    inputs.dir lang
+    def sources = rootProject.file('neoforge/src/main/java')
+    systemProperty 'arcadia.testSources', sources.absolutePath
+    inputs.dir sources
+}

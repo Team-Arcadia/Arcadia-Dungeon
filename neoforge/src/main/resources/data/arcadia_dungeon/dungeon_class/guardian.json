@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "name": "arcadia_dungeon.class.guardian.name",
+  "description": "arcadia_dungeon.class.guardian.description",
+  "stats": { "health": 26, "energy": 100, "energy_regen": 5, "health_per_level": 2, "energy_per_level": 2 },
+  "kit": [
+    { "item": "arcadia_dungeon:guardian_hammer", "count": 1, "slot": "hotbar.0" },
+    { "item": "minecraft:bread", "count": 16, "slot": "hotbar.8" },
+    { "item": "arcadia_dungeon:guardian_bulwark", "count": 1, "slot": "offhand" },
+    { "item": "minecraft:iron_helmet", "count": 1, "slot": "head" },
+    { "item": "minecraft:iron_chestplate", "count": 1, "slot": "chest" },
+    { "item": "minecraft:iron_leggings", "count": 1, "slot": "legs" },
+    { "item": "minecraft:iron_boots", "count": 1, "slot": "feet" }
+  ],
+  "passive": { "effect": "sturdy", "params": { "armor": 4, "knockback_resistance": 0.4 } },
+  "skills": [
+    {
+      "effect": "charge",
+      "cost": 30,
+      "cooldown_seconds": 8,
+      "params": { "damage": 6, "speed": 1.4, "radius": 2, "duration_seconds": 0.5 }
+    },
+    {
+      "effect": "ward",
+      "cost": 45,
+      "cooldown_seconds": 20,
+      "params": { "radius": 8, "duration_seconds": 8, "amplifier": 0 }
+    }
+  ],
+  "basic_attack": { "style": "melee_combo", "params": { "hits": 3, "window_seconds": 1.8, "finisher_bonus": 3 } }
+}

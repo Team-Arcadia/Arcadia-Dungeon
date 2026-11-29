@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "generation": {
+    "min_pieces": 12,
+    "max_pieces": 24,
+    "min_boss_depth": 5,
+    "min_level": -1,
+    "max_level": 2,
+    "max_radius": 12
+  },
+  "pieces": [
+    {
+      "id": "entrance",
+      "structure": "arcadia_dungeon:test/entrance",
+      "kind": "start",
+      "role": "rest",
+      "weight": 1,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "player_spawns": [
+          [
+            6,
+            5,
+            5
+          ],
+          [
+            9,
+            5,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "corridor_straight",
+      "structure": "arcadia_dungeon:test/corridor_straight",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 20,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            7,
+            5,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": "corridor_turn",
+      "structure": "arcadia_dungeon:test/corridor_turn",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 14,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            7,
+            5,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": "junction_t",
+      "structure": "arcadia_dungeon:test/junction_t",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            6,
+            5,
+            8
+          ],
+          [
+            9,
+            5,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "id": "crossroads",
+      "structure": "arcadia_dungeon:test/crossroads",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 6,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            6,
+            5,
+            8
+          ],
+          [
+            9,
+            5,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pillar_room",
+      "structure": "arcadia_dungeon:test/pillar_room",
+      "kind": "room",
+      "role": "combat",
+      "weight": 12,
+      "max_count": 4,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            3,
+            5,
+            7
+          ],
+          [
+            12,
+            5,
+            8
+          ],
+          [
+            7,
+            5,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rest_room",
+      "structure": "arcadia_dungeon:test/rest_room",
+      "kind": "room",
+      "role": "rest",
+      "weight": 5,
+      "max_count": 2,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {}
+    },
+    {
+      "id": "trap_room",
+      "structure": "arcadia_dungeon:test/trap_room",
+      "kind": "room",
+      "role": "trap",
+      "weight": 7,
+      "max_count": 3,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            8,
+            5,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "stairs",
+      "structure": "arcadia_dungeon:test/stairs",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 7,
+      "max_count": 3,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "markers": {}
+    },
+    {
+      "id": "antechamber",
+      "structure": "arcadia_dungeon:test/antechamber",
+      "kind": "antechamber",
+      "role": "rest",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {}
+    },
+    {
+      "id": "boss_room",
+      "structure": "arcadia_dungeon:test/boss_room",
+      "kind": "boss",
+      "role": "boss",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        2,
+        1,
+        2
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "boss_spawns": [
+          [
+            16,
+            5,
+            16
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dead_end",
+      "structure": "arcadia_dungeon:test/dead_end",
+      "kind": "dead_end",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "wave_spawns": [
+          [
+            7,
+            5,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "id": "treasure",
+      "structure": "arcadia_dungeon:test/treasure",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 4,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": {
+        "chests": [
+          [
+            7,
+            5,
+            10
+          ]
+        ]
+      }
+    }
+  ]
+}

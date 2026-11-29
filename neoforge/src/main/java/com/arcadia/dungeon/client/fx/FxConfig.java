@@ -1,0 +1,104 @@
+package com.arcadia.dungeon.client.fx;
+
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Options client des effets (fichier {@code arcadia_dungeon-client.toml}). Les valeurs sont recopiées
+ * dans des champs au chargement : rien n'est lu dans le fichier pendant le rendu.
+ */
+public final class FxConfig {
+
+    public static final ModConfigSpec SPEC;
+    private static final ModConfigSpec.DoubleValue SHAKE;
+    private static final ModConfigSpec.BooleanValue REDUCED_FLASHES;
+    private static final ModConfigSpec.BooleanValue POST_EFFECTS;
+    private static final ModConfigSpec.BooleanValue BOSS_INTRO;
+    private static volatile boolean bossIntro = true;
+
+    /** Facteur appliqué aux flashs quand ils sont réduits. */
+    public static final float REDUCED_FLASH_FACTOR = 0.3f;
+
+    private static volatile float shake = 1;
+    private static volatile boolean reducedFlashes = false;
+    private static volatile boolean postEffects = true;
+
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        builder.push("effects");
+        SHAKE = builder.comment("Intensité du tremblement de caméra (0 = aucun, 1 = plein).")
+                .defineInRange("shakeIntensity", 1.0, 0.0, 1.0);
+        REDUCED_FLASHES = builder.comment("Flashs réduits : opacité x0,3 et durée plafonnée.")
+                .define("reducedFlashes", false);
+        POST_EFFECTS = builder.comment("Effets d'écran (vignette, coup de FOV).")
+                .define("postEffects", true);
+        BOSS_INTRO = builder.comment("Courte caméra d'intro à l'apparition d'un boss (3 s, Échap la passe).")
+                .define("bossIntro", true);
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private FxConfig() {}
+
+    static void onLoad(ModConfigEvent event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            shake = (float) (double) SHAKE.get();
+            reducedFlashes = REDUCED_FLASHES.get();
+            postEffects = POST_EFFECTS.get();
+            bossIntro = BOSS_INTRO.get();
+        }
+    }
+
+    public static boolean bossIntro() {
+        return bossIntro;
+    }
+
+    public static float shakeIntensity() {
+        return shake;
+    }
+
+    public static boolean reducedFlashes() {
+        return reducedFlashes;
+    }
+
+    public static boolean postEffects() {
+        return postEffects;
+    }
+
+    // ---------------------------------------------------------------- réglages depuis l'écran Options
+
+    public static void setShakeIntensity(float value) {
+        shake = Math.max(0, Math.min(1, value));
+        if (SPEC.isLoaded()) {
+            SHAKE.set((double) shake);
+        }
+    }
+
+    public static void setReducedFlashes(boolean value) {
+        reducedFlashes = value;
+        if (SPEC.isLoaded()) {
+            REDUCED_FLASHES.set(value);
+        }
+    }
+
+    public static void setPostEffects(boolean value) {
+        postEffects = value;
+        if (SPEC.isLoaded()) {
+            POST_EFFECTS.set(value);
+        }
+    }
+
+    public static void setBossIntro(boolean value) {
+        bossIntro = value;
+        if (SPEC.isLoaded()) {
+            BOSS_INTRO.set(value);
+        }
+    }
+
+    /** Écrit le fichier ; appelé une fois à la fermeture de l'écran, pas à chaque mouvement du curseur. */
+    public static void save() {
+        if (SPEC.isLoaded()) {
+            SPEC.save();
+        }
+    }
+}
