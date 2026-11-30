@@ -391,6 +391,8 @@ public final class TalentGameTests {
         helper.assertTrue(zombie != null, "zombie non créé");
         zombie.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
         zombie.setNoAi(true);
+        // Sinon disparaît dès qu'un joueur factice d'un autre test est le plus proche (à plus de 128 blocs).
+        zombie.setPersistenceRequired();
         zombie.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 600));
         helper.assertTrue(helper.getLevel().addFreshEntity(zombie), "zombie refusé");
         return zombie;

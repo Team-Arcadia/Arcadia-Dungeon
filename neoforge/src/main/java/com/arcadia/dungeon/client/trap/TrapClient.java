@@ -28,7 +28,8 @@ public final class TrapClient {
     /** Case d'effet de chaque piège (graine, niveau de détail) pour les émetteurs de {@code client.fx.mesh}. */
     static final FxInstance[] FX = new FxInstance[MAX];
     static int count;
-    private static final FxSolids SOLIDS = new FxSolids();
+    /** Créé au premier rendu : son constructeur charge {@code Sheets}, interdit avant le chargement des ressources. */
+    private static FxSolids solids;
 
     static {
         for (int i = 0; i < MAX; i++) {
@@ -124,14 +125,18 @@ public final class TrapClient {
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
-        SOLIDS.begin(event.getPoseStack(), minecraft.level, cam.x, cam.y, cam.z);
+        if (solids == null) {
+            solids = new FxSolids();
+        }
+        FxSolids out = solids;
+        out.begin(event.getPoseStack(), minecraft.level, cam.x, cam.y, cam.z);
         for (int i = 0; i < count; i++) {
             TrapCoreEntity trap = TRAPS[i];
             if (near(trap, cam)) {
-                SOLIDS.lightAt(trap.getX(), trap.getY(), trap.getZ());
-                TrapSolids.draw(trap, FX[i], trap.stateAge(partial), SOLIDS);
+                out.lightAt(trap.getX(), trap.getY(), trap.getZ());
+                TrapSolids.draw(trap, FX[i], trap.stateAge(partial), out);
             }
         }
-        SOLIDS.end();
+        out.end();
     }
 }

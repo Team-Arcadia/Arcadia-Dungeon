@@ -24,7 +24,8 @@ public final class LabClient {
     private static final long[] START = new long[MAX];
     private static final long[] SEED = new long[MAX];
     private static final String[] ID = new String[MAX];
-    private static final FxSolids SOLIDS = new FxSolids();
+    /** Créé au premier rendu : son constructeur charge {@code Sheets}, interdit avant le chargement des ressources. */
+    private static FxSolids solids;
     private static int next;
 
     private LabClient() {}
@@ -119,7 +120,11 @@ public final class LabClient {
         }
         long gameTime = minecraft.level.getGameTime();
         Vec3 cam = event.getCamera().getPosition();
-        SOLIDS.begin(event.getPoseStack(), minecraft.level, cam.x, cam.y, cam.z);
+        if (solids == null) {
+            solids = new FxSolids();
+        }
+        FxSolids out = solids;
+        out.begin(event.getPoseStack(), minecraft.level, cam.x, cam.y, cam.z);
         for (int i = 0; i < MAX; i++) {
             if (!valid(i)) {
                 continue;
@@ -134,8 +139,8 @@ public final class LabClient {
                 ID[i] = null;
                 continue;
             }
-            HANDLER[i].drawSolids(FX[i], age, SOLIDS);
+            HANDLER[i].drawSolids(FX[i], age, out);
         }
-        SOLIDS.end();
+        out.end();
     }
 }

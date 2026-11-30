@@ -259,6 +259,8 @@ public final class TrapGameTests {
         BlockPos at = bench.at(10, 5, 10);
         zombie.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         zombie.setNoAi(true);
+        // Sinon disparaît dès qu'un joueur factice d'un autre test est le plus proche : le groupe n'est jamais vu.
+        zombie.setPersistenceRequired();
         helper.assertTrue(bench.level.addFreshEntity(zombie), "zombie refusé");
         MarkerRuntime runtime = bench.build("[" + trap("reward", "\"pos\": [8, 5, 8]", null,
                 "\"kind\": \"crystal_turret\", \"trigger\": \"cleared\", \"radius\": 6", null) + "]");
