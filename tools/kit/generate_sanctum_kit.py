@@ -33,7 +33,7 @@ RESOURCES = ROOT / "neoforge" / "src" / "main" / "resources" / "data" / "arcadia
 
 NS = "arcadia_dungeon"
 KIT = "sanctum"
-KIT_VERSION = 1
+KIT_VERSION = 3
 DATA_VERSION = 3955  # Minecraft 1.21.1
 CELL, FLOOR = 16, 4
 DOOR = range(5, 11)
@@ -452,6 +452,14 @@ class Piece:
             entry["links"] = list(links)
         self.markers.append(entry)
 
+    def trap_slot(self, mid, pool, pos=None, box=None, facing=None, trigger="plate", chance=1.0, **extra):
+        """Emplacement de piège tiré selon la seed : famille, déclencheur, chance de base (docs/PIEGES.md)."""
+        params = {"pool": pool, "trigger": trigger}
+        if chance < 1:
+            params["chance"] = chance
+        params.update(extra)
+        self.marker(mid, "trap", pos=pos, box=box, facing=facing, params=params)
+
     def spawn(self, mid, x, z, y=FLOOR + 1, weight=1, group=None):
         params = {}
         if group:
@@ -552,6 +560,9 @@ def corridor_straight():
         p.set(4, FLOOR + 4, z, BULB)
         p.set(11, FLOOR + 4, z, BULB)
     p.spawn("mobs", 7, 7)
+    # Emplacement facultatif tiré selon la seed (docs/PIEGES.md) : piège de couloir en travers, en cycle.
+    p.trap_slot("hall_trap", "corridor", pos=(6, FLOOR + 1, 10), facing="east", trigger="cyclic", chance=0.3,
+                cooldown_seconds=2.5)
     return p
 
 
@@ -597,6 +608,7 @@ def corridor_crystal():
     for z in (1, 7, 8, 14):
         p.set(7, FLOOR, z, BULB)
     p.spawn("mobs", 8, 7)
+    p.trap_slot("hall_trap", "corridor", pos=(6, FLOOR + 1, 10), facing="east", trigger="beam", chance=0.25)
     return p
 
 
@@ -622,6 +634,7 @@ def corridor_turn():
     p.set(4, FLOOR + 4, 7, BULB)
     p.set(9, FLOOR + 4, 11, BULB)
     p.spawn("mobs", 8, 6)
+    p.trap_slot("hall_trap", "corridor", pos=(6, FLOOR + 1, 3), facing="east", trigger="beam", chance=0.25)
     return p
 
 
@@ -651,6 +664,7 @@ def junction_t():
         p.set(x, FLOOR + 4, z, BULB)
     p.spawn("mobs_west", 5, 7)
     p.spawn("mobs_east", 10, 8)
+    p.trap_slot("arm_trap", "corridor", pos=(12, FLOOR + 1, 6), facing="south", trigger="beam", chance=0.2)
     return p
 
 
@@ -679,6 +693,8 @@ def crossroads():
         p.set(x, FLOOR, z, BULB)
     p.spawn("mobs_north", 5, 5)
     p.spawn("mobs_south", 10, 10)
+    p.trap_slot("arm_trap", "corridor", pos=(6, FLOOR + 1, 2), facing="east", trigger="cyclic", chance=0.2,
+                cooldown_seconds=3)
     return p
 
 
@@ -764,6 +780,9 @@ def room_pillars():
     p.spawn("mobs_west", 3, 7)
     p.spawn("mobs_east", 12, 9)
     p.spawn("mobs_center", 9, 5, weight=2)
+    # Dalles piégées facultatives au sud du centre : piège de salle tiré selon la seed.
+    p.trap_slot("floor_trap", "room", box=((6, FLOOR + 1, 10), (9, FLOOR + 1, 11)), facing="east", trigger="plate",
+                chance=0.35)
     return p
 
 
@@ -808,6 +827,8 @@ def room_bridges():
     p.spawn("mobs_north", 7, 4)
     p.spawn("mobs_platform", 8, 9, weight=2, group="arcadia_dungeon:sanctum_marksman")
     p.spawn("mobs_east", 12, 7)
+    p.trap_slot("walk_trap", "room", box=((7, FLOOR + 1, 4), (8, FLOOR + 1, 6)), facing="east", trigger="plate",
+                chance=0.3)
     return p
 
 
@@ -848,6 +869,8 @@ def room_flooded():
     p.spawn("mobs_west", 3, 8)
     p.spawn("mobs_pool", 12, 7, y=FLOOR, group="minecraft:drowned", weight=2)
     p.spawn("mobs_south", 7, 12)
+    p.trap_slot("causeway_trap", "room", box=((2, FLOOR + 1, 6), (4, FLOOR + 1, 8)), facing="east",
+                trigger="plate", chance=0.3)
     return p
 
 
@@ -894,6 +917,9 @@ def room_gallery():
     p.spawn("mobs_floor", 7, 8, weight=2)
     p.spawn("mobs_west_balcony", 2, 4, y=balcony_y + 1, group="arcadia_dungeon:sanctum_marksman")
     p.spawn("mobs_east_balcony", 13, 6, y=balcony_y + 1, group="arcadia_dungeon:sanctum_marksman")
+    # Grande salle : tourelle ou pluie de boulons au milieu de la nef, tirée selon la seed.
+    p.trap_slot("nave_trap", "hall", box=((6, FLOOR + 1, 10), (9, FLOOR + 1, 12)), trigger="proximity", chance=0.35,
+                radius=6)
     return p
 
 
@@ -954,32 +980,39 @@ def room_engine():
     p.spawn("mobs_east", 26, 7)
     p.spawn("mobs_engine_north", 15, 2, weight=2)
     p.spawn("mobs_engine_south", 16, 13)
+    p.trap_slot("engine_trap", "hall", box=((22, FLOOR + 1, 6), (25, FLOOR + 1, 9)), facing="west",
+                trigger="proximity", chance=0.4, radius=6)
     return p
 
 
 # ---------------------------------------------------------------- pièges
 def trap_arrows():
-    """Couloir aux flèches : distributeurs dans les murs, plaques qui déclenchent une salve."""
+    """Galerie des rouages : arc entre deux bobines, pistons muraux armés par les plaques, lame pendulaire."""
     p = Piece("arrow_gallery", "corridor", "trap", weight=7, max_count=2)
     area = rect(6, 9, 1, 14) | rect(5, 10, 1, 1) | rect(5, 10, 14, 14)
     p.shell(area, doors("north", "south"), height=5)
     for z in range(2, 14):
         p.set(7, FLOOR, z, BLACK_BRICKS)
         p.set(8, FLOOR, z, BLACK_BRICKS)
-    traps = []
+    # Niches de cuivre ciselé dans les murs, là où étaient les distributeurs.
     for i, z in enumerate((3, 5, 7, 9, 11, 13)):
-        wall_x, facing = (5, "east") if i % 2 == 0 else (10, "west")
-        p.set(wall_x, FLOOR + 2, z, mc("dispenser", facing=facing, triggered="false"))
+        wall_x = 5 if i % 2 == 0 else 10
+        p.set(wall_x, FLOOR + 2, z, COPPER_CHISELED)
         p.set(wall_x, FLOOR + 1, z, BLACK_CHISELED)
         p.set(wall_x, FLOOR + 3, z, COPPER_CHISELED_OX)
-        mid = f"arrows_{i + 1}"
-        if i in (1, 4):
-            p.marker(mid, "arrow_trap", pos=(wall_x, FLOOR + 2, z), facing=facing,
-                     params={"interval_seconds": 2.5, "damage": 3})
-        else:
-            p.marker(mid, "arrow_trap", pos=(wall_x, FLOOR + 2, z), facing=facing,
-                     params={"trigger": "linked", "damage": 3})
-            traps.append(mid)
+    # Arc entre deux bobines en travers du couloir, armé par un rayon arcanique : on a le temps de passer.
+    p.marker("arc_gate", "trap", pos=(6, FLOOR + 1, 3), facing="east",
+             params={"kind": "tesla_coils", "trigger": "beam", "length": 4, "cooldown_seconds": 3})
+    # Pistons muraux : une plaque de chaque côté les arme, l'un après l'autre (chaînage).
+    p.marker("piston_west", "trap", pos=(6, FLOOR + 1, 6), facing="east",
+             params={"kind": "piston_wall", "trigger": "linked", "length": 4}, links=["piston_east"])
+    p.marker("piston_east", "trap", pos=(9, FLOOR + 1, 10), facing="west",
+             params={"kind": "piston_wall", "trigger": "linked", "length": 4})
+    # Lame pendulaire qui balaie le couloir en travers, en cycle.
+    # Piège de couloir en cycle au milieu : lame pendulaire, scie, vapeur ou piston, tiré selon la seed.
+    p.marker("blade", "trap", pos=(6, FLOOR + 1, 8), facing="east",
+             params={"kind": "pendulum", "pool": "corridor", "trigger": "cyclic", "length": 4, "cooldown_seconds": 1.5})
+    traps = ["piston_west"]
     for z in (4, 12):
         for x in (7, 8):
             p.set(x, FLOOR + 1, z, mc("heavy_weighted_pressure_plate", power="0"))
@@ -1016,8 +1049,12 @@ def trap_pits():
         for x in range(lo[0], hi[0] + 1):
             for z in range(lo[2], hi[2] + 1):
                 p.set(x, FLOOR, z, GRATE_OX)
-        p.marker(f"spikes_{i + 1}", "spike_trap", box=((lo[0], FLOOR + 1, lo[2]), (hi[0], FLOOR + 1, hi[2])),
-                 params={"damage": 4, "delay_seconds": 0.4})
+        # Type de départ, puis famille : le piège posé est tiré selon la seed (la grande dalle accepte aussi
+        # tourelle et pluie de boulons).
+        kind = ("gear_grinder", "collapse_rift", "bolt_rain", "chain_snare")[i]
+        pool = "hall" if i == 2 else "room"
+        p.marker(f"spikes_{i + 1}", "trap", box=((lo[0], FLOOR + 1, lo[2]), (hi[0], FLOOR + 1, hi[2])),
+                 facing="east" if lo[0] < 8 else "west", params={"kind": kind, "pool": pool, "trigger": "plate"})
     # Fosse : le sol (y = 4) s'effondre ; dessous, cuvette fermée, lit de piques, marche pour remonter.
     p.fill(5, FLOOR - 2, 6, 10, FLOOR - 2, 9, DEEP_TILES)
     p.fill(5, FLOOR - 1, 6, 10, FLOOR - 1, 9, DEEP_BRICKS)
@@ -1030,8 +1067,11 @@ def trap_pits():
              params={"trigger": "cyclic", "damage": 3, "interval_seconds": 1.5})
     # Jet de flammes dans le mur est, armé par une dalle du chemin.
     p.set(15, FLOOR + 1, 3, mc("blast_furnace", facing="west", lit="true"))
-    p.marker("flames", "fire_jet", pos=(15, FLOOR + 1, 3), facing="west",
-             params={"trigger": "linked", "length": 5, "duration_seconds": 1.2})
+    p.marker("flames", "trap", pos=(14, FLOOR + 1, 3), facing="west",
+             params={"kind": "steam_vents", "trigger": "linked", "length": 5})
+    # Tourelle de cristal dans l'angle de la sortie : sort quand on s'approche.
+    p.marker("turret", "trap", pos=(13, FLOOR + 1, 13),
+             params={"kind": "crystal_turret", "trigger": "proximity", "radius": 7, "cooldown_seconds": 8})
     p.marker("flame_plate", "trigger_zone", box=((8, FLOOR + 1, 2), (10, FLOOR + 1, 3)),
              params={"once": False, "cooldown_seconds": 5}, links=["flames"])
     # Embuscade : en approchant de la sortie sud, une vague sort des niches.
@@ -1609,7 +1649,7 @@ def check_fluids(piece):
 
 
 MARKER_TYPES = {"mob_spawn", "boss_spawn", "chest", "rest_point", "arrow_trap", "spike_trap", "fire_jet", "pit",
-                "hidden_door", "lever", "trigger_zone", "wave_trigger"}
+                "hidden_door", "lever", "trigger_zone", "wave_trigger", "trap"}
 
 
 def check_markers(piece):
@@ -1629,12 +1669,13 @@ def check_markers(piece):
         for link in m.get("links", []):
             require(link in by_id and link != m["id"], piece, f"{m['id']} : lien {link} absent")
         if m["type"] == "lever":
-            require(m.get("links") and all(by_id[l]["type"] == "hidden_door" for l in m["links"]), piece, f"levier {m['id']}")
+            require(m.get("links") and all(by_id[l]["type"] in ("hidden_door", "trap") for l in m["links"]), piece,
+                    f"levier {m['id']}")
         if m["type"] == "trigger_zone":
             require(m.get("links"), piece, f"zone {m['id']} sans lien")
             for l in m["links"]:
                 t = by_id[l]
-                require(t["type"] in ("hidden_door", "wave_trigger") or t.get("params", {}).get("trigger") == "linked",
+                require(t["type"] in ("hidden_door", "wave_trigger", "trap") or t.get("params", {}).get("trigger") == "linked",
                         piece, f"zone {m['id']} vise {l} qui n'est pas lié")
             require(not (params.get("once", True) and "cooldown_seconds" in params), piece, f"{m['id']} : cooldown inutile")
         if m["type"] in ("arrow_trap", "spike_trap", "fire_jet", "pit") and params.get("trigger") == "linked":
@@ -1647,6 +1688,27 @@ def check_markers(piece):
             require(base(piece.get(*m["pos"])) == "chest", piece, f"coffre {m['id']} sans bloc de coffre")
         if m["type"] in ("arrow_trap", "fire_jet"):
             require(m.get("facing") in SIDES, piece, f"{m['id']} : orientation")
+        if m["type"] == "trap":
+            require(params.get("trigger", "plate") != "linked" or m["id"] in targeted
+                    or any(m["id"] in o.get("links", []) for o in piece.markers), piece, f"piège {m['id']} jamais déclenché")
+            if "pos" in m:
+                require(no_collision(piece.get(*m["pos"])), piece, f"piège {m['id']} : noyau dans un bloc")
+            require(piece.kind not in ("start", "boss") and piece.role not in ("rest", "boss"), piece,
+                    f"piège {m['id']} dans une pièce sans piège")
+            if "pool" in params:
+                lo = m.get("pos") or m["box"]["min"]
+                hi = m.get("pos") or m["box"]["max"]
+                for x in range(lo[0], hi[0] + 1):
+                    for z in range(lo[2], hi[2] + 1):
+                        require(no_collision(piece.get(x, lo[1], z)) and no_collision(piece.get(x, lo[1] + 1, z))
+                                and not no_collision(piece.get(x, lo[1] - 1, z)), piece,
+                                f"piège {m['id']} : emplacement non praticable en {(x, lo[1], z)}")
+                if params["pool"] == "corridor":
+                    step = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}[m.get("facing", "north")]
+                    for k in range(params.get("length", 4)):
+                        x, z = lo[0] + step[0] * k, lo[2] + step[1] * k
+                        require(no_collision(piece.get(x, lo[1], z)), piece,
+                                f"piège {m['id']} : ligne coupée par un bloc en {(x, lo[1], z)}")
         if m["type"] == "boss_spawn":
             require(piece.kind == "boss", piece, "boss_spawn hors de la salle du boss")
         if m["type"] in ("hidden_door", "pit"):

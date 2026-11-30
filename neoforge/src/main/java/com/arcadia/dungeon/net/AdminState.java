@@ -2,6 +2,9 @@ package com.arcadia.dungeon.net;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.dialogue.DialogueTree;
+import com.arcadia.dungeon.core.economy.Economy;
+import com.arcadia.dungeon.core.progression.Levels;
+import com.arcadia.dungeon.talent.TalentStore;
 import com.arcadia.dungeon.core.quest.QuestBoard;
 import com.arcadia.dungeon.core.quest.QuestLog;
 import io.netty.handler.codec.DecoderException;
@@ -22,7 +25,7 @@ import java.util.function.Function;
  * @param message détail d'un refus (raison donnée par le serveur), vide sinon
  */
 public record AdminState(int answer, String message, Settings settings, List<Quest> quests, List<PlayerRef> players,
-                         PlayerView player, DialogueView dialogue) implements CustomPacketPayload {
+                         PlayerView player, DialogueView dialogue, CheatView cheat) implements CustomPacketPayload {
 
     public static final int NONE = 0;
     public static final int SAVED = 1;
@@ -30,7 +33,9 @@ public record AdminState(int answer, String message, Settings settings, List<Que
     public static final int LIMITED = 3;
     public static final int FULL = 4;
     public static final int FAILED = 5;
-    private static final int ANSWER_MAX = FAILED;
+    /** Triche appliquée (rien d'écrit dans la configuration du monde). */
+    public static final int APPLIED = 6;
+    private static final int ANSWER_MAX = APPLIED;
 
     /** Quête du datapack telle quelle. */
     public static final int DATAPACK = 0;
@@ -79,6 +84,21 @@ public record AdminState(int answer, String message, Settings settings, List<Que
         public static final DialogueView EMPTY = new DialogueView(List.of(), "", List.of(), "", List.of());
     }
 
+    /** Niveau d'une classe du joueur visé par l'onglet Triche. */
+    public record ClassLevel(String id, int level) {}
+
+    /**
+     * Joueur visé par l'onglet Triche ; {@code id} vide : personne en ligne.
+     *
+     * @param classId classe active, vide : aucune
+     * @param bonus   points de talent donnés en plus, pour la classe active
+     * @param gear    modèles de pièces connus
+     */
+    public record CheatView(String id, String name, String classId, int level, int xp, int coins, int bonus,
+                            List<ClassLevel> classes, List<String> gear) {
+        public static final CheatView EMPTY = new CheatView("", "", "", 1, 0, 0, 0, List.of(), List.of());
+    }
+
     @Override
     public Type<AdminState> type() {
         return TYPE;
@@ -124,6 +144,19 @@ public record AdminState(int answer, String message, Settings settings, List<Que
             b.writeUtf(line.fallback, DialogueTree.MAX_FALLBACK);
             b.writeUtf(line.override, DialogueTree.MAX_FALLBACK);
         });
+        CheatView c = state.cheat;
+        Wire.text(buf, c.id);
+        Wire.text(buf, c.name);
+        Wire.text(buf, c.classId);
+        buf.writeVarInt(c.level);
+        buf.writeVarInt(c.xp);
+        buf.writeVarInt(c.coins);
+        buf.writeVarInt(c.bonus);
+        Wire.list(buf, c.classes, (b, entry) -> {
+            Wire.text(b, entry.id);
+            b.writeVarInt(entry.level);
+        });
+        Wire.list(buf, c.gear, Wire::text);
     }
 
     private static AdminState read(FriendlyByteBuf buf) {
@@ -173,8 +206,29 @@ public record AdminState(int answer, String message, Settings settings, List<Que
         String node = Wire.text(buf);
         List<Line> lines = list(buf, DialogueTree.MAX_LINES, b -> new Line(Wire.text(b),
                 b.readUtf(DialogueTree.MAX_FALLBACK), b.readUtf(DialogueTree.MAX_FALLBACK)));
+        String cheatId = Wire.text(buf);
+        String cheatName = Wire.text(buf);
+        String cheatClass = Wire.text(buf);
+        int level = buf.readVarInt();
+        int xp = buf.readVarInt();
+        int coins = buf.readVarInt();
+        int bonus = buf.readVarInt();
+        if (level < 1 || level > Levels.MAX_LEVEL || xp < 0 || xp > Levels.MAX_XP || coins < 0
+                || coins > Economy.MAX_BALANCE || bonus < 0 || bonus > TalentStore.MAX_BONUS) {
+            throw new DecoderException("Joueur visé hors bornes");
+        }
+        List<ClassLevel> classes = Wire.list(buf, b -> {
+            String id = Wire.text(b);
+            int value = b.readVarInt();
+            if (value < 1 || value > Levels.MAX_LEVEL) {
+                throw new DecoderException("Niveau hors bornes : " + value);
+            }
+            return new ClassLevel(id, value);
+        });
+        List<String> gear = Wire.list(buf, Wire::text);
         return new AdminState(answer, message, settings, quests, players, player,
-                new DialogueView(trees, tree, nodes, node, lines));
+                new DialogueView(trees, tree, nodes, node, lines),
+                new CheatView(cheatId, cheatName, cheatClass, level, xp, coins, bonus, classes, gear));
     }
 
     private static <T> List<T> list(FriendlyByteBuf buf, int max, Function<FriendlyByteBuf, T> reader) {

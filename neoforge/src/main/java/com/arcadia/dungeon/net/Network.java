@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "12";
+    public static final String VERSION = "14";
 
     private Network() {}
 
@@ -77,6 +77,12 @@ public final class Network {
                             com.arcadia.dungeon.ArcadiaDungeon.admin().onAction(player, message);
                         }
                     });
+            registrar.playToServer(CheatAction.TYPE, CheatAction.CODEC,
+                    (CheatAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.admin().onCheat(player, message);
+                        }
+                    });
             registrar.playToServer(AbandonRun.TYPE, AbandonRun.CODEC,
                     serverSide(server, (net, player) -> net.onAbandon(player)));
             registrar.playToServer(EditorRequest.TYPE, EditorRequest.CODEC,
@@ -107,6 +113,8 @@ public final class Network {
                     (message, context) -> ClientSink.get().adminState(message));
             registrar.playToClient(SkillFx.TYPE, SkillFx.CODEC,
                     (message, context) -> ClientSink.get().skillFx(message));
+            registrar.playToClient(MistScene.TYPE, MistScene.CODEC,
+                    (message, context) -> ClientSink.get().mistScene(message));
         });
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             server.onLogout(event.getEntity().getUUID());

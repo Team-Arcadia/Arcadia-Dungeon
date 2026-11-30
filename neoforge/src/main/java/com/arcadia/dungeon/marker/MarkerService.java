@@ -2,12 +2,16 @@ package com.arcadia.dungeon.marker;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.combat.CombatTracker;
+import com.arcadia.dungeon.core.generation.PlacedPiece;
+import com.arcadia.dungeon.core.grid.Cell;
+import com.arcadia.dungeon.core.grid.Grid;
 import com.arcadia.dungeon.core.run.RunResult;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,11 +68,49 @@ public final class MarkerService implements RunListener {
         Entry entry = entries.computeIfAbsent(run, key -> new Entry());
         long seed = run.run().seed();
         MarkerContext context = new MarkerContext(level, entry.players, seed, (room, entity, at, count) ->
-                combat.spawnWave(run, entity != null ? entity : run.definition().mobGroup(seed, room).entity(), at, count));
+                combat.spawnWave(run, entity != null ? entity : run.definition().mobGroup(seed, room).entity(), at, count),
+                rooms(run), false);
         entry.runtime = new MarkerRuntime(context, run.markers().all());
         entry.runtime.start();
         ArcadiaDungeon.LOGGER.info("marker event=started dungeon={} seed={} markers={} mechanisms={}",
                 run.definition().id(), seed, run.markers().all().size(), entry.runtime.size());
+    }
+
+    /** Bornes des salles et dégâts selon leur profondeur (pièges {@code trap}), calculés une fois au départ. */
+    private static MarkerContext.Rooms rooms(RunInstance run) {
+        List<PlacedPiece> pieces = run.dungeon().map(dungeon -> dungeon.layout().pieces()).orElse(List.of());
+        BlockPos origin = run.origin().orElse(BlockPos.ZERO);
+        AABB[] boxes = new AABB[pieces.size()];
+        double[] damage = new double[pieces.size()];
+        for (int i = 0; i < pieces.size(); i++) {
+            PlacedPiece piece = pieces.get(i);
+            int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
+            int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+            for (Cell cell : piece.footprint()) {
+                x0 = Math.min(x0, cell.x());
+                y0 = Math.min(y0, cell.y());
+                z0 = Math.min(z0, cell.z());
+                x1 = Math.max(x1, cell.x());
+                y1 = Math.max(y1, cell.y());
+                z1 = Math.max(z1, cell.z());
+            }
+            boxes[i] = new AABB(origin.getX() + x0 * Grid.CELL, origin.getY() + y0 * Grid.CELL, origin.getZ() + z0 * Grid.CELL,
+                    origin.getX() + (x1 + 1) * Grid.CELL, origin.getY() + (y1 + 1) * Grid.CELL,
+                    origin.getZ() + (z1 + 1) * Grid.CELL);
+            // Un piège blesse comme un mob de la salle face à un joueur seul : la profondeur compte, pas le groupe.
+            damage[i] = run.definition().damageMultiplier(1, piece.depth());
+        }
+        return new MarkerContext.Rooms() {
+            @Override
+            public AABB box(int room) {
+                return room >= 0 && room < boxes.length ? boxes[room] : null;
+            }
+
+            @Override
+            public double damage(int room) {
+                return room >= 0 && room < damage.length ? damage[room] : 1;
+            }
+        };
     }
 
     @Override

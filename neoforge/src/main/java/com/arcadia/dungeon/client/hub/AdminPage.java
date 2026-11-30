@@ -13,8 +13,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Onglet Administration (opérateurs) : trois sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
- * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage). L'onglet n'est montré qu'aux
+ * Onglet Administration (opérateurs) : quatre sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
+ * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage), Triche (niveau, rouages, talents,
+ * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne). L'onglet n'est montré qu'aux
  * opérateurs ; le serveur revérifie la permission à chaque demande et renvoie l'état, avec sa réponse, affichée en
  * haut à droite quelques secondes.
  */
@@ -23,14 +24,16 @@ public final class AdminPage extends HubPage {
     public static final int QUESTS = 0;
     public static final int PLAYERS = 1;
     public static final int DIALOGUES = 2;
+    public static final int CHEATS = 3;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
     private static final String[] SECTIONS = {"arcadia_dungeon.admin.section.quests",
-            "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues"};
+            "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues",
+            "arcadia_dungeon.admin.section.cheats"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
-            new AdminDialoguesView(this)};
+            new AdminDialoguesView(this), new AdminCheatView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
@@ -88,6 +91,7 @@ public final class AdminPage extends HubPage {
         answeredAt = System.currentTimeMillis();
         String key = switch (admin.answer()) {
             case AdminState.SAVED -> "arcadia_dungeon.admin.answer.saved";
+            case AdminState.APPLIED -> "arcadia_dungeon.admin.answer.applied";
             case AdminState.LIMITED -> "arcadia_dungeon.admin.answer.limited";
             case AdminState.FULL -> "arcadia_dungeon.admin.answer.full";
             case AdminState.FAILED -> "arcadia_dungeon.admin.answer.failed";
@@ -95,9 +99,10 @@ public final class AdminPage extends HubPage {
         };
         answer = admin.message().isEmpty() ? Component.translatable(key)
                 : Component.translatable(key).append(" : ").append(Component.literal(admin.message()));
-        answerColor = admin.answer() == AdminState.SAVED ? Theme.HEAL
+        boolean good = admin.answer() == AdminState.SAVED || admin.answer() == AdminState.APPLIED;
+        answerColor = good ? Theme.HEAL
                 : admin.answer() == AdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
-        UiSounds.click(admin.answer() == AdminState.SAVED ? 1.4f : 0.7f);
+        UiSounds.click(good ? 1.4f : 0.7f);
     }
 
     /** Change de section (boutons, auto-test). */
@@ -122,6 +127,10 @@ public final class AdminPage extends HubPage {
 
     public AdminPlayersView playersView() {
         return (AdminPlayersView) views[PLAYERS];
+    }
+
+    public AdminCheatView cheatView() {
+        return (AdminCheatView) views[CHEATS];
     }
 
     public AdminDialoguesView dialoguesView() {

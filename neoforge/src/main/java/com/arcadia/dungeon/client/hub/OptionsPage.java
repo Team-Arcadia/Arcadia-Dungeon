@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.hub;
 
+import com.arcadia.dungeon.client.dialogue.DialogueClient;
 import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.client.ui.Draw;
 import com.arcadia.dungeon.client.ui.Theme;
@@ -76,7 +77,11 @@ final class OptionsPage extends HubPage {
                     dirty = true;
                 }));
         by += step;
-        panelH = Math.min(h, by - y + PAD + Theme.LINE * 2);
+        screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.dialogue.direct"),
+                Component.translatable("arcadia_dungeon.dialogue.direct.hint"), DialogueClient.direct(),
+                DialogueClient::direct));
+        by += step;
+        panelH =Math.min(h, by - y + PAD + Theme.LINE * 2);
     }
 
     @Override

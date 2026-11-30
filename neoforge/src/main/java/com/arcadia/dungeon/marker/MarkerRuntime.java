@@ -46,6 +46,7 @@ public final class MarkerRuntime {
                 case CHEST -> new ChestMarker(marker);
                 case REST_POINT -> new RestPoint(marker);
                 case WAVE_TRIGGER -> new WaveTrigger(marker, spawnsOf(marker, placed));
+                case TRAP -> new ArcaneTrap(marker);
                 default -> null;
             };
             if (mechanism != null) {
@@ -56,16 +57,25 @@ public final class MarkerRuntime {
         for (InstanceMarkers.Placed marker : markers) {
             if (marker.type() == MarkerType.LEVER) {
                 List<HiddenDoor> doors = new ArrayList<>();
+                List<ArcaneTrap> traps = new ArrayList<>();
                 for (Mechanism target : targets(marker, built)) {
                     if (target instanceof HiddenDoor door) {
                         doors.add(door);
+                    } else if (target instanceof ArcaneTrap trap) {
+                        traps.add(trap);
                     }
                 }
-                Lever lever = new Lever(marker, doors);
+                Lever lever = new Lever(marker, doors, traps);
                 levers.add(lever);
                 built.put(key(marker.room(), marker.id()), lever);
             } else if (marker.type() == MarkerType.TRIGGER_ZONE) {
                 built.put(key(marker.room(), marker.id()), new TriggerZone(marker, targets(marker, built)));
+            }
+        }
+        // Pièges liés entre eux (chaînage), aux portes et aux vagues.
+        for (InstanceMarkers.Placed marker : markers) {
+            if (marker.type() == MarkerType.TRAP && built.get(key(marker.room(), marker.id())) instanceof ArcaneTrap trap) {
+                trap.links(targets(marker, built));
             }
         }
         List<Mechanism> ordered = new ArrayList<>();
@@ -134,6 +144,26 @@ public final class MarkerRuntime {
             if (lever.isAt(pos)) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    /** Pièges {@code trap} de l'instance (tests, essais de l'éditeur). */
+    public List<ArcaneTrap> traps() {
+        List<ArcaneTrap> traps = new ArrayList<>();
+        for (Mechanism mechanism : mechanisms) {
+            if (mechanism instanceof ArcaneTrap trap) {
+                traps.add(trap);
+            }
+        }
+        return traps;
+    }
+
+    /** Déclenche un piège tout de suite (essai depuis l'éditeur). */
+    public boolean force(int room, String id) {
+        if (byKey.get(key(room, id)) instanceof ArcaneTrap trap) {
+            trap.force(context);
+            return true;
         }
         return false;
     }

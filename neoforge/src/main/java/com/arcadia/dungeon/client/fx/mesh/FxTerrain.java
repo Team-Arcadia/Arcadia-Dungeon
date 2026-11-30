@@ -1,4 +1,4 @@
-package com.arcadia.dungeon.client.fxlab;
+package com.arcadia.dungeon.client.fx.mesh;
 
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -13,19 +13,19 @@ import net.minecraft.world.level.block.state.BlockState;
  * creux sombre couvre sa place tant qu'il est en l'air. Le monde n'est jamais modifié : rien à restaurer, rien
  * qui fuit. Lecture des blocs et dessin sans allocation.
  */
-final class LabTerrain {
+public final class FxTerrain {
 
-    static final ResourceLocation HOLE = ResourceLocation.withDefaultNamespace("block/black_concrete");
+    public static final ResourceLocation HOLE = ResourceLocation.withDefaultNamespace("block/black_concrete");
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     private static final float TAU = (float) (Math.PI * 2);
     private static int bx;
     private static int by;
     private static int bz;
 
-    private LabTerrain() {}
+    private FxTerrain() {}
 
     /** Bloc du sol sous (x, z) à hauteur ~{@code y} (deux essais vers le bas), ou {@code null}. */
-    private static BlockState ground(LabSolids s, double x, double y, double z) {
+    private static BlockState ground(FxSolids s, double x, double y, double z) {
         bx = (int) Math.floor(x);
         bz = (int) Math.floor(z);
         int top = (int) Math.floor(y + 0.01) - 1;
@@ -45,12 +45,12 @@ final class LabTerrain {
      * (bascule et rotation lente), flottent, puis retombent à leur place ; {@code t} est l'âge depuis le début du
      * soulèvement, {@code life} sa durée totale. {@code swirl} fait tourner l'ensemble autour du centre.
      */
-    static void lift(LabSolids s, FxInstance fx, float t, double cx, double cy, double cz, int count, float radius,
+    public static void lift(FxSolids s, FxInstance fx, float t, double cx, double cy, double cz, int count, float radius,
                      float lift, float life, float swirl, int salt) {
         if (t < 0 || t > life) {
             return;
         }
-        int n = LabEmit.count(fx, count);
+        int n = FxEmit.count(fx, count);
         for (int i = 0; i < n; i++) {
             float a = FxDraw.unit(fx.seed, salt + i) * TAU;
             float r = radius * (0.25f + 0.75f * (float) Math.sqrt(FxDraw.unit(fx.seed, salt + 100 + i)));
@@ -59,8 +59,8 @@ final class LabTerrain {
                 continue;
             }
             float delay = 0.12f * FxDraw.unit(fx.seed, salt + 200 + i);
-            float k = LabEmit.clamp((t / life - delay) / (1 - delay));
-            float up = LabEmit.easeOut(LabEmit.span(k, 0, 0.25f)) * (1 - LabEmit.easeIn(LabEmit.span(k, 0.78f, 1)));
+            float k = FxEmit.clamp((t / life - delay) / (1 - delay));
+            float up = FxEmit.easeOut(FxEmit.span(k, 0, 0.25f)) * (1 - FxEmit.easeIn(FxEmit.span(k, 0.78f, 1)));
             if (up <= 0.001f) {
                 continue;
             }
@@ -86,12 +86,12 @@ final class LabTerrain {
      * Projection : {@code count} blocs autour du centre partent en cloche vers l'extérieur ({@code speed} blocs par
      * tick, gravité), tournent, puis rétrécissent et disparaissent en fin de vol.
      */
-    static void blast(LabSolids s, FxInstance fx, float t, double cx, double cy, double cz, int count, float radius,
+    public static void blast(FxSolids s, FxInstance fx, float t, double cx, double cy, double cz, int count, float radius,
                       float speed, float life, int salt) {
         if (t < 0 || t > life) {
             return;
         }
-        int n = LabEmit.count(fx, count);
+        int n = FxEmit.count(fx, count);
         for (int i = 0; i < n; i++) {
             float a = FxDraw.unit(fx.seed, salt + i) * TAU;
             float r = radius * (float) Math.sqrt(FxDraw.unit(fx.seed, salt + 100 + i));
@@ -108,9 +108,9 @@ final class LabTerrain {
                 continue;
             }
             float k = t / life;
-            float size = (0.85f - 0.3f * FxDraw.unit(fx.seed, salt + 400 + i)) * (1 - LabEmit.easeIn(LabEmit.span(k,
+            float size = (0.85f - 0.3f * FxDraw.unit(fx.seed, salt + 400 + i)) * (1 - FxEmit.easeIn(FxEmit.span(k,
                     0.6f, 1)));
-            hole(s, bx, by, bz, 1 - LabEmit.span(k, 0.7f, 1));
+            hole(s, bx, by, bz, 1 - FxEmit.span(k, 0.7f, 1));
             s.push(x, y - size / 2, z);
             s.yaw(t * 9 * FxDraw.signed(fx.seed, salt + 500 + i));
             s.pitch(t * 7 * FxDraw.signed(fx.seed, salt + 600 + i));
@@ -121,9 +121,9 @@ final class LabTerrain {
     }
 
     /** Orbite : blocs du terrain arrachés qui tournent autour d'un point en l'air, tirés vers lui par {@code pull}. */
-    static void orbit(LabSolids s, FxInstance fx, float t, double cx, double cy, double cz, double groundY, int count,
+    public static void orbit(FxSolids s, FxInstance fx, float t, double cx, double cy, double cz, double groundY, int count,
                       float radius, float pull, float fade, int salt) {
-        int n = LabEmit.count(fx, count);
+        int n = FxEmit.count(fx, count);
         for (int i = 0; i < n; i++) {
             float a = FxDraw.unit(fx.seed, salt + i) * TAU;
             float r = radius * (0.5f + 0.5f * FxDraw.unit(fx.seed, salt + 100 + i));
@@ -131,8 +131,8 @@ final class LabTerrain {
             if (state == null) {
                 continue;
             }
-            float p = LabEmit.clamp(pull - 0.25f * FxDraw.unit(fx.seed, salt + 200 + i));
-            float e = LabEmit.easeOut(p);
+            float p = FxEmit.clamp(pull - 0.25f * FxDraw.unit(fx.seed, salt + 200 + i));
+            float e = FxEmit.easeOut(p);
             float ang = a + t * (0.05f + 0.07f * e) * (FxDraw.unit(fx.seed, salt + 300 + i) > 0.3f ? 1 : -1);
             float rr = r + (radius * 0.35f - r) * e;
             float ly = (float) ((cy - groundY) * e + FxDraw.signed(fx.seed, salt + 400 + i) * 1.2f * e);
@@ -151,12 +151,12 @@ final class LabTerrain {
     }
 
     /** Creux sombre à la place d'un bloc parti ({@code amount} 0 à 1). */
-    private static void hole(LabSolids s, int x, int y, int z, float amount) {
+    private static void hole(FxSolids s, int x, int y, int z, float amount) {
         if (amount <= 0.05f) {
             return;
         }
         s.push(x + 0.5, y + 1, z + 0.5);
-        s.box(0, 0.006f, 0, 0.98f * amount, 0.012f, 0.98f * amount, HOLE, 0xFF0C0C12, LabSolids.DARK_LIGHT);
+        s.box(0, 0.006f, 0, 0.98f * amount, 0.012f, 0.98f * amount, HOLE, 0xFF0C0C12, FxSolids.DARK_LIGHT);
         s.pop();
     }
 }

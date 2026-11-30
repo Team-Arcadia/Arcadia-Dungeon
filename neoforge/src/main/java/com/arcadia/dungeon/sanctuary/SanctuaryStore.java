@@ -31,6 +31,8 @@ public final class SanctuaryStore extends SavedData {
     private Site site;
     /** Numéro de la dernière pose : un personnage posé par une pose plus ancienne se retire de lui-même. */
     private long stamp;
+    /** Version des blocs du lieu posé ({@link SanctuaryService#HALL_VERSION}) ; 0 : posé avant qu'on la compte. */
+    private int hallVersion;
 
     private SanctuaryStore() {}
 
@@ -47,6 +49,15 @@ public final class SanctuaryStore extends SavedData {
     public void set(Site value) {
         site = value;
         stamp++;
+        setDirty();
+    }
+
+    public int hallVersion() {
+        return hallVersion;
+    }
+
+    public void hallVersion(int value) {
+        hallVersion = value;
         setDirty();
     }
 
@@ -82,6 +93,7 @@ public final class SanctuaryStore extends SavedData {
     public static SanctuaryStore load(CompoundTag tag, HolderLookup.Provider registries) {
         SanctuaryStore store = new SanctuaryStore();
         store.stamp = tag.getLong("stamp");
+        store.hallVersion = tag.getInt("hall_version");
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         int[] box = tag.getIntArray("bounds");
         if (dimension != null && box.length == 6) {
@@ -95,6 +107,7 @@ public final class SanctuaryStore extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong("stamp", stamp);
+        tag.putInt("hall_version", hallVersion);
         if (site != null) {
             tag.putString("dimension", site.dimension().location().toString());
             BoundingBox b = site.bounds();

@@ -173,6 +173,28 @@ public final class QuestLog {
     }
 
     /**
+     * Mène au but les quêtes du journal non réclamées (menu d'administration) ; les quêtes du jour sont acceptées.
+     *
+     * @return nombre de quêtes changées
+     */
+    public int finishAll(Function<String, Optional<QuestDefinition>> lookup) {
+        if (!dailies.isEmpty()) {
+            accepted = true;
+        }
+        int changed = 0;
+        List<Entry> all = new ArrayList<>(dailies);
+        all.addAll(permanents.values());
+        for (Entry entry : all) {
+            QuestDefinition definition = entry.claimed ? null : lookup.apply(entry.id).orElse(null);
+            if (definition != null && entry.progress < definition.objective().count()) {
+                entry.progress = definition.objective().count();
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /**
      * Réclame une quête finie : elle ne se réclame qu'une fois ; le titre gagné devient le titre porté.
      *
      * @return la définition à récompenser, vide si refusé

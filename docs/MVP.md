@@ -182,6 +182,12 @@ Ce qui existe (code client sous `com.arcadia.dungeon.client`, jamais chargé sur
 
 Hors MVP : éditeur de salles dans ArcadiaBuild (dépendance facultative), voir [EDITEUR.md](EDITEUR.md).
 
+## Pièges
+
+Marqueur `trap` : dix pièges magie et mécanique pilotés par données (type, déclencheur, télégraphe minimal,
+recharge, coup unique, liens, désarmement), dégâts serveur plafonnés, essai depuis l'éditeur. Détail :
+[PIEGES.md](PIEGES.md).
+
 ## Tests
 
 - `core` : JUnit pour chaque règle.

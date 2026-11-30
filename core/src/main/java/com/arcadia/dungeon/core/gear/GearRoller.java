@@ -71,6 +71,12 @@ public final class GearRoller {
         return List.copyOf(pieces);
     }
 
+    /** Une pièce d'un modèle et d'une rareté choisis (menu d'administration), statistiques tirées par seed. */
+    public static GearPiece forge(GearBase base, Rarity rarity, int itemLevel, String classId, long seed) {
+        int level = Math.max(1, Math.min(GearPiece.MAX_ITEM_LEVEL, itemLevel));
+        return piece(base, rarity, level, classId, SeededRandom.stream(seed, "forge", 0));
+    }
+
     private static GearPiece piece(GearBase base, Rarity rarity, int itemLevel, String classId, SeededRandom random) {
         List<GearStat> pool = new ArrayList<>(base.stats().subList(1, base.stats().size()));
         List<StatRoll> stats = new ArrayList<>();

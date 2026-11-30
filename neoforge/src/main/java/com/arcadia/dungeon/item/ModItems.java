@@ -63,6 +63,10 @@ public final class ModItems {
     public static final DeferredItem<Item> GEAR_RING = ITEMS.register("gear_ring",
             () -> new Item(new Item.Properties().stacksTo(1)));
 
+    /** Sceptre de brume (opérateurs) : jamais fabriqué, hors de l'onglet créatif, donné par {@code /arcadia_dungeon mist give}. */
+    public static final DeferredItem<MistScepterItem> MIST_SCEPTER = ITEMS.register("mist_scepter",
+            () -> new MistScepterItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
     public static final List<DeferredItem<? extends Item>> ALL =
             List.of(GUARDIAN_HAMMER, GUARDIAN_BULWARK, MAGE_STAFF, ENGINEER_WRENCH, HUNTER_BOW);
 

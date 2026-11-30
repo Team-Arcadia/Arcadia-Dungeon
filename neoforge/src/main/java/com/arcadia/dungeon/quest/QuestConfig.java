@@ -37,6 +37,7 @@ public final class QuestConfig {
         TIME_ZONE = builder.comment("Fuseau du renouvellement (ex. Europe/Paris, UTC) ; vide : celui du serveur.")
                 .define("timeZone", "");
         builder.pop();
+        com.arcadia.dungeon.mist.MistConfig.define(builder);
         SPEC = builder.build();
     }
 
@@ -47,6 +48,7 @@ public final class QuestConfig {
             return;
         }
         dailyCount = DAILY_COUNT.get();
+        com.arcadia.dungeon.mist.MistConfig.load();
         resetHour = RESET_HOUR.get();
         String name = TIME_ZONE.get().trim();
         try {

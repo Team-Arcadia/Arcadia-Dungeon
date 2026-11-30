@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -14,7 +15,7 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import static com.arcadia.dungeon.client.fxlab.LabEmit.*;
+import static com.arcadia.dungeon.client.fx.mesh.FxEmit.*;
 
 /**
  * Sorts d'essai qui frappent : faille à pistons (faille arcanique au sol d'où jaillissent des pistons en
@@ -114,7 +115,7 @@ final class LabStrikeFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             for (int i = 0; i < LabSpell.PISTONS; i++) {
                 float f = fire(i);
                 if (age < f - 4 || age > f + 22) {
@@ -198,7 +199,7 @@ final class LabStrikeFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float up = back(span(age, ERUPT, ERUPT + 3));
             float down = easeIn(span(age, 24, 34));
             if (age < ERUPT || down >= 1) {
@@ -213,10 +214,10 @@ final class LabStrikeFx {
                 s.push(fx.x + Math.cos(a) * LabSpell.RING_RADIUS, y, fx.z + Math.sin(a) * LabSpell.RING_RADIUS);
                 s.yaw((float) (Math.PI / 2 - a) * 57.29578f);
                 s.pitch(16);
-                s.box(0, 0.8f, 0, 0.24f, 1.6f, 0.24f, LabSolids.IRON, 0xFFB8B8C4, light);
-                s.box(0, 0.3f, 0, 0.32f, 0.1f, 0.32f, LabSolids.BRASS, METAL, light);
-                s.box(0, 1.7f, 0, 0.15f, 0.22f, 0.15f, LabSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
-                s.box(0, 1.86f, 0, 0.07f, 0.12f, 0.07f, LabSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
+                s.box(0, 0.8f, 0, 0.24f, 1.6f, 0.24f, FxSolids.IRON, 0xFFB8B8C4, light);
+                s.box(0, 0.3f, 0, 0.32f, 0.1f, 0.32f, FxSolids.BRASS, METAL, light);
+                s.box(0, 1.7f, 0, 0.15f, 0.22f, 0.15f, FxSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
+                s.box(0, 1.86f, 0, 0.07f, 0.12f, 0.07f, FxSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
                 s.pop();
             }
         }
@@ -306,7 +307,7 @@ final class LabStrikeFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             if (age < 2 || age > 44) {
                 return;
             }
@@ -391,7 +392,7 @@ final class LabStrikeFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             s.lightAt(fx.x, fx.y, fx.z);
             int light = s.light();
             for (int j = 0; j < BOLTS; j++) {
@@ -410,10 +411,10 @@ final class LabStrikeFx {
                 if (f >= 1) {
                     s.pitch(24 * FxDraw.signed(fx.seed, j * 3 + 2));
                 }
-                s.box(0, 0.27f, 0, 0.13f, 0.54f, 0.13f, LabSolids.IRON, tint, lit);
-                s.box(0, 0.6f, 0, 0.32f, 0.13f, 0.32f, LabSolids.IRON, tint, lit);
+                s.box(0, 0.27f, 0, 0.13f, 0.54f, 0.13f, FxSolids.IRON, tint, lit);
+                s.box(0, 0.6f, 0, 0.32f, 0.13f, 0.32f, FxSolids.IRON, tint, lit);
                 s.yaw(45);
-                s.box(0, 0.6f, 0, 0.32f, 0.13f, 0.32f, LabSolids.IRON, tint, lit);
+                s.box(0, 0.6f, 0, 0.32f, 0.13f, 0.32f, FxSolids.IRON, tint, lit);
                 s.pop();
             }
         }

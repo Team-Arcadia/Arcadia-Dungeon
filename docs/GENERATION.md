@@ -140,7 +140,7 @@ La réservation des cellules et les culs-de-sac de l'Usine suppriment les embran
 - Générateur aléatoire fixé par nous (SplitMix64) ou `java.util.Random`, jamais celui du monde.
 - Parcourir les pièces dans l'ordre du manifeste ; aucune décision issue de l'ordre d'un `HashMap` ou `HashSet`.
 - Poids entiers.
-- Un flux par usage, dérivé de la seed : plan, connecteurs, vagues, butin. Changer la décoration ne change pas le plan.
+- Un flux par usage, dérivé de la seed : plan, connecteurs, vagues, butin, pièges (`traps`, un flux par pièce). Changer la décoration ne change pas le plan.
 - Sous-seed d'essai obtenue par mélange de `(seed, essai)`.
 - Seed texte convertie en nombre (FNV-1a, déjà utilisé dans l'ancien code).
 - Enregistrer avec chaque run : seed, version du kit, version de l'algorithme. Modifier un kit change les donjons obtenus.
@@ -155,6 +155,16 @@ Les seeds ne donneront pas les mêmes donjons qu'en Python : seules les règles 
 - Espacer les instances de plus que l'emprise maximale.
 - Poser les connecteurs après les pièces.
 - Faire apparaître joueurs, vagues et boss sur les marqueurs ; `danger` et la profondeur règlent la difficulté.
+
+### Pièges tirés par seed
+
+Après l'assemblage, `core/.../generation/TrapDraw` passe sur chaque pièce posée : un marqueur `trap` à famille
+(`pool` : `corridor`, `room`, `hall`) reçoit un type tiré par poids parmi les pièges compatibles avec sa géométrie ;
+un emplacement facultatif (`chance` sous 1) est gardé avec une chance qui monte de 0,06 par porte depuis le départ
+(plafond à 10 portes). Les deux tirages d'un emplacement sont toujours faits, dans l'ordre du manifeste : garder ou
+non un piège ne change pas le type des suivants. Rien n'est tiré dans la pièce de départ, la salle de boss ou une
+pièce de repos. Le plan n'en dépend pas : seuls les marqueurs de l'instance changent (`world.InstanceMarkers`).
+Règles et familles : [PIEGES.md](PIEGES.md#pièges-des-donjons-générés).
 
 ### Pièges connus
 

@@ -96,6 +96,9 @@ public final class MusicDirector {
             nearHub = false;
             return null;
         }
+        if (minecraft.level.dimension() == com.arcadia.dungeon.mist.MistHall.KEY) {
+            return ModSounds.MUSIC_MIST;
+        }
         RunHud hud = ClientState.INSTANCE.hud();
         if (hud != null) {
             if (hud.hasBoss()) {

@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxHandler;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -88,7 +89,7 @@ abstract class LabFx implements FxHandler {
     }
 
     /** Part pleine, dessinée après les entités par {@link LabClient}. */
-    final void drawSolids(FxInstance fx, float age, LabSolids s) {
+    final void drawSolids(FxInstance fx, float age, FxSolids s) {
         s.lightAt(fx.x, fx.y, fx.z);
         if (staged(fx)) {
             LabCharge.solids(this, fx, age, s);
@@ -113,7 +114,7 @@ abstract class LabFx implements FxHandler {
     }
 
     /** Part pleine propre au sort pendant la charge. */
-    void preSolids(FxInstance fx, float age, LabSolids s) {
+    void preSolids(FxInstance fx, float age, FxSolids s) {
     }
 
     /** Sons et particules propres au sort, {@code age} compté depuis la relâche. */
@@ -123,5 +124,5 @@ abstract class LabFx implements FxHandler {
     abstract void glow(FxInstance fx, float age, FxDraw draw);
 
     /** Part pleine, depuis la relâche. */
-    abstract void solids(FxInstance fx, float age, LabSolids s);
+    abstract void solids(FxInstance fx, float age, FxSolids s);
 }

@@ -1,5 +1,9 @@
 package com.arcadia.dungeon.core.kit.marker;
 
+import com.arcadia.dungeon.core.trap.TrapKind;
+import com.arcadia.dungeon.core.trap.TrapPool;
+import com.arcadia.dungeon.core.trap.TrapTrigger;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -50,7 +54,26 @@ public enum MarkerType {
     TRIGGER_ZONE(true, FacingRule.NONE,
             bool("once", true), seconds("cooldown_seconds", 0.25, ParamSpec.MAX_SECONDS, 2)),
     WAVE_TRIGGER(false, FacingRule.NONE,
-            ParamSpec.id("group"), integer("count", 1, 20, 3));
+            ParamSpec.id("group"), integer("count", 1, 20, 3)),
+    /**
+     * Piège magie et mécanique générique (docs/PIEGES.md) : type, déclencheur, télégraphe, recharge, liens vers
+     * d'autres pièges ; un noyau qu'on peut frapper pour le désarmer.
+     */
+    TRAP(true, FacingRule.HORIZONTAL,
+            choice("kind", "chain_snare", TrapKind.ids()),
+            choice("trigger", "plate", TrapTrigger.ids()),
+            seconds("telegraph_seconds", 0, 10, 0),
+            seconds("arm_seconds", 0, 60, 0),
+            seconds("cooldown_seconds", 0, ParamSpec.MAX_SECONDS, 0),
+            bool("once", false),
+            number("power", 0.25, 4, 1),
+            integer("length", 1, 16, 4),
+            number("radius", 1, 16, 4),
+            seconds("offset_seconds", 0, 60, 0),
+            seconds("chain_seconds", 0, 10, 0.5),
+            bool("disarmable", true),
+            choice("pool", "none", TrapPool.ids()),
+            number("chance", 0.05, 1, 1));
 
     /** Ce que le champ {@code facing} accepte. */
     public enum FacingRule { NONE, HORIZONTAL, ANY, REQUIRED }
@@ -95,7 +118,7 @@ public enum MarkerType {
     }
 
     public boolean isTrap() {
-        return this == ARROW_TRAP || this == SPIKE_TRAP || this == FIRE_JET || this == PIT;
+        return this == ARROW_TRAP || this == SPIKE_TRAP || this == FIRE_JET || this == PIT || this == TRAP;
     }
 
     /** Ce marqueur fait bouger des blocs : son volume est borné. */
@@ -106,8 +129,10 @@ public enum MarkerType {
     /** Les liens que ce type peut porter. */
     public boolean canLink(MarkerType target) {
         return switch (this) {
-            case LEVER -> target == HIDDEN_DOOR;
+            case LEVER -> target == HIDDEN_DOOR || target == TRAP;
             case TRIGGER_ZONE -> target == HIDDEN_DOOR || target == WAVE_TRIGGER || target.isTrap();
+            // Chaînage : un piège qui part déclenche ses liens (autres pièges, porte, vague).
+            case TRAP -> target == TRAP || target == HIDDEN_DOOR || target == WAVE_TRIGGER;
             case WAVE_TRIGGER -> target == MOB_SPAWN;
             default -> false;
         };

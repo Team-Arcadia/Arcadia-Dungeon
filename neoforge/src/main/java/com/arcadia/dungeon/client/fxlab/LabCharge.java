@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -7,7 +8,7 @@ import com.arcadia.dungeon.client.fx.FxParticles;
 import com.arcadia.dungeon.client.fx.FxSounds;
 import net.minecraft.sounds.SoundEvents;
 
-import static com.arcadia.dungeon.client.fxlab.LabEmit.*;
+import static com.arcadia.dungeon.client.fx.mesh.FxEmit.*;
 
 /**
  * Part commune des sorts d'essai, autour du point du sort :
@@ -87,7 +88,7 @@ final class LabCharge {
                 float r = size * (1.05f - 0.25f * k);
                 float rot = (k % 2 == 0 ? 1 : -1) * age * 0.04f;
                 float reveal = clamp(p * 1.4f - k * 0.15f);
-                LabMesh.ring(draw, x, y + 0.06 + k * 0.02, z, 0, 1, 0, r, 0.1f + 0.06f * k, rot, 0, reveal,
+                FxMesh.ring(draw, x, y + 0.06 + k * 0.02, z, 0, 1, 0, r, 0.1f + 0.06f * k, rot, 0, reveal,
                         alpha(k == 1 ? f.accent : f.main, 0.9f * in), 0.5f);
             }
             for (int k = 0; k < 8; k++) {
@@ -97,16 +98,16 @@ final class LabCharge {
                         0.45f, k & 3, alpha(f.accent, p * (1 - rise) * in));
             }
             int n = Math.round(30 * fx.lod * (0.5f + f.power * 0.5f));
-            LabMesh.converge(draw, x, y + CORE_Y, z, size * 1.8f, age, p, n, fx.seed, alpha(f.accent, in));
-            LabMesh.orb(draw, x, y + CORE_Y, z, 0.15f + 0.45f * e * Math.min(1.4f, f.power), age * 0.2f,
+            FxMesh.converge(draw, x, y + CORE_Y, z, size * 1.8f, age, p, n, fx.seed, alpha(f.accent, in));
+            FxMesh.orb(draw, x, y + CORE_Y, z, 0.15f + 0.45f * e * Math.min(1.4f, f.power), age * 0.2f,
                     alpha(f.main, 0.9f * in), alpha(f.accent, 0.9f * in));
             if (f.power >= 2) {
                 float sky = size * 2.4f * e;
                 draw.circle(x, y + SKY_Y, z, 0, -1, 0, sky, -age * 0.02f, FxDraw.CIRCLE_MAGE, variant, p,
                         alpha(f.main, 0.85f * in));
-                LabMesh.ring(draw, x, y + SKY_Y, z, 0, 1, 0, sky * 1.08f, 0.3f, age * 0.03f, 0, p,
+                FxMesh.ring(draw, x, y + SKY_Y, z, 0, 1, 0, sky * 1.08f, 0.3f, age * 0.03f, 0, p,
                         alpha(f.accent, in), 0.6f);
-                LabMesh.ring(draw, x, y + SKY_Y - 0.5, z, 0, 1, 0, sky * 0.7f, 0.2f, -age * 0.05f, 0, p,
+                FxMesh.ring(draw, x, y + SKY_Y - 0.5, z, 0, 1, 0, sky * 0.7f, 0.2f, -age * 0.05f, 0, p,
                         alpha(f.main, in), 0.4f);
                 draw.beam(x, y + SKY_Y, z, x, y + CORE_Y, z, 0.25f + 0.5f * p * p, alpha(f.main, 0.6f * p * in));
             }
@@ -115,15 +116,15 @@ final class LabCharge {
             float k = span(t, 0, 30);
             float fade = 1 - easeIn(k);
             float grow = easeOut(span(t, 0, 16));
-            LabMesh.wall(draw, x, y, z, size * (0.3f + 2.4f * grow), (2.8f * f.power) * (1 - k),
+            FxMesh.wall(draw, x, y, z, size * (0.3f + 2.4f * grow), (2.8f * f.power) * (1 - k),
                     alpha(f.main, 0.6f * fade), 0.5f);
-            LabMesh.flatRing(draw, x, y + 0.08, z, size * (0.3f + 3f * grow), 0.35f * (1 - k) + 0.1f,
+            FxMesh.flatRing(draw, x, y + 0.08, z, size * (0.3f + 3f * grow), 0.35f * (1 - k) + 0.1f,
                     alpha(0xFFFFFFFF, 0.7f * fade), 0.8f);
             draw.shockRing(x, y, z, size * 2.6f * grow, alpha(f.accent, 0.55f * fade), fx.seed);
-            LabMesh.rays(draw, x, y, z, size * (1 + 1.5f * grow), 14, fx.seed, alpha(f.accent, fade));
+            FxMesh.rays(draw, x, y, z, size * (1 + 1.5f * grow), 14, fx.seed, alpha(f.accent, fade));
             float col = 1 - span(t, 2, 16);
             if (col > 0) {
-                LabMesh.pillar(draw, x, y, z, 0.5f * f.power + 0.4f * col, 18 * f.power, age,
+                FxMesh.pillar(draw, x, y, z, 0.5f * f.power + 0.4f * col, 18 * f.power, age,
                         alpha(f.main, col));
             }
             float flash = 1 - span(t, 0, 7);
@@ -132,7 +133,7 @@ final class LabCharge {
                 draw.halo(x, y + CORE_Y, z, size * 2.2f * flash, alpha(f.main, 0.5f * flash));
             }
             if (f.power >= 2) {
-                LabMesh.ring(draw, x, y + SKY_Y, z, 0, 1, 0, size * (2.6f + 2.5f * grow), 0.6f * fade, 0, 0, 1,
+                FxMesh.ring(draw, x, y + SKY_Y, z, 0, 1, 0, size * (2.6f + 2.5f * grow), 0.6f * fade, 0, 0, 1,
                         alpha(f.accent, fade), 0.7f);
             }
         }
@@ -142,23 +143,23 @@ final class LabCharge {
             if (trace > 0) {
                 draw.ground(x, y + 0.035, z, size * 1.2f, (fx.seed & 7) * 0.8f, FxAtlas.CRACKS,
                         alpha(f.accent, 0.85f * trace));
-                LabMesh.rays(draw, x, y, z, size * 1.6f, 10, fx.seed ^ 0x5A5AL, alpha(f.accent, 0.55f * trace));
-                LabMesh.flatRing(draw, x, y + 0.05, z, size * 0.95f, 0.07f, alpha(f.main, 0.5f * trace), 0.2f);
+                FxMesh.rays(draw, x, y, z, size * 1.6f, 10, fx.seed ^ 0x5A5AL, alpha(f.accent, 0.55f * trace));
+                FxMesh.flatRing(draw, x, y + 0.05, z, size * 0.95f, 0.07f, alpha(f.main, 0.5f * trace), 0.2f);
             }
         }
     }
 
     // ---------------------------------------------------------------- blocs du terrain
 
-    static void solids(LabFx f, FxInstance fx, float age, LabSolids s) {
+    static void solids(LabFx f, FxInstance fx, float age, FxSolids s) {
         if (f.debris <= 0) {
             return;
         }
         int c = f.spell.charge;
-        LabTerrain.lift(s, fx, age, fx.x, fx.y, fx.z, f.debris / 2, f.size * 1.3f, 1 + f.power, c + f.blastAt() + 14,
+        FxTerrain.lift(s, fx, age, fx.x, fx.y, fx.z, f.debris / 2, f.size * 1.3f, 1 + f.power, c + f.blastAt() + 14,
                 0.015f,
                 1000);
-        LabTerrain.blast(s, fx, age - c - f.blastAt(), fx.x, fx.y, fx.z, f.debris, f.size * 0.9f, 0.16f * f.power, 40,
+        FxTerrain.blast(s, fx, age - c - f.blastAt(), fx.x, fx.y, fx.z, f.debris, f.size * 0.9f, 0.16f * f.power, 40,
                 2000);
     }
 }

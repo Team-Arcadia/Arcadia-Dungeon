@@ -14,6 +14,7 @@ import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.data.GameContent;
 import com.arcadia.dungeon.net.AdminAction;
 import com.arcadia.dungeon.net.AdminState;
+import com.arcadia.dungeon.net.CheatAction;
 import com.arcadia.dungeon.net.RateLimiter;
 import com.arcadia.dungeon.quest.QuestConfig;
 import com.arcadia.dungeon.quest.QuestService;
@@ -59,8 +60,8 @@ public final class AdminService {
     }
 
     /** Ce qu'un opérateur regarde : joueur, arbre et nœud de dialogue. */
-    record View(UUID player, String tree, String node) {
-        static final View EMPTY = new View(null, "", "");
+    record View(UUID player, String tree, String node, UUID cheat) {
+        static final View EMPTY = new View(null, "", "", null);
     }
 
     private final QuestService quests;
@@ -69,6 +70,7 @@ public final class AdminService {
     private final AdminStore store = new AdminStore();
     private final RateLimiter limiter = new RateLimiter(ACTION_INTERVAL);
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
+    private final CheatService cheats;
     private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
     private Consumer<ServerPlayer> openHub = player -> {};
     private java.util.function.Predicate<ServerPlayer> mayAdmin = player -> player.hasPermissions(PERMISSION);
@@ -77,6 +79,7 @@ public final class AdminService {
         this.quests = quests;
         this.trees = trees;
         this.dungeons = dungeons;
+        this.cheats = new CheatService(quests);
         quests.definitions().useOverlay(store::quests);
         trees.useOverlay(store::dialogues);
         quests.useGeneration(() -> store.current().generation());
@@ -171,6 +174,49 @@ public final class AdminService {
         };
         send.accept(player, AdminStates.build(this, player, answer, result.message()));
         return result.answer();
+    }
+
+    /** Triche (onglet Triche) : permission, fréquence, joueur visé en ligne, puis action ; l'état revient. */
+    public Answer onCheat(ServerPlayer player, CheatAction action) {
+        if (!mayAdmin(player)) {
+            ArcadiaDungeon.LOGGER.warn("admin event=cheat_denied player={} kind={}", player.getUUID(), action.kind());
+            return Answer.DENIED;
+        }
+        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
+            send.accept(player, AdminStates.build(this, player, AdminState.LIMITED, ""));
+            return Answer.LIMITED;
+        }
+        ServerPlayer target = CheatService.target(player, action.target());
+        Result result;
+        if (target == null) {
+            result = Result.invalid("joueur hors ligne ou inconnu");
+        } else if (action.kind() == CheatAction.TARGET) {
+            UUID chosen = target == player ? null : target.getUUID();
+            views.merge(player.getUUID(), new View(null, "", "", chosen),
+                    (old, value) -> new View(old.player(), old.tree(), old.node(), chosen));
+            result = Result.OK;
+        } else {
+            result = cheats.apply(player.server, player.getGameProfile().getName(), target, action);
+        }
+        int answer = switch (result.answer()) {
+            case OK -> action.kind() == CheatAction.TARGET ? AdminState.NONE : AdminState.APPLIED;
+            case FULL -> AdminState.FULL;
+            default -> AdminState.REFUSED;
+        };
+        if (!result.ok()) {
+            ArcadiaDungeon.LOGGER.info("admin event=cheat_refused by={} kind={} reason={}",
+                    player.getGameProfile().getName(), action.kind(), result.message());
+        }
+        send.accept(player, AdminStates.build(this, player, answer, result.message()));
+        return result.answer();
+    }
+
+    /** Triche par commande (permission vérifiée par la commande). */
+    public Result cheat(MinecraftServer server, String by, ServerPlayer target, CheatAction action) {
+        if (action.kind() == CheatAction.TARGET) {
+            return Result.invalid("triche inconnue");
+        }
+        return cheats.apply(server, by, target, action);
     }
 
     private Result dispatch(ServerPlayer player, AdminAction action) {
@@ -310,7 +356,8 @@ public final class AdminService {
         if (player == null && !id.isEmpty()) {
             return Result.invalid("joueur inconnu");
         }
-        views.merge(admin.getUUID(), new View(player, "", ""), (old, value) -> new View(player, old.tree(), old.node()));
+        views.merge(admin.getUUID(), new View(player, "", "", null),
+                (old, value) -> new View(player, old.tree(), old.node(), old.cheat()));
         return Result.OK;
     }
 
@@ -341,7 +388,8 @@ public final class AdminService {
             return Result.invalid("dialogue inconnu « " + tree + " »");
         }
         String shown = found.node(node) != null ? node : AdminStates.firstNode(found);
-        views.merge(admin.getUUID(), new View(null, tree, shown), (old, value) -> new View(old.player(), tree, shown));
+        views.merge(admin.getUUID(), new View(null, tree, shown, null),
+                (old, value) -> new View(old.player(), tree, shown, old.cheat()));
         return Result.OK;
     }
 

@@ -285,5 +285,103 @@
         "volume": 0.5
       }
     ]
+  },
+  "mist.charge": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.charge",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/charge"
+      }
+    ]
+  },
+  "mist.charge_full": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.charge_full",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/charge_full"
+      }
+    ]
+  },
+  "mist.heartbeat": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.heartbeat",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/heartbeat",
+        "volume": 0.8
+      }
+    ]
+  },
+  "mist.release": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.release",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/release"
+      }
+    ]
+  },
+  "mist.rise": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.rise",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/rise"
+      }
+    ]
+  },
+  "mist.breach": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.breach",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/breach"
+      }
+    ]
+  },
+  "mist.orb_ignite": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.orb_ignite",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/orb_ignite"
+      }
+    ]
+  },
+  "mist.tint": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.tint",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/tint"
+      }
+    ]
+  },
+  "mist.door": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.door",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/door"
+      }
+    ]
+  },
+  "mist.descend": {
+    "subtitle": "subtitles.arcadia_dungeon.mist.descend",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/descend"
+      }
+    ]
+  },
+  "mist.ambience": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/ambience",
+        "volume": 0.35,
+        "stream": true
+      }
+    ]
+  },
+  "music.mist": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:mist/music",
+        "stream": true
+      }
+    ]
   }
 }

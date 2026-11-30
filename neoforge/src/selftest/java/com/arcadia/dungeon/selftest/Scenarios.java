@@ -74,7 +74,8 @@ final class Scenarios {
                 SanctumScenario.build(), EnemyScenario.build(), GearScenario.build(),
                 TalentScenario.build(), SanctuaryScenario.build(), StaffScenario.build(),
                 DialogueScenario.build(), QuestScenario.build(), AdminScenario.build(), HunterScenario.build(),
-                SpellScenario.build()));
+                SpellScenario.build(), TrapScenario.build(), TrapDungeonScenario.build(), MistScenario.build(),
+                HallScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
@@ -82,7 +83,7 @@ final class Scenarios {
         // le monde sert à tous ; l'entrée dans le mode, aux scénarios de l'éditeur (la visite du sanctum s'en passe)
         boolean editor = want.stream().anyMatch(w -> !w.equals("sanctum") && !w.equals("enemies") && !w.equals("gear")
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
-                && !w.equals("hunter") && !w.equals("spells"));
+                && !w.equals("hunter") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("hall"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }
@@ -174,6 +175,16 @@ final class Scenarios {
     }
 
     /** Un clic gauche de l'outil sur la face du dessus d'un bloc, comme le fait un clic dans la vue de l'éditeur. */
+    /** Active l'outil Marqueur ; le mode l'a déjà actif à l'entrée (premier outil du profil), ce qui compte alors comme pris. */
+    static void pickMarker() {
+        if (ArcadiaBuildIntegration.MARKER.equals(Editor.activeTool())) {
+            return;
+        }
+        if (!Editor.selectTool(ArcadiaBuildIntegration.MARKER)) {
+            throw new IllegalStateException("outil Marqueur refusé, actif : " + Editor.activeTool());
+        }
+    }
+
     static boolean use(ResourceLocation toolId, BlockPos block) {
         Tool tool = ToolRegistry.get(toolId).orElseThrow(() -> new IllegalStateException("outil absent : " + toolId));
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(block).add(0, 0.5, 0), Direction.UP, block, false);

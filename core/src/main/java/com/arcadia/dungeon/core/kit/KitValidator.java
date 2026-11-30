@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.kit;
 
 import com.arcadia.dungeon.core.generation.GenerationSettings;
+import com.arcadia.dungeon.core.generation.TrapDraw;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.core.kit.marker.MarkerValidator;
@@ -78,6 +79,10 @@ final class KitValidator {
         }
         if (piece.hasMarker(MarkerType.MOB_SPAWN) && !piece.points(Points.WAVE_SPAWNS).isEmpty()) {
             problems.add(piece.id() + " : wave_spawns et marqueurs mob_spawn à la fois, garder l'un des deux");
+        }
+        if (TrapDraw.trapFree(piece.kind(), piece.role())
+                && piece.markers().stream().anyMatch(marker -> marker.type().isTrap())) {
+            problems.add(piece.id() + " : aucun piège dans la pièce de départ, la salle de boss ou une pièce de repos");
         }
         if (piece.hasMarker(MarkerType.BOSS_SPAWN) && piece.kind() != PieceKind.BOSS) {
             problems.add(piece.id() + " : boss_spawn n'a de sens que dans une salle de boss");

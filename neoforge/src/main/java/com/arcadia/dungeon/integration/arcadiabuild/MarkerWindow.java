@@ -105,8 +105,21 @@ final class MarkerWindow implements EditorWindow {
                 EditorClient.session(Minecraft.getInstance().player, "remove", tag);
                 EditorClient.selected = null;
             }
+            if (target.type() == MarkerType.TRAP) {
+                // Essai sur place : télégraphe et coup joués, personne n'est blessé (le serveur juge).
+                if (ui.button("arcadia_dungeon.editor.action.trap_test")) {
+                    trapTest(target.id());
+                }
+            }
         }
         ui.endSection();
+    }
+
+    /** Demande l'essai du piège {@code id} de la pièce ouverte. */
+    static boolean trapTest(String id) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", id);
+        return EditorClient.session(Minecraft.getInstance().player, "trap_test", tag);
     }
 
     private void markers(ImGuiOptions ui) {

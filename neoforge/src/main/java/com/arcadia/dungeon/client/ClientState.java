@@ -147,6 +147,11 @@ public final class ClientState implements ClientSink {
     }
 
     @Override
+    public void mistScene(com.arcadia.dungeon.net.MistScene scene) {
+        com.arcadia.dungeon.client.mist.MistClient.receive(scene);
+    }
+
+    @Override
     public void skillFx(SkillFx fx) {
         com.arcadia.dungeon.client.anim.PlayerPoses.onFx(fx);
         FxEngine.receive(fx);

@@ -87,7 +87,12 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = rootProject.file('run/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
+            // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
+            def lots = ['mist']
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
+                    ? project.property('gametests').toString().split(',').collect { "${mod_id}_${it.trim()}" }.join(',')
+                    : ([mod_id] + lots.collect { "${mod_id}_${it}" }).join(',')
         }
         // ./gradlew :neoforge:runSelfTest : vrai client (dossier run/selftest) avec ArcadiaBuild, joue les scénarios de
         // l'éditeur de donjon, captures dans run/selftest/selftest-shots, rapport run/selftest/selftest-report.json, puis

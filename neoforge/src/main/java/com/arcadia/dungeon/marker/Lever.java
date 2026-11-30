@@ -13,19 +13,21 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import java.util.List;
 
 /**
- * Levier vanilla réel : abaissé, il ouvre ses portes ; relevé, il les referme. Son état est lu dans le
+ * Levier vanilla réel : abaissé, il ouvre ses portes ; relevé, il les referme ; chaque bascule déclenche ses pièges. Son état est lu dans le
  * monde, donc tout ce qui le bascule compte (clic d'un joueur autorisé par {@link MarkerEvents}, redstone).
  */
 public final class Lever extends Mechanism {
 
     private final BlockPos pos;
     private final List<HiddenDoor> doors;
+    private final List<ArcaneTrap> traps;
     private boolean powered;
 
-    Lever(InstanceMarkers.Placed placed, List<HiddenDoor> doors) {
+    Lever(InstanceMarkers.Placed placed, List<HiddenDoor> doors, List<ArcaneTrap> traps) {
         super(placed);
         this.pos = placed.min();
         this.doors = List.copyOf(doors);
+        this.traps = List.copyOf(traps);
     }
 
     public BlockPos pos() {
@@ -58,6 +60,10 @@ public final class Lever extends Mechanism {
             return;
         }
         powered = now;
+        // Interrupteur : chaque bascule déclenche les pièges liés.
+        for (int i = 0; i < traps.size(); i++) {
+            traps.get(i).trigger(context);
+        }
         for (int i = 0; i < doors.size(); i++) {
             if (now) {
                 doors.get(i).open(context);

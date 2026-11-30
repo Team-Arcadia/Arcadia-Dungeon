@@ -15,7 +15,7 @@ public final class SanctuaryFx {
 
     public static final String GREET = "arcadia_dungeon:npc_greet";
     public static final String TRADE = "arcadia_dungeon:trade";
-    private static final int[] CLASSES = {FxColors.GUARDIAN, FxColors.MAGE, FxColors.ENGINEER};
+    private static final int[] CLASSES = {FxColors.GUARDIAN, FxColors.MAGE, FxColors.ENGINEER, FxColors.HUNTER};
     private static final int COPPER = 0xFFE3A25E;
 
     private SanctuaryFx() {}
@@ -62,7 +62,7 @@ public final class SanctuaryFx {
                 for (int i = 0; i < n; i++) {
                     float a = FxDraw.signed(fx.seed, age * 3 + i) * 3.1416F;
                     float r = 0.75F + 0.2F * FxDraw.unit(fx.seed, age + i * 7);
-                    int color = fx.phase == NpcRole.CLASS_MASTER.ordinal() ? CLASSES[(age / 2 + i) % 3] : fx.color;
+                    int color = fx.phase == NpcRole.CLASS_MASTER.ordinal() ? CLASSES[(age / 2 + i) % CLASSES.length] : fx.color;
                     FxParticles.spawn(i == 0 ? FxParticles.GLYPH : FxParticles.EMBER, fx.x + Mth.cos(a) * r,
                             fx.y + 0.2, fx.z + Mth.sin(a) * r, -Mth.sin(a) * 0.02F, 0.05F + 0.02F * FxDraw.unit(fx.seed, i),
                             Mth.cos(a) * 0.02F, 26, 0.09F, FxColors.withAlpha(color, 0.9F), 0.97F, -0.0015F, Double.NaN);
@@ -89,9 +89,9 @@ public final class SanctuaryFx {
                     FxColors.withAlpha(color, 0.8F * fade));
             draw.ground(x, y + 0.01, z, 1.4F, 0, FxAtlas.HALO, FxColors.withAlpha(color, 0.3F * grow * fade));
             if (fx.phase == NpcRole.CLASS_MASTER.ordinal()) {
-                // Trois couleurs des classes en orbite au-dessus du cercle.
-                for (int i = 0; i < 3; i++) {
-                    float a = age * 0.12F + i * 2.094F;
+                // Couleurs des classes en orbite au-dessus du cercle.
+                for (int i = 0; i < CLASSES.length; i++) {
+                    float a = age * 0.12F + i * Mth.TWO_PI / CLASSES.length;
                     draw.sprite(x + Mth.cos(a) * 0.9, y + 1.1 + 0.15 * Mth.sin(age * 0.2F + i), z + Mth.sin(a) * 0.9,
                             0.22F, age * 0.1F, FxAtlas.STAR, FxColors.withAlpha(CLASSES[i], grow * fade), 0.8F);
                 }

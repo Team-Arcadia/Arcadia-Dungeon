@@ -95,8 +95,8 @@ class DungeonAssemblerTest {
         assertEquals(GOLDEN_MARKERS, Integer.toHexString(all.toString().hashCode()));
     }
 
-    private static final int KIT_VERSION = 2;
-    private static final String GOLDEN_MARKERS = "80d0b48f";
+    private static final int KIT_VERSION = 3;
+    private static final String GOLDEN_MARKERS = "37541050";
 
     @Test
     void impossibleLimitsFailLoudly() {

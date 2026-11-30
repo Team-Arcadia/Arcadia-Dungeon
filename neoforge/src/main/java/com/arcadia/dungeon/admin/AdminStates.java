@@ -45,7 +45,8 @@ final class AdminStates {
         String detail = message.length() > AdminState.MAX_MESSAGE ? message.substring(0, AdminState.MAX_MESSAGE)
                 : message;
         return new AdminState(answer, detail, settings, quests(quests, overrides), players(server),
-                playerView(server, quests, view.player()), dialogue(admin, overrides, view));
+                playerView(server, quests, view.player()), dialogue(admin, overrides, view),
+                CheatService.view(player, view.cheat()));
     }
 
     private static List<AdminState.Quest> quests(QuestService quests, WorldOverrides overrides) {

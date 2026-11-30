@@ -68,11 +68,11 @@ public final class DialogueClient {
         return waiting && System.currentTimeMillis() - sentAt < RESEND_MS;
     }
 
-    static boolean direct() {
+    public static boolean direct() {
         return direct;
     }
 
-    static void direct(boolean value) {
+    public static void direct(boolean value) {
         direct = value;
         PacketDistributor.sendToServer(new DialogueReply(DialogueReply.DIRECT, value ? 1 : 0, 0));
     }

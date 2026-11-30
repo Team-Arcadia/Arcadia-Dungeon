@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.core.kit.marker;
 
+import com.arcadia.dungeon.core.trap.TrapPool;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -50,7 +52,7 @@ public final class MarkerValidator {
                 } else {
                     targeted.add(link);
                     if (marker.type() == MarkerType.TRIGGER_ZONE && target.type().isTrap()
-                            && !"linked".equals(target.params().text("trigger"))) {
+                            && target.type() != MarkerType.TRAP && !"linked".equals(target.params().text("trigger"))) {
                         problems.add(where + " : le piège « " + link + " » doit avoir trigger: linked pour être déclenché");
                     }
                 }
@@ -60,6 +62,15 @@ public final class MarkerValidator {
         for (Marker marker : markers) {
             boolean waitsForTrigger = marker.type() == MarkerType.WAVE_TRIGGER
                     || marker.type().isTrap() && "linked".equals(marker.params().text("trigger"));
+            if (marker.type() == MarkerType.TRAP) {
+                // Un piège qui attend un lien ou un levier doit être visé par quelqu'un (zone, levier, autre piège).
+                String trigger = marker.params().text("trigger");
+                waitsForTrigger = false;
+                if (("linked".equals(trigger) || "lever".equals(trigger)) && !targetedByAny(marker, markers)) {
+                    problems.add(piece + ", marqueur " + marker.id() + " : aucun lien ne le déclenche");
+                }
+                checkDraw(piece, marker, markers, problems);
+            }
             if (waitsForTrigger && !targetedByZone(marker, markers)) {
                 problems.add(piece + ", marqueur " + marker.id() + " : aucune trigger_zone ne le déclenche");
             }
@@ -94,9 +105,41 @@ public final class MarkerValidator {
         }
     }
 
+    /**
+     * Emplacement tiré à la génération (docs/PIEGES.md) : une famille de salle couvre une zone ; un
+     * emplacement facultatif ({@code chance} sous 1) peut disparaître, il ne porte donc aucun lien et
+     * n'attend aucun déclencheur extérieur.
+     */
+    private static void checkDraw(String piece, Marker marker, List<Marker> markers, List<String> problems) {
+        String where = piece + ", marqueur " + marker.id();
+        TrapPool pool = TrapPool.parse(marker.params().text("pool"));
+        if (pool.needsBox() && !marker.isBox()) {
+            problems.add(where + " : la famille " + pool.id() + " demande une zone (box)");
+        }
+        if (pool != TrapPool.NONE && marker.params().integer("length") < 2) {
+            problems.add(where + " : une famille de pièges demande length 2 au moins (bobines)");
+        }
+        if (marker.params().number("chance") < 1) {
+            String trigger = marker.params().text("trigger");
+            if (!marker.links().isEmpty() || targetedByAny(marker, markers)
+                    || "linked".equals(trigger) || "lever".equals(trigger)) {
+                problems.add(where + " : un piège facultatif (chance sous 1) ne porte ni ne reçoit de lien");
+            }
+        }
+    }
+
     private static boolean targetedByZone(Marker target, List<Marker> markers) {
         for (Marker marker : markers) {
             if (marker.type() == MarkerType.TRIGGER_ZONE && marker.links().contains(target.id())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean targetedByAny(Marker target, List<Marker> markers) {
+        for (Marker marker : markers) {
+            if (marker.links().contains(target.id())) {
                 return true;
             }
         }

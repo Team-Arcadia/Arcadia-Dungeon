@@ -46,10 +46,15 @@ public final class SanctuaryService {
     /** Effet du salut d'un personnage ; sa phase est le rôle. */
     public static final String GREET_FX = ArcadiaDungeon.MOD_ID + ":npc_greet";
     private static final double FX_RANGE = 32;
+    /**
+     * Version des blocs du lieu (structure générée) : un lieu posé par une version plus ancienne se reconstruit à sa
+     * place par {@code /arcadia_dungeon sanctuary rebuild}. 2 : DA enrichie (machinerie, stands, place des maillages).
+     */
+    public static final int HALL_VERSION = 2;
 
     /** Sort d'une pose. */
     public enum Placed {
-        OK, NO_LAYOUT, NO_STRUCTURE, NO_DIMENSION;
+        OK, NO_LAYOUT, NO_STRUCTURE, NO_DIMENSION, NONE;
 
         public boolean ok() {
             return this == OK;
@@ -121,6 +126,7 @@ public final class SanctuaryService {
         SanctuaryLayout.Point arrival = layout.arrival();
         store.set(new SanctuaryStore.Site(level.dimension(), bounds, origin.getX() + arrival.x(),
                 origin.getY() + arrival.y(), origin.getZ() + arrival.z(), arrival.yaw()));
+        store.hallVersion(HALL_VERSION);
         template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
                 Block.UPDATE_CLIENTS);
         for (SanctuaryLayout.Npc npc : layout.npcs()) {
@@ -128,6 +134,30 @@ public final class SanctuaryService {
         }
         ArcadiaDungeon.LOGGER.info("Lieu central posé : dimension={} origine={}", level.dimension().location(), origin);
         return Placed.OK;
+    }
+
+    /**
+     * Reconstruit le lieu posé à sa place (mêmes origine et dimension) avec la structure actuelle : les blocs du lieu
+     * sont remplacés, ses personnages retirés puis reposés (jamais en double : les anciens encore hors chargement se
+     * retirent d'eux-mêmes au chargement, leur pose étant périmée).
+     */
+    public Placed rebuild(net.minecraft.server.MinecraftServer server) {
+        SanctuaryStore.Site site = SanctuaryStore.get(server).site();
+        if (site == null) {
+            return Placed.NONE;
+        }
+        ServerLevel level = server.getLevel(site.dimension());
+        if (level == null) {
+            return Placed.NO_DIMENSION;
+        }
+        BoundingBox b = site.bounds();
+        return place(level, new BlockPos(b.minX(), b.minY(), b.minZ()));
+    }
+
+    /** Vrai si le lieu posé date d'une version plus ancienne des blocs (à reconstruire). */
+    public static boolean outdated(net.minecraft.server.MinecraftServer server) {
+        SanctuaryStore store = SanctuaryStore.get(server);
+        return store.site() != null && store.hallVersion() < HALL_VERSION;
     }
 
     private static void spawn(ServerLevel level, BlockPos origin, SanctuaryLayout.Npc npc, long stamp) {

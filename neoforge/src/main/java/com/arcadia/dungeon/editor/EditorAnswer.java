@@ -10,6 +10,7 @@ public enum EditorAnswer {
     CLOSED,
     UPDATED,
     SAVED,
+    TRAP_TESTED,
     NOT_ALLOWED,
     RATE_LIMITED,
     NO_SESSION,
@@ -31,7 +32,7 @@ public enum EditorAnswer {
     UNSAVED;
 
     public boolean ok() {
-        return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED;
+        return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED || this == TRAP_TESTED;
     }
 
     public String key() {

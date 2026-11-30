@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client;
 
+import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.item.ModItems;
 import com.arcadia.dungeon.core.fx.SkillTimelines;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -26,6 +27,20 @@ final class ItemModels {
             ItemProperties.register(ModItems.HUNTER_BOW.get(), ResourceLocation.withDefaultNamespace("pull"),
                     (stack, level, entity, seed) -> entity == null || entity.getUseItem() != stack ? 0.0F
                             : Math.min(1.0F, entity.getTicksUsingItem() / (float) SkillTimelines.MISSILE_CHARGE));
+            // Couronnes d'engrenages du sceptre : une image tous les 4 ticks, chaque tick pendant la charge.
+            ItemProperties.register(ModItems.MIST_SCEPTER.get(), ArcadiaDungeon.id("spin"),
+                    (stack, level, entity, seed) -> {
+                        if (entity == null) {
+                            return 0.0F;
+                        }
+                        boolean charging = entity.isUsingItem() && entity.getUseItem() == stack;
+                        int frame = charging ? entity.tickCount : entity.tickCount / 4;
+                        return (frame & 3) / 4.0F;
+                    });
+            // Geste du sceptre en 3e personne : objet vanilla masqué, le sceptre est dessiné par le geste.
+            ItemProperties.register(ModItems.MIST_SCEPTER.get(), ArcadiaDungeon.id("gesture"),
+                    (stack, level, entity, seed) ->
+                            com.arcadia.dungeon.client.mist.MistScepterRender.gestureProperty(stack, entity));
         }));
     }
 }

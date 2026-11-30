@@ -1,4 +1,4 @@
-package com.arcadia.dungeon.client.fxlab;
+package com.arcadia.dungeon.client.fx.mesh;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
@@ -25,7 +26,7 @@ import java.util.LinkedHashMap;
  * et pavés texturés d'une texture de bloc vanilla, dessinés après les entités dans des tampons à part (rien
  * d'alloué par image). Repère courant : {@link #push}, rotations, {@link #pop}.
  */
-public final class LabSolids {
+public final class FxSolids {
 
     public static final ResourceLocation IRON = ResourceLocation.withDefaultNamespace("block/iron_block");
     public static final ResourceLocation COPPER = ResourceLocation.withDefaultNamespace("block/cut_copper");
@@ -47,14 +48,14 @@ public final class LabSolids {
     private double camZ;
     private int light;
 
-    LabSolids() {
+    public FxSolids() {
         LinkedHashMap<RenderType, ByteBufferBuilder> fixed = new LinkedHashMap<>();
         fixed.put(Sheets.solidBlockSheet(), new ByteBufferBuilder(1 << 16));
         fixed.put(Sheets.cutoutBlockSheet(), new ByteBufferBuilder(1 << 17));
         buffers = MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(1 << 14));
     }
 
-    void begin(PoseStack pose, ClientLevel level, double camX, double camY, double camZ) {
+    public void begin(PoseStack pose, ClientLevel level, double camX, double camY, double camZ) {
         this.pose = pose;
         this.level = level;
         this.camX = camX;
@@ -62,7 +63,7 @@ public final class LabSolids {
         this.camZ = camZ;
     }
 
-    void end() {
+    public void end() {
         buffers.endBatch();
         pose = null;
         level = null;
@@ -213,6 +214,27 @@ public final class LabSolids {
             pose.popPose();
         }
         box(0, 0, 0, radius * 0.4f, radius * 0.4f, depth * 1.3f, texture, argb, packedLight);
+        pose.popPose();
+    }
+
+    /**
+     * Couronne dentée sans moyeu ni rayons (anneau d'engrenage qui peut entourer quelque chose), dans le plan XY du
+     * repère courant : jante en {@code teeth} segments et autant de dents tournées vers l'extérieur.
+     */
+    public void rim(float radius, float depth, int teeth, float spin, ResourceLocation texture, int argb,
+                    int packedLight) {
+        pose.pushPose();
+        roll(spin);
+        float step = 360f / teeth;
+        float seg = (float) (2 * Math.PI * radius / teeth) * 1.08f;
+        float rim = Mth.clamp(radius * 0.04f, 0.02f, 0.06f);
+        for (int k = 0; k < teeth; k++) {
+            pose.pushPose();
+            roll(k * step);
+            box(0, radius - rim / 2, 0, seg, rim, depth, texture, argb, packedLight);
+            box(0, radius + rim * 0.6f, 0, seg * 0.42f, rim * 1.2f, depth * 0.85f, texture, argb, packedLight);
+            pose.popPose();
+        }
         pose.popPose();
     }
 

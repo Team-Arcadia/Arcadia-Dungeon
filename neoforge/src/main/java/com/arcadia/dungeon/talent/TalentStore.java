@@ -27,7 +27,11 @@ public final class TalentStore extends SavedData {
     /** Bornes de lecture : des données abîmées ne font jamais grossir la mémoire. */
     private static final int MAX_NODES = 64;
 
+    /** Points donnés en plus des niveaux par le menu d'administration, au plus {@value #MAX_BONUS} par classe. */
+    public static final int MAX_BONUS = 100;
+
     private final Map<UUID, Map<String, TalentBuild>> builds = new HashMap<>();
+    private final Map<UUID, Map<String, Integer>> bonuses = new HashMap<>();
 
     private TalentStore() {}
 
@@ -54,6 +58,24 @@ public final class TalentStore extends SavedData {
         setDirty();
     }
 
+    public int bonus(UUID player, String classId) {
+        Map<String, Integer> perClass = bonuses.get(player);
+        Integer value = perClass == null ? null : perClass.get(classId);
+        return value == null ? 0 : value;
+    }
+
+    /** Fixe les points donnés en plus, bornés de 0 à {@value #MAX_BONUS}. */
+    public void setBonus(UUID player, String classId, int value) {
+        int clamped = Math.max(0, Math.min(MAX_BONUS, value));
+        Map<String, Integer> perClass = bonuses.computeIfAbsent(player, id -> new HashMap<>());
+        if (clamped == 0) {
+            perClass.remove(classId);
+        } else {
+            perClass.put(classId, clamped);
+        }
+        setDirty();
+    }
+
     // ---------------------------------------------------------------- NBT
 
     /** Lecture du NBT sauvegardé (publique pour les tests d'aller-retour). */
@@ -65,7 +87,12 @@ public final class TalentStore extends SavedData {
                 CompoundTag classes = tag.getCompound(key);
                 Map<String, TalentBuild> perClass = new HashMap<>();
                 for (String classId : classes.getAllKeys()) {
-                    perClass.put(classId, readBuild(classes.getCompound(classId)));
+                    CompoundTag entry = classes.getCompound(classId);
+                    perClass.put(classId, readBuild(entry));
+                    int bonus = Math.max(0, Math.min(MAX_BONUS, entry.getInt("bonus")));
+                    if (bonus > 0) {
+                        store.bonuses.computeIfAbsent(player, id -> new HashMap<>()).put(classId, bonus);
+                    }
                 }
                 store.builds.put(player, perClass);
             } catch (IllegalArgumentException e) {
@@ -82,6 +109,13 @@ public final class TalentStore extends SavedData {
             perClass.forEach((classId, build) -> classes.put(classId, writeBuild(build)));
             tag.put(player.toString(), classes);
         });
+        bonuses.forEach((player, perClass) -> perClass.forEach((classId, bonus) -> {
+            CompoundTag classes = tag.getCompound(player.toString());
+            CompoundTag entry = classes.contains(classId) ? classes.getCompound(classId) : writeBuild(TalentBuild.EMPTY);
+            entry.putInt("bonus", bonus);
+            classes.put(classId, entry);
+            tag.put(player.toString(), classes);
+        }));
         return tag;
     }
 

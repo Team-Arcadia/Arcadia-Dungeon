@@ -4,9 +4,15 @@
     python tools/sanctuary/generate_sanctuary.py
 
 Une salle octogonale de la DA « Magie et mécanique » : pierre sombre polie, cuivre ciré, verre teinté rétroéclairé,
-lanternes et cristaux. Au centre, un astrolabe de cuivre suspendu au-dessus d'un bassin de lumière ; trois estrades
-au fond des alcôves : le maître des donjons (nord, devant une porte de cristal), le maître des classes (est, trois
-autels aux couleurs des classes), le marchand (ouest, comptoir et marchandises). Entrée au sud.
+lanternes et cristaux, colonnes à base et chapiteau, nervures de cuivre au plafond, rose des vents et couronne dentée
+au sol, pilastres de cuivre, quatre panneaux de machinerie sur les pans diagonaux (fond sombre cerclé de cuivre, moyeu
+de lumière, vitraux rétroéclairés de part et d'autre, conduite et bouche de vapeur). Au centre, un bassin de lumière
+sous l'astrolabe (dessiné en maillage côté client, client.sanctuary) ; trois estrades au fond des alcôves : le maître
+des donjons (nord, porte de cristal, tables de cartes et projecteurs), le maître des classes (est, quatre vitraux et
+quatre socles aux couleurs des classes), le marchand (ouest, comptoir et marchandises). Entrée au sud, en arche.
+
+Les engrenages, l'astrolabe, les conduites, les cristaux flottants et les effets des stands sont dessinés par le client
+aux places fixées ici (repère du lieu : client.sanctuary.HallFrame) ; les blocs leur laissent la place.
 
 Contrôles avant écriture (le script s'arrête à la première faute) :
 - traversée à pied depuis l'arrivée (hauteur 2, marche d'un bloc) : chaque personnage est à portée (3 blocs) d'une case
@@ -19,16 +25,17 @@ Contrôles avant écriture (le script s'arrête à la première faute) :
 import json
 import math
 import sys
-from collections import deque
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
-from generate_sanctum_kit import (AMETHYST, BARS, BASALT, BLACK, BLACK_BRICKS, BLACK_CHISELED, BLACK_WALL,  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate_sanctum_kit import (AMETHYST, BASALT, BLACK, BLACK_BRICKS, BLACK_CHISELED, BLACK_WALL,  # noqa: E402
                                   BOOKSHELF, BULB, CHAIN, COPPER, COPPER_BLOCK, COPPER_CHISELED,
-                                  COPPER_CHISELED_OX, COPPER_OXIDIZED, COPPER_WEATHERED, DEEP_BRICKS, DEEP_CHISELED,
+                                  COPPER_CHISELED_OX, COPPER_OXIDIZED, COPPER_WEATHERED, DEEP_CHISELED,
                                   DEEP_POLISHED, DEEP_TILES, GILDED, GLASS_BLUE, GLASS_CYAN, GLASS_PURPLE, GOLD,
-                                  GRATE, LANTERN, LANTERN_STAND, OCHRE, PEARL, SEA_LANTERN, base, candle, cluster,
-                                  emission, is_floor, mc, no_collision, opaque, slab, stairs, structure_bytes)
+                                  GRATE, GRATE_OX, LANTERN, LANTERN_STAND, OCHRE, PEARL, SEA_LANTERN, cluster, mc,
+                                  rod, slab, stairs, structure_bytes)
+from hall_checks import Fault, check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESOURCES = ROOT / "neoforge" / "src" / "main" / "resources" / "data" / "arcadia_dungeon"
@@ -42,21 +49,28 @@ WALL_TOP = 11
 CEIL = 12
 MIN_LIGHT = 8
 REACH = 3.0
-N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
-CONTAINERS = ("chest", "barrel", "shulker_box", "hopper", "dropper", "dispenser", "furnace", "smoker",
-              "decorated_pot", "chiseled_bookshelf", "crafter", "brewing_stand", "lectern")
+# Engrenages muraux (côté client : HallFrame) : hauteur du grand, décalage le long du mur du grand et du petit.
+GEAR_CY = 7.0
+BIG_H = 1.9
+SMALL_H, SMALL_DY = -1.0, 1.2
+PIPE_A, PIPE_B = 13, 6   # conduites : cases (±13, ±6) et (±6, ±13) du centre
 
 CRYING = mc("crying_obsidian")
 GLASS_YELLOW = mc("yellow_stained_glass")
 GLASS_LIME = mc("lime_stained_glass")
+GLASS_RED = mc("red_stained_glass")
 VERDANT = mc("verdant_froglight", axis="y")
-TINTED = mc("tinted_glass")
+SHROOM = mc("shroomlight")
 FLETCHING = mc("fletching_table")
+CARTOGRAPHY = mc("cartography_table")
 RAW_COPPER = mc("raw_copper_block")
 LODESTONE = mc("lodestone")
+END_ROD = mc("end_rod", facing="up")
+EXPOSED_CUT = mc("waxed_exposed_cut_copper")
 COPPER_SLAB_TOP = slab("waxed_cut_copper", "top")
 BLACK_SLAB = slab("polished_blackstone_brick")
 DEEP_SLAB = slab("deepslate_tile")
+FACING = {(1, 0): "east", (-1, 0): "west", (0, 1): "south", (0, -1): "north"}
 
 
 class Hall:
@@ -94,6 +108,33 @@ def radius(x, z):
 
 
 # ---------------------------------------------------------------- construction
+def floor_state(x, z):
+    """Sol : dalles sombres, couronne dentée de cuivre autour du bassin, anneau extérieur, rose des vents à 8 branches."""
+    dx, dz = x - C, z - C
+    r = radius(x, z)
+    ring = round(r)
+    floor = DEEP_POLISHED if (x + z) % 2 == 0 else DEEP_TILES
+    if ring == 5:
+        floor = COPPER
+    elif ring == 6 and gear_tooth(dx, dz):
+        floor = COPPER_CHISELED
+    elif ring == 10:
+        floor = EXPOSED_CUT
+    elif ring == 11 and (x + z) % 4 == 0:
+        floor = COPPER_WEATHERED
+    if 5 < r < 13 and ring != 10:
+        if abs(dx) <= 1 or abs(dz) <= 1:
+            floor = BLACK_BRICKS
+        elif abs(dx) == abs(dz):
+            floor = COPPER_OXIDIZED
+    return floor
+
+
+def gear_tooth(dx, dz):
+    a = math.degrees(math.atan2(dz, dx)) % 30
+    return a < 6 or a > 24
+
+
 def shell(h):
     """Sol, murs, plafond et coupole ; tout l'intérieur en air (la pose creuse le terrain)."""
     for x in range(W):
@@ -112,18 +153,7 @@ def shell(h):
                         state = BLACK_CHISELED
                     h.set(x, y, z, state)
                 continue
-            # Sol : dalles sombres, deux anneaux de cuivre, rayons de briques vers les estrades et l'entrée.
-            ring = round(r)
-            floor = DEEP_POLISHED if (x + z) % 2 == 0 else DEEP_TILES
-            if ring == 5:
-                floor = COPPER
-            elif ring == 10:
-                floor = mc("waxed_exposed_cut_copper")
-            elif ring == 11 and (x + z) % 4 == 0:
-                floor = COPPER_WEATHERED
-            if (abs(x - C) <= 1 or abs(z - C) <= 1) and 5 < r < 13 and ring != 10:
-                floor = BLACK_BRICKS
-            h.set(x, 0, z, floor)
+            h.set(x, 0, z, floor_state(x, z))
             for y in range(1, CEIL):
                 h.set(x, y, z, mc("air"))
             # Plafond à caissons ; oculus au centre.
@@ -145,8 +175,11 @@ def shell(h):
     h.set(C, CEIL + 4, C, COPPER_CHISELED_OX)
 
 
-def windows(h):
-    """Vitraux bleutés dans les pans diagonaux, rétroéclairés par une lanterne de mer dans le mur."""
+def diagonals(h):
+    """Pans diagonaux : panneau de machinerie (fonds sombres cerclés de cuivre derrière le grand et le petit engrenage
+    dessinés par le client, moyeu de lumière), vitraux rétroéclairés de part et d'autre, conduite de vapeur (tige de
+    cuivre gainée côté client) sur une bouche de vapeur au sol. Les engrenages sont décalés le long du mur (h) pour que
+    la colonne devant le pan n'en cache pas le moyeu."""
     for x in range(W):
         for z in range(D):
             if not is_wall(x, z):
@@ -154,26 +187,79 @@ def windows(h):
             dx, dz = x - C, z - C
             if abs(dx) == R or abs(dz) == R:
                 continue  # pans droits : alcôves et entrée
-            if (x + z) % 3 == 1:
-                for y in range(3, 9):
-                    if y != 6:
+            s, t = abs(dx) + abs(dz), abs(dx) - abs(dz)
+            for y in range(2, WALL_TOP):
+                hh, vv = t * 0.7071, y + 0.5 - GEAR_CY
+                big = math.hypot(hh - BIG_H, vv)
+                small = math.hypot(hh - SMALL_H, vv - SMALL_DY)
+                if s == CUT - 1:
+                    if big < 0.8:
+                        h.set(x, y, z, OCHRE)
+                    elif big < 2.6 or small < 1.35:
+                        h.set(x, y, z, DEEP_TILES)
+                    elif big < 3.2 or small < 1.8:
+                        h.set(x, y, z, COPPER_CHISELED)
+                    elif abs(t) in (6, 8) and 3 <= y <= 9 and y != 6:
                         h.set(x, y, z, GLASS_CYAN if y < 6 else GLASS_BLUE)
+                elif s == CUT and 5 <= abs(t) <= 9 and 3 <= y <= 9 and y != 6:
+                    h.set(x, y, z, SEA_LANTERN)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for a, b in ((PIPE_A, PIPE_B), (PIPE_B, PIPE_A)):
+                px, pz = C + sx * a, C + sz * b
+                h.set(px, 0, pz, GRATE)
+                for y in range(1, CEIL):
+                    h.set(px, y, pz, rod("up"))
+
+
+def pilasters(h):
+    """Pilastres de cuivre aux angles des pans droits, grilles d'aération et ampoules entre eux et l'alcôve."""
+    sides = (lambda u: (C + u, C - R), lambda u: (C + R, C + u), lambda u: (C - R, C - u), lambda u: (C - u, C + R))
+    for to in sides:
+        for u in (-6, 6):
+            x, z = to(u)
+            for y in range(2, WALL_TOP):
+                h.set(x, y, z, COPPER_CHISELED if y in (2, 10) else COPPER_BLOCK if y != 6 else OCHRE)
+        for u in (-5, 5):
+            x, z = to(u)
+            for y in (3, 4):
+                h.set(x, y, z, GRATE_OX)
+            h.set(x, 8, z, BULB)
 
 
 def pillars(h):
+    """Colonnes : base à gradins, fût de basalte cerclé de lumière, chapiteau de cuivre en encorbellement."""
     for px, pz in ((C - 8, C - 8), (C + 8, C - 8), (C - 8, C + 8), (C + 8, C + 8)):
         for y in range(1, CEIL):
             h.set(px, y, pz, BASALT)
         h.set(px, 1, pz, BLACK_CHISELED)
+        h.set(px, 2, pz, COPPER_CHISELED)
         h.set(px, 5, pz, OCHRE)
         h.set(px, 9, pz, OCHRE)
         h.set(px, CEIL - 1, pz, COPPER_CHISELED)
-        for dx, dz in N4:
-            h.set(px + dx, 1, pz + dz, BLACK_SLAB)
+        for (dx, dz), facing in FACING.items():
+            back = FACING[(-dx, -dz)]
+            h.set(px + dx, 1, pz + dz, stairs("polished_blackstone_brick", back))
+            h.set(px + dx, CEIL - 1, pz + dz, stairs("waxed_cut_copper", back, "top"))
+        for dx in (-1, 1):
+            for dz in (-1, 1):
+                h.set(px + dx, 1, pz + dz, BLACK_SLAB)
+
+
+def ribs(h):
+    """Nervures de cuivre au plafond : huit rayons de l'oculus aux murs (dalles hautes sous les caissons)."""
+    for k in range(8):
+        a = k * math.tau / 8
+        for step in range(12, 30):
+            r = step / 2
+            x, z = C + round(r * math.cos(a)), C + round(r * math.sin(a))
+            if in_octagon(x, z) and not is_wall(x, z) and h.get(x, CEIL - 1, z) == mc("air"):
+                h.set(x, CEIL - 1, z, COPPER_SLAB_TOP)
 
 
 def centerpiece(h):
-    """Bassin de lumière, socle et astrolabe de cuivre suspendu sous l'oculus."""
+    """Bassin de lumière et socle de cristal ; l'astrolabe flotte au-dessus (maillage client), une chaîne le relie
+    à l'oculus par une couronne de cuivre."""
     for x in range(C - 2, C + 3):
         for z in range(C - 2, C + 3):
             edge = abs(x - C) == 2 or abs(z - C) == 2
@@ -186,19 +272,10 @@ def centerpiece(h):
     h.set(C, 1, C, DEEP_CHISELED)
     h.set(C, 2, C, AMETHYST)
     h.set(C, 3, C, cluster("up"))
-    # Astrolabe : un anneau de cuivre suspendu au-dessus des têtes, rayons vers un cœur de lumière, chaîne vers
-    # l'oculus. Rien sous 7 blocs : la vue de l'entrée vers les alcôves reste dégagée.
-    for y in range(9, CEIL + 4):
+    # Rien sous 6 blocs : la vue de l'entrée vers les alcôves passe sous l'astrolabe.
+    for y in range(CEIL, CEIL + 4):
         h.set(C, y, C, CHAIN)
-    ring_y = 8
-    h.set(C, ring_y, C, PEARL)
-    for a in range(24):
-        t = a * math.tau / 24
-        x, z = C + round(3.2 * math.cos(t)), C + round(3.2 * math.sin(t))
-        h.set(x, ring_y, z, COPPER_CHISELED_OX if a % 6 == 0 else GRATE)
-    for dx, dz in N4:
-        for r in (1, 2):
-            h.set(C + dx * r, ring_y, C + dz * r, BARS if r == 1 else COPPER_CHISELED)
+    h.set(C, CEIL - 1, C, COPPER_CHISELED_OX)
 
 
 def lights(h):
@@ -249,6 +326,10 @@ def alcove(h, side):
         for y in range(1, WALL_TOP):
             h.set(x, y, z, COPPER_BLOCK if y % 4 else COPPER_CHISELED)
         h.set(x, 7, z, OCHRE)
+    # Arc de cuivre au-dessus de l'alcôve.
+    for u in range(-3, 4):
+        x, z = to(u, 1)
+        h.set(x, 10, z, COPPER_SLAB_TOP if abs(u) < 3 else COPPER_CHISELED)
     npc = to(0, 2)
     return to, yaw, npc
 
@@ -264,36 +345,41 @@ def dungeon_master(h):
     for u in (-1, 1):
         wx, wz = to(u, 1)
         h.set(wx, 2, wz, cluster("up"))
+    # Tables de cartes de part et d'autre, chacune avec son projecteur (la carte holographique est côté client).
+    for u in (-2, 2):
+        tx, tz = to(u, 2)
+        h.set(tx, 2, tz, CARTOGRAPHY)
+        h.set(tx, 3, tz, END_ROD)
     lx, lz = to(0, 1)
     h.set(lx, 10, lz, COPPER_CHISELED_OX)
-    h.set(lx, 9, lz, LANTERN)
     h.npcs.append({"role": "dungeon_master", "x": x + 0.5, "y": 2.0, "z": z + 0.5, "yaw": yaw})
 
 
 def class_master(h):
     to, yaw, (x, z) = alcove(h, "east")
-    # Trois autels aux couleurs des classes : vitrail rétroéclairé et bougies.
-    for u, glass, light, color in ((-2, GLASS_YELLOW, OCHRE, "yellow_"), (0, GLASS_BLUE, PEARL, "light_blue_"),
-                                   (2, GLASS_LIME, VERDANT, "lime_")):
+    # Quatre vitraux rétroéclairés aux couleurs des classes (gardien, mage, ingénieur, chasseur) ; quatre socles en
+    # arc autour du personnage, où flottent les armes des classes (côté client).
+    for u, glass, light in ((-3, GLASS_YELLOW, OCHRE), (-1, GLASS_BLUE, PEARL), (1, GLASS_LIME, VERDANT),
+                            (3, GLASS_RED, SHROOM)):
         wx, wz = to(u, 0)
         for y in range(3, 9):
             h.set(wx, y, wz, light if y == 5 else glass)
         h.set(wx, 2, wz, BLACK_CHISELED)
         h.set(wx, 9, wz, COPPER_CHISELED)
-        ax, az = to(u, 1)
-        if u != 0:
-            h.set(ax, 2, az, BLACK_CHISELED)
-            h.set(ax, 3, az, candle(4, color))
-    for u in (-3, 3):
-        for y in range(2, 6):
-            wx, wz = to(u, 1)
-            h.set(wx, y, wz, BOOKSHELF)
+    for u, v in ((-3, 2), (-2, 3), (2, 3), (3, 2)):
+        px, pz = to(u, v)
+        h.set(px, 2, pz, BULB)  # socle de cuivre allumé
+    for u in (-2, 0, 2):
+        wx, wz = to(u, 0)
+        for y in range(3, 9):
+            h.set(wx, y, wz, GRATE_OX if y != 5 else COPPER_CHISELED)
     h.npcs.append({"role": "class_master", "x": x + 0.5, "y": 2.0, "z": z + 0.5, "yaw": yaw})
 
 
 def merchant(h):
     to, yaw, (x, z) = alcove(h, "west")
-    # Comptoir devant le marchand (dalles de cuivre), marchandises derrière, balance pendue.
+    # Comptoir devant le marchand (dalles de cuivre), marchandises derrière, balance pendue ; la balance à engrenages
+    # et les piles de pièces du comptoir sont côté client.
     for u in range(-2, 3):
         cx, cz = to(u, 4)
         if u in (-1, 0, 1):
@@ -312,7 +398,7 @@ def merchant(h):
     gx, gz = to(-2, 1)
     h.set(gx, 3, gz, cluster("up"))
     sx, sz = to(0, 1)
-    for y in (8, 9, 10):
+    for y in (8, 9):
         h.set(sx, y, sz, CHAIN)
     h.set(sx, 7, sz, LANTERN)
     h.npcs.append({"role": "merchant", "x": x + 0.5, "y": 2.0, "z": z + 0.5, "yaw": yaw})
@@ -326,6 +412,8 @@ def entrance(h):
         for y in range(1, 6):
             h.set(x, y, z, mc("air"))
         h.set(x, 6, z, COPPER_CHISELED)
+    h.set(C - 2, 5, z, stairs("waxed_cut_copper", "west", "top"))
+    h.set(C + 2, 5, z, stairs("waxed_cut_copper", "east", "top"))
     for x in (C - 3, C + 3):
         for y in range(1, 7):
             h.set(x, y, z, COPPER_BLOCK if y % 3 else BULB)
@@ -339,8 +427,10 @@ def entrance(h):
 def build():
     h = Hall()
     shell(h)
-    windows(h)
+    diagonals(h)
+    pilasters(h)
     pillars(h)
+    ribs(h)
     centerpiece(h)
     lights(h)
     dungeon_master(h)
@@ -348,93 +438,6 @@ def build():
     merchant(h)
     entrance(h)
     return h
-
-
-# ---------------------------------------------------------------- contrôles
-class Fault(Exception):
-    pass
-
-
-def require(cond, message):
-    if not cond:
-        raise Fault(message)
-
-
-def standable(h, x, y, z):
-    def free(xx, yy, zz):
-        s = h.get(xx, yy, zz)
-        return h.inside(xx, yy, zz) and no_collision(s) and base(s) != "lava"
-    return free(x, y, z) and free(x, y + 1, z) and h.inside(x, y - 1, z) and is_floor(h.get(x, y - 1, z))
-
-
-def walk(h):
-    a = h.arrival
-    start = (int(a["x"]), int(a["y"]), int(a["z"]))
-    require(standable(h, *start), f"arrivée bloquée {start}")
-    seen, queue = {start}, deque([start])
-    while queue:
-        x, y, z = queue.popleft()
-        for dx, dz in N4:
-            for dy in (0, 1, -1):
-                t = (x + dx, y + dy, z + dz)
-                if t in seen or not standable(h, *t):
-                    continue
-                if dy == 1 and not no_collision(h.get(x, y + 2, z)):
-                    continue
-                seen.add(t)
-                queue.append(t)
-    # On ne sort pas de la salle sans passer par l'entrée.
-    for x, y, z in seen:
-        require(in_octagon(x, z), f"case accessible hors de la salle {(x, y, z)}")
-    return seen
-
-
-def light_map(h):
-    level, buckets = {}, [[] for _ in range(16)]
-    for pos, state in h.blocks.items():
-        e = emission(state)
-        if e:
-            level[pos] = e
-            buckets[e].append(pos)
-    for current in range(15, 1, -1):
-        for x, y, z in buckets[current]:
-            if level.get((x, y, z)) != current:
-                continue
-            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-                t = (x + dx, y + dy, z + dz)
-                if not h.inside(*t) or opaque(h.blocks.get(t)):
-                    continue
-                if level.get(t, 0) < current - 1:
-                    level[t] = current - 1
-                    buckets[current - 1].append(t)
-    return level
-
-
-def check(h):
-    for pos, state in h.blocks.items():
-        name = base(state)
-        require(not any(name == c or name.endswith("_" + c) for c in CONTAINERS), f"conteneur {name} en {pos}")
-        x, y, z = pos
-        if name in ("candle", "amethyst_cluster") or name.endswith("_candle") \
-                or (name == "lantern" and "hanging=false" in state):
-            below = h.get(x, y - 1, z)
-            require(below is not None and not no_collision(below), f"{name} sans support en {pos}")
-        if name == "lantern" and "hanging=true" in state:
-            above = h.get(x, y + 1, z)
-            require(above is not None and not no_collision(above), f"lanterne pendue sans attache en {pos}")
-    cells = walk(h)
-    for npc in h.npcs:
-        x, y, z = int(npc["x"]), int(npc["y"]), int(npc["z"])
-        require(is_floor(h.get(x, y - 1, z)), f"{npc['role']} sans sol")
-        for dy in range(3):
-            require(no_collision(h.get(x, y + dy, z)), f"{npc['role']} : place encombrée à y+{dy}")
-        near = min(math.dist((npc["x"], npc["z"]), (cx + 0.5, cz + 0.5)) for cx, cy, cz in cells)
-        require(near <= REACH, f"{npc['role']} hors de portée ({near:.1f})")
-    light = light_map(h)
-    low = min(light.get(c, 0) for c in cells)
-    dark = sorted(c for c in cells if light.get(c, 0) < MIN_LIGHT)
-    require(not dark, f"{len(dark)} cases sous {MIN_LIGHT} de lumière, dont {dark[:5]}")
-    return len(cells), low
 
 
 # ---------------------------------------------------------------- sortie
@@ -450,7 +453,7 @@ def render():
 def main():
     h, files = render()
     try:
-        cells, low = check(h)
+        cells, low = check(h, in_octagon, REACH, MIN_LIGHT)
     except Fault as fault:
         print(f"ÉCHEC {fault}")
         sys.exit(1)

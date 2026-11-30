@@ -40,7 +40,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Commandes : {@code hub}, {@code class <id>}, {@code lobby create <donjon> [seed]},
  * {@code lobby join <joueur>}, {@code lobby start}, {@code leave} ; pour les opérateurs
  * {@code generate [seed] [kit]}, {@code admin stop <joueur>} et {@code editor open <kit> <pièce>},
- * {@code editor save}, {@code editor close} (éditeur de salles, docs/EDITEUR.md), {@code sanctuary place [dungeon]}
+ * {@code editor save}, {@code editor close} (éditeur de salles, docs/EDITEUR.md), {@code sanctuary place [dungeon]}, {@code sanctuary rebuild}
  * (lieu central, docs/LIEU-CENTRAL.md) ; pour tous {@code sanctuary go}. La boucle se joue sans écran.
  */
 public final class DungeonCommand {
@@ -133,6 +133,10 @@ public final class DungeonCommand {
                                 .then(Commands.literal("dungeon")
                                         .executes(context -> placed(context.getSource(),
                                                 sanctuary.placeInDungeonDimension(context.getSource().getServer())))))
+                        .then(Commands.literal("rebuild")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> placed(context.getSource(),
+                                        sanctuary.rebuild(context.getSource().getServer()))))
                         .then(Commands.literal("go")
                                 .executes(context -> goToSanctuary(context.getSource(), runs, sanctuary))))
                 // Accessible à tous : sort d'un donjon.
@@ -240,6 +244,9 @@ public final class DungeonCommand {
         if (!sanctuary.sendTo(player)) {
             source.sendFailure(message("sanctuary_none"));
             return 0;
+        }
+        if (source.hasPermission(2) && SanctuaryService.outdated(source.getServer())) {
+            source.sendSystemMessage(message("sanctuary_outdated"));
         }
         return 1;
     }

@@ -110,6 +110,8 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 - `facing` manque alors qu'il est obligatoire, ou est donné à un type qui n'en a pas l'usage ;
 - deux marqueurs ont le même `id` ; un lien vise un `id` absent, le marqueur lui-même ou un type non accepté ;
 - un levier ou une zone n'a aucun lien ; un piège `linked` ou une vague n'est visé par aucune `trigger_zone` ; une zone vise un piège qui n'est pas `linked` ;
+- un piège `trap` à famille `room` ou `hall` n'a pas de zone ; un piège facultatif (`chance` sous 1) porte ou reçoit un lien ;
+- un piège, quel qu'il soit, est dans la pièce de départ, la salle de boss ou une pièce de repos ;
 - un paramètre est écrit sans servir (`interval_seconds` d'un piège `linked`, `cooldown_seconds` d'une zone `once`) ;
 - un coffre n'a ni `loot_table` ni `items`, ou a les deux ;
 - une pièce a à la fois des points `wave_spawns` et des `mob_spawn`, ou `boss_spawns` et `boss_spawn` ; un `boss_spawn` est hors d'une salle de boss.
@@ -134,6 +136,7 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 |---|---|---|---|
 | `arrow_trap` | point | obligatoire | `trigger` `cyclic` ou `linked` (`cyclic`), `interval_seconds` (2), `damage` 0,5 à 40 (4), `speed` 0,5 à 4 (1,6) |
 | `spike_trap` | point ou zone | - | `trigger` `step`, `cyclic` ou `linked` (`step`), `damage` 0,5 à 40 (6), `delay_seconds` 0 à 10 (0,5), `interval_seconds` (3) |
+| `trap` | point ou zone | horizontale (nord) | `kind`, `trigger`, `telegraph_seconds`, `arm_seconds`, `cooldown_seconds`, `once`, `power`, `length`, `radius`, `offset_seconds`, `chain_seconds`, `disarmable`, `pool`, `chance` : voir [PIEGES.md](PIEGES.md) |
 | `fire_jet` | point | obligatoire | `trigger` `cyclic` ou `linked` (`cyclic`), `duration_seconds` 0,25 à 10 (1,5), `interval_seconds` (4), `length` 1 à 8 (3), `damage` 0 à 40 (2) |
 | `pit` | point ou zone | - | `trigger` `step` ou `linked` (`step`), `delay_seconds` 0 à 10 (1), `restore_seconds` (10 ; 0 : jamais) |
 
@@ -198,7 +201,7 @@ Effets :
 
 ### En partie
 
-À la construction, les marqueurs sont tournés avec leur pièce, menés en coordonnées du monde et enregistrés dans l'instance (`world.InstanceMarkers`). Au début de la partie, `marker.MarkerService` en tire les mécanismes : il mémorise les blocs des portes et des fosses, remplit les coffres et pose les leviers manquants, puis les fait vivre à chaque tick, sur le serveur seul. Les présences sont examinées tous les 5 ticks, sans allocation au tick. Un mécanisme en erreur est mis hors service et la partie continue. À la fin, les flèches sont retirées ; les blocs partent avec le nettoyage de l'instance. Effets : sons et particules vanilla sobres, aucun nouveau message réseau.
+À la construction, les pièges à famille sont tirés selon la seed (`TrapDraw`), puis les marqueurs sont tournés avec leur pièce, menés en coordonnées du monde et enregistrés dans l'instance (`world.InstanceMarkers`). Au début de la partie, `marker.MarkerService` en tire les mécanismes : il mémorise les blocs des portes et des fosses, remplit les coffres et pose les leviers manquants, puis les fait vivre à chaque tick, sur le serveur seul. Les présences sont examinées tous les 5 ticks, sans allocation au tick. Un mécanisme en erreur est mis hors service et la partie continue. À la fin, les flèches sont retirées ; les blocs partent avec le nettoyage de l'instance. Effets : sons et particules vanilla sobres, aucun nouveau message réseau.
 
 ## Kit sanctum
 
@@ -226,13 +229,15 @@ Le script construit chaque pièce avec des outils communs (coque avec portes au 
 | `hall_stairs` | vertical | 1 × 2 × 1 | deux volées, palier, passerelle haute, lustre |
 | `hall_pillars`, `lava_bridges`, `flooded_hall`, `gallery` | salles de combat | 1 | piliers ; passerelles sur la lave ; eau éclairée par le fond et cascade ; tribunes de tireurs |
 | `engine_hall` | salle de combat | 2 × 1 × 1 | cuves de lave vitrées, pistons, volants |
-| `arrow_gallery` | couloir piège | 1 | distributeurs, plaques qui déclenchent une salve |
-| `pit_hall` | salle piège | 1 | dalles à piques, fosse sur lit de piques, jet de flammes, embuscade |
+| `arrow_gallery` | couloir piège | 1 | galerie des rouages : arc entre bobines, pistons muraux chaînés, piège de couloir tiré (lame, scie, vapeur, piston) |
+| `pit_hall` | salle piège | 1 | quatre dalles piégées tirées selon la seed (chaînes, broyeur, faille, bobines ; tourelle ou boulons sur la grande), fosse sur lit de piques, bouches de vapeur, tourelle de cristal, embuscade |
 | `vault` | trésor (cul-de-sac) | 1 | mur fissuré ouvert au levier, coffre sur socle d'or |
 | `fountain` | repos | 1 | bassin, colonne de cristal, bancs, `rest_point` |
 | `antechamber` | antichambre, repos | 1 | colonnade, braseros d'âmes, grande porte, `rest_point` |
 | `arena` | boss | 2 × 1 × 2 | balcon, grand escalier, arène en contrebas, murs de lave vitrés, piliers pour se couvrir |
 | `shrine`, `collapsed`, `archive` | culs-de-sac | 1 | oratoire ; éboulis ; archives avec coffret |
+
+Pièges tirés selon la seed (version 3 du kit, [PIEGES.md](PIEGES.md#pièges-des-donjons-générés)) : emplacements facultatifs `corridor` dans les couloirs et jonctions, `room` dans les salles à piliers, aux passerelles et inondée, `hall` aux tribunes et dans la salle des machines ; le script vérifie que chaque emplacement est praticable (sol dessous, deux blocs d'air) et qu'une ligne de couloir n'est coupée par aucun bloc, et qu'aucun piège n'est au départ, chez le boss ou au repos.
 
 Contrôles en jeu : `core` `SanctumKitTest` (1 000 seeds, toutes les pièces tirées) et GameTests `SanctumGameTests` (kit et donjon chargés et proposés, chaque pièce dans les quatre rotations avec ses marqueurs sur leurs blocs, 12 donjons construits, reliés et étanches, mécanismes démarrés). Visite en images : `./gradlew :neoforge:runSelfTest --offline -Pselftest=sanctum` (captures dans `run/selftest/selftest-shots`, une sélection dans [images/sanctum](images/sanctum)).
 

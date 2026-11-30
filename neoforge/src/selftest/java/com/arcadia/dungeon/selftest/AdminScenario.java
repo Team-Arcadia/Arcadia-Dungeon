@@ -91,6 +91,18 @@ final class AdminScenario {
                         .equals(Scenarios.mc().player.getStringUUID()))
                 .waitTicks(10)
                 .shot("admin-joueurs")
+                .act("section Triche : classe, rouages, pièce légendaire", () -> page(p -> {
+                    p.section(AdminPage.CHEATS);
+                    p.cheatView().cheat(com.arcadia.dungeon.net.CheatAction.CLASS, "", 0);
+                }))
+                .until("triche appliquée", 100, () -> ClientState.INSTANCE.admin().answer() == AdminState.APPLIED)
+                .waitTicks(6)
+                .act("rouages ajoutés", () -> page(p -> p.cheatView().cheat(
+                        com.arcadia.dungeon.net.CheatAction.COINS_ADD, "", 250)))
+                .until("rouages reçus", 100, () -> ClientState.INSTANCE.admin().cheat().coins() >= 250)
+                .check("réponse montrée", () -> page().answerText().isEmpty() ? "aucune réponse" : null)
+                .waitTicks(10)
+                .shot("admin-triche")
                 .act("section Dialogues, marchand", () -> page(p -> {
                     p.section(AdminPage.DIALOGUES);
                     p.dialoguesView().view(MERCHANT, "hello");

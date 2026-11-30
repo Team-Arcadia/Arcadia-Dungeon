@@ -1,4 +1,4 @@
-package com.arcadia.dungeon.client.fxlab;
+package com.arcadia.dungeon.client.fx.mesh;
 
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -20,85 +20,85 @@ import net.minecraft.world.phys.Vec3;
  * Couleurs, courbes et émetteurs des sorts d'essai : étincelles orange qui rebondissent, vapeur, éclats de laiton,
  * poussière et débris de blocs. Particules du moteur (plafonnées), nombre réduit au loin par {@code fx.lod}.
  */
-final class LabEmit {
+public final class FxEmit {
 
-    static final int ARCANE = 0xFF6FA8FF;
-    static final int ARCANE_PALE = 0xFFB8D8FF;
-    static final int VIOLET = 0xFF9A86FF;
-    static final int SPARK = 0xFFFF9A3C;
-    static final int HOT = 0xFFFF5A1E;
-    static final int STEAM = 0x44B8C4D0;
-    static final int BRASS = 0xFFE8B84A;
-    static final int DUST = 0xFF8C7A62;
-    static final int METAL = 0xFFFFFFFF;
-    static final float TAU = 6.2831855f;
+    public static final int ARCANE = 0xFF6FA8FF;
+    public static final int ARCANE_PALE = 0xFFB8D8FF;
+    public static final int VIOLET = 0xFF9A86FF;
+    public static final int SPARK = 0xFFFF9A3C;
+    public static final int HOT = 0xFFFF5A1E;
+    public static final int STEAM = 0x44B8C4D0;
+    public static final int BRASS = 0xFFE8B84A;
+    public static final int DUST = 0xFF8C7A62;
+    public static final int METAL = 0xFFFFFFFF;
+    public static final float TAU = 6.2831855f;
 
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
 
-    private LabEmit() {}
+    private FxEmit() {}
 
-    static float clamp(float v) {
+    public static float clamp(float v) {
         return v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
     /** Avancement de 0 à 1 entre {@code a} et {@code b}. */
-    static float span(float age, float a, float b) {
+    public static float span(float age, float a, float b) {
         return clamp((age - a) / (b - a));
     }
 
-    static float easeOut(float t) {
+    public static float easeOut(float t) {
         float u = 1 - t;
         return 1 - u * u * u;
     }
 
-    static float easeIn(float t) {
+    public static float easeIn(float t) {
         return t * t * t;
     }
 
     /** Dépassement à l'arrivée (ressort). */
-    static float back(float t) {
+    public static float back(float t) {
         float c = 2.2f;
         float u = t - 1;
         return 1 + (c + 1) * u * u * u + c * u * u;
     }
 
-    static int count(FxInstance fx, int base) {
+    public static int count(FxInstance fx, int base) {
         return Math.max(1, Math.round(base * fx.lod));
     }
 
-    static int alpha(int argb, float a) {
+    public static int alpha(int argb, float a) {
         int v = Math.round(clamp(a) * (argb >>> 24));
         return (argb & 0xFFFFFF) | v << 24;
     }
 
     /** Teinte de métal chauffé : rouge orangé à {@code heat} 1, blanc (texture seule) à 0. */
-    static int heated(float heat) {
+    public static int heated(float heat) {
         heat = clamp(heat);
         int g = Math.round(255 - heat * 150);
         int b = Math.round(255 - heat * 215);
         return 0xFFFF0000 | g << 8 | b;
     }
 
-    static float cameraDistance(double x, double y, double z) {
+    public static float cameraDistance(double x, double y, double z) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         return (float) Math.sqrt(cam.distanceToSqr(x, y, z));
     }
 
     /** 0 tout près de la caméra (vue à la première personne du lanceur), 1 à partir de 4 blocs. */
-    static float nearFade(double x, double y, double z) {
+    public static float nearFade(double x, double y, double z) {
         return clamp((cameraDistance(x, y, z) - 1.5f) / 2.5f);
     }
 
-    static void shake(float amount, double x, double y, double z) {
+    public static void shake(float amount, double x, double y, double z) {
         ScreenFx.shake(amount, cameraDistance(x, y, z));
     }
 
-    static void sound(double x, double y, double z, SoundEvent sound, float volume, float pitch) {
+    public static void sound(double x, double y, double z, SoundEvent sound, float volume, float pitch) {
         FxSounds.play(x, y, z, sound, volume, pitch);
     }
 
     /** Main du lanceur (ou un point derrière l'effet si on ne le voit pas) dans {@code out}. */
-    static void casterHand(FxInstance fx, double[] out) {
+    public static void casterHand(FxInstance fx, double[] out) {
         ClientLevel level = Minecraft.getInstance().level;
         Player player = level != null && fx.casterId != null ? level.getPlayerByUUID(fx.casterId) : null;
         if (player != null) {
@@ -118,7 +118,7 @@ final class LabEmit {
     // ---------------------------------------------------------------- émetteurs
 
     /** Gerbe d'étincelles orange qui rebondissent sur {@code floor}. */
-    static void sparks(FxInstance fx, int salt, int base, double x, double y, double z, float speed, float up,
+    public static void sparks(FxInstance fx, int salt, int base, double x, double y, double z, float speed, float up,
                        double floor) {
         int n = count(fx, base);
         long seed = fx.seed;
@@ -136,7 +136,7 @@ final class LabEmit {
     }
 
     /** Vapeur qui monte d'un disque de rayon {@code radius}. */
-    static void steam(FxInstance fx, int salt, int base, double x, double y, double z, float radius, float rise,
+    public static void steam(FxInstance fx, int salt, int base, double x, double y, double z, float radius, float rise,
                       float size) {
         int n = count(fx, base);
         long seed = fx.seed;
@@ -152,7 +152,7 @@ final class LabEmit {
     }
 
     /** Éclats de laiton (et rivets) projetés, qui retombent. */
-    static void shards(FxInstance fx, int salt, int base, double x, double y, double z, float speed, double floor) {
+    public static void shards(FxInstance fx, int salt, int base, double x, double y, double z, float speed, double floor) {
         int n = count(fx, base);
         long seed = fx.seed;
         for (int i = 0; i < n; i++) {
@@ -165,7 +165,7 @@ final class LabEmit {
     }
 
     /** Anneau de poussière poussé vers l'extérieur. */
-    static void dustRing(FxInstance fx, int salt, int base, double x, double y, double z, float radius, float speed) {
+    public static void dustRing(FxInstance fx, int salt, int base, double x, double y, double z, float radius, float speed) {
         int n = count(fx, base);
         long seed = fx.seed;
         for (int i = 0; i < n; i++) {
@@ -178,7 +178,7 @@ final class LabEmit {
     }
 
     /** Lueurs arcaniques qui montent. */
-    static void motes(FxInstance fx, int salt, int base, double x, double y, double z, float radius, int argb) {
+    public static void motes(FxInstance fx, int salt, int base, double x, double y, double z, float radius, int argb) {
         int n = count(fx, base);
         long seed = fx.seed;
         for (int i = 0; i < n; i++) {
@@ -192,7 +192,7 @@ final class LabEmit {
     }
 
     /** Débris du bloc sous le point (particules vanilla de bloc). */
-    static void debris(FxInstance fx, int base, double x, double y, double z, float speed) {
+    public static void debris(FxInstance fx, int base, double x, double y, double z, float speed) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;

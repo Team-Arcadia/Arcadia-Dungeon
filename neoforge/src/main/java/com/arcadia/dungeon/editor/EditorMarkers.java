@@ -5,14 +5,18 @@ import com.arcadia.dungeon.core.kit.KitException;
 import com.arcadia.dungeon.core.kit.marker.Marker;
 import com.arcadia.dungeon.core.kit.marker.MarkerParser;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
+import com.arcadia.dungeon.marker.TrapPreviews;
+import com.arcadia.dungeon.world.InstanceMarkers;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -192,6 +196,19 @@ final class EditorMarkers {
         markers.set(index, moved);
         session.edited();
         return EditorService.Result.of(EditorAnswer.UPDATED);
+    }
+
+    /** Essai d'un piège {@code trap} de la pièce, sur place : le piège se montre et frappe dans le vide (aperçu). */
+    static EditorService.Result trapTest(EditorSession session, ServerPlayer player, String id) {
+        BlockPos o = session.origin();
+        BlockPoint offset = new BlockPoint(o.getX(), o.getY(), o.getZ());
+        List<InstanceMarkers.Placed> placed = new ArrayList<>();
+        for (Marker marker : session.markers()) {
+            placed.add(InstanceMarkers.Placed.of(0, marker.translate(offset)));
+        }
+        return TrapPreviews.start(player, session.level(), placed, id)
+                ? new EditorService.Result(EditorAnswer.TRAP_TESTED, id)
+                : new EditorService.Result(EditorAnswer.UNKNOWN_MARKER, id);
     }
 
     static int at(EditorSession session, BlockPos worldPos) {

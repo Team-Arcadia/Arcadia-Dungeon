@@ -389,7 +389,7 @@ public final class MarkerGameTests {
                 }
             }
         }
-        helper.assertTrue(checked == 4 * 4, "marqueurs vérifiés : " + checked);
+        helper.assertTrue(checked == 4 * 5, "marqueurs vérifiés : " + checked); // caveau 3, salle piégée 2
         helper.succeed();
     }
 

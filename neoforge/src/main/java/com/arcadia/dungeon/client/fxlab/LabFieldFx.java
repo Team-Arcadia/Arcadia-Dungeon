@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -12,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import static com.arcadia.dungeon.client.fxlab.LabEmit.*;
+import static com.arcadia.dungeon.client.fx.mesh.FxEmit.*;
 
 /**
  * Sorts d'essai de zone : broyeur d'engrenages (cercle de cristal, trois engrenages de cuivre qui s'engrènent au
@@ -100,7 +101,7 @@ final class LabFieldFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float rise = easeOut(span(age, 6, 14));
             float sink = span(age, 80, 90);
             if (rise <= 0 || sink >= 1) {
@@ -120,21 +121,21 @@ final class LabFieldFx {
             }
         }
 
-        private static void gear(LabSolids s, double x, double y, double z, float r, int teeth, float degrees,
+        private static void gear(FxSolids s, double x, double y, double z, float r, int teeth, float degrees,
                                  int light) {
             s.push(x, y, z);
             s.yaw(degrees);
             float side = 1.5f * r;
-            s.box(0, 0, 0, side, 0.14f, side, LabSolids.COPPER, METAL, light);
+            s.box(0, 0, 0, side, 0.14f, side, FxSolids.COPPER, METAL, light);
             s.yaw(45);
-            s.box(0, 0, 0, side, 0.14f, side, LabSolids.COPPER, METAL, light);
-            s.box(0, 0.06f, 0, side * 0.5f, 0.06f, side * 0.5f, LabSolids.IRON, 0xFFC8C0B8, light);
-            s.box(0, 0.1f, 0, r * 0.35f, 0.12f, r * 0.35f, LabSolids.BRASS, METAL, light);
+            s.box(0, 0, 0, side, 0.14f, side, FxSolids.COPPER, METAL, light);
+            s.box(0, 0.06f, 0, side * 0.5f, 0.06f, side * 0.5f, FxSolids.IRON, 0xFFC8C0B8, light);
+            s.box(0, 0.1f, 0, r * 0.35f, 0.12f, r * 0.35f, FxSolids.BRASS, METAL, light);
             float width = (float) (Math.PI * r / teeth);
             for (int k = 0; k < teeth; k++) {
                 s.pushLocal(0, 0, 0);
                 s.yaw(k * 360f / teeth);
-                s.box(0, 0, r * 0.98f, width, 0.14f, 0.32f, LabSolids.COPPER, 0xFFE8D0C0, light);
+                s.box(0, 0, r * 0.98f, width, 0.14f, 0.32f, FxSolids.COPPER, 0xFFE8D0C0, light);
                 s.pop();
             }
             s.pop();
@@ -242,7 +243,7 @@ final class LabFieldFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float la = age - delay(fx);
             float rise = back(span(la, -3, 1));
             float sink = span(la, 20, 28);
@@ -260,10 +261,10 @@ final class LabFieldFx {
             s.pop();
             s.push(x, y, z);
             for (int k = 0; k < 3; k++) {
-                s.box(0, 0.3f + k * 0.32f, 0, 0.3f, 0.07f, 0.3f, LabSolids.BRASS, heated(heat * (k + 1) / 3f),
+                s.box(0, 0.3f + k * 0.32f, 0, 0.3f, 0.07f, 0.3f, FxSolids.BRASS, heated(heat * (k + 1) / 3f),
                         heat > 0.3f ? s.glow() : s.light());
             }
-            s.box(0, 0.04f, 0, 0.6f, 0.08f, 0.6f, LabSolids.DARK, 0xFF9090A0, s.light());
+            s.box(0, 0.04f, 0, 0.6f, 0.08f, 0.6f, FxSolids.DARK, 0xFF9090A0, s.light());
             s.pop();
         }
     }
@@ -325,7 +326,7 @@ final class LabFieldFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float rise = easeOut(span(age, 4, 10));
             float sink = span(age, 44, 54);
             if (rise <= 0 || sink >= 1) {
@@ -336,15 +337,15 @@ final class LabFieldFx {
             float heat = span(age, JET, JET + 4) * (1 - span(age, JET_END, JET_END + 12));
             s.push(fx.x, fx.y - 0.9 * (1 - rise) - 0.95 * sink, fx.z);
             s.yaw(-fx.yaw);
-            s.box(0, 0.35f, 0, 0.55f, 0.7f, 0.55f, LabSolids.COPPER, METAL, light);
-            s.box(0, 0.08f, 0, 0.8f, 0.16f, 0.8f, LabSolids.DARK, 0xFF9090A0, light);
-            s.box(0, 0.62f, 0, 0.75f, 0.12f, 0.75f, LabSolids.COPPER, 0xFFD0B8A8, light);
+            s.box(0, 0.35f, 0, 0.55f, 0.7f, 0.55f, FxSolids.COPPER, METAL, light);
+            s.box(0, 0.08f, 0, 0.8f, 0.16f, 0.8f, FxSolids.DARK, 0xFF9090A0, light);
+            s.box(0, 0.62f, 0, 0.75f, 0.12f, 0.75f, FxSolids.COPPER, 0xFFD0B8A8, light);
             for (int k = 0; k < 4; k++) {
                 float cx = (k & 1) == 0 ? -0.3f : 0.3f;
                 float cz = k < 2 ? -0.3f : 0.3f;
-                s.box(cx, 0.7f, cz, 0.08f, 0.05f, 0.08f, LabSolids.BRASS, METAL, light);
+                s.box(cx, 0.7f, cz, 0.08f, 0.05f, 0.08f, FxSolids.BRASS, METAL, light);
             }
-            s.box(0, 0.75f, 0, 0.42f, 0.08f, 0.42f, LabSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
+            s.box(0, 0.75f, 0, 0.42f, 0.08f, 0.42f, FxSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
             s.pop();
         }
     }

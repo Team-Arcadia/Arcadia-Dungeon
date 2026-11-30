@@ -28,10 +28,10 @@ Chaque sort suit le même déroulé (`client/fxlab/LabCharge`, `LabStage`), en p
   sorts ; mur d'onde de choc cylindrique, anneau au sol, colonne de lumière, rayons, blocs du terrain projetés.
 - **Trace** : fissures et rayons lumineux qui restent au sol 60 ticks après l'effet puis s'effacent.
 
-Matière : géométrie additive en maillage (`LabMesh` : anneaux épais en croix, murs d'onde, gyroscopes, colonnes,
+Matière : géométrie additive en maillage (`client/fx/mesh/FxMesh`, partagée avec les pièges : anneaux épais en croix, murs d'onde, gyroscopes, colonnes,
 pointes, traits) dans le lot du moteur `client.fx` (`FxDraw.quad`, tranche de la case `HALO` de l'atlas généré par
-`tools/fx/generate_fx_atlas.py`) ; chaînes et engrenages en maillage (`LabSolids.link`, `LabSolids.gear`) ; vrais
-blocs du terrain (`LabTerrain` : état du bloc lu chez le client et dessiné soulevé, en orbite ou projeté, creux
+`tools/fx/generate_fx_atlas.py`) ; chaînes et engrenages en maillage (`FxSolids.link`, `FxSolids.gear`) ; vrais
+blocs du terrain (`FxTerrain` : état du bloc lu chez le client et dessiné soulevé, en orbite ou projeté, creux
 sombre à sa place). Le monde n'est jamais modifié : rien à restaurer, rien qui fuit.
 
 Option client `spellCinematics` (0 à 1, onglet Options du hub « Mise en scène des sorts ») : pondère voile, bandes,
@@ -70,9 +70,9 @@ entité ni bloc posé, tout est dessiné chez le client.
   joueurs à 64 blocs : protocole inchangé.
 - Serveur des grands sorts : `fxlab/SpellLabGrand` ; la flèche de cristal envoie un effet par tir (phase = tir).
 - Client : `client/fxlab/` (`LabClient` enregistrement et suivi, `LabFx` déroulé charge/relâche/trace,
-  `LabCharge` part commune, `LabStage` mise en scène, `LabMesh` maillages lumineux, `LabTerrain` blocs du
-  terrain, `LabSolids` géométrie pleine : modèles de blocs vanilla, pavés texturés, maillons et engrenages,
-  `LabEmit` étincelles, vapeur, éclats, `LabBindFx`, `LabStrikeFx`, `LabFieldFx`, `LabGrandFx`, `LabGrandFx2`).
+  `LabCharge` part commune, `LabStage` mise en scène ; dans `client/fx/mesh` (partagé avec les pièges,
+  docs/PIEGES.md) : `FxMesh` maillages lumineux, `FxTerrain` blocs du terrain, `FxSolids` géométrie pleine (modèles
+  de blocs vanilla, pavés texturés, maillons et engrenages), `FxEmit` étincelles, vapeur, éclats ; `LabBindFx`, `LabStrikeFx`, `LabFieldFx`, `LabGrandFx`, `LabGrandFx2`).
   Part lumineuse par le moteur `client.fx` ; `FxDraw.quad` (quad libre) ajouté au moteur pour les maillages.
 - Tests : GameTests `SpellLabGameTests` et `SpellLabGrandGameTests` (zones, immobilisation, aspiration, tirs,
   terrain intact, plus rien en attente après les sorts), captures
@@ -84,8 +84,8 @@ entité ni bloc posé, tout est dessiné chez le client.
 - Supprimer un sort : sa valeur de `LabSpell`, son `case` dans `SpellLab.cast` (ou `SpellLabGrand.cast`), sa classe interne côté client, ses
   deux clés de traduction (`arcadia_dungeon.spelltest.<id>.name/.desc`) et sa ligne du scénario.
 - Promouvoir un sort : réécrire l'effet serveur comme effet de compétence (`core.clazz.SkillEffect`, données de
-  classe) et déplacer son dessin dans `client.fx` ; la géométrie de `LabSolids` peut suivre.
+  classe) et déplacer son dessin dans `client.fx` ; la géométrie de `client/fx/mesh` y est déjà.
 - Retirer le banc : paquets `fxlab` et `client/fxlab`, les deux lignes d'enregistrement (`ArcadiaDungeon`,
   `ArcadiaDungeonClient`), les clés `arcadia_dungeon.spelltest.*`, le scénario `spells`, `SpellLabGameTests` et
   `SpellLabGrandGameTests` ; l'option `spellCinematics` (`FxConfig`, `OptionsPage`, clés
-  `arcadia_dungeon.options.spell_cinematics*`) et `FxDraw.quad` peuvent rester ou partir avec lui.
+  `arcadia_dungeon.options.spell_cinematics*`) et `FxDraw.quad` peuvent rester ou partir avec lui ; `client/fx/mesh` reste (les pièges en dépendent).

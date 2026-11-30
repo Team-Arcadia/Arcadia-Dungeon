@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -12,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import static com.arcadia.dungeon.client.fxlab.LabEmit.*;
+import static com.arcadia.dungeon.client.fx.mesh.FxEmit.*;
 
 /**
  * Grands sorts d'essai, deuxième partie : arche d'engrenages (neuf engrenages géants en arche dans le ciel qui
@@ -106,7 +107,7 @@ final class LabGrandFx2 {
                 float nz = (float) Math.cos(yaw);
                 draw.circle(G[0], G[1], G[2], nx, 0, nz, 2.6f, age * 0.03f * (g % 2 == 0 ? 1 : -1),
                         FxDraw.CIRCLE_ENGINEER, g & 3, a, alpha(main, 0.85f * a));
-                LabMesh.ring(draw, G[0], G[1], G[2], nx, 0, nz, 2.3f, 0.22f, 0, 0, 1, alpha(accent, a), 0.6f);
+                FxMesh.ring(draw, G[0], G[1], G[2], nx, 0, nz, 2.3f, 0.22f, 0, 0, 1, alpha(accent, a), 0.6f);
                 draw.halo(G[0], G[1], G[2], 4.5f * a, alpha(main, 0.4f * a));
             }
             for (int i = 0; i < LabSpell.ARCH_STAKES; i++) {
@@ -130,7 +131,7 @@ final class LabGrandFx2 {
                     draw.groundCore(ix, fx.y + 0.04, iz, 0.9f + 1.4f * hit, 0, FxAtlas.CRACKS,
                             alpha(main, (1 - cool) * fade), 0.4f);
                     if (hit > 0) {
-                        LabMesh.flatRing(draw, ix, fx.y + 0.06, iz, 0.4f + 1.8f * (1 - hit), 0.25f,
+                        FxMesh.flatRing(draw, ix, fx.y + 0.06, iz, 0.4f + 1.8f * (1 - hit), 0.25f,
                                 alpha(0xFFFFFFFF, hit), 0.8f);
                         draw.column(ix, fx.y, iz, 0.8f, 3 * hit, FxDraw.FLAME, fx.seed + i, alpha(main, hit));
                     }
@@ -139,7 +140,7 @@ final class LabGrandFx2 {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float build = easeOut(span(age, 0, BUILD));
             float leave = 1 - easeIn(span(age, 84, 96));
             float yaw = fx.yaw;
@@ -152,8 +153,8 @@ final class LabGrandFx2 {
                 s.push(G[0], G[1], G[2]);
                 s.yaw(-yaw);
                 s.scale(sc, sc, sc);
-                s.gear(2.1f, 0.35f, 16, age * (g % 2 == 0 ? 3 : -3) + g * 11, g % 3 == 1 ? LabSolids.COPPER
-                        : LabSolids.BRASS, 0xFFFFFFFF, s.glow());
+                s.gear(2.1f, 0.35f, 16, age * (g % 2 == 0 ? 3 : -3) + g * 11, g % 3 == 1 ? FxSolids.COPPER
+                        : FxSolids.BRASS, 0xFFFFFFFF, s.glow());
                 s.pop();
             }
             for (int i = 0; i < LabSpell.ARCH_STAKES; i++) {
@@ -176,9 +177,9 @@ final class LabGrandFx2 {
                 s.push(x, y, z);
                 s.alignY((float) (G[0] - ix), (float) (G[1] - fx.y), (float) (G[2] - iz));
                 s.scale(out, out, out);
-                s.box(0, 1.1f, 0, 0.22f, 2.2f, 0.22f, LabSolids.IRON, heated(heat), s.glow());
-                s.box(0, 0.2f, 0, 0.12f, 0.4f, 0.12f, LabSolids.IRON, heated(heat), s.glow());
-                s.box(0, 2.1f, 0, 0.42f, 0.16f, 0.42f, LabSolids.BRASS, 0xFFFFFFFF, s.light());
+                s.box(0, 1.1f, 0, 0.22f, 2.2f, 0.22f, FxSolids.IRON, heated(heat), s.glow());
+                s.box(0, 0.2f, 0, 0.12f, 0.4f, 0.12f, FxSolids.IRON, heated(heat), s.glow());
+                s.box(0, 2.1f, 0, 0.42f, 0.16f, 0.42f, FxSolids.BRASS, 0xFFFFFFFF, s.light());
                 s.pop();
             }
         }
@@ -243,26 +244,26 @@ final class LabGrandFx2 {
                 draw.lightning(tx, ty, tz, fx.x, fx.y, fx.z, fx.seed + (long) age, 12, 0.5f, 0.12f, alpha(accent, k),
                         2);
                 draw.flare(fx.x, fx.y, fx.z, 3 * k, age * 0.2f, alpha(0xFFFFFFFF, k));
-                LabMesh.gyro(draw, fx.x, fx.y, fx.z, 0.6f + 1.2f * (1 - k), 0.1f, age * 0.3f, alpha(accent, k), 0.6f);
+                FxMesh.gyro(draw, fx.x, fx.y, fx.z, 0.6f + 1.2f * (1 - k), 0.1f, age * 0.3f, alpha(accent, k), 0.6f);
                 return;
             }
             float h = height(age) * LabSpell.SPIRE_HEIGHT;
             double top = fx.y + h + 0.6;
             draw.groundCircle(fx.x, fx.y, fx.z, 3.4f, age * 0.02f, FxDraw.CIRCLE_MAGE, 1, height(age),
                     alpha(main, 0.8f));
-            LabMesh.rays(draw, fx.x, fx.y, fx.z, 4.5f, 12, fx.seed, alpha(accent, 0.7f * height(age)));
+            FxMesh.rays(draw, fx.x, fx.y, fx.z, 4.5f, 12, fx.seed, alpha(accent, 0.7f * height(age)));
             draw.beam(fx.x, fx.y, fx.z, fx.x, top, fx.z, 0.8f, alpha(main, 0.6f * height(age)));
-            LabMesh.orb(draw, fx.x, top + 0.6, fx.z, 0.35f + 0.08f * (float) Math.sin(age * 0.5f), age * 0.2f,
+            FxMesh.orb(draw, fx.x, top + 0.6, fx.z, 0.35f + 0.08f * (float) Math.sin(age * 0.5f), age * 0.2f,
                     alpha(accent, height(age)), alpha(main, height(age)));
             for (int k = 0; k < 3; k++) {
                 float y = (float) (fx.y + h * (0.3f + 0.3f * k));
-                LabMesh.ring(draw, fx.x, y, fx.z, 0, 1, 0, 1.1f - 0.2f * k, 0.12f, age * 0.1f * (k % 2 == 0 ? 1 : -1),
+                FxMesh.ring(draw, fx.x, y, fx.z, 0, 1, 0, 1.1f - 0.2f * k, 0.12f, age * 0.1f * (k % 2 == 0 ? 1 : -1),
                         0, 1, alpha(accent, height(age)), 0.6f);
             }
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             if (fx.phase > 0) {
                 return;
             }
@@ -296,7 +297,7 @@ final class LabGrandFx2 {
             for (int k = 0; k < 3; k++) {
                 s.push(fx.x, fx.y + (0.9f + 1.5f * k) - sink, fx.z);
                 s.pitch(90);
-                s.gear(1.05f - 0.15f * k, 0.18f, 12, age * (k % 2 == 0 ? 6 : -6), LabSolids.COPPER, 0xFFFFFFFF,
+                s.gear(1.05f - 0.15f * k, 0.18f, 12, age * (k % 2 == 0 ? 6 : -6), FxSolids.COPPER, 0xFFFFFFFF,
                         s.light());
                 s.pop();
             }
@@ -357,7 +358,7 @@ final class LabGrandFx2 {
         private void shaft(FxInstance fx, float age, FxDraw draw) {
             float y = headY(age);
             double top = fx.y + LabSpell.HAMMER_HEIGHT + 4;
-            LabMesh.pillar(draw, fx.x, fx.y + y + HEAD, fx.z, 1.4f, (float) (top - fx.y - y - HEAD), age,
+            FxMesh.pillar(draw, fx.x, fx.y + y + HEAD, fx.z, 1.4f, (float) (top - fx.y - y - HEAD), age,
                     alpha(main, 0.5f));
             draw.halo(fx.x, fx.y + y, fx.z, 9, alpha(accent, 0.4f));
         }
@@ -370,28 +371,28 @@ final class LabGrandFx2 {
                 float k = span(t, 0, 36);
                 float grow = easeOut(span(t, 0, 14));
                 float fade = 1 - easeIn(k);
-                LabMesh.wall(draw, fx.x, fx.y, fx.z, HEAD + 14 * grow, 6 * fade, alpha(accent, fade), 0.6f);
-                LabMesh.flatRing(draw, fx.x, fx.y + 0.1, fx.z, HEAD + 18 * grow, 1.5f * fade, alpha(0xFFFFFFFF, fade),
+                FxMesh.wall(draw, fx.x, fx.y, fx.z, HEAD + 14 * grow, 6 * fade, alpha(accent, fade), 0.6f);
+                FxMesh.flatRing(draw, fx.x, fx.y + 0.1, fx.z, HEAD + 18 * grow, 1.5f * fade, alpha(0xFFFFFFFF, fade),
                         0.9f);
                 draw.shockRing(fx.x, fx.y, fx.z, HEAD + 16 * grow, alpha(main, fade), fx.seed);
-                LabMesh.rays(draw, fx.x, fx.y, fx.z, HEAD * 2.5f, 22, fx.seed, alpha(accent, 0.9f * (1 - span(t, 20,
+                FxMesh.rays(draw, fx.x, fx.y, fx.z, HEAD * 2.5f, 22, fx.seed, alpha(accent, 0.9f * (1 - span(t, 20,
                         58))));
                 draw.ground(fx.x, fx.y + 0.04, fx.z, HEAD * 1.6f, 0.3f, FxAtlas.CRACKS, alpha(main, 1 - span(t, 30, 58)));
             }
         }
 
         @Override
-        void preSolids(FxInstance fx, float age, LabSolids s) {
+        void preSolids(FxInstance fx, float age, FxSolids s) {
             head(fx, age, s);
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             head(fx, age + spell.charge, s);
         }
 
         /** Tête de piston géante (modèle du piston, face en bas) et tige rivetée jusqu'au cercle du ciel. */
-        private void head(FxInstance fx, float age, LabSolids s) {
+        private void head(FxInstance fx, float age, FxSolids s) {
             float y = headY(age);
             if (y > LabSpell.HAMMER_HEIGHT + 3) {
                 return;
@@ -407,9 +408,9 @@ final class LabGrandFx2 {
             float len = (float) (top - base);
             if (len > 0.1f) {
                 s.push(fx.x, base, fx.z);
-                s.box(0, len / 2, 0, 1.6f, len, 1.6f, LabSolids.IRON, 0xFFC8C8D2, s.glow());
+                s.box(0, len / 2, 0, 1.6f, len, 1.6f, FxSolids.IRON, 0xFFC8C8D2, s.glow());
                 for (int k = 0; k < 4; k++) {
-                    s.box(0, 0.6f + k * len / 4, 0, 2.2f, 0.4f, 2.2f, LabSolids.BRASS, 0xFFFFFFFF, s.glow());
+                    s.box(0, 0.6f + k * len / 4, 0, 2.2f, 0.4f, 2.2f, FxSolids.BRASS, 0xFFFFFFFF, s.glow());
                 }
                 s.pop();
             }

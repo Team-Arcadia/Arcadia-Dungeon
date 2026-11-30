@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxEngine;
 import com.arcadia.dungeon.client.fx.FxInstance;
 import com.arcadia.dungeon.fxlab.LabSpell;
@@ -23,7 +24,7 @@ public final class LabClient {
     private static final long[] START = new long[MAX];
     private static final long[] SEED = new long[MAX];
     private static final String[] ID = new String[MAX];
-    private static final LabSolids SOLIDS = new LabSolids();
+    private static final FxSolids SOLIDS = new FxSolids();
     private static int next;
 
     private LabClient() {}

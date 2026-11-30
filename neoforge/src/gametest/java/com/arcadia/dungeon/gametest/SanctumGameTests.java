@@ -176,6 +176,9 @@ public final class SanctumGameTests {
             case FIRE_JET -> helper.assertTrue(
                     level.getBlockState(placed.min().offset(facing.dx(), facing.dy(), facing.dz())).isAir(),
                     where + " : flammes dans un mur");
+            // Noyau d'un piège : dans l'air, posé sur un sol (on peut le frapper).
+            case TRAP -> helper.assertTrue(state.getCollisionShape(level, placed.min()).isEmpty()
+                    && !level.getBlockState(placed.min().below()).isAir(), where + " : noyau mal placé " + state);
             case HIDDEN_DOOR, PIT -> {
                 for (BlockPos pos : BlockPos.betweenClosed(placed.min(), placed.max())) {
                     helper.assertTrue(!level.getBlockState(pos).isAir(), where + " : bloc vide en " + pos.toShortString());

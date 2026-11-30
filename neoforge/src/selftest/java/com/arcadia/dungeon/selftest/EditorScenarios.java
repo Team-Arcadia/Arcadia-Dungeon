@@ -82,13 +82,14 @@ final class EditorScenarios {
                 })
                 .act("joueur au-dessus du milieu de la pièce", Scenarios::standInPiece)
                 .waitTicks(40)
-                .expect("fenêtre Marqueur fermée à l'entrée du mode", () -> !WindowRegistry.isOpen(MARKER_WINDOW),
-                        () -> "fenêtre ouverte")
+                .act("outil de départ : ArcadiaBuild garde le dernier outil utilisé, on part d'un autre que Marqueur", () ->
+                        Editor.selectTool(ResourceLocation.parse("arcadiabuild:box_select")))
+                .waitTicks(10)
+                .expect("fenêtre Marqueur fermée sans l'outil Marqueur", () -> !WindowRegistry.isOpen(MARKER_WINDOW),
+                        () -> "fenêtre ouverte, outil actif " + Editor.activeTool())
                 .shot("mode-donjon")
                 .act("activer l'outil Marqueur (comme un clic dans la barre)", () -> {
-                    if (!Editor.selectTool(ArcadiaBuildIntegration.MARKER)) {
-                        throw new IllegalStateException("outil Marqueur refusé, actif : " + Editor.activeTool());
-                    }
+                    Scenarios.pickMarker();
                 })
                 .until("fenêtre Marqueur ouverte avec l'outil Marqueur", 40, () -> WindowRegistry.isOpen(MARKER_WINDOW))
                 .waitTicks(20)

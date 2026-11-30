@@ -64,14 +64,16 @@ public final class TalentService {
     /** Choix du joueur pour la classe, remis d'aplomb si les données ont changé. */
     public TalentBuild build(ServerPlayer player, ClassDefinition definition) {
         int level = level(player, definition);
-        return Talents.sanitize(tree(definition), definition,
-                TalentStore.get(player.server).build(player.getUUID(), definition.id()), level);
+        TalentStore store = TalentStore.get(player.server);
+        return Talents.sanitize(tree(definition), definition, store.build(player.getUUID(), definition.id()), level,
+                store.bonus(player.getUUID(), definition.id()));
     }
 
     /** Ce que les talents donnent en donjon à ce joueur pour cette classe. */
     public TalentLoadout loadout(ServerPlayer player, ClassDefinition definition) {
-        return Talents.loadout(tree(definition), definition,
-                TalentStore.get(player.server).build(player.getUUID(), definition.id()), level(player, definition));
+        TalentStore store = TalentStore.get(player.server);
+        return Talents.loadout(tree(definition), definition, store.build(player.getUUID(), definition.id()),
+                level(player, definition), store.bonus(player.getUUID(), definition.id()));
     }
 
     private static int level(ServerPlayer player, ClassDefinition definition) {
@@ -103,7 +105,8 @@ public final class TalentService {
         int level = level(player, definition);
         TalentBuild build = build(player, definition);
         Talents.Result result = switch (action.action()) {
-            case TalentAction.BUY -> Talents.buy(tree, build, level, action.target());
+            case TalentAction.BUY -> Talents.buy(tree, build, level,
+                    TalentStore.get(player.server).bonus(id, definition.id()), action.target());
             case TalentAction.ASSIGN -> Talents.assign(tree, definition, build, action.slot(), action.target());
             default -> new Talents.Result(TalentAnswer.OK, Talents.reset());
         };
@@ -143,7 +146,8 @@ public final class TalentService {
             skills.add(new TalentState.Skill(skill.effect().id(), (int) Math.round(shown.cost()),
                     definition.cooldownTicks(shown), unlocked.contains(skill)));
         }
-        return new TalentState(definition.id(), level, Talents.available(build, level),
+        return new TalentState(definition.id(), level, Talents.available(build, level,
+                TalentStore.get(player.server).bonus(player.getUUID(), definition.id())),
                 runs.runOf(player.getUUID()).isEmpty(), nodes, ranks, skills, Talents.slots(tree, definition, build));
     }
 }

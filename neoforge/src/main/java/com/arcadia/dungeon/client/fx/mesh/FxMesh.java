@@ -1,4 +1,4 @@
-package com.arcadia.dungeon.client.fxlab;
+package com.arcadia.dungeon.client.fx.mesh;
 
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
@@ -9,9 +9,9 @@ import com.arcadia.dungeon.client.fx.FxDraw;
  * d'anneaux, colonnes de lumière, pointes, traits qui convergent. Chaque bande prend une tranche fixe de la case
  * {@link FxAtlas#HALO} : profil lumineux continu, cœur blanc réglable. Tables de cosinus précalculées, rien d'alloué.
  */
-final class LabMesh {
+public final class FxMesh {
 
-    static final int SEG = 48;
+    public static final int SEG = 48;
     private static final float[] COS = new float[SEG + 1];
     private static final float[] SIN = new float[SEG + 1];
     private static final float TAU = (float) (Math.PI * 2);
@@ -31,7 +31,7 @@ final class LabMesh {
     private static float sy;
     private static float sz;
 
-    private LabMesh() {}
+    private FxMesh() {}
 
     /** Repère (r, s) du plan de normale n, tourné de {@code rot} radians. */
     private static void plane(float nx, float ny, float nz, float rot) {
@@ -78,7 +78,7 @@ final class LabMesh {
      * Anneau épais de normale n : une bande dans le plan et une bande le long de la normale (croix), d'un arc de
      * {@code from} à {@code to} (fractions du tour). {@code core} 0 à 1 : part de blanc.
      */
-    static void ring(FxDraw d, double x, double y, double z, float nx, float ny, float nz, float radius, float width,
+    public static void ring(FxDraw d, double x, double y, double z, float nx, float ny, float nz, float radius, float width,
                      float rot, float from, float to, int argb, float core) {
         if ((argb >>> 24) == 0 || radius <= 0) {
             return;
@@ -116,14 +116,14 @@ final class LabMesh {
     }
 
     /** Anneau horizontal complet. */
-    static void flatRing(FxDraw d, double x, double y, double z, float radius, float width, int argb, float core) {
+    public static void flatRing(FxDraw d, double x, double y, double z, float radius, float width, int argb, float core) {
         ring(d, x, y, z, 0, 1, 0, radius, width, 0, 0, 1, argb, core);
     }
 
     /**
      * Mur d'onde de choc : cylindre vertical de rayon donné, brillant au pied et qui s'efface vers le haut.
      */
-    static void wall(FxDraw d, double x, double y, double z, float radius, float height, int argb, float core) {
+    public static void wall(FxDraw d, double x, double y, double z, float radius, float height, int argb, float core) {
         if ((argb >>> 24) == 0 || radius <= 0 || height <= 0) {
             return;
         }
@@ -134,7 +134,7 @@ final class LabMesh {
             double z1 = z + SIN[i + 1] * radius;
             // Effacé près de la caméra : vu de l'intérieur, le mur ne doit pas voiler l'écran.
             double near = d.cameraDistanceSqr((x0 + x1) / 2, y + height / 2, (z0 + z1) / 2);
-            int a = near < 64 ? LabEmit.alpha(argb, (argb >>> 24) / 255f * (float) Math.max(0, (near - 9) / 55))
+            int a = near < 64 ? FxEmit.alpha(argb, (argb >>> 24) / 255f * (float) Math.max(0, (near - 9) / 55))
                     : argb;
             // u : 0,5 (cœur) au pied, 1 (bord transparent) au sommet ; v au milieu de la case.
             d.quad(x0, y, z0, x0, y + height, z0, x1, y + height, z1, x1, y, z1, FxAtlas.HALO, 0.5f, 1, 0.5f, 0.5f,
@@ -143,7 +143,7 @@ final class LabMesh {
     }
 
     /** Gyroscope : trois anneaux qui tournent sur des axes différents autour d'un centre (cœur de sphère). */
-    static void gyro(FxDraw d, double x, double y, double z, float radius, float width, float spin, int argb,
+    public static void gyro(FxDraw d, double x, double y, double z, float radius, float width, float spin, int argb,
                      float core) {
         ring(d, x, y, z, (float) Math.sin(spin), 0.35f, (float) Math.cos(spin), radius, width, spin, 0, 1, argb, core);
         ring(d, x, y, z, (float) Math.cos(spin * 0.7f), (float) Math.sin(spin * 0.7f), 0.4f, radius * 0.92f, width,
@@ -153,8 +153,8 @@ final class LabMesh {
     }
 
     /** Sphère d'énergie : halos empilés, gyroscope et éclat central. */
-    static void orb(FxDraw d, double x, double y, double z, float radius, float spin, int argb, int rim) {
-        d.halo(x, y, z, radius * 3.2f, LabEmit.alpha(argb, 0.35f * (argb >>> 24) / 255f));
+    public static void orb(FxDraw d, double x, double y, double z, float radius, float spin, int argb, int rim) {
+        d.halo(x, y, z, radius * 3.2f, FxEmit.alpha(argb, 0.35f * (argb >>> 24) / 255f));
         d.halo(x, y, z, radius * 1.9f, argb);
         d.sprite(x, y, z, radius * 1.2f, spin, FxAtlas.DOT, 0xFFFFFFFF, 1);
         gyro(d, x, y, z, radius * 1.15f, radius * 0.12f, spin, rim, 0.6f);
@@ -164,12 +164,12 @@ final class LabMesh {
      * Colonne de lumière verticale : faisceau à stries, cœur blanc et deux plans croisés (volume vu de partout),
      * anneaux qui montent.
      */
-    static void pillar(FxDraw d, double x, double y, double z, float radius, float height, float age, int argb) {
+    public static void pillar(FxDraw d, double x, double y, double z, float radius, float height, float age, int argb) {
         if ((argb >>> 24) == 0 || height <= 0) {
             return;
         }
         d.beam(x, y, z, x, y + height, z, radius * 2.4f, argb);
-        d.beam(x, y, z, x, y + height, z, radius * 0.7f, LabEmit.alpha(0xFFFFFFFF, (argb >>> 24) / 255f));
+        d.beam(x, y, z, x, y + height, z, radius * 0.7f, FxEmit.alpha(0xFFFFFFFF, (argb >>> 24) / 255f));
         for (int k = 0; k < 2; k++) {
             float a = k * TAU / 4 + age * 0.02f;
             float cx = (float) Math.cos(a) * radius;
@@ -180,12 +180,12 @@ final class LabMesh {
         for (int k = 0; k < 4; k++) {
             float f = ((age * 0.04f + k * 0.25f) % 1f);
             flatRing(d, x, y + f * height, z, radius * (1.6f - f * 0.6f), radius * 0.25f,
-                    LabEmit.alpha(argb, (1 - f) * (argb >>> 24) / 255f), 0.3f);
+                    FxEmit.alpha(argb, (1 - f) * (argb >>> 24) / 255f), 0.3f);
         }
     }
 
     /** Pointe lumineuse (deux triangles croisés) de la base vers la pointe. */
-    static void spike(FxDraw d, double bx, double by, double bz, double tx, double ty, double tz, float width,
+    public static void spike(FxDraw d, double bx, double by, double bz, double tx, double ty, double tz, float width,
                       int argb) {
         float dx = (float) (tx - bx);
         float dz = (float) (tz - bz);
@@ -202,7 +202,7 @@ final class LabMesh {
      * Traits qui convergent vers un centre (charge) : {@code n} traits partis d'une sphère de rayon {@code radius},
      * chacun à sa phase, d'autant plus serrés que {@code t} (0 à 1) avance.
      */
-    static void converge(FxDraw d, double x, double y, double z, float radius, float age, float t, int n, long seed,
+    public static void converge(FxDraw d, double x, double y, double z, float radius, float age, float t, int n, long seed,
                          int argb) {
         for (int k = 0; k < n; k++) {
             float yaw = FxDraw.unit(seed, 300 + k) * TAU;
@@ -215,14 +215,14 @@ final class LabMesh {
             float ux = (float) Math.cos(yaw) * cp;
             float uy = (float) Math.sin(pitch);
             float uz = (float) Math.sin(yaw) * cp;
-            int a = LabEmit.alpha(argb, (argb >>> 24) / 255f * Math.min(1, f * 4) * (0.4f + 0.6f * t));
+            int a = FxEmit.alpha(argb, (argb >>> 24) / 255f * Math.min(1, f * 4) * (0.4f + 0.6f * t));
             d.streak(x + ux * r0, y + uy * r0, z + uz * r0, x + ux * r1, y + uy * r1, z + uz * r1,
                     0.08f + 0.1f * t, a, 0.7f);
         }
     }
 
     /** Rayons de lumière au sol qui partent du centre (fissures lumineuses en étoile). */
-    static void rays(FxDraw d, double x, double y, double z, float radius, int n, long seed, int argb) {
+    public static void rays(FxDraw d, double x, double y, double z, float radius, int n, long seed, int argb) {
         for (int k = 0; k < n; k++) {
             float a = FxDraw.unit(seed, 700 + k) * TAU;
             float len = radius * (0.55f + 0.45f * FxDraw.unit(seed, 800 + k));

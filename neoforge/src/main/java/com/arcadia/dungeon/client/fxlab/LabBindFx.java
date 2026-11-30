@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.FxInstance;
@@ -10,7 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import static com.arcadia.dungeon.client.fxlab.LabEmit.*;
+import static com.arcadia.dungeon.client.fx.mesh.FxEmit.*;
 
 /**
  * Sorts d'essai qui saisissent : chaînes du portail (cercle arcanique d'où jaillissent quatre chaînes qui
@@ -105,7 +106,7 @@ final class LabBindFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float length = easeOut(span(age, 6, 16)) * (1 - easeIn(span(age, 70, 79)));
             if (length <= 0) {
                 return;
@@ -135,8 +136,8 @@ final class LabBindFx {
                 for (int j = 0; j < 8; j++) {
                     s.pushLocal(0, 0, 0);
                     s.yaw(j * 45 + 22.5f);
-                    s.box(0, 0, 0.5f, 0.42f, 0.18f, 0.1f, LabSolids.IRON, 0xFF9A9AA6, s.light());
-                    s.box(0, 0, 0.56f, 0.07f, 0.07f, 0.04f, LabSolids.BRASS, METAL, s.light());
+                    s.box(0, 0, 0.5f, 0.42f, 0.18f, 0.1f, FxSolids.IRON, 0xFF9A9AA6, s.light());
+                    s.box(0, 0, 0.56f, 0.07f, 0.07f, 0.04f, FxSolids.BRASS, METAL, s.light());
                     s.pop();
                 }
                 s.pop();
@@ -207,7 +208,7 @@ final class LabBindFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             float rise = easeOut(span(age, 0, 8));
             float sink = span(age, 46, 50);
             if (rise <= 0 || sink >= 1) {
@@ -228,11 +229,11 @@ final class LabBindFx {
             int light = s.light();
             s.push(fx.x, fx.y - 0.3 * (1 - rise) - 0.35 * sink, fx.z);
             s.yaw(-fx.yaw);
-            s.box(0, 0.04f, 0, 2.7f, 0.08f, 0.4f, LabSolids.DARK, 0xFFA0A0B0, light);
-            s.box(0, 0.08f, 0, 0.6f, 0.06f, 0.6f, LabSolids.BRASS, METAL, light);
+            s.box(0, 0.04f, 0, 2.7f, 0.08f, 0.4f, FxSolids.DARK, 0xFFA0A0B0, light);
+            s.box(0, 0.08f, 0, 0.6f, 0.06f, 0.6f, FxSolids.BRASS, METAL, light);
             for (int side = -1; side <= 1; side += 2) {
-                s.box(side * 1.3f, 0.15f, 0, 0.3f, 0.3f, 0.56f, LabSolids.COPPER, METAL, light);
-                s.box(side * 1.3f, 0.15f, 0, 0.34f, 0.07f, 0.6f, LabSolids.DARK, 0xFF8080A0, light);
+                s.box(side * 1.3f, 0.15f, 0, 0.3f, 0.3f, 0.56f, FxSolids.COPPER, METAL, light);
+                s.box(side * 1.3f, 0.15f, 0, 0.34f, 0.07f, 0.6f, FxSolids.DARK, 0xFF8080A0, light);
             }
             for (int side = -1; side <= 1; side += 2) {
                 s.pushLocal(0, 0.1f, 0);
@@ -243,7 +244,7 @@ final class LabBindFx {
             s.pop();
         }
 
-        private static void jaw(LabSolids s, int side, int light) {
+        private static void jaw(FxSolids s, int side, int light) {
             float step = (float) Math.PI / ARC;
             for (int i = 0; i < ARC; i++) {
                 float th = step * (i + 0.5f);
@@ -251,8 +252,8 @@ final class LabBindFx {
                 float pz = side * (float) Math.sin(th) * RADIUS;
                 s.pushLocal(px, 0, pz);
                 s.yaw((side > 0 ? -th : (float) Math.PI + th) * 57.29578f);
-                s.box(0, 0, 0, 0.14f, 0.14f, RADIUS * step * 1.08f, LabSolids.IRON, 0xFFB4B4BE, light);
-                s.box(0, 0.18f, 0, 0.08f, 0.26f, 0.08f, LabSolids.IRON, 0xFFE0E0E8, light);
+                s.box(0, 0, 0, 0.14f, 0.14f, RADIUS * step * 1.08f, FxSolids.IRON, 0xFFB4B4BE, light);
+                s.box(0, 0.18f, 0, 0.08f, 0.26f, 0.08f, FxSolids.IRON, 0xFFE0E0E8, light);
                 s.pop();
             }
         }
@@ -339,7 +340,7 @@ final class LabBindFx {
         }
 
         @Override
-        void solids(FxInstance fx, float age, LabSolids s) {
+        void solids(FxInstance fx, float age, FxSolids s) {
             if (age > 30) {
                 return;
             }
@@ -372,13 +373,13 @@ final class LabBindFx {
             float heat = age < LATCH ? 1 : 1 - span(age, LATCH, LATCH + 10);
             s.push(hx, hy, hz);
             s.alignY(dx, dy, dz);
-            s.box(0, -0.12f, 0, 0.1f, 0.42f, 0.1f, LabSolids.IRON, METAL, light);
-            s.box(0, 0.12f, 0, 0.15f, 0.15f, 0.15f, LabSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
+            s.box(0, -0.12f, 0, 0.1f, 0.42f, 0.1f, FxSolids.IRON, METAL, light);
+            s.box(0, 0.12f, 0, 0.15f, 0.15f, 0.15f, FxSolids.IRON, heated(heat), heat > 0.3f ? s.glow() : light);
             for (int j = 0; j < 3; j++) {
                 s.pushLocal(0, 0.05f, 0);
                 s.yaw(j * 120);
                 s.pitch(-42);
-                s.box(0, -0.17f, 0, 0.07f, 0.34f, 0.07f, LabSolids.IRON, heated(heat * 0.7f), light);
+                s.box(0, -0.17f, 0, 0.07f, 0.34f, 0.07f, FxSolids.IRON, heated(heat * 0.7f), light);
                 s.pop();
             }
             s.pop();

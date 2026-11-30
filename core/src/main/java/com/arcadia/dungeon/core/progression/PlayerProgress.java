@@ -44,6 +44,13 @@ public record PlayerProgress(String selectedClass, Map<String, Integer> classXp,
         return Levels.levelFor(xp(classId));
     }
 
+    /** Fixe l'expérience d'une classe (menu d'administration), bornée de 0 au seuil du niveau maximal. */
+    public PlayerProgress withXp(String classId, int amount) {
+        Map<String, Integer> updated = new HashMap<>(classXp);
+        updated.put(classId, Math.max(0, Math.min(amount, Levels.MAX_XP)));
+        return new PlayerProgress(selectedClass, updated, records);
+    }
+
     /** Ajoute de l'expérience à une classe, plafonnée au seuil du niveau maximal. */
     public PlayerProgress addXp(String classId, int amount) {
         if (amount < 0) {

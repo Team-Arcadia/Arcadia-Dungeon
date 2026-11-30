@@ -121,8 +121,13 @@ public final class ArcadiaDungeon {
         DIALOGUES.useQuests(QUESTS);
         ADMIN.use(NET::send, player -> NET.send(player, com.arcadia.dungeon.net.HubStates.build(RUNS, player,
                 com.arcadia.dungeon.net.HubState.OPEN_ADMIN)));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) ->
-                ADMIN.start(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
+            ADMIN.start(event.getServer());
+            if (com.arcadia.dungeon.sanctuary.SanctuaryService.outdated(event.getServer())) {
+                LOGGER.warn("Lieu central d'une version précédente : /arcadia_dungeon sanctuary rebuild le met à jour"
+                        + " à sa place (blocs remplacés, personnages reposés).");
+            }
+        });
         LOOT.useObserver((player, piece) -> {
             net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks
                     .getCurrentServer();
@@ -149,12 +154,16 @@ public final class ArcadiaDungeon {
             DungeonCommand.register(event.getDispatcher(), KITS, BUILDER, RUNS, EDITOR, SANCTUARY);
             com.arcadia.dungeon.command.AdminCommand.register(event.getDispatcher(), ADMIN);
             com.arcadia.dungeon.fxlab.SpellLabCommand.register(event.getDispatcher());
+            com.arcadia.dungeon.marker.TrapTestCommand.register(event.getDispatcher());
+            com.arcadia.dungeon.mist.MistCommand.register(event.getDispatcher());
         });
+        com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             BUILDER.tick();
             RUNS.tick(event.getServer());
             CLEANER.tick();
             QUESTS.tick(event.getServer());
+            com.arcadia.dungeon.marker.TrapPreviews.tick();
         });
         com.arcadia.dungeon.fxlab.SpellLab.register(NeoForge.EVENT_BUS);
         RunEvents.register(NeoForge.EVENT_BUS, RUNS);
@@ -197,6 +206,7 @@ public final class ArcadiaDungeon {
             DIALOGUES.forget(event.getEntity().getUUID());
             QUESTS.forget(event.getEntity().getUUID());
             ADMIN.forget(event.getEntity().getUUID());
+            com.arcadia.dungeon.marker.TrapPreviews.stop(event.getEntity().getUUID());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             SANCTUARY.clear();
@@ -207,6 +217,7 @@ public final class ArcadiaDungeon {
             BUILDER.clear();
             CLEANER.clear();
             MARKERS.clear();
+            com.arcadia.dungeon.marker.TrapPreviews.clear();
         });
     }
 

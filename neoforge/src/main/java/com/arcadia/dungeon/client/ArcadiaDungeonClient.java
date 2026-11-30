@@ -28,6 +28,8 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.entity.TurretRenderer.register(modBus);
         com.arcadia.dungeon.client.entity.enemy.EnemyRenderer.register(modBus);
         com.arcadia.dungeon.client.entity.FamiliarRenderer.register(modBus);
+        com.arcadia.dungeon.client.entity.trap.TrapRenderer.register(modBus);
+        com.arcadia.dungeon.client.trap.TrapClient.register(modBus);
         com.arcadia.dungeon.client.fx.EnemyFx.register();
         com.arcadia.dungeon.client.fx.LootFx.register();
         com.arcadia.dungeon.client.entity.npc.NpcRenderer.register(modBus);
@@ -38,6 +40,8 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.fx.SkillFxHandlers.register(ClientState.INSTANCE::hud);
         com.arcadia.dungeon.client.fx.BossFxHandlers.register(modBus, ClientState.INSTANCE::hud);
         com.arcadia.dungeon.client.fxlab.LabClient.register(modBus);
+        com.arcadia.dungeon.client.mist.MistClient.register(modBus);
+        com.arcadia.dungeon.client.sanctuary.HallClient.register();
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(Keys.HUB);
             event.register(Keys.SKILL_1);

@@ -28,11 +28,20 @@ public final class Talents {
 
     /** Points encore à dépenser. */
     public static int available(TalentBuild build, int level) {
-        return points(level) - build.spent();
+        return available(build, level, 0);
+    }
+
+    /** @param bonus points donnés en plus des niveaux (menu d'administration) */
+    public static int available(TalentBuild build, int level, int bonus) {
+        return points(level) + Math.max(0, bonus) - build.spent();
     }
 
     /** Ce que donnerait l'achat d'un rang du nœud, sans rien changer. */
     public static TalentAnswer check(TalentTree tree, TalentBuild build, int level, String nodeId) {
+        return check(tree, build, level, 0, nodeId);
+    }
+
+    public static TalentAnswer check(TalentTree tree, TalentBuild build, int level, int bonus, String nodeId) {
         TalentNode node = tree.node(nodeId).orElse(null);
         if (node == null) {
             return TalentAnswer.UNKNOWN;
@@ -48,7 +57,7 @@ public final class Talents {
                 return TalentAnswer.LOCKED;
             }
         }
-        if (available(build, level) < 1) {
+        if (available(build, level, bonus) < 1) {
             return TalentAnswer.NO_POINTS;
         }
         return TalentAnswer.OK;
@@ -56,7 +65,11 @@ public final class Talents {
 
     /** Achète un rang du nœud. */
     public static Result buy(TalentTree tree, TalentBuild build, int level, String nodeId) {
-        TalentAnswer answer = check(tree, build, level, nodeId);
+        return buy(tree, build, level, 0, nodeId);
+    }
+
+    public static Result buy(TalentTree tree, TalentBuild build, int level, int bonus, String nodeId) {
+        TalentAnswer answer = check(tree, build, level, bonus, nodeId);
         return answer.ok() ? new Result(answer, build.withRank(nodeId, build.rank(nodeId) + 1))
                 : new Result(answer, build);
     }
@@ -131,6 +144,11 @@ public final class Talents {
      * tout rendu si les points ne suffisent plus ou qu'un nœud a perdu ses prérequis.
      */
     public static TalentBuild sanitize(TalentTree tree, ClassDefinition definition, TalentBuild build, int level) {
+        return sanitize(tree, definition, build, level, 0);
+    }
+
+    public static TalentBuild sanitize(TalentTree tree, ClassDefinition definition, TalentBuild build, int level,
+                                       int bonus) {
         if (tree == null) {
             return TalentBuild.EMPTY;
         }
@@ -150,7 +168,7 @@ public final class Talents {
             }
             valid &= level >= node.level() && node.requires().stream().allMatch(parent -> kept.rank(parent) > 0);
         }
-        if (!valid || kept.spent() > points(level)) {
+        if (!valid || kept.spent() > points(level) + Math.max(0, bonus)) {
             return TalentBuild.EMPTY;
         }
         return kept.withSlots(slots(tree, definition, kept));
@@ -158,10 +176,15 @@ public final class Talents {
 
     /** Bonus et compétences actives modifiées, à prendre à l'entrée en donjon. */
     public static TalentLoadout loadout(TalentTree tree, ClassDefinition definition, TalentBuild build, int level) {
+        return loadout(tree, definition, build, level, 0);
+    }
+
+    public static TalentLoadout loadout(TalentTree tree, ClassDefinition definition, TalentBuild build, int level,
+                                        int bonus) {
         if (tree == null) {
             return TalentLoadout.base(definition);
         }
-        TalentBuild clean = sanitize(tree, definition, build, level);
+        TalentBuild clean = sanitize(tree, definition, build, level, bonus);
         double[] totals = new double[TalentEffect.values().length];
         for (TalentNode node : tree.nodes()) {
             if (!node.effect().needsSkill()) {

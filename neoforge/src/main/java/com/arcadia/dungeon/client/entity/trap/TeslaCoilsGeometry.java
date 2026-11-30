@@ -1,0 +1,64 @@
+package com.arcadia.dungeon.client.entity.trap;
+
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+
+/**
+ * Géométrie de tesla_coils. FICHIER GÉNÉRÉ par tools/models/generate_trap_models.py (source Blockbench :
+ * art/blockbench/trap_tesla_coils.bbmodel) : ne pas modifier à la main.
+ */
+@SuppressWarnings("unused")
+public final class TeslaCoilsGeometry {
+
+    public static final int TEXTURE_SIZE = 64;
+    /** Os par indice (racine en 0). */
+    public static final String[] NAMES = {"root", "body", "rotor", "core", "lamp"};
+    /** Os lumineux (dessinés dans la passe émissive), par indice. */
+    public static final boolean[] GLOW = {false, false, false, true, true};
+
+    private TeslaCoilsGeometry() {}
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition p_root = mesh.getRoot().addOrReplaceChild("root", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
+        PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(8, 0).addBox(-4F, -3F, -4F, 8F, 3F, 8F)
+                .texOffs(40, 0).addBox(-2F, -9F, -2F, 4F, 6F, 4F)
+                .texOffs(0, 13).addBox(-3F, -11F, -3F, 6F, 2F, 6F)
+                .texOffs(0, 13).addBox(-3F, -14F, -3F, 6F, 2F, 6F)
+                .texOffs(0, 13).addBox(-3F, -17F, -3F, 6F, 2F, 6F)
+                .texOffs(0, 0).addBox(-1F, -20F, -1F, 2F, 11F, 2F)
+                .texOffs(8, 21).addBox(-5F, -2F, 3F, 2F, 1F, 2F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+        PartDefinition p_rotor = p_root.addOrReplaceChild("rotor", CubeListBuilder.create()
+                .texOffs(44, 13).addBox(-4F, -1F, -4F, 8F, 2F, 2F)
+                .texOffs(44, 13).addBox(-4F, -1F, 2F, 8F, 2F, 2F)
+                .texOffs(24, 13).addBox(-4F, -1F, -2F, 2F, 2F, 4F)
+                .texOffs(24, 13).addBox(2F, -1F, -2F, 2F, 2F, 4F),
+                PartPose.offsetAndRotation(0.0F, -21F, 0.0F, 0.0F, 0.0F, 0.0F));
+        PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
+                .texOffs(36, 13).addBox(-1F, -2F, -1F, 2F, 3F, 2F),
+                PartPose.offsetAndRotation(0.0F, -21F, 0.0F, 0.0F, 0.0F, 0.0F));
+        PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
+                .texOffs(0, 21).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                PartPose.offsetAndRotation(-4F, -2F, 4F, 0.0F, 0.0F, 0.0F));
+        return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
+    }
+
+    /** Os du modèle cuit, rangés par indice. */
+    public static ModelPart[] parts(ModelPart root) {
+        ModelPart[] parts = new ModelPart[NAMES.length];
+        parts[0] = root.getChild("root");
+        parts[1] = root.getChild("root").getChild("body");
+        parts[2] = root.getChild("root").getChild("rotor");
+        parts[3] = root.getChild("root").getChild("core");
+        parts[4] = root.getChild("root").getChild("lamp");
+        return parts;
+    }
+}

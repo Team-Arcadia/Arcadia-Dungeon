@@ -42,6 +42,16 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":familiar"));
+    /** Noyau d'un piège {@code trap} : posé par le piège au début de la partie (ou d'un essai), jamais sauvegardé. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TrapCoreEntity>> TRAP_CORE = TYPES.register("trap_core",
+            () -> EntityType.Builder.<TrapCoreEntity>of(TrapCoreEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":trap_core"));
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> DUNGEON_MASTER =
             npc("dungeon_master", NpcRole.DUNGEON_MASTER, 0.7F, 2.1F);
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> CLASS_MASTER =

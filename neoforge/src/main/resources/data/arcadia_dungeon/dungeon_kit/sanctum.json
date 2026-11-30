@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "version": 1,
+  "version": 3,
   "generation": {
     "min_pieces": 14,
     "max_pieces": 26,
@@ -103,6 +103,22 @@
             5,
             7
           ]
+        },
+        {
+          "id": "hall_trap",
+          "type": "trap",
+          "pos": [
+            6,
+            5,
+            10
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "cyclic",
+            "chance": 0.3,
+            "cooldown_seconds": 2.5
+          }
         }
       ]
     },
@@ -146,6 +162,21 @@
             5,
             7
           ]
+        },
+        {
+          "id": "hall_trap",
+          "type": "trap",
+          "pos": [
+            6,
+            5,
+            10
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "beam",
+            "chance": 0.25
+          }
         }
       ]
     },
@@ -189,6 +220,21 @@
             5,
             6
           ]
+        },
+        {
+          "id": "hall_trap",
+          "type": "trap",
+          "pos": [
+            6,
+            5,
+            3
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "beam",
+            "chance": 0.25
+          }
         }
       ]
     },
@@ -249,6 +295,21 @@
             5,
             8
           ]
+        },
+        {
+          "id": "arm_trap",
+          "type": "trap",
+          "pos": [
+            12,
+            5,
+            6
+          ],
+          "facing": "south",
+          "params": {
+            "pool": "corridor",
+            "trigger": "beam",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -317,6 +378,22 @@
             5,
             10
           ]
+        },
+        {
+          "id": "arm_trap",
+          "type": "trap",
+          "pos": [
+            6,
+            5,
+            2
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "cyclic",
+            "chance": 0.2,
+            "cooldown_seconds": 3
+          }
         }
       ]
     },
@@ -441,6 +518,28 @@
           "params": {
             "weight": 2
           }
+        },
+        {
+          "id": "floor_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              6,
+              5,
+              10
+            ],
+            "max": [
+              9,
+              5,
+              11
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "pool": "room",
+            "trigger": "plate",
+            "chance": 0.35
+          }
         }
       ]
     },
@@ -514,6 +613,28 @@
             5,
             7
           ]
+        },
+        {
+          "id": "walk_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              7,
+              5,
+              4
+            ],
+            "max": [
+              8,
+              5,
+              6
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "pool": "room",
+            "trigger": "plate",
+            "chance": 0.3
+          }
         }
       ]
     },
@@ -587,6 +708,28 @@
             5,
             12
           ]
+        },
+        {
+          "id": "causeway_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              2,
+              5,
+              6
+            ],
+            "max": [
+              4,
+              5,
+              8
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "pool": "room",
+            "trigger": "plate",
+            "chance": 0.3
+          }
         }
       ]
     },
@@ -656,6 +799,28 @@
           ],
           "params": {
             "group": "arcadia_dungeon:sanctum_marksman"
+          }
+        },
+        {
+          "id": "nave_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              6,
+              5,
+              10
+            ],
+            "max": [
+              9,
+              5,
+              12
+            ]
+          },
+          "params": {
+            "pool": "hall",
+            "trigger": "proximity",
+            "chance": 0.35,
+            "radius": 6
           }
         }
       ]
@@ -738,6 +903,29 @@
             5,
             13
           ]
+        },
+        {
+          "id": "engine_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              22,
+              5,
+              6
+            ],
+            "max": [
+              25,
+              5,
+              9
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "pool": "hall",
+            "trigger": "proximity",
+            "chance": 0.4,
+            "radius": 6
+          }
         }
       ]
     },
@@ -774,87 +962,69 @@
       "points": {},
       "markers": [
         {
-          "id": "arrows_1",
-          "type": "arrow_trap",
+          "id": "arc_gate",
+          "type": "trap",
           "pos": [
-            5,
             6,
+            5,
             3
           ],
           "facing": "east",
           "params": {
-            "trigger": "linked",
-            "damage": 3
+            "kind": "tesla_coils",
+            "trigger": "beam",
+            "length": 4,
+            "cooldown_seconds": 3
           }
         },
         {
-          "id": "arrows_2",
-          "type": "arrow_trap",
+          "id": "piston_west",
+          "type": "trap",
           "pos": [
-            10,
             6,
-            5
-          ],
-          "facing": "west",
-          "params": {
-            "interval_seconds": 2.5,
-            "damage": 3
-          }
-        },
-        {
-          "id": "arrows_3",
-          "type": "arrow_trap",
-          "pos": [
             5,
-            6,
-            7
+            6
           ],
           "facing": "east",
           "params": {
+            "kind": "piston_wall",
             "trigger": "linked",
-            "damage": 3
-          }
+            "length": 4
+          },
+          "links": [
+            "piston_east"
+          ]
         },
         {
-          "id": "arrows_4",
-          "type": "arrow_trap",
+          "id": "piston_east",
+          "type": "trap",
           "pos": [
-            10,
-            6,
-            9
+            9,
+            5,
+            10
           ],
           "facing": "west",
           "params": {
+            "kind": "piston_wall",
             "trigger": "linked",
-            "damage": 3
+            "length": 4
           }
         },
         {
-          "id": "arrows_5",
-          "type": "arrow_trap",
+          "id": "blade",
+          "type": "trap",
           "pos": [
-            5,
             6,
-            11
+            5,
+            8
           ],
           "facing": "east",
           "params": {
-            "interval_seconds": 2.5,
-            "damage": 3
-          }
-        },
-        {
-          "id": "arrows_6",
-          "type": "arrow_trap",
-          "pos": [
-            10,
-            6,
-            13
-          ],
-          "facing": "west",
-          "params": {
-            "trigger": "linked",
-            "damage": 3
+            "kind": "pendulum",
+            "pool": "corridor",
+            "trigger": "cyclic",
+            "length": 4,
+            "cooldown_seconds": 1.5
           }
         },
         {
@@ -877,10 +1047,7 @@
             "cooldown_seconds": 4
           },
           "links": [
-            "arrows_1",
-            "arrows_3",
-            "arrows_4",
-            "arrows_6"
+            "piston_west"
           ]
         },
         {
@@ -903,10 +1070,7 @@
             "cooldown_seconds": 4
           },
           "links": [
-            "arrows_1",
-            "arrows_3",
-            "arrows_4",
-            "arrows_6"
+            "piston_west"
           ]
         },
         {
@@ -957,7 +1121,7 @@
       "markers": [
         {
           "id": "spikes_1",
-          "type": "spike_trap",
+          "type": "trap",
           "box": {
             "min": [
               7,
@@ -970,14 +1134,16 @@
               5
             ]
           },
+          "facing": "east",
           "params": {
-            "damage": 4,
-            "delay_seconds": 0.4
+            "kind": "gear_grinder",
+            "pool": "room",
+            "trigger": "plate"
           }
         },
         {
           "id": "spikes_2",
-          "type": "spike_trap",
+          "type": "trap",
           "box": {
             "min": [
               11,
@@ -990,14 +1156,16 @@
               6
             ]
           },
+          "facing": "west",
           "params": {
-            "damage": 4,
-            "delay_seconds": 0.4
+            "kind": "collapse_rift",
+            "pool": "room",
+            "trigger": "plate"
           }
         },
         {
           "id": "spikes_3",
-          "type": "spike_trap",
+          "type": "trap",
           "box": {
             "min": [
               11,
@@ -1010,14 +1178,16 @@
               11
             ]
           },
+          "facing": "west",
           "params": {
-            "damage": 4,
-            "delay_seconds": 0.4
+            "kind": "bolt_rain",
+            "pool": "hall",
+            "trigger": "plate"
           }
         },
         {
           "id": "spikes_4",
-          "type": "spike_trap",
+          "type": "trap",
           "box": {
             "min": [
               4,
@@ -1030,9 +1200,11 @@
               11
             ]
           },
+          "facing": "east",
           "params": {
-            "damage": 4,
-            "delay_seconds": 0.4
+            "kind": "chain_snare",
+            "pool": "room",
+            "trigger": "plate"
           }
         },
         {
@@ -1078,17 +1250,32 @@
         },
         {
           "id": "flames",
-          "type": "fire_jet",
+          "type": "trap",
           "pos": [
-            15,
+            14,
             5,
             3
           ],
           "facing": "west",
           "params": {
+            "kind": "steam_vents",
             "trigger": "linked",
-            "length": 5,
-            "duration_seconds": 1.2
+            "length": 5
+          }
+        },
+        {
+          "id": "turret",
+          "type": "trap",
+          "pos": [
+            13,
+            5,
+            13
+          ],
+          "params": {
+            "kind": "crystal_turret",
+            "trigger": "proximity",
+            "radius": 7,
+            "cooldown_seconds": 8
           }
         },
         {

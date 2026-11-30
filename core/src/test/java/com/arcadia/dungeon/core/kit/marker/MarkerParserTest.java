@@ -40,14 +40,16 @@ class MarkerParserTest {
               { "id": "lever", "type": "lever", "pos": [4, 6, 14], "facing": "north", "links": ["door"] },
               { "id": "plate", "type": "trigger_zone", "box": { "min": [7, 5, 7], "max": [8, 5, 8] },
                 "links": ["spikes", "flames", "wave", "door"] },
-              { "id": "wave", "type": "wave_trigger", "pos": [8, 5, 2], "params": { "count": 4 }, "links": ["mobs", "mobs_b"] }
+              { "id": "wave", "type": "wave_trigger", "pos": [8, 5, 2], "params": { "count": 4 }, "links": ["mobs", "mobs_b"] },
+              { "id": "rift", "type": "trap", "box": { "min": [11, 5, 11], "max": [13, 5, 13] },
+                "params": { "kind": "collapse_rift", "trigger": "plate", "power": 1.5 } }
             ]""";
 
     @Test
     void readsEveryTypeWithTypedParamsAndDefaults() {
         List<Marker> markers = parse(ALL);
         // Chaque type sauf boss_spawn (réservé aux salles de boss), mob_spawn deux fois.
-        assertEquals(12, markers.size());
+        assertEquals(13, markers.size());
         for (MarkerType type : MarkerType.values()) {
             assertEquals(type != MarkerType.BOSS_SPAWN, markers.stream().anyMatch(m -> m.type() == type), type.id());
         }
@@ -182,7 +184,7 @@ class MarkerParserTest {
     @Test
     void theBundledKitCarriesItsMarkers() {
         Kit kit = TestKits.bundled();
-        assertEquals(2, kit.version());
+        assertEquals(3, kit.version());
         PieceDefinition treasure = kit.piece("treasure");
         assertTrue(treasure.hasMarker(MarkerType.HIDDEN_DOOR) && treasure.hasMarker(MarkerType.LEVER)
                 && treasure.hasMarker(MarkerType.CHEST));

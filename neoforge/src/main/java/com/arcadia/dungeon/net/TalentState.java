@@ -136,7 +136,8 @@ public record TalentState(String classId, int level, int points, boolean editabl
     private static TalentState read(FriendlyByteBuf buf) {
         String classId = Wire.text(buf);
         int level = bounded(buf.readVarInt(), 0, MAX_LEVEL, "niveau");
-        int points = bounded(buf.readVarInt(), -MAX_LEVEL, MAX_LEVEL, "points");
+        int points = bounded(buf.readVarInt(), -MAX_LEVEL, MAX_LEVEL + com.arcadia.dungeon.talent.TalentStore.MAX_BONUS,
+                "points");
         boolean editable = buf.readBoolean();
         List<Node> nodes = Wire.list(buf, TalentState::readNode);
         if (nodes.size() > TalentTree.MAX_NODES) {

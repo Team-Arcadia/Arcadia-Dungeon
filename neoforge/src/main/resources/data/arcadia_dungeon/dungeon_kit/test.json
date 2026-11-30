@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "version": 2,
+  "version": 3,
   "generation": {
     "min_pieces": 12,
     "max_pieces": 24,
@@ -101,7 +101,25 @@
             7
           ]
         ]
-      }
+      },
+      "markers": [
+        {
+          "id": "hall_trap",
+          "type": "trap",
+          "pos": [
+            5,
+            5,
+            3
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "beam",
+            "length": 6,
+            "chance": 0.3
+          }
+        }
+      ]
     },
     {
       "id": "corridor_turn",
@@ -141,7 +159,25 @@
             7
           ]
         ]
-      }
+      },
+      "markers": [
+        {
+          "id": "hall_trap",
+          "type": "trap",
+          "pos": [
+            5,
+            5,
+            3
+          ],
+          "facing": "east",
+          "params": {
+            "pool": "corridor",
+            "trigger": "beam",
+            "length": 6,
+            "chance": 0.3
+          }
+        }
+      ]
     },
     {
       "id": "junction_t",
@@ -326,6 +362,28 @@
           "params": {
             "weight": 2
           }
+        },
+        {
+          "id": "floor_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              5,
+              5,
+              10
+            ],
+            "max": [
+              7,
+              5,
+              12
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "pool": "room",
+            "trigger": "plate",
+            "chance": 0.3
+          }
         }
       ]
     },
@@ -428,6 +486,27 @@
           "params": {
             "interval_seconds": 3,
             "damage": 3
+          }
+        },
+        {
+          "id": "lane_trap",
+          "type": "trap",
+          "box": {
+            "min": [
+              11,
+              5,
+              11
+            ],
+            "max": [
+              13,
+              5,
+              13
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "pool": "room",
+            "trigger": "plate"
           }
         }
       ]

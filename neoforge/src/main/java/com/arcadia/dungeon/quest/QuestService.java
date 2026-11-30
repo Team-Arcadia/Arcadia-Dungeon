@@ -144,6 +144,21 @@ public final class QuestService implements RunListener, DialogueQuests {
         }
     }
 
+    /** Mène au but toutes les quêtes non réclamées du joueur (menu d'administration) ; renvoie le nombre changé. */
+    public int finishAll(MinecraftServer server, UUID player) {
+        int changed = log(server, player).finishAll(lookup);
+        QuestStore.get(server).setDirty();
+        pending.remove(player);
+        ServerPlayer online = server.getPlayerList().getPlayer(player);
+        if (online == null) {
+            online = runs.player(player);
+        }
+        if (online != null) {
+            send(online, QuestState.NONE, -1);
+        }
+        return changed;
+    }
+
     /** Les définitions ont changé (menu d'administration) : journal renvoyé aux joueurs en ligne. */
     public void definitionsChanged(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

@@ -150,6 +150,10 @@ def corridor(pid, weight, *sides):
     p = Piece(pid, "corridor", weight=weight)
     p.shell(corridor_area(*sides), doors(*sides), height=6)
     p.mark("wave_spawns", 7, 7)
+    # Emplacement facultatif tiré selon la seed (docs/PIEGES.md) : un piège de couloir en travers du bras nord,
+    # armé par son rayon (on le voit, on passe entre deux coups).
+    p.marker("hall_trap", "trap", pos=(5, FLOOR + 1, 3), facing="east",
+             params={"pool": "corridor", "trigger": "beam", "length": 6, "chance": 0.3})
     return p
 
 
@@ -169,6 +173,9 @@ def pillar_room():
     # Points de mobs typés : le centre reçoit deux fois plus de mobs.
     for mid, (x, z), weight in (("mobs_west", (3, 7), 1), ("mobs_east", (12, 8), 1), ("mobs_center", (7, 7), 2)):
         p.marker(mid, "mob_spawn", pos=(x, FLOOR + 1, z), params={"weight": weight} if weight > 1 else None)
+    # Dalles piégées facultatives dans l'angle sud-ouest : piège de salle tiré selon la seed.
+    p.marker("floor_trap", "trap", box=((5, FLOOR + 1, 10), (7, FLOOR + 1, 12)), facing="east",
+             params={"pool": "room", "trigger": "plate", "chance": 0.3})
     return p
 
 
@@ -198,6 +205,9 @@ def trap_room():
     p.set(0, FLOOR + 2, 7, "minecraft:dispenser[facing=east,triggered=false]")
     p.marker("arrows", "arrow_trap", pos=(0, FLOOR + 2, 7), facing="east",
              params={"interval_seconds": 3, "damage": 3})
+    # Allée sûre de l'est : un piège de salle toujours présent, son type tiré selon la seed.
+    p.marker("lane_trap", "trap", box=((11, FLOOR + 1, 11), (13, FLOOR + 1, 13)), facing="west",
+             params={"pool": "room", "trigger": "plate"})
     return p
 
 
@@ -333,6 +343,14 @@ def check_walkable(piece):
         for point in points:
             assert tuple(point) in seen, f"{piece.id} : point {kind} {point} inaccessible"
     for marker in piece.markers:
+        if marker["type"] == "trap":
+            assert piece.kind not in ("start", "boss") and piece.role != "rest", \
+                f"{piece.id} : piège {marker['id']} dans une pièce sans piège"
+            lo = marker.get("pos") or marker["box"]["min"]
+            hi = marker.get("pos") or marker["box"]["max"]
+            for x in range(lo[0], hi[0] + 1):
+                for z in range(lo[2], hi[2] + 1):
+                    assert (x, lo[1], z) in seen, f"{piece.id} : piège {marker['id']} hors du chemin en {(x, z)}"
         if marker["type"] in ("mob_spawn", "boss_spawn", "rest_point"):
             assert tuple(marker["pos"]) in seen, f"{piece.id} : marqueur {marker['id']} inaccessible"
 
@@ -370,7 +388,7 @@ def write_structure(path, size, blocks, nbt):
 def main():
     manifest = {
         "schema_version": 2,
-        "version": 2,
+        "version": 3,
         "generation": {"min_pieces": 12, "max_pieces": 24, "min_boss_depth": 5,
                        "min_level": -1, "max_level": 2, "max_radius": 12},
         "pieces": [],

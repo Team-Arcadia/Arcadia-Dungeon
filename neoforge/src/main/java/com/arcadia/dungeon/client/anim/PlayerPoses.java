@@ -184,11 +184,20 @@ public final class PlayerPoses {
     /** Applique la pose en cours au modèle, après la pose vanilla (appelé par le mixin du modèle). */
     public static void apply(Player player, ModelPart rightArm, ModelPart leftArm, ModelPart body, float partial) {
         ClientLevel current = Minecraft.getInstance().level;
-        if (current == null || player.isSleeping() || player.isSpectator() || player.isPassenger()) {
+        if (current == null || player.isSleeping() || player.isSpectator()) {
             return;
         }
         partial = Mth.clamp(partial, 0, 1);
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        float mist = com.arcadia.dungeon.client.mist.MistGesturePose.thirdPerson(player, partial, OUT);
+        if (mist > 0) {
+            // Geste du sceptre de brume (charge, plein, relâche, annulation), même assis.
+            blend(rightArm, leftArm, body, right, mist, true);
+            return;
+        }
+        if (player.isPassenger()) {
+            return;
+        }
         int slot = slot(player.getId(), current.getGameTime());
         if (slot >= 0) {
             PoseClip clip = CLIPS[slot];

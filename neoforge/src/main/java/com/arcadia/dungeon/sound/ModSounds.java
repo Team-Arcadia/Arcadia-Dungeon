@@ -70,6 +70,23 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_VICTORY = sfx("music.victory");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DEFEAT = sfx("music.defeat");
 
+    /**
+     * Voyage dans la brume (sceptre) : sons dédiés, branchés pour l'instant sur des sons existants du mod (hauteur
+     * changée dans sounds.json) ; leurs propres fichiers iront dans {@code sounds/mist/}.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_CHARGE = sfx("mist.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_CHARGE_FULL = sfx("mist.charge_full");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_HEARTBEAT = sfx("mist.heartbeat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_RELEASE = sfx("mist.release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_RISE = sfx("mist.rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_BREACH = sfx("mist.breach");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_ORB = sfx("mist.orb_ignite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_TINT = sfx("mist.tint");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_DOOR = sfx("mist.door");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_DESCEND = sfx("mist.descend");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MIST_AMBIENCE = sfx("mist.ambience");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_MIST = sfx("music.mist");
+
     private ModSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> voice(String id) {

@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fxlab;
 
+import com.arcadia.dungeon.client.fx.mesh.*;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.client.fx.ScreenFx;
@@ -54,7 +55,7 @@ final class LabStage {
         if (k <= 0) {
             return 0;
         }
-        return k * LabEmit.clamp(1.2f - LabEmit.cameraDistance(x, y, z) / RANGE);
+        return k * FxEmit.clamp(1.2f - FxEmit.cameraDistance(x, y, z) / RANGE);
     }
 
     /** Charge en cours (appelé chaque tick) : assombrit vers {@code darkness}, bandes de cinéma si {@code wide}. */
@@ -75,7 +76,7 @@ final class LabStage {
         if (w <= 0) {
             return;
         }
-        float dist = LabEmit.cameraDistance(x, y, z);
+        float dist = FxEmit.cameraDistance(x, y, z);
         ScreenFx.flash(rgb & 0xFFFFFF, Math.min(1, 0.45f * power * w), 6 + Math.round(3 * power));
         ScreenFx.shake(Math.min(1, 0.35f * power * w), dist * 0.5f);
         ScreenFx.kickFov(Math.min(ScreenFx.MAX_FOV_KICK, 0.04f * power * w));
@@ -91,7 +92,7 @@ final class LabStage {
     static void thud(double x, double y, double z, float power) {
         float w = weight(x, y, z);
         if (w > 0) {
-            ScreenFx.shake(Math.min(1, 0.25f * power * w), LabEmit.cameraDistance(x, y, z) * 0.5f);
+            ScreenFx.shake(Math.min(1, 0.25f * power * w), FxEmit.cameraDistance(x, y, z) * 0.5f);
             ScreenFx.kickFov(Math.min(ScreenFx.MAX_FOV_KICK, 0.02f * power * w));
         }
     }
@@ -176,7 +177,7 @@ final class LabStage {
         if (b > 0.004f) {
             int w = graphics.guiWidth();
             int h = graphics.guiHeight();
-            int bar = Math.round(h * 0.085f * LabEmit.easeOut(LabEmit.clamp(b)));
+            int bar = Math.round(h * 0.085f * FxEmit.easeOut(FxEmit.clamp(b)));
             RenderSystem.defaultBlendFunc();
             graphics.fill(0, 0, w, bar, 0xFF000000);
             graphics.fill(0, h - bar, w, h, 0xFF000000);
@@ -184,6 +185,6 @@ final class LabStage {
     }
 
     private static int argb(int rgb, float alpha) {
-        return (Math.round(LabEmit.clamp(alpha) * 255) << 24) | (rgb & 0xFFFFFF);
+        return (Math.round(FxEmit.clamp(alpha) * 255) << 24) | (rgb & 0xFFFFFF);
     }
 }

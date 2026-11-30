@@ -32,6 +32,8 @@ final class MarkerBench {
     final BoundingBox box;
     final List<ServerPlayer> players = new ArrayList<>();
     MarkerContext.WaveSink waves = MarkerContext.WaveSink.NONE;
+    MarkerContext.Rooms rooms = MarkerContext.Rooms.NONE;
+    boolean preview;
     final AtomicReference<MarkerRuntime> runtime = new AtomicReference<>();
 
     MarkerBench(GameTestHelper helper, int index) {
@@ -79,7 +81,7 @@ final class MarkerBench {
         List<InstanceMarkers.Placed> placed = markers.stream()
                 .map(marker -> InstanceMarkers.Placed.of(0, marker.translate(offset)))
                 .toList();
-        MarkerRuntime built = new MarkerRuntime(new MarkerContext(level, players, 42, waves), placed);
+        MarkerRuntime built = new MarkerRuntime(new MarkerContext(level, players, 42, waves, rooms, preview), placed);
         built.start();
         runtime.set(built);
         return built;

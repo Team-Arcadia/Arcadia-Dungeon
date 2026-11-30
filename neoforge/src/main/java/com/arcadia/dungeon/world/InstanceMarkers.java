@@ -2,6 +2,7 @@ package com.arcadia.dungeon.world;
 
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
+import com.arcadia.dungeon.core.generation.TrapDraw;
 import com.arcadia.dungeon.core.grid.BlockPoint;
 import com.arcadia.dungeon.core.kit.Points;
 import com.arcadia.dungeon.core.kit.marker.Marker;
@@ -16,7 +17,8 @@ import java.util.Optional;
 
 /**
  * Les marqueurs d'une instance en coordonnées du monde, calculés une fois à la construction : tournés
- * avec leur pièce, puis décalés à l'origine du donjon. Lecture seule.
+ * avec leur pièce, pièges tirés selon la seed ({@link TrapDraw}), puis décalés à l'origine du donjon.
+ * Lecture seule.
  */
 public final class InstanceMarkers {
 
@@ -68,7 +70,7 @@ public final class InstanceMarkers {
         for (int room = 0; room < layout.pieces().size(); room++) {
             PlacedPiece piece = layout.pieces().get(room);
             List<SpawnPoint> points = new ArrayList<>();
-            for (Marker marker : piece.markers()) {
+            for (Marker marker : TrapDraw.markers(layout, room)) {
                 Placed placed = Placed.of(room, marker.translate(offset));
                 all.add(placed);
                 if (marker.type() == MarkerType.MOB_SPAWN) {

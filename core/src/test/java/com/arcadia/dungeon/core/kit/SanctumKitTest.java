@@ -57,7 +57,7 @@ class SanctumKitTest {
         assertTrue(kit.pieces().stream().anyMatch(p -> p.hasMarker(MarkerType.HIDDEN_DOOR) && p.hasMarker(MarkerType.LEVER)));
         assertTrue(kit.pieces().stream().anyMatch(p -> p.hasMarker(MarkerType.BOSS_SPAWN) && p.kind() == PieceKind.BOSS));
         for (MarkerType type : new MarkerType[] {MarkerType.MOB_SPAWN, MarkerType.CHEST, MarkerType.REST_POINT,
-                MarkerType.ARROW_TRAP, MarkerType.SPIKE_TRAP, MarkerType.FIRE_JET, MarkerType.PIT,
+                MarkerType.TRAP, MarkerType.SPIKE_TRAP, MarkerType.PIT,
                 MarkerType.TRIGGER_ZONE, MarkerType.WAVE_TRIGGER}) {
             assertTrue(kit.pieces().stream().anyMatch(p -> p.hasMarker(type)), "aucun marqueur " + type.id());
         }

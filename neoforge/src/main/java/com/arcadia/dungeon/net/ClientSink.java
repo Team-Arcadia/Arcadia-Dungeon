@@ -37,6 +37,9 @@ public interface ClientSink {
     /** État de l'éditeur de salles (opérateurs). */
     default void editorState(EditorState state) {}
 
+    /** Étape du voyage dans la brume (cinématique du sceptre). */
+    default void mistScene(MistScene scene) {}
+
     static ClientSink get() {
         return Holder.sink;
     }

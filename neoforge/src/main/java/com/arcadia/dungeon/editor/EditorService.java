@@ -76,6 +76,7 @@ public final class EditorService {
     public static final String OP_LINK = "link";
     public static final String OP_REMOVE = "remove";
     public static final String OP_MOVE = "move";
+    public static final String OP_TRAP_TEST = "trap_test";
     /** Change de pièce sans quitter l'atelier : {@code kit}, {@code piece}, {@code discard} pour abandonner les modifications. */
     public static final String OP_SWITCH = "switch";
     /** Kit ouvert quand le client n'en nomme aucun (entrée dans le mode sans pièce). */
@@ -169,6 +170,9 @@ public final class EditorService {
             case OP_LINK -> link(player, EditorMarkers.text(params, "from", 32), EditorMarkers.text(params, "to", 32));
             case OP_REMOVE -> remove(player, EditorMarkers.text(params, "id", 32), pos);
             case OP_MOVE -> move(player, EditorMarkers.text(params, "id", 32), pos);
+            case OP_TRAP_TEST -> sessions.containsKey(player.getUUID())
+                    ? EditorMarkers.trapTest(sessions.get(player.getUUID()), player, EditorMarkers.text(params, "id", 32))
+                    : Result.of(EditorAnswer.NO_SESSION);
             default -> Result.of(EditorAnswer.BAD_REQUEST);
         };
         return reply(player, result);
