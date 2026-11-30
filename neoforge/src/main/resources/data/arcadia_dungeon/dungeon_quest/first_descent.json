@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "permanent",
+  "title": "arcadia_dungeon.quest.first_descent.title",
+  "description": "arcadia_dungeon.quest.first_descent.description",
+  "objective": {
+    "type": "dungeon",
+    "target": "arcadia_dungeon:sanctum",
+    "count": 1
+  },
+  "reward": {
+    "coins": 100,
+    "xp": 300,
+    "title": "arcadia_dungeon.title.sanctum_walker"
+  }
+}

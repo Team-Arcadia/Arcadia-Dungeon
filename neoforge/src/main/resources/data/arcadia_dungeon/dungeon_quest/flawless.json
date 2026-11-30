@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 5,
+  "title": "arcadia_dungeon.quest.flawless.title",
+  "description": "arcadia_dungeon.quest.flawless.description",
+  "objective": {
+    "type": "dungeon",
+    "count": 1,
+    "no_death": true
+  },
+  "reward": {
+    "coins": 90,
+    "xp": 220,
+    "items": [
+      {
+        "item": "minecraft:golden_apple",
+        "count": 1
+      }
+    ]
+  }
+}

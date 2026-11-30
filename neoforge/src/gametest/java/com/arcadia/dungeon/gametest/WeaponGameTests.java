@@ -1,7 +1,9 @@
 package com.arcadia.dungeon.gametest;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.fx.SkillTimelines;
 import com.arcadia.dungeon.core.run.LeaveReason;
+import com.arcadia.dungeon.item.StaffItem;
 import com.arcadia.dungeon.item.ModItems;
 import com.arcadia.dungeon.net.FxSender;
 import com.arcadia.dungeon.net.SkillFx;
@@ -48,6 +50,7 @@ public final class WeaponGameTests {
     private static final String ENGINEER = "arcadia_dungeon:engineer";
     private static final String DUNGEON = "arcadia_dungeon:test";
     private static final String MISSILE = "arcadia_dungeon:arcane_missile";
+    private static final String CHARGED = "arcadia_dungeon:charged_missile";
     private static final String HAMMER = "arcadia_dungeon:combo_hammer";
     private static final int TIMEOUT = 2400;
     private static final AtomicInteger NAMES = new AtomicInteger();
@@ -84,6 +87,79 @@ public final class WeaponGameTests {
                     helper.assertTrue(skills().castMissile(player, false) == SkillAnswer.NO_ENERGY, "énergie ignorée");
                     runs.leave(player, LeaveReason.QUIT);
                     zombie.get().discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Tir chargé : le bâton se maintient (utilisation d'objet), un relâchement après la durée de charge comptée par
+     * le serveur lance le missile chargé (plus de dégâts, éclat qui touche le mob voisin, coût plus élevé) ; un
+     * relâchement court reste un tir simple ; sans assez d'énergie pour la charge, refus sans repli.
+     */
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "weapons")
+    public static void staffChargedShotSplashesAndCostsMore(GameTestHelper helper) {
+        RunManager runs = runs(helper);
+        ServerPlayer player = player(helper, runs, MAGE);
+        start(helper, runs, player);
+        StaffItem staff = (StaffItem) ModItems.MAGE_STAFF.get();
+        AtomicReference<Zombie> front = new AtomicReference<>();
+        AtomicReference<Zombie> side = new AtomicReference<>();
+        float[] chargedLoss = new float[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(runs.isInside(player), "pas encore dans le donjon"))
+                .thenExecute(() -> {
+                    player.setXRot(0);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(staff));
+                    helper.assertTrue(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult()
+                            .consumesAction() && player.isUsingItem(), "le bâton ne se charge pas en partie");
+                    player.stopUsingItem();
+                    Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+                    Vec3 at = player.position().add(look.scale(0.5));
+                    front.set(zombie(helper, at));
+                    side.set(zombie(helper, at.add(look.z * 1.5, 0, -look.x * 1.5)));
+                    var state = skills().state(player.getUUID()).orElseThrow();
+                    double energy = state.energy();
+                    float before = front.get().getHealth();
+                    float sideBefore = side.get().getHealth();
+                    helper.assertTrue(staff.release(player, SkillTimelines.MISSILE_CHARGE) == SkillAnswer.OK,
+                            "tir chargé refusé");
+                    chargedLoss[0] = before - front.get().getHealth();
+                    helper.assertTrue(chargedLoss[0] > 0, "aucun dégât du tir chargé");
+                    helper.assertTrue(side.get().getHealth() < sideBefore, "l'éclat n'a pas touché le mob voisin");
+                    helper.assertTrue(side.get().getLastHurtByMob() == player, "éclat non attribué au joueur");
+                    helper.assertTrue(Math.abs(energy - state.energy() - 20) < 1e-6, "coût du tir chargé faux");
+                    helper.assertTrue(count(player, CHARGED, SkillFx.CAST) == 1
+                            && count(player, CHARGED, SkillFx.IMPACT) == 1, "messages du tir chargé absents");
+                    helper.assertTrue(count(player, MISSILE, SkillFx.CAST) == 0, "tir chargé annoncé comme simple");
+                    helper.assertTrue(player.getCooldowns().isOnCooldown(staff), "recharge de l'objet absente");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    // Un FakePlayer ne tick pas : la recharge de l'objet ne s'écoule pas seule.
+                    player.getCooldowns().removeCooldown(staff);
+                    front.get().setHealth(front.get().getMaxHealth());
+                    side.get().setHealth(side.get().getMaxHealth());
+                    var state = skills().state(player.getUUID()).orElseThrow();
+                    state.setEnergy(state.maxEnergy());
+                    double energy = state.energy();
+                    helper.assertTrue(staff.release(player, SkillTimelines.MISSILE_CHARGE - 1) == SkillAnswer.OK,
+                            "tir simple refusé");
+                    float loss = front.get().getMaxHealth() - front.get().getHealth();
+                    helper.assertTrue(loss > 0 && loss < chargedLoss[0], "le tir simple n'est pas plus faible");
+                    helper.assertTrue(side.get().getHealth() == side.get().getMaxHealth(), "éclat sur un tir simple");
+                    helper.assertTrue(Math.abs(energy - state.energy() - 5) < 1e-6, "coût du tir simple faux");
+                    helper.assertTrue(count(player, MISSILE, SkillFx.CAST) == 1, "tir simple non annoncé");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    player.getCooldowns().removeCooldown(staff);
+                    skills().state(player.getUUID()).orElseThrow().setEnergy(10);
+                    helper.assertTrue(staff.release(player, SkillTimelines.MISSILE_CHARGE + 30)
+                            == SkillAnswer.NO_ENERGY, "tir chargé sans énergie accepté");
+                    helper.assertTrue(count(player, CHARGED, SkillFx.CAST) == 1, "tir chargé lancé sans énergie");
+                    runs.leave(player, LeaveReason.QUIT);
+                    front.get().discard();
+                    side.get().discard();
                 })
                 .thenSucceed();
     }

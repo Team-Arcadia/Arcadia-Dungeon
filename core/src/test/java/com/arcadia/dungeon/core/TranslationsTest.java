@@ -2,7 +2,17 @@ package com.arcadia.dungeon.core;
 
 import com.arcadia.dungeon.core.clazz.PassiveEffect;
 import com.arcadia.dungeon.core.clazz.SkillEffect;
+import com.arcadia.dungeon.core.gear.GearBag;
+import com.arcadia.dungeon.core.gear.GearSlot;
+import com.arcadia.dungeon.core.gear.GearSpecial;
+import com.arcadia.dungeon.core.gear.GearStat;
+import com.arcadia.dungeon.core.gear.Rarity;
 import com.arcadia.dungeon.core.run.Outcome;
+import com.arcadia.dungeon.core.talent.TalentAnswer;
+import com.arcadia.dungeon.core.talent.TalentEffect;
+import com.arcadia.dungeon.core.talent.TalentNode;
+import com.arcadia.dungeon.core.talent.TalentParser;
+import com.arcadia.dungeon.core.talent.TalentTree;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -98,11 +108,61 @@ class TranslationsTest {
             keys.add("arcadia_dungeon.skill." + effect.id() + ".name");
             keys.add("arcadia_dungeon.skill." + effect.id() + ".description");
         }
+        gearKeys(keys);
         Path data = Path.of(System.getProperty("arcadia.testData"));
+        for (Path file : files(data.resolve("dungeon_class"), ".json")) {
+            String name = file.getFileName().toString();
+            keys.add("arcadia_dungeon.gear.class_weapon." + name.substring(0, name.length() - 5));
+        }
+        talentKeys(data, keys);
         for (Path file : files(data, ".json")) {
             collect(DATA_KEY, Files.readString(file), "", keys);
         }
         return keys;
+    }
+
+    /** Clés construites des talents : nom de chaque nœud livré, effets, réponses, paramètres modifiés. */
+    private static void talentKeys(Path data, Set<String> keys) throws IOException {
+        for (TalentEffect effect : TalentEffect.values()) {
+            keys.add(effect.descriptionKey());
+        }
+        for (TalentAnswer answer : TalentAnswer.values()) {
+            keys.add(answer.key());
+        }
+        for (Path file : files(data.resolve("dungeon_talent"), ".json")) {
+            String name = file.getFileName().toString();
+            String classId = "arcadia_dungeon:" + name.substring(0, name.length() - 5);
+            TalentTree tree = TalentParser.parse(classId, Files.readString(file));
+            for (TalentNode node : tree.nodes()) {
+                keys.add(node.nameKey(classId));
+                if (!node.param().isEmpty()) {
+                    keys.add("arcadia_dungeon.talent.param." + node.param());
+                }
+            }
+        }
+    }
+
+    /** Clés construites de l'équipement de donjon : raretés, emplacements, statistiques, effets, réponses. */
+    private static void gearKeys(Set<String> keys) {
+        String gear = "arcadia_dungeon.gear.";
+        for (Rarity rarity : Rarity.values()) {
+            keys.add(gear + "rarity." + rarity.id());
+        }
+        for (GearSlot slot : GearSlot.values()) {
+            keys.add(gear + "slot." + slot.id());
+        }
+        for (GearStat stat : GearStat.values()) {
+            keys.add(gear + "stat." + stat.id());
+        }
+        for (GearSpecial special : GearSpecial.values()) {
+            keys.add(gear + "special." + special.id() + ".name");
+            keys.add(gear + "special." + special.id() + ".description");
+        }
+        for (GearBag.Answer answer : GearBag.Answer.values()) {
+            keys.add(gear + "answer." + answer.key());
+        }
+        keys.add(gear + "answer.in_run");
+        keys.add(gear + "answer.invalid");
     }
 
     private static void collect(Pattern pattern, String text, String prefix, Set<String> keys) {

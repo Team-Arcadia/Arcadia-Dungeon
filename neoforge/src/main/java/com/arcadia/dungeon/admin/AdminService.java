@@ -1,0 +1,397 @@
+package com.arcadia.dungeon.admin;
+
+import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.admin.WorldOverrides;
+import com.arcadia.dungeon.core.clazz.SkillEffect;
+import com.arcadia.dungeon.core.dialogue.DialogueNode;
+import com.arcadia.dungeon.core.dialogue.DialogueTree;
+import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
+import com.arcadia.dungeon.core.json.DataException;
+import com.arcadia.dungeon.core.quest.QuestDefinition;
+import com.arcadia.dungeon.core.quest.QuestObjective;
+import com.arcadia.dungeon.core.quest.QuestParser;
+import com.arcadia.dungeon.data.DataRegistry;
+import com.arcadia.dungeon.data.GameContent;
+import com.arcadia.dungeon.net.AdminAction;
+import com.arcadia.dungeon.net.AdminState;
+import com.arcadia.dungeon.net.RateLimiter;
+import com.arcadia.dungeon.quest.QuestConfig;
+import com.arcadia.dungeon.quest.QuestService;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * Menu d'administration des quêtes et dialogues (opérateurs, permission 2 vérifiée à chaque demande) : quêtes écrites,
+ * remplacées ou retirées, heure de renouvellement et nombre de quêtes du jour, renouvellement forcé, journal d'un
+ * joueur vu ou oublié, répliques réécrites. Chaque changement est validé (lecture stricte de la quête, registres du
+ * jeu), écrit dans la configuration du monde ({@link AdminStore}) puis appliqué tout de suite, sans recharger les
+ * datapacks. Demandes limitées à une tous les {@value #ACTION_INTERVAL} ticks par joueur.
+ */
+public final class AdminService {
+
+    public static final int ACTION_INTERVAL = 4;
+    public static final int PERMISSION = 2;
+
+    public enum Answer { OK, LIMITED, DENIED, INVALID, FULL, FAILED }
+
+    /** Réponse à une demande ; {@code message} : raison d'un refus. */
+    public record Result(Answer answer, String message) {
+        static final Result OK = new Result(Answer.OK, "");
+
+        static Result invalid(String message) {
+            return new Result(Answer.INVALID, message);
+        }
+
+        public boolean ok() {
+            return answer == Answer.OK;
+        }
+    }
+
+    /** Ce qu'un opérateur regarde : joueur, arbre et nœud de dialogue. */
+    record View(UUID player, String tree, String node) {
+        static final View EMPTY = new View(null, "", "");
+    }
+
+    private final QuestService quests;
+    private final DataRegistry<DialogueTree> trees;
+    private final DataRegistry<DungeonDefinition> dungeons;
+    private final AdminStore store = new AdminStore();
+    private final RateLimiter limiter = new RateLimiter(ACTION_INTERVAL);
+    private final Map<UUID, View> views = new ConcurrentHashMap<>();
+    private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
+    private Consumer<ServerPlayer> openHub = player -> {};
+    private java.util.function.Predicate<ServerPlayer> mayAdmin = player -> player.hasPermissions(PERMISSION);
+
+    public AdminService(QuestService quests, DataRegistry<DialogueTree> trees, DataRegistry<DungeonDefinition> dungeons) {
+        this.quests = quests;
+        this.trees = trees;
+        this.dungeons = dungeons;
+        quests.definitions().useOverlay(store::quests);
+        trees.useOverlay(store::dialogues);
+        quests.useGeneration(() -> store.current().generation());
+    }
+
+    /** @param hub ouvre le hub du joueur sur l'onglet Administration */
+    public void use(BiConsumer<ServerPlayer, CustomPacketPayload> sender, Consumer<ServerPlayer> hub) {
+        this.send = sender;
+        this.openHub = hub;
+    }
+
+    public AdminStore store() {
+        return store;
+    }
+
+    /** Opérateur (permission {@value #PERMISSION}) ; les tests ajoutent leurs faux joueurs. */
+    public boolean mayAdmin(ServerPlayer player) {
+        return mayAdmin.test(player);
+    }
+
+    /** Remplace le contrôle de permission (GameTests) ; {@code null} rétablit la permission opérateur. */
+    public void mayAdmin(java.util.function.Predicate<ServerPlayer> value) {
+        mayAdmin = value == null ? player -> player.hasPermissions(PERMISSION) : value;
+    }
+
+    // ---------------------------------------------------------------- cycle
+
+    /** Démarrage du serveur : relit la configuration du monde et l'applique. */
+    public List<String> start(MinecraftServer server) {
+        List<String> problems = new ArrayList<>(store.load(server));
+        WorldOverrides loaded = store.current();
+        for (QuestDefinition quest : List.copyOf(loaded.quests().values())) {
+            List<String> found = check(quest);
+            if (!found.isEmpty()) {
+                // Écartée mais gardée dans le fichier : la sauvegarde suivante ne l'efface pas.
+                loaded.setAside(quest.id());
+                problems.add(quest.id() + " : " + String.join(" ; ", found));
+            }
+        }
+        AdminStore.log(problems);
+        apply(server);
+        if (!loaded.setAside().isEmpty()) {
+            ArcadiaDungeon.LOGGER.warn("admin event=set_aside file={} quests={} (non appliquées, gardées dans le "
+                    + "fichier)", AdminStore.path(server), loaded.setAside());
+        }
+        ArcadiaDungeon.LOGGER.info("admin event=loaded quests={} removed={} lines={}", loaded.quests().size(),
+                loaded.removed().size(), loaded.lines().size());
+        return problems;
+    }
+
+    public void stop() {
+        store.clear();
+        QuestConfig.useOverrides(-1, -1);
+        quests.definitions().merge();
+        trees.merge();
+        views.clear();
+        limiter.clear();
+    }
+
+    public void forget(UUID player) {
+        views.remove(player);
+        limiter.forget(player);
+    }
+
+    private void apply(MinecraftServer server) {
+        WorldOverrides overrides = store.current();
+        QuestConfig.useOverrides(overrides.resetHour(), overrides.dailyCount());
+        quests.definitions().merge();
+        trees.merge();
+        quests.definitionsChanged(server);
+    }
+
+    // ---------------------------------------------------------------- réseau
+
+    /** Demande du client : permission, fréquence, puis action ; l'état revient à l'opérateur. */
+    public Answer onAction(ServerPlayer player, AdminAction action) {
+        if (!mayAdmin(player)) {
+            ArcadiaDungeon.LOGGER.warn("admin event=denied player={} action={}", player.getUUID(), action.action());
+            return Answer.DENIED;
+        }
+        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
+            send.accept(player, AdminStates.build(this, player, AdminState.LIMITED, ""));
+            return Answer.LIMITED;
+        }
+        Result result = dispatch(player, action);
+        int answer = switch (result.answer()) {
+            case OK -> action.action() == AdminAction.REQUEST || action.action() == AdminAction.VIEW_PLAYER
+                    || action.action() == AdminAction.VIEW_DIALOGUE ? AdminState.NONE : AdminState.SAVED;
+            case FULL -> AdminState.FULL;
+            case FAILED -> AdminState.FAILED;
+            default -> AdminState.REFUSED;
+        };
+        send.accept(player, AdminStates.build(this, player, answer, result.message()));
+        return result.answer();
+    }
+
+    private Result dispatch(ServerPlayer player, AdminAction action) {
+        MinecraftServer server = player.server;
+        String by = player.getGameProfile().getName();
+        return switch (action.action()) {
+            case AdminAction.REQUEST -> Result.OK;
+            case AdminAction.SAVE_QUEST -> saveQuest(server, action.id(), action.value(), by);
+            case AdminAction.DELETE_QUEST -> deleteQuest(server, action.id(), by);
+            case AdminAction.RESTORE_QUEST -> restoreQuest(server, action.id(), by);
+            case AdminAction.RESET_HOUR -> resetHour(server, action.number(), by);
+            case AdminAction.DAILY_COUNT -> dailyCount(server, action.number(), by);
+            case AdminAction.RENEW -> renew(server, by);
+            case AdminAction.VIEW_PLAYER -> viewPlayer(player, action.id());
+            case AdminAction.RESET_PLAYER -> resetPlayer(server, action.id(), by);
+            case AdminAction.VIEW_DIALOGUE -> viewDialogue(player, action.id(), action.node());
+            case AdminAction.SET_LINE -> setLine(server, action.id(), action.node(), action.number(), action.value(), by);
+            case AdminAction.RELOAD -> reload(server, by);
+            default -> Result.invalid("action inconnue");
+        };
+    }
+
+    /** Ouvre le hub d'un opérateur sur l'onglet Administration, avec l'état. */
+    public boolean open(ServerPlayer player) {
+        if (!mayAdmin(player)) {
+            return false;
+        }
+        openHub.accept(player);
+        send.accept(player, AdminStates.build(this, player, AdminState.NONE, ""));
+        return true;
+    }
+
+    // ---------------------------------------------------------------- quêtes
+
+    /** Écrit ou remplace une quête : lecture stricte du JSON, puis registres du jeu. */
+    public Result saveQuest(MinecraftServer server, String id, String json, String by) {
+        if (!WorldOverrides.isQuestId(id)) {
+            return Result.invalid("identifiant invalide « " + id + " » (espace:nom attendu)");
+        }
+        if (json.length() > AdminAction.MAX_JSON) {
+            return Result.invalid("quête trop longue");
+        }
+        QuestDefinition quest;
+        try {
+            quest = QuestParser.parse(id, json);
+        } catch (DataException e) {
+            return Result.invalid(e.getMessage());
+        }
+        List<String> problems = check(quest);
+        if (!problems.isEmpty()) {
+            return Result.invalid(String.join(" ; ", problems));
+        }
+        return change(server, next -> next.putQuest(quest) ? Result.OK
+                : new Result(Answer.FULL, "au plus " + WorldOverrides.MAX_QUESTS + " quêtes"), "save", id, by);
+    }
+
+    /** Supprime une quête : celle du monde est oubliée, celle du datapack retirée (restaurable). */
+    public Result deleteQuest(MinecraftServer server, String id, String by) {
+        boolean pack = quests.definitions().base(id).isPresent();
+        if (!pack && !store.current().quests().containsKey(id)) {
+            return Result.invalid("quête inconnue « " + id + " »");
+        }
+        return change(server, next -> next.deleteQuest(id, pack) ? Result.OK
+                : new Result(Answer.FULL, "déjà retirée ou trop de quêtes retirées"), "delete", id, by);
+    }
+
+    /** Rend la quête du datapack (remplacement ou retrait annulé). */
+    public Result restoreQuest(MinecraftServer server, String id, String by) {
+        if (quests.definitions().base(id).isEmpty()) {
+            return Result.invalid("pas de quête du datapack « " + id + " »");
+        }
+        return change(server, next -> next.restoreQuest(id) ? Result.OK : Result.invalid("rien à rendre"),
+                "restore", id, by);
+    }
+
+    /** Vérifications qui demandent les registres : entités, objets, donjon, compétence. */
+    List<String> check(QuestDefinition quest) {
+        List<String> problems = new ArrayList<>(GameContent.questProblems(quest));
+        QuestObjective objective = quest.objective();
+        boolean any = QuestObjective.ANY.equals(objective.target());
+        if (objective.type() == QuestObjective.Type.DUNGEON && !any && dungeons.get(objective.target()).isEmpty()) {
+            problems.add("donjon inconnu « " + objective.target() + " »");
+        }
+        if (objective.type() == QuestObjective.Type.SKILL && !any && SkillEffect.byId(objective.target()) == null) {
+            problems.add("compétence inconnue « " + objective.target() + " »");
+        }
+        return problems;
+    }
+
+    // ---------------------------------------------------------------- réglages
+
+    /** @param hour 0 à 23, -1 : celle du fichier de réglages serveur */
+    public Result resetHour(MinecraftServer server, int hour, String by) {
+        if (hour < -1 || hour > 23) {
+            return Result.invalid("heure entre 0 et 23 attendue");
+        }
+        return change(server, next -> {
+            next.resetHour(hour);
+            return Result.OK;
+        }, "reset_hour", Integer.toString(hour), by);
+    }
+
+    /** @param count 1 à 6, -1 : celui du fichier de réglages serveur */
+    public Result dailyCount(MinecraftServer server, int count, String by) {
+        if (count != -1 && (count < 1 || count > com.arcadia.dungeon.core.quest.QuestBoard.MAX_DAILY)) {
+            return Result.invalid("nombre de quêtes du jour hors bornes");
+        }
+        return change(server, next -> {
+            next.dailyCount(count);
+            return Result.OK;
+        }, "daily_count", Integer.toString(count), by);
+    }
+
+    /** Renouvellement forcé : nouvelle génération du tirage, nouveaux contrats pour tous les journaux. */
+    public Result renew(MinecraftServer server, String by) {
+        Result result = change(server, next -> {
+            next.nextGeneration();
+            return Result.OK;
+        }, "renew", "", by);
+        if (result.ok()) {
+            quests.renewAll(server);
+        }
+        return result;
+    }
+
+    /** Relit le fichier de configuration du monde (modifié à la main). */
+    public Result reload(MinecraftServer server, String by) {
+        List<String> problems = start(server);
+        ArcadiaDungeon.LOGGER.info("admin event=reload by={} problems={}", by, problems.size());
+        return problems.isEmpty() ? Result.OK : new Result(Answer.OK, String.join(" ; ", problems));
+    }
+
+    // ---------------------------------------------------------------- joueurs
+
+    private Result viewPlayer(ServerPlayer admin, String id) {
+        UUID player = uuid(id);
+        if (player == null && !id.isEmpty()) {
+            return Result.invalid("joueur inconnu");
+        }
+        views.merge(admin.getUUID(), new View(player, "", ""), (old, value) -> new View(player, old.tree(), old.node()));
+        return Result.OK;
+    }
+
+    /** Oublie le journal de quêtes d'un joueur (quêtes du jour retirées, permanentes et titres perdus). */
+    public Result resetPlayer(MinecraftServer server, String id, String by) {
+        UUID player = uuid(id);
+        if (player == null) {
+            return Result.invalid("joueur inconnu");
+        }
+        quests.resetLog(server, player);
+        ArcadiaDungeon.LOGGER.info("admin event=reset_player by={} player={}", by, player);
+        return Result.OK;
+    }
+
+    private static UUID uuid(String id) {
+        try {
+            return id.isEmpty() ? null : UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- dialogues
+
+    private Result viewDialogue(ServerPlayer admin, String tree, String node) {
+        DialogueTree found = trees.base(tree).orElse(null);
+        if (found == null) {
+            return Result.invalid("dialogue inconnu « " + tree + " »");
+        }
+        String shown = found.node(node) != null ? node : AdminStates.firstNode(found);
+        views.merge(admin.getUUID(), new View(null, tree, shown), (old, value) -> new View(old.player(), tree, shown));
+        return Result.OK;
+    }
+
+    /** Réécrit une réplique d'un nœud ; texte vide : rend celle du datapack. */
+    public Result setLine(MinecraftServer server, String tree, String node, int line, String text, String by) {
+        DialogueTree found = trees.base(tree).orElse(null);
+        DialogueNode target = found == null ? null : found.node(node);
+        if (target == null || line < 0 || line >= target.lines().size()) {
+            return Result.invalid("réplique inconnue");
+        }
+        String value = text.strip();
+        if (!value.isEmpty() && !WorldOverrides.isLineText(value)) {
+            return Result.invalid("réplique de 1 à " + DialogueTree.MAX_FALLBACK + " caractères, sans code de couleur");
+        }
+        WorldOverrides.LineRef ref = new WorldOverrides.LineRef(tree, node, line);
+        return change(server, next -> next.putLine(ref, value) || value.isEmpty() ? Result.OK
+                : new Result(Answer.FULL, "au plus " + WorldOverrides.MAX_LINES + " répliques"), "line",
+                tree + " " + node + " " + line, by);
+    }
+
+    View view(UUID admin) {
+        return views.getOrDefault(admin, View.EMPTY);
+    }
+
+    QuestService quests() {
+        return quests;
+    }
+
+    DataRegistry<DialogueTree> trees() {
+        return trees;
+    }
+
+    // ---------------------------------------------------------------- écriture
+
+    /** Modifie une copie, l'écrit dans le monde, puis l'applique ; rien ne change si l'écriture échoue. */
+    private Result change(MinecraftServer server, Function<WorldOverrides, Result> edit, String event, String target,
+                          String by) {
+        WorldOverrides next = store.copy();
+        Result result = edit.apply(next);
+        if (!result.ok()) {
+            return result;
+        }
+        try {
+            store.save(server, next);
+        } catch (IOException e) {
+            ArcadiaDungeon.LOGGER.error("admin event=save_failed file={} : {}", AdminStore.path(server), e.getMessage());
+            return new Result(Answer.FAILED, e.getMessage() == null ? "écriture impossible" : e.getMessage());
+        }
+        apply(server);
+        ArcadiaDungeon.LOGGER.info("admin event={} by={} target={}", event, by, target);
+        return result;
+    }
+}

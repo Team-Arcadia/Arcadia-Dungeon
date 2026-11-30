@@ -1,0 +1,193 @@
+package com.arcadia.dungeon.client.hub;
+
+import com.arcadia.dungeon.client.ClientState;
+import com.arcadia.dungeon.client.ui.Draw;
+import com.arcadia.dungeon.client.ui.Theme;
+import com.arcadia.dungeon.client.ui.UiButton;
+import com.arcadia.dungeon.client.ui.UiSounds;
+import com.arcadia.dungeon.net.AdminAction;
+import com.arcadia.dungeon.net.AdminState;
+import com.arcadia.dungeon.net.HubState;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Onglet Administration (opérateurs) : trois sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
+ * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage). L'onglet n'est montré qu'aux
+ * opérateurs ; le serveur revérifie la permission à chaque demande et renvoie l'état, avec sa réponse, affichée en
+ * haut à droite quelques secondes.
+ */
+public final class AdminPage extends HubPage {
+
+    public static final int QUESTS = 0;
+    public static final int PLAYERS = 1;
+    public static final int DIALOGUES = 2;
+
+    private static final int BAR = 16;
+    private static final long ANSWER_MS = 6000;
+    private static final String[] SECTIONS = {"arcadia_dungeon.admin.section.quests",
+            "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues"};
+
+    private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
+            new AdminDialoguesView(this)};
+    private int section = QUESTS;
+    private boolean requested;
+    private AdminState answered;
+    private long answeredAt;
+    private Component answer = Component.empty();
+    private int answerColor = Theme.TEXT_DIM;
+
+    AdminPage(HubScreen screen) {
+        super(screen);
+    }
+
+    HubScreen screen() {
+        return screen;
+    }
+
+    static void send(AdminAction action) {
+        HubScreen.send(action);
+    }
+
+    @Override
+    void init(HubState state) {
+        if (!requested) {
+            requested = true;
+            // Réponse d'une ouverture précédente : pas remontrée.
+            answered = ClientState.INSTANCE.admin();
+            send(AdminAction.of(AdminAction.REQUEST));
+        }
+        int bx = x;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            Component label = Component.translatable(SECTIONS[i]);
+            int bw = font().width(label) + 18;
+            int index = i;
+            screen.add(new UiButton(bx, y, bw, BAR, label, () -> section(index)).selected(i == section)
+                    .accent(Theme.WARM));
+            bx += bw + 3;
+        }
+        AdminState admin = ClientState.INSTANCE.admin();
+        if (admin == null) {
+            return;
+        }
+        noteAnswer(admin);
+        AdminView view = views[section];
+        view.layout(x, y + BAR + 5, w, h - BAR - 5);
+        view.init(admin);
+    }
+
+    private void noteAnswer(AdminState admin) {
+        if (admin == answered) {
+            return;
+        }
+        answered = admin;
+        if (admin.answer() == AdminState.NONE) {
+            return;
+        }
+        answeredAt = System.currentTimeMillis();
+        String key = switch (admin.answer()) {
+            case AdminState.SAVED -> "arcadia_dungeon.admin.answer.saved";
+            case AdminState.LIMITED -> "arcadia_dungeon.admin.answer.limited";
+            case AdminState.FULL -> "arcadia_dungeon.admin.answer.full";
+            case AdminState.FAILED -> "arcadia_dungeon.admin.answer.failed";
+            default -> "arcadia_dungeon.admin.answer.refused";
+        };
+        answer = admin.message().isEmpty() ? Component.translatable(key)
+                : Component.translatable(key).append(" : ").append(Component.literal(admin.message()));
+        answerColor = admin.answer() == AdminState.SAVED ? Theme.HEAL
+                : admin.answer() == AdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
+        UiSounds.click(admin.answer() == AdminState.SAVED ? 1.4f : 0.7f);
+    }
+
+    /** Change de section (boutons, auto-test). */
+    public void section(int index) {
+        if (index == section || index < 0 || index >= views.length) {
+            return;
+        }
+        section = index;
+        // La réponse montrée concernait l'autre section.
+        answeredAt = 0;
+        UiSounds.page();
+        screen.relayout();
+    }
+
+    public int section() {
+        return section;
+    }
+
+    public AdminQuestsView questsView() {
+        return (AdminQuestsView) views[QUESTS];
+    }
+
+    public AdminPlayersView playersView() {
+        return (AdminPlayersView) views[PLAYERS];
+    }
+
+    public AdminDialoguesView dialoguesView() {
+        return (AdminDialoguesView) views[DIALOGUES];
+    }
+
+    /** Texte de la dernière réponse montrée (auto-test). */
+    public String answerText() {
+        return answer.getString();
+    }
+
+    @Override
+    void render(GuiGraphics g, HubState state, int mouseX, int mouseY, float partialTick) {
+        Font font = font();
+        AdminState admin = ClientState.INSTANCE.admin();
+        if (admin == null) {
+            Draw.centered(g, font, Component.translatable("arcadia_dungeon.hub.loading"), x + w / 2, y + h / 2,
+                    w, Theme.TEXT_DIM);
+            return;
+        }
+        if (admin != answered) {
+            noteAnswer(admin);
+        }
+        long age = System.currentTimeMillis() - answeredAt;
+        if (answeredAt > 0 && age < ANSWER_MS) {
+            float alpha = age > ANSWER_MS - 800 ? (ANSWER_MS - age) / 800f : 1;
+            int maxW = w / 2;
+            Component text = answer;
+            int tw = Math.min(maxW, font.width(text));
+            int tx = x + w - tw - 2;
+            g.fill(tx - 6, y, x + w, y + BAR, Theme.alpha(Theme.GLASS, alpha));
+            g.fill(tx - 6, y + BAR - 1, x + w, y + BAR, Theme.alpha(answerColor, alpha * 0.8f));
+            Draw.line(g, font, text, tx, y + 4, maxW, Theme.alpha(answerColor, Math.max(0.1f, alpha)));
+        } else {
+            Draw.right(g, font, Component.translatable("arcadia_dungeon.admin.operator"), x + w - 2, y + 4,
+                    Theme.TEXT_FAINT);
+        }
+        views[section].render(g, admin, mouseX, mouseY);
+    }
+
+    boolean mouseClicked(double mouseX, double mouseY) {
+        return ClientState.INSTANCE.admin() != null && views[section].mouseClicked(mouseX, mouseY);
+    }
+
+    @Override
+    boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        return ClientState.INSTANCE.admin() != null && views[section].mouseScrolled(mouseX, mouseY, amount);
+    }
+
+    @Override
+    boolean typing() {
+        return views[section].typing();
+    }
+
+    @Override
+    void beforeRebuild() {
+        views[section].beforeRebuild();
+    }
+
+    @Override
+    void restoreFocus() {
+        views[section].restoreFocus();
+    }
+
+    @Override
+    void closed() {
+        requested = false;
+    }
+}

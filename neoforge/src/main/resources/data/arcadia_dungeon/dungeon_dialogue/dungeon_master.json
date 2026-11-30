@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "speaker": "dungeon_master",
+  "name": "entity.arcadia_dungeon.dungeon_master",
+  "voice": {
+    "sound": "sage",
+    "pitch": 0.95
+  },
+  "start": [
+    {
+      "when": [
+        {
+          "type": "first_visit"
+        }
+      ],
+      "node": "intro"
+    },
+    {
+      "when": [
+        {
+          "type": "level_min",
+          "level": 10
+        }
+      ],
+      "node": "veteran"
+    },
+    {
+      "node": "hello"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intro",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.intro.0",
+          "expression": "happy"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.intro.1"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.intro.2",
+          "expression": "serious"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "hello",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.hello.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "veteran",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.veteran.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "menu",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.menu.0"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.menu.choice.0",
+          "do": [
+            {
+              "type": "open",
+              "screen": "dungeons"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.menu.choice.1",
+          "next": "lore"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.menu.choice.2",
+          "next": "work"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.menu.choice.3"
+        }
+      ]
+    },
+    {
+      "id": "lore",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.lore.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.lore.1"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "work",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.0"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.board",
+          "next": "board"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.register",
+          "next": "register"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.journal",
+          "do": [
+            {
+              "type": "open",
+              "screen": "quests"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.2",
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "given",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.given.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "work"
+    },
+    {
+      "id": "done",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.done.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "work"
+    },
+    {
+      "id": "board",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board.0"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board.choice.accept",
+          "when": [
+            {
+              "type": "quest_active",
+              "quest": "daily",
+              "not": true
+            },
+            {
+              "type": "quest_done",
+              "quest": "daily",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "give_quest",
+              "quest": "daily"
+            }
+          ],
+          "next": "board_given"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board.choice.pay",
+          "when": [
+            {
+              "type": "quest_ready",
+              "quest": "daily"
+            }
+          ],
+          "do": [
+            {
+              "type": "complete_quest",
+              "quest": "daily"
+            }
+          ],
+          "next": "board_paid"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board.choice.journal",
+          "when": [
+            {
+              "type": "quest_active",
+              "quest": "daily"
+            },
+            {
+              "type": "quest_ready",
+              "quest": "daily",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "open",
+              "screen": "quests"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board.choice.back",
+          "next": "work"
+        }
+      ]
+    },
+    {
+      "id": "board_given",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board_given.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "work"
+    },
+    {
+      "id": "board_paid",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.board_paid.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "work"
+    },
+    {
+      "id": "register",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.register.0",
+          "expression": "serious"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.0",
+          "when": [
+            {
+              "type": "quest_active",
+              "quest": "arcadia_dungeon:first_descent",
+              "not": true
+            },
+            {
+              "type": "quest_done",
+              "quest": "arcadia_dungeon:first_descent",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "give_quest",
+              "quest": "arcadia_dungeon:first_descent"
+            }
+          ],
+          "next": "given"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.work.choice.1",
+          "when": [
+            {
+              "type": "quest_ready",
+              "quest": "arcadia_dungeon:first_descent"
+            }
+          ],
+          "do": [
+            {
+              "type": "complete_quest",
+              "quest": "arcadia_dungeon:first_descent"
+            },
+            {
+              "type": "set_flag",
+              "flag": "registered"
+            }
+          ],
+          "next": "done"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.register.choice.regent",
+          "when": [
+            {
+              "type": "quest_done",
+              "quest": "arcadia_dungeon:first_descent"
+            },
+            {
+              "type": "quest_active",
+              "quest": "arcadia_dungeon:regent_bane",
+              "not": true
+            },
+            {
+              "type": "quest_done",
+              "quest": "arcadia_dungeon:regent_bane",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "give_quest",
+              "quest": "arcadia_dungeon:regent_bane"
+            }
+          ],
+          "next": "regent_given"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.register.choice.back",
+          "next": "work"
+        }
+      ]
+    },
+    {
+      "id": "regent_given",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.dungeon_master.regent_given.0",
+          "expression": "serious"
+        }
+      ],
+      "next": "work"
+    }
+  ]
+}

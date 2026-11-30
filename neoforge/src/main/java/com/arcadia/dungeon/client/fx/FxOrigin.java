@@ -70,6 +70,28 @@ final class FxOrigin {
         fx.oz = caster.getZ() + lz * 0.55 + rz * 0.36 * side;
     }
 
+    /**
+     * Pointe de l'objet tenu par {@code player} à l'image {@code partial} (positions et angles interpolés), dans
+     * {@code out} (x, y, z) ; même géométrie que {@link #fromHeldTip}. Sans allocation (chemin de rendu).
+     */
+    static void heldTip(Player player, float partial, double[] out) {
+        float yaw = (float) Math.toRadians(player.getViewYRot(partial));
+        float pitch = (float) Math.toRadians(player.getViewXRot(partial));
+        double lx = -Math.sin(yaw) * Math.cos(pitch);
+        double ly = -Math.sin(pitch);
+        double lz = Math.cos(yaw) * Math.cos(pitch);
+        double rx = -Math.cos(yaw);
+        double rz = -Math.sin(yaw);
+        double side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        double tip = tipHeight(player.getUseItem().isEmpty() ? player.getMainHandItem() : player.getUseItem());
+        double x = player.xOld + (player.getX() - player.xOld) * partial;
+        double y = player.yOld + (player.getY() - player.yOld) * partial + player.getEyeHeight();
+        double z = player.zOld + (player.getZ() - player.zOld) * partial;
+        out[0] = x + lx * 0.55 + rx * 0.36 * side;
+        out[1] = y - 0.42 + ly * 0.55 + tip;
+        out[2] = z + lz * 0.55 + rz * 0.36 * side;
+    }
+
     /** Direction du regard du lanceur dans {@code out} (3 valeurs) ; repli sur le lacet du message. */
     static void look(FxInstance fx, float[] out) {
         Player caster = caster(fx);

@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.core.fx.PoseClips;
 import com.arcadia.dungeon.core.fx.SkillTimelines;
@@ -26,13 +27,15 @@ final class WeaponFx {
     /** Bit de phase des coups : dernier coup de la série (voir {@code Combos.FINISHER}). */
     private static final int FINISHER = 4;
     private static final String MISSILE = SkillFxHandlers.id("arcane_missile");
+    private static final String CHARGED = SkillFxHandlers.id("charged_missile");
 
     private WeaponFx() {}
 
     static void register() {
         FxEngine.register(SkillFxHandlers.id("combo_hammer"), new Hit(true));
         FxEngine.register(SkillFxHandlers.id("combo_wrench"), new Hit(false));
-        FxEngine.register(MISSILE, new Missile());
+        FxEngine.register(MISSILE, new Missile(false));
+        FxEngine.register(CHARGED, new Missile(true));
     }
 
     // ---------------------------------------------------------------- coups d'arme
@@ -77,6 +80,7 @@ final class WeaponFx {
             boolean big = finisher(fx);
             boolean local = FxOrigin.isLocal(fx);
             if (hammer) {
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.SWORD_SWING, big ? 0.9f : 0.6f, big ? 0.8f : 1.1f);
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.ANVIL_PLACE, big ? 0.35f : 0.18f, big ? 0.7f : 1.3f);
                 SkillFxHandlers.sparks(fx.seed, 1, SkillFxHandlers.count(fx, big ? 40 : 18), fx.x, fx.y, fx.z, 0.08f,
                         big ? 0.45f : 0.3f, 0.35f, 14, 0.11f, GOLD_LIGHT, 0.03f, fx.oy);
@@ -163,13 +167,24 @@ final class WeaponFx {
     /**
      * Lancer ({@link SkillFx#CAST}) : le message porte le point d'arrivée ; la tête part de la pointe du bâton et
      * avance à {@link SkillTimelines#MISSILE_SPEED}. Impact ({@link SkillFx#IMPACT}) : éclat, et arrêt du vol du
-     * lancer de même graine.
+     * lancer de même graine. Tir chargé : trait plus épais doublé d'un éclair, runes semées en vol, éclat en
+     * dôme avec onde et cercle au sol (le rayon de l'éclat serveur), tremblement plus fort.
      */
     private static final class Missile implements FxHandler {
+        private final boolean charged;
+        private final String id;
+        private final float k;
+
+        Missile(boolean charged) {
+            this.charged = charged;
+            this.id = charged ? CHARGED : MISSILE;
+            this.k = charged ? 1.8f : 1;
+        }
 
         @Override
         public int durationTicks(FxInstance fx) {
-            return SkillTimelines.duration("arcane_missile", fx.phase) + SkillTimelines.FADE;
+            return SkillTimelines.duration(charged ? "charged_missile" : "arcane_missile", fx.phase)
+                    + SkillTimelines.FADE;
         }
 
         @Override
@@ -177,7 +192,10 @@ final class WeaponFx {
             fx.color = ARCANE;
             fx.lod = SkillFxHandlers.lod(distance);
             if (fx.phase != SkillFx.CAST) {
-                FxInstance flight = FxEngine.find(MISSILE, fx.seed, SkillFx.CAST);
+                if (charged) {
+                    fx.oy = ground(fx.x, fx.y, fx.z);
+                }
+                FxInstance flight = FxEngine.find(id, fx.seed, SkillFx.CAST);
                 if (flight != null && flight.aux < 0) {
                     Minecraft minecraft = Minecraft.getInstance();
                     flight.aux = minecraft.level == null ? 0 : minecraft.level.getGameTime() - flight.startTick;
@@ -206,21 +224,46 @@ final class WeaponFx {
         public void tick(FxInstance fx, int age) {
             if (fx.phase == SkillFx.CAST) {
                 if (FxSounds.cue(fx, 1, age, 0)) {
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.7f);
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.ILLUSIONER_CAST_SPELL, 0.25f, 1.9f);
+                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.AMETHYST_BLOCK_CHIME, 0.4f, charged ? 1.1f : 1.7f);
+                    FxSounds.play(fx.ox, fx.oy, fx.oz, charged ? ModSounds.STAFF_RELEASE : ModSounds.MAGE_CAST,
+                            charged ? 1f : 0.45f, charged ? 1f : 1.25f);
+                    if (charged) {
+                        SkillFxHandlers.sparks(fx.seed, 5, SkillFxHandlers.count(fx, 16), fx.ox, fx.oy, fx.oz, 0.05f,
+                                0.16f, 0.1f, 10, 0.08f, ETHER, 0, Double.NaN);
+                    }
                     if (FxOrigin.isLocal(fx)) {
-                        ScreenFx.kickFov(0.01f);
+                        ScreenFx.kickFov(charged ? 0.03f : 0.01f);
+                        if (charged) {
+                            ScreenFx.shake(0.06f, 0);
+                        }
                     }
                 }
                 if (fx.aux < 0 || age <= fx.aux) {
                     double d = travelled(fx, age);
-                    SkillFxHandlers.sparks(fx.seed + age, 1, SkillFxHandlers.count(fx, 3), fx.ox + fx.dx * d,
-                            fx.oy + fx.dy * d, fx.oz + fx.dz * d, 0.01f, 0.04f, 0, 10, 0.08f, ETHER, 0, Double.NaN);
+                    double hx = fx.ox + fx.dx * d;
+                    double hy = fx.oy + fx.dy * d;
+                    double hz = fx.oz + fx.dz * d;
+                    SkillFxHandlers.sparks(fx.seed + age, 1, SkillFxHandlers.count(fx, charged ? 6 : 3), hx, hy, hz,
+                            0.01f, 0.04f * k, 0, 10, 0.08f * k, ETHER, 0, Double.NaN);
+                    if (charged && (age & 1) == 0) {
+                        SkillFxHandlers.rise(FxParticles.GLYPH, fx.seed + age, 6, 1, hx, hy - 0.1, hz, 0.2f, 0.02f, 14,
+                                0.14f, VIOLET);
+                    }
                 }
                 return;
             }
+            if (charged && FxSounds.cue(fx, 2, age, 0)) {
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.MAGE_IMPACT, 1f, 0.9f);
+                SkillFxHandlers.sparks(fx.seed, 7, SkillFxHandlers.count(fx, 40), fx.x, fx.y, fx.z, 0.12f, 0.5f, 0.2f,
+                        16, 0.12f, ARCANE, 0.02f, Double.NaN);
+                SkillFxHandlers.rise(FxParticles.GLYPH, fx.seed, 8, SkillFxHandlers.count(fx, 6), fx.x, fx.y - 0.3,
+                        fx.z, 1.2f, 0.05f, 22, 0.22f, VIOLET);
+                if (FxOrigin.isLocal(fx)) {
+                    ScreenFx.shake(0.12f, 0);
+                }
+            }
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7f, 1.5f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.MAGE_IMPACT, 0.7f, 1.2f);
                 SkillFxHandlers.sparks(fx.seed, 2, SkillFxHandlers.count(fx, 36), fx.x, fx.y, fx.z, 0.08f, 0.35f, 0.1f,
                         12, 0.1f, ETHER, 0.01f, Double.NaN);
                 SkillFxHandlers.sparks(fx.seed, 3, SkillFxHandlers.count(fx, 12), fx.x, fx.y, fx.z, 0.04f, 0.18f, 0.2f,
@@ -236,10 +279,21 @@ final class WeaponFx {
         @Override
         public void render(FxInstance fx, float age, FxDraw draw) {
             if (fx.phase != SkillFx.CAST) {
-                float fade = 1 - FxCurves.window(age, 0, SkillTimelines.MISSILE_BURST);
-                float pop = FxCurves.easeOutCubic(FxCurves.window(age, 0, 4));
-                draw.flare(fx.x, fx.y, fx.z, 1.1f * fade, age * 0.2f, FxColors.withAlpha(ETHER, fade));
-                draw.shockSphere(fx.x, fx.y, fx.z, 0.2f + 0.8f * pop, FxColors.withAlpha(ARCANE, fade * 0.7f), fx.seed);
+                int burst = charged ? SkillTimelines.CHARGED_MISSILE_BURST : SkillTimelines.MISSILE_BURST;
+                float fade = 1 - FxCurves.window(age, 0, burst);
+                float pop = FxCurves.easeOutCubic(FxCurves.window(age, 0, charged ? 6 : 4));
+                draw.flare(fx.x, fx.y, fx.z, 1.1f * k * fade, age * 0.2f, FxColors.withAlpha(ETHER, fade));
+                // Tir chargé : le dôme atteint le rayon de l'éclat (2,5 blocs dans les données du Mage).
+                float dome = charged ? 2.5f : 1;
+                draw.shockSphere(fx.x, fx.y, fx.z, 0.2f + (dome - 0.2f) * pop, FxColors.withAlpha(ARCANE, fade * 0.7f),
+                        fx.seed);
+                if (charged) {
+                    double floor = fx.oy;
+                    draw.shockRing(fx.x, floor + 0.05, fx.z, 0.4f + 2.4f * pop, FxColors.withAlpha(VIOLET, fade * 0.8f),
+                            fx.seed);
+                    draw.groundCircle(fx.x, floor, fx.z, 2.5f, age * 0.03f, FxDraw.CIRCLE_MAGE, 3,
+                            1 - FxCurves.window(age, 2, burst), FxColors.withAlpha(ARCANE, fade * 0.6f));
+                }
                 return;
             }
             double head = travelled(fx, age);
@@ -251,7 +305,7 @@ final class WeaponFx {
             if (fade <= 0) {
                 return;
             }
-            double tail = Math.max(0, head - 2.2 * FxCurves.window(age, 0, 2));
+            double tail = Math.max(0, head - 2.2 * k * FxCurves.window(age, 0, 2));
             if (arrived) {
                 tail = head - (head - tail) * fade;
             }
@@ -259,18 +313,23 @@ final class WeaponFx {
             double hy = fx.oy + fx.dy * head;
             double hz = fx.oz + fx.dz * head;
             int n = SkillFxHandlers.line(fx.ox + fx.dx * tail, fx.oy + fx.dy * tail, fx.oz + fx.dz * tail, hx, hy, hz, 10);
-            draw.ribbon(SkillFxHandlers.TRAIL, n, 0.35f, 0.04f, FxColors.withAlpha(ARCANE, fade),
+            draw.ribbon(SkillFxHandlers.TRAIL, n, 0.35f * k, 0.04f, FxColors.withAlpha(ARCANE, fade),
                     FxColors.withAlpha(VIOLET, 0), FxDraw.BEAM, fx.seed);
-            draw.ribbon(SkillFxHandlers.TRAIL, n, 0.12f, 0.02f, FxColors.withAlpha(FxColors.WHITE, fade),
+            draw.ribbon(SkillFxHandlers.TRAIL, n, 0.12f * k, 0.02f, FxColors.withAlpha(FxColors.WHITE, fade),
                     FxColors.withAlpha(ETHER, 0), 0, 0);
+            if (charged) {
+                // Éclair violet enroulé autour du trait.
+                draw.lightning(fx.ox + fx.dx * tail, fx.oy + fx.dy * tail, fx.oz + fx.dz * tail, hx, hy, hz,
+                        fx.seed + (long) (age * 0.5f), 10, 0.18f, 0.05f, FxColors.withAlpha(VIOLET, fade * 0.8f));
+            }
             if (!arrived) {
-                draw.flare(hx, hy, hz, 0.55f, age * 0.3f, ETHER);
-                draw.halo(hx, hy, hz, 0.35f, FxColors.WHITE);
+                draw.flare(hx, hy, hz, 0.55f * k, age * 0.3f, ETHER);
+                draw.halo(hx, hy, hz, 0.35f * k, FxColors.WHITE);
             }
             // Éclair de bouche à la pointe du bâton.
-            float muzzle = 1 - FxCurves.window(age, 0, 4);
+            float muzzle = 1 - FxCurves.window(age, 0, charged ? 6 : 4);
             if (muzzle > 0) {
-                draw.flare(fx.ox, fx.oy, fx.oz, 0.6f * muzzle, 0, FxColors.withAlpha(ETHER, muzzle));
+                draw.flare(fx.ox, fx.oy, fx.oz, 0.6f * k * muzzle, 0, FxColors.withAlpha(ETHER, muzzle));
             }
         }
     }

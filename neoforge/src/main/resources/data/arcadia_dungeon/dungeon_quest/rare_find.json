@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 6,
+  "title": "arcadia_dungeon.quest.rare_find.title",
+  "description": "arcadia_dungeon.quest.rare_find.description",
+  "objective": {
+    "type": "loot",
+    "rarity": "rare",
+    "count": 1
+  },
+  "reward": {
+    "coins": 50,
+    "xp": 120
+  }
+}

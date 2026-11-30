@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "health": 20,
+  "damage": 6,
+  "armor": 1,
+  "speed": 0.23,
+  "knockback_resistance": 0.0,
+  "follow_range": 26,
+  "attacks": [
+    {
+      "id": "glyph",
+      "windup_ticks": 26,
+      "recover_ticks": 14,
+      "cooldown_ticks": 50,
+      "range": 14,
+      "radius": 2.4,
+      "damage": 1.2
+    },
+    {
+      "id": "mend",
+      "windup_ticks": 20,
+      "recover_ticks": 10,
+      "cooldown_ticks": 140,
+      "range": 10,
+      "radius": 1.0,
+      "damage": 0.25
+    }
+  ]
+}

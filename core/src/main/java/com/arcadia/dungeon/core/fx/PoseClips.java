@@ -124,6 +124,7 @@ public final class PoseClips {
 
     /** Garde du rempart levé (tenue tant que le joueur bloque) : rempart en travers, marteau armé derrière. */
     private static final float[] GUARD = guard();
+    private static final float[] STAFF_CHARGE = staffCharge();
 
     private static final PoseClip[] HAMMER = {HAMMER_SWING, HAMMER_BACKHAND, HAMMER_SLAM};
     private static final PoseClip[] WRENCH = {WRENCH_TWIST, WRENCH_RETURN, WRENCH_THRUST};
@@ -133,6 +134,11 @@ public final class PoseClips {
     /** Valeur d'un canal de la garde (canaux de {@link PoseClip}). */
     public static float guard(int channel) {
         return GUARD[channel];
+    }
+
+    /** Pose tenue pendant la charge du bâton : bâton pointé devant, main libre posée sur la hampe. */
+    public static float staffCharge(int channel) {
+        return STAFF_CHARGE[channel];
     }
 
     /**
@@ -163,9 +169,21 @@ public final class PoseClips {
             case "healing_circle" -> HEALING_CIRCLE;
             case "turret" -> TURRET;
             case "slow_bomb" -> SLOW_BOMB;
-            case "arcane_missile" -> STAFF_MISSILE;
+            case "arcane_missile", "charged_missile" -> STAFF_MISSILE;
+            case "slam" -> HAMMER_SLAM;
+            case "meteor" -> HEALING_CIRCLE;
+            case "overclock" -> TURRET;
             default -> null;
         };
+    }
+
+    private static float[] staffCharge() {
+        float[] pose = new float[PoseClip.CHANNELS];
+        pose[PoseClip.MAIN_X] = -1.6f;
+        pose[PoseClip.MAIN_Y] = -0.1f;
+        pose[PoseClip.OFF_X] = -1.25f;
+        pose[PoseClip.OFF_Y] = 0.55f;
+        return pose;
     }
 
     private static float[] guard() {

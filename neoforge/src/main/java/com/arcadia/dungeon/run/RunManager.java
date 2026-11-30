@@ -47,19 +47,22 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class RunManager {
 
-    private final DataRegistry<ClassDefinition> classes;
+    final DataRegistry<ClassDefinition> classes;
     private final DataRegistry<DungeonDefinition> dungeons;
-    private final KitRegistry kits;
-    private final DungeonBuilder builder;
-    private final InstanceCleaner cleaner;
+    final KitRegistry kits;
+    final DungeonBuilder builder;
+    final InstanceCleaner cleaner;
     private final List<RunListener> listeners = new CopyOnWriteArrayList<>();
-    private final List<RunInstance> runs = new ArrayList<>();
-    private final Map<UUID, RunInstance> byPlayer = new HashMap<>();
+    private final RunApplier applier = new RunApplier(this);
+    final List<RunInstance> runs = new ArrayList<>();
+    /** Copie de travail de {@link #runs} pour le tick (réutilisée : aucune allocation par tick). */
+    private final List<RunInstance> ticking = new ArrayList<>();
+    final Map<UUID, RunInstance> byPlayer = new HashMap<>();
     /** Joueurs hors de la liste du serveur (FakePlayer des tests). */
     private final Map<UUID, ServerPlayer> extraPlayers = new ConcurrentHashMap<>();
-    private RunSite site = RunSite.DUNGEON_DIMENSION;
+    RunSite site = RunSite.DUNGEON_DIMENSION;
     private int countdownTicks = Run.DEFAULT_COUNTDOWN_TICKS;
-    private MinecraftServer server;
+    MinecraftServer server;
     private RunInstance flushing;
     /** Vrai pendant un déplacement voulu par le mod : la protection le laisse passer. */
     private boolean travelling;
@@ -133,7 +136,7 @@ public final class RunManager {
             if (!answer.ok()) {
                 return answer;
             }
-            listeners.forEach(listener -> listener.lobbyChanged(run));
+            each(listener -> listener.lobbyChanged(run));
         }
         ProfileStore.get(player.server).update(player.getUUID(), progress -> progress.select(classId));
         return RunAnswer.OK;
@@ -156,7 +159,7 @@ public final class RunManager {
         ArcadiaDungeon.LOGGER.info("Partie créée : donjon={} seed={} hôte={}", dungeonId, seed,
                 host.getGameProfile().getName());
         flush(run);
-        listeners.forEach(listener -> listener.lobbyChanged(run));
+        each(listener -> listener.lobbyChanged(run));
         return RunAnswer.OK;
     }
 
@@ -183,7 +186,7 @@ public final class RunManager {
         if (run == null) {
             return RunAnswer.NOT_IN_RUN;
         }
-        if (unableToEnter(player)) {
+        if (RunApplier.unableToEnter(player)) {
             return RunAnswer.DEAD;
         }
         if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
@@ -207,7 +210,7 @@ public final class RunManager {
             return RunAnswer.OK;
         }
         run.toggleReady(player.getUUID());
-        listeners.forEach(listener -> listener.lobbyChanged(run));
+        each(listener -> listener.lobbyChanged(run));
         return RunAnswer.OK;
     }
 
@@ -307,9 +310,22 @@ public final class RunManager {
 
     public void tick(MinecraftServer server) {
         this.server = server;
-        for (RunInstance run : List.copyOf(runs)) {
+        ticking.clear();
+        ticking.addAll(runs);
+        for (int r = 0; r < ticking.size(); r++) {
+            RunInstance run = ticking.get(r);
             if (run.phase() == RunPhase.ACTIVE) {
-                listeners.forEach(listener -> listener.tick(run));
+                for (int i = 0; i < listeners.size(); i++) {
+                    RunListener listener = listeners.get(i);
+                    try {
+                        listener.tick(run);
+                    } catch (RuntimeException e) {
+                        failed(listener, e);
+                    }
+                }
+            }
+            if (run.phase() == RunPhase.ACTIVE && run.run().elapsedTicks() % 20 == 0) {
+                applier.keepSpectatorsHome(run);
             }
             int before = run.run().countdownTicks();
             run.run().tick();
@@ -319,6 +335,7 @@ public final class RunManager {
             }
             flush(run);
         }
+        ticking.clear();
     }
 
     /** Démarrage : les instances restées occupées sont des parties perdues. */
@@ -356,8 +373,8 @@ public final class RunManager {
         try {
             List<RunEvent> events;
             while (!(events = run.run().drainEvents()).isEmpty()) {
-                for (RunEvent event : events) {
-                    apply(run, event);
+                for (int i = 0; i < events.size(); i++) {
+                    applier.apply(run, events.get(i));
                 }
             }
         } finally {
@@ -365,186 +382,9 @@ public final class RunManager {
         }
     }
 
-    private void apply(RunInstance run, RunEvent event) {
-        switch (event) {
-            case RunEvent.PlayerJoined joined -> {
-                broadcast(run, message("joined", name(joined.player())));
-                listeners.forEach(listener -> listener.lobbyChanged(run));
-            }
-            case RunEvent.PlayerLeft left -> playerLeft(run, left);
-            case RunEvent.HostChanged changed -> {
-                broadcast(run, message("host", name(changed.host())));
-                listeners.forEach(listener -> listener.lobbyChanged(run));
-            }
-            case RunEvent.CountdownStarted started -> {
-                broadcast(run, message("countdown", Math.max(1, started.ticks() / 20)));
-                listeners.forEach(listener -> listener.lobbyChanged(run));
-            }
-            case RunEvent.CountdownCancelled cancelled -> {
-                broadcast(run, message("countdown_cancelled"));
-                listeners.forEach(listener -> listener.lobbyChanged(run));
-            }
-            case RunEvent.BuildRequested requested -> build(run);
-            case RunEvent.Started started -> enterAll(run);
-            case RunEvent.PlayerDowned downed -> {
-                ServerPlayer player = player(downed.player());
-                if (player != null && downed.livesLeft() > 0) {
-                    player.setGameMode(GameType.SPECTATOR);
-                }
-                broadcast(run, message("downed", name(downed.player()), downed.livesLeft()));
-            }
-            case RunEvent.PlayerRespawned respawned -> respawn(run, respawned.player());
-            case RunEvent.RoomDiscovered room -> listeners.forEach(listener -> listener.roomDiscovered(run, room.room()));
-            case RunEvent.RoomCleared room -> listeners.forEach(listener -> listener.roomCleared(run, room.room()));
-            case RunEvent.BossStarted boss -> listeners.forEach(listener -> listener.bossStarted(run));
-            case RunEvent.BossPhaseTwo boss -> listeners.forEach(listener -> listener.bossPhaseTwo(run));
-            case RunEvent.Ended ended -> finish(run, ended.result());
-        }
-    }
-
-    private void playerLeft(RunInstance run, RunEvent.PlayerLeft left) {
-        UUID id = left.player();
-        byPlayer.remove(id, run);
-        ServerPlayer player = player(id);
-        boolean entered = run.unmarkEntered(id);
-        if (player != null && entered) {
-            listeners.forEach(listener -> listener.playerLeaving(run, player));
-        }
-        // Une déconnexion est rendue à la reconnexion ; un départ volontaire tout de suite.
-        if (player != null && left.reason() == LeaveReason.QUIT) {
-            restoreNow(player);
-            player.sendSystemMessage(message("left"));
-        }
-        broadcast(run, message("player_left", name(id)));
-        listeners.forEach(listener -> listener.lobbyChanged(run));
-    }
-
-    private void build(RunInstance run) {
-        DungeonDefinition definition = run.definition();
-        Kit kit = kits.get(net.minecraft.resources.ResourceLocation.parse(definition.kit())).orElse(null);
-        ServerLevel level = server == null ? null : site.level(server);
-        PreparedDungeon dungeon = null;
-        if (kit != null && level != null) {
-            try {
-                Layout layout = DungeonAssembler.assemble(kit, run.run().seed());
-                dungeon = PreparedDungeon.prepare(server.getStructureManager(), layout);
-            } catch (GenerationException | IllegalStateException e) {
-                ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",
-                        definition.id(), run.run().seed(), e);
-            }
-        } else {
-            ArcadiaDungeon.LOGGER.error("Partie : kit {} ou niveau absent (donjon {})", definition.kit(), definition.id());
-        }
-        if (dungeon == null) {
-            broadcast(run, message("build_failed"));
-            run.run().buildFailed();
-            return;
-        }
-        PreparedDungeon prepared = dungeon;
-        InstanceSlots.Slot slot = InstanceSlots.claim(level, site.base(), prepared::bounds);
-        run.setInstance(level, prepared, slot);
-        InstanceChunks.force(level, slot.bounds());
-        broadcast(run, message("building"));
-        builder.submit(level, prepared, slot.origin(),
-                () -> {
-                    run.buildFinished();
-                    run.run().buildSucceeded(RunRooms.combatRooms(prepared.layout()));
-                    flush(run);
-                    cleanupIfEnded(run);
-                },
-                error -> {
-                    run.buildFinished();
-                    broadcast(run, message("build_failed"));
-                    run.run().buildFailed();
-                    flush(run);
-                    cleanupIfEnded(run);
-                });
-    }
-
-    private void enterAll(RunInstance run) {
-        ArcadiaDungeon.LOGGER.info("Partie commencée : donjon={} seed={} joueurs={} salles={}",
-                run.definition().id(), run.run().seed(), run.run().playerCount(), run.run().roomsTotal());
-        for (RunPlayer member : run.run().players()) {
-            ServerPlayer player = player(member.id());
-            if (player == null) {
-                run.run().leave(member.id(), LeaveReason.DISCONNECT);
-                continue;
-            }
-            // Mort hors du donjon pendant le décompte : rien n'est isolé, il quitte la partie.
-            if (unableToEnter(player)) {
-                player.sendSystemMessage(RunAnswer.DEAD.message());
-                run.run().leave(member.id(), LeaveReason.QUIT);
-                continue;
-            }
-            // Un ancien état non rendu passe avant tout : jamais d'écrasement.
-            if (InventoryIsolation.hasPending(player) && !InventoryIsolation.restore(player, this::teleport)
-                    || !InventoryIsolation.isolate(player)) {
-                player.sendSystemMessage(RunAnswer.PENDING_RESTORE.message());
-                run.run().leave(member.id(), LeaveReason.QUIT);
-                continue;
-            }
-            run.markEntered(member.id());
-            player.setGameMode(GameType.ADVENTURE);
-            toSpawn(run, player);
-            listeners.forEach(listener -> listener.playerEntered(run, player));
-        }
-        if (run.phase() == RunPhase.ACTIVE) {
-            listeners.forEach(listener -> listener.started(run));
-            broadcast(run, message("started"));
-        }
-    }
-
-    private void respawn(RunInstance run, UUID id) {
-        ServerPlayer player = player(id);
-        if (player == null) {
-            return;
-        }
-        player.setGameMode(GameType.ADVENTURE);
-        player.setHealth(player.getMaxHealth());
-        player.getFoodData().setFoodLevel(20);
-        player.getFoodData().setSaturation(5);
-        toSpawn(run, player);
-        listeners.forEach(listener -> listener.playerRespawned(run, player));
-    }
-
-    private static boolean unableToEnter(ServerPlayer player) {
-        return player.isDeadOrDying() || player.isRemoved();
-    }
-
-    private void finish(RunInstance run, RunResult result) {
-        ArcadiaDungeon.LOGGER.info("Partie finie : donjon={} seed={} issue={} raison={} durée={} salles={}/{}",
-                result.dungeonId(), result.seed(), result.outcome(), result.reason(), result.durationTicks(),
-                result.roomsCleared(), result.roomsTotal());
-        listeners.forEach(listener -> listener.ended(run, result));
-        runs.remove(run);
-        for (Map.Entry<UUID, PlayerReward> entry : result.rewards().entrySet()) {
-            UUID id = entry.getKey();
-            byPlayer.remove(id, run);
-            ServerPlayer player = player(id);
-            if (player != null && run.unmarkEntered(id)) {
-                listeners.forEach(listener -> listener.playerLeaving(run, player));
-            }
-            // Restauration d'abord, récompenses ensuite.
-            boolean restored = player != null && restoreNow(player);
-            RewardSummary summary = RunRewards.give(server, id, restored ? player : null, result, entry.getValue());
-            if (player != null) {
-                player.sendSystemMessage(resultMessage(result, summary));
-                listeners.forEach(listener -> listener.rewarded(run, player, result, summary));
-            }
-        }
-        cleanupIfEnded(run);
-    }
-
-    private void cleanupIfEnded(RunInstance run) {
-        if (run.phase() != RunPhase.ENDED || run.building() || run.slot() == null || !run.queueCleanup()) {
-            return;
-        }
-        run.level().ifPresent(level -> cleaner.submit(level, run.slot().index(), run.slot().bounds()));
-    }
-
     // ---------------------------------------------------------------- joueurs
 
-    private boolean restoreNow(ServerPlayer player) {
+    boolean restoreNow(ServerPlayer player) {
         if (InventoryIsolation.restore(player, this::teleport)) {
             return true;
         }
@@ -552,7 +392,7 @@ public final class RunManager {
         return false;
     }
 
-    private void toSpawn(RunInstance run, ServerPlayer player) {
+    void toSpawn(RunInstance run, ServerPlayer player) {
         BlockPos spawn = run.playerSpawn();
         teleport(player, run.level().orElseThrow(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
     }
@@ -580,12 +420,12 @@ public final class RunManager {
         return player != null ? player : extraPlayers.get(id);
     }
 
-    private Component name(UUID id) {
+    Component name(UUID id) {
         ServerPlayer player = player(id);
         return player == null ? Component.literal(id.toString().substring(0, 8)) : player.getDisplayName();
     }
 
-    private void broadcast(RunInstance run, Component text) {
+    void broadcast(RunInstance run, Component text) {
         for (RunPlayer member : run.run().players()) {
             ServerPlayer player = player(member.id());
             if (player != null) {
@@ -594,17 +434,23 @@ public final class RunManager {
         }
     }
 
-    private Component resultMessage(RunResult result, RewardSummary summary) {
-        String outcome = result.outcome().name().toLowerCase(java.util.Locale.ROOT);
-        Component className = classes.get(summary.classId())
-                .<Component>map(definition -> Component.translatable(definition.nameKey()))
-                .orElse(Component.literal(summary.classId()));
-        Component text = message("result." + outcome, RunTime.format(result.durationTicks()),
-                result.roomsCleared(), result.roomsTotal(), summary.xp(), className, summary.levelAfter());
-        if (summary.newRecord()) {
-            text = text.copy().append(" ").append(message("result.record"));
+    /**
+     * Prévient chaque écouteur ; une exception d'un écouteur est journalisée et n'empêche ni les suivants ni le
+     * tick du serveur (sinon une erreur d'un service ferait tomber toutes les parties).
+     */
+    void each(java.util.function.Consumer<RunListener> call) {
+        for (int i = 0; i < listeners.size(); i++) {
+            RunListener listener = listeners.get(i);
+            try {
+                call.accept(listener);
+            } catch (RuntimeException e) {
+                failed(listener, e);
+            }
         }
-        return text;
+    }
+
+    private static void failed(RunListener listener, RuntimeException e) {
+        ArcadiaDungeon.LOGGER.error("Écouteur de partie en échec : {}", listener.getClass().getName(), e);
     }
 
     static Component message(String key, Object... arguments) {

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"effect": "slam", "cost": 35, "cooldown_seconds": 10, "params": {"damage": 7, "radius": 4, "knockback": 1.2, "duration_seconds": 2, "amplifier": 1}}
+  ],
+  "nodes": [
+    {"id": "vigor", "column": 2, "row": 0, "effect": "health", "max_rank": 3, "value": 3},
+    {"id": "steadfast", "column": 1, "row": 1, "effect": "energy_regen", "max_rank": 2, "requires": ["vigor"], "value": 10},
+    {"id": "quick_ward", "column": 0, "row": 2, "effect": "skill_cooldown", "max_rank": 2, "requires": ["steadfast"], "skill": "ward", "value": 15},
+    {"id": "bastion", "column": 1, "row": 2, "effect": "skill_cost", "max_rank": 2, "requires": ["steadfast"], "skill": "ward", "value": 15},
+    {"id": "endurance", "column": 0, "row": 3, "effect": "energy", "max_rank": 2, "requires": ["quick_ward"], "value": 10},
+    {"id": "might", "column": 3, "row": 1, "effect": "damage", "max_rank": 3, "requires": ["vigor"], "value": 5},
+    {"id": "ram", "column": 3, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["might"], "skill": "charge", "param": "damage", "value": 25},
+    {"id": "momentum", "column": 4, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["might"], "skill": "charge", "param": "speed", "value": 15},
+    {"id": "brutal", "column": 4, "row": 3, "effect": "crit", "max_rank": 2, "requires": ["momentum"], "value": 5},
+    {"id": "tremor", "column": 2, "row": 4, "effect": "unlock_skill", "requires": ["steadfast", "might"], "level": 6, "skill": "slam"},
+    {"id": "aftershock", "column": 2, "row": 5, "effect": "skill_param", "max_rank": 2, "requires": ["tremor"], "skill": "slam", "param": "knockback", "value": 25},
+    {"id": "crushing", "column": 2, "row": 6, "effect": "skill_param", "max_rank": 2, "requires": ["aftershock"], "level": 12, "skill": "slam", "param": "damage", "value": 25}
+  ]
+}

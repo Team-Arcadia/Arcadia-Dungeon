@@ -44,7 +44,12 @@ public record ClassDefinition(String id, String nameKey, String descriptionKey, 
 
     /** Recharge d'une compétence en ticks, passif compris. */
     public int cooldownTicks(int slot) {
-        int cooldown = skill(slot).cooldownTicks();
+        return cooldownTicks(skill(slot));
+    }
+
+    /** Recharge d'une compétence en ticks (de la classe ou débloquée par talent), passif compris. */
+    public int cooldownTicks(SkillDefinition skill) {
+        int cooldown = skill.cooldownTicks();
         if (passive.effect() == PassiveEffect.TINKER) {
             cooldown = (int) Math.round(cooldown * (1 - passive.param(PassiveEffect.COOLDOWN_REDUCTION)));
         }

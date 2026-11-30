@@ -52,3 +52,8 @@ n'existe que dans le script. Si on réexporte `guardian_bulwark.json` à la main
 `tools/models/generate_turret_model.py`, qui écrit aussi `textures/entity/turret.png` et la géométrie Java
 `client/entity/TurretGeometry.java` (fichier généré). Mêmes règles : une retouche se reporte dans le script.
 Les os `*_glow`, `flash` et `crystal` sont dessinés dans la passe émissive.
+
+`sanctum_soldier`, `sanctum_marksman`, `sanctum_arcanist`, `sanctum_colossus` et `sanctum_regent` (ennemis du
+sanctuaire, texture 128 × 128 embarquée) sortent de `tools/models/generate_enemy_models.py`, qui écrit aussi
+`textures/entity/sanctum_*.png` et les géométries `client/entity/enemy/*Geometry.java` (fichiers générés). Os lus par
+l’animation : `root`, `body`, `head`, `arm_r`, `arm_l`, `leg_r`, `leg_l`, `weapon`… ; os lumineux en passe émissive.

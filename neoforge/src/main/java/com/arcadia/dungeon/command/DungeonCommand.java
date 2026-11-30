@@ -12,6 +12,7 @@ import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.HubStates;
 import com.arcadia.dungeon.run.RunAnswer;
 import com.arcadia.dungeon.run.RunManager;
+import com.arcadia.dungeon.sanctuary.SanctuaryService;
 import com.arcadia.dungeon.world.DungeonBuilder;
 import com.arcadia.dungeon.world.DungeonDimension;
 import com.arcadia.dungeon.world.InstanceSlots;
@@ -39,7 +40,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * Commandes : {@code hub}, {@code class <id>}, {@code lobby create <donjon> [seed]},
  * {@code lobby join <joueur>}, {@code lobby start}, {@code leave} ; pour les opérateurs
  * {@code generate [seed] [kit]}, {@code admin stop <joueur>} et {@code editor open <kit> <pièce>},
- * {@code editor save}, {@code editor close} (éditeur de salles, docs/EDITEUR.md). La boucle se joue sans écran.
+ * {@code editor save}, {@code editor close} (éditeur de salles, docs/EDITEUR.md), {@code sanctuary place [dungeon]}
+ * (lieu central, docs/LIEU-CENTRAL.md) ; pour tous {@code sanctuary go}. La boucle se joue sans écran.
  */
 public final class DungeonCommand {
 
@@ -48,7 +50,8 @@ public final class DungeonCommand {
     private DungeonCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
-                                KitRegistry kits, DungeonBuilder builder, RunManager runs, EditorService editor) {
+                                KitRegistry kits, DungeonBuilder builder, RunManager runs, EditorService editor,
+                                SanctuaryService sanctuary) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("hub")
                         .executes(context -> hub(context.getSource(), runs)))
@@ -123,6 +126,15 @@ public final class DungeonCommand {
                                 .executes(context -> editor(context.getSource(), editor, player -> editor.save(player, false))))
                         .then(Commands.literal("close")
                                 .executes(context -> editor(context.getSource(), editor, editor::close))))
+                .then(Commands.literal("sanctuary")
+                        .then(Commands.literal("place")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> placeHere(context.getSource(), sanctuary))
+                                .then(Commands.literal("dungeon")
+                                        .executes(context -> placed(context.getSource(),
+                                                sanctuary.placeInDungeonDimension(context.getSource().getServer())))))
+                        .then(Commands.literal("go")
+                                .executes(context -> goToSanctuary(context.getSource(), runs, sanctuary))))
                 // Accessible à tous : sort d'un donjon.
                 .then(Commands.literal("leave")
                         .executes(context -> leave(context.getSource(), runs))));
@@ -196,6 +208,39 @@ public final class DungeonCommand {
         runs.runOf(player.getUUID()).ifPresent(run -> source.sendSuccess(() -> message("hub_run",
                 Component.translatable(run.definition().nameKey()), run.run().playerCount(),
                 run.phase().name().toLowerCase(java.util.Locale.ROOT)), false));
+        return 1;
+    }
+
+    /** Pose le lieu central autour de l'opérateur : il se retrouve à l'arrivée. */
+    private static int placeHere(CommandSourceStack source, SanctuaryService sanctuary) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        BlockPos origin = sanctuary.originFor(player.blockPosition()).orElse(null);
+        if (origin == null) {
+            return placed(source, SanctuaryService.Placed.NO_LAYOUT);
+        }
+        return placed(source, sanctuary.place(player.serverLevel(), origin));
+    }
+
+    private static int placed(CommandSourceStack source, SanctuaryService.Placed placed) {
+        if (!placed.ok()) {
+            source.sendFailure(message("sanctuary_" + placed.name().toLowerCase(java.util.Locale.ROOT)));
+            return 0;
+        }
+        source.sendSuccess(() -> message("sanctuary_placed"), true);
+        return 1;
+    }
+
+    private static int goToSanctuary(CommandSourceStack source, RunManager runs, SanctuaryService sanctuary)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (runs.isInside(player)) {
+            source.sendFailure(message("sanctuary_in_run"));
+            return 0;
+        }
+        if (!sanctuary.sendTo(player)) {
+            source.sendFailure(message("sanctuary_none"));
+            return 0;
+        }
         return 1;
     }
 

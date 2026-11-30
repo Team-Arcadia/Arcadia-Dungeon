@@ -2,18 +2,10 @@ package com.arcadia.dungeon.editor;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.grid.BlockPoint;
-import com.arcadia.dungeon.core.grid.Side;
 import com.arcadia.dungeon.core.kit.Doors;
 import com.arcadia.dungeon.core.kit.Exit;
 import com.arcadia.dungeon.core.kit.Kit;
-import com.arcadia.dungeon.core.kit.KitException;
-import com.arcadia.dungeon.core.kit.KitManifest;
-import com.arcadia.dungeon.core.kit.KitParser;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
-import com.arcadia.dungeon.core.kit.marker.Marker;
-import com.arcadia.dungeon.core.kit.marker.MarkerParser;
-import com.arcadia.dungeon.core.kit.marker.MarkerType;
-import com.arcadia.dungeon.core.kit.marker.MarkerValidator;
 import com.arcadia.dungeon.core.kit.marker.MarkerWriter;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.EditorState;
@@ -21,14 +13,8 @@ import com.arcadia.dungeon.net.RateLimiter;
 import com.arcadia.dungeon.world.DungeonDimension;
 import com.arcadia.dungeon.world.InstanceChunks;
 import com.arcadia.dungeon.world.ReturnPoint;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -44,11 +30,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLPaths;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -176,17 +158,17 @@ public final class EditorService {
             return reply(player, Result.of(EditorAnswer.RATE_LIMITED));
         }
         Result result = switch (op) {
-            case OP_OPEN -> openWorkshop(player, kitOrDefault(text(params, "kit", 128)), text(params, "piece", 64));
-            case OP_SWITCH -> switchPiece(player, kitOrDefault(text(params, "kit", 128)), text(params, "piece", 64),
+            case OP_OPEN -> openWorkshop(player, kitOrDefault(EditorMarkers.text(params, "kit", 128)), EditorMarkers.text(params, "piece", 64));
+            case OP_SWITCH -> switchPiece(player, kitOrDefault(EditorMarkers.text(params, "kit", 128)), EditorMarkers.text(params, "piece", 64),
                     params.getBoolean("discard"));
             case OP_CLOSE -> close(player);
             case OP_SAVE -> save(player, params.getBoolean("export"));
             case OP_MARKER -> placeMarker(player, params, pos,
-                    params.contains("max", Tag.TAG_INT_ARRAY) ? blockPos(params.getIntArray("max")) : null,
+                    params.contains("max", Tag.TAG_INT_ARRAY) ? EditorMarkers.blockPos(params.getIntArray("max")) : null,
                     params.getBoolean("keep_pos"));
-            case OP_LINK -> link(player, text(params, "from", 32), text(params, "to", 32));
-            case OP_REMOVE -> remove(player, text(params, "id", 32), pos);
-            case OP_MOVE -> move(player, text(params, "id", 32), pos);
+            case OP_LINK -> link(player, EditorMarkers.text(params, "from", 32), EditorMarkers.text(params, "to", 32));
+            case OP_REMOVE -> remove(player, EditorMarkers.text(params, "id", 32), pos);
+            case OP_MOVE -> move(player, EditorMarkers.text(params, "id", 32), pos);
             default -> Result.of(EditorAnswer.BAD_REQUEST);
         };
         return reply(player, result);
@@ -377,12 +359,10 @@ public final class EditorService {
         InstanceChunks.release(session.level(), margin(session));
     }
 
-    // ---------------------------------------------------------------- marqueurs
+    // ---------------------------------------------------------------- marqueurs (voir EditorMarkers)
 
     /**
-     * Pose ou remplace (même {@code id}) un marqueur. {@code params} : {@code id}, {@code type},
-     * {@code facing} (facultatif), {@code params} (objet JSON en texte, facultatif) ; {@code keep_pos}
-     * garde la place du marqueur existant. Les liens du marqueur remplacé sont gardés.
+     * Pose ou remplace (même {@code id}) un marqueur : voir {@link EditorMarkers#place}.
      *
      * @param worldMin bloc visé (coin minimal)
      * @param worldMax coin opposé d'une zone, {@code null} pour un point
@@ -390,222 +370,38 @@ public final class EditorService {
     public Result placeMarker(ServerPlayer player, CompoundTag params, BlockPos worldMin, BlockPos worldMax,
                               boolean keepPos) {
         EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
-        }
-        String id = text(params, "id", 32);
-        MarkerType type = type(text(params, "type", 32));
-        String facing = text(params, "facing", 8);
-        String paramText = params.contains("params", Tag.TAG_STRING) ? params.getString("params") : "";
-        if (id.isEmpty() || type == null || paramText.length() > MAX_PARAMS_TEXT) {
-            return new Result(EditorAnswer.BAD_REQUEST, id.isEmpty() ? "id" : type == null ? "type" : "params");
-        }
-        List<Marker> markers = session.editableMarkers();
-        int index = indexOf(markers, id);
-        Marker existing = index < 0 ? null : markers.get(index);
-        BlockPoint min;
-        BlockPoint max;
-        if (keepPos) {
-            if (existing == null) {
-                return new Result(EditorAnswer.UNKNOWN_MARKER, id);
-            }
-            min = existing.min();
-            max = type.allowsBox() ? existing.max() : existing.min();
-        } else {
-            if (worldMin == null) {
-                return new Result(EditorAnswer.BAD_REQUEST, "pos");
-            }
-            BlockPoint a = session.local(worldMin);
-            BlockPoint b = worldMax == null || !type.allowsBox() ? a : session.local(worldMax);
-            min = new BlockPoint(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()));
-            max = new BlockPoint(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
-            if (!session.inside(min) || !session.inside(max)) {
-                return Result.of(EditorAnswer.OUTSIDE);
-            }
-        }
-        if (existing == null && markers.size() >= MAX_MARKERS) {
-            return Result.of(EditorAnswer.TOO_MANY_MARKERS);
-        }
-        JsonObject json = new JsonObject();
-        json.addProperty("id", id);
-        json.addProperty("type", type.id());
-        if (min.equals(max)) {
-            json.add("pos", point(min));
-        } else {
-            JsonObject box = new JsonObject();
-            box.add("min", point(min));
-            box.add("max", point(max));
-            json.add("box", box);
-        }
-        if (!facing.isEmpty()) {
-            json.addProperty("facing", facing);
-        }
-        if (!paramText.isBlank()) {
-            try {
-                JsonElement values = JsonParser.parseString(paramText);
-                json.add("params", values);
-            } catch (JsonParseException e) {
-                return new Result(EditorAnswer.INVALID_MARKER, "params illisibles : " + e.getMessage());
-            }
-        }
-        if (existing != null && !existing.links().isEmpty()) {
-            JsonArray links = new JsonArray();
-            existing.links().forEach(links::add);
-            json.add("links", links);
-        }
-        JsonArray array = new JsonArray();
-        array.add(json);
-        Marker marker;
-        try {
-            marker = MarkerParser.parse(array, session.piece().id()).getFirst();
-        } catch (KitException e) {
-            return new Result(EditorAnswer.INVALID_MARKER, e.getMessage());
-        }
-        if (index < 0) {
-            markers.add(marker);
-        } else {
-            markers.set(index, marker);
-        }
-        session.edited();
-        return Result.of(EditorAnswer.UPDATED);
+        return session == null ? Result.of(EditorAnswer.NO_SESSION)
+                : EditorMarkers.place(session, params, worldMin, worldMax, keepPos);
     }
 
     /** Retire le marqueur {@code id}, ou à défaut le plus petit qui contient {@code worldPos} ; les liens vers lui partent avec. */
     public Result remove(ServerPlayer player, String id, BlockPos worldPos) {
         EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
-        }
-        List<Marker> markers = session.editableMarkers();
-        int index = id == null || id.isEmpty() ? at(session, worldPos) : indexOf(markers, id);
-        if (index < 0) {
-            return new Result(EditorAnswer.UNKNOWN_MARKER, id == null ? "" : id);
-        }
-        Marker removed = markers.remove(index);
-        for (int i = 0; i < markers.size(); i++) {
-            Marker m = markers.get(i);
-            if (m.links().contains(removed.id())) {
-                List<String> links = new ArrayList<>(m.links());
-                links.remove(removed.id());
-                markers.set(i, withLinks(m, links));
-            }
-        }
-        session.edited();
-        return Result.of(EditorAnswer.UPDATED);
+        return session == null ? Result.of(EditorAnswer.NO_SESSION) : EditorMarkers.remove(session, id, worldPos);
     }
 
-    /**
-     * Lie {@code from} à {@code to}, ou retire ce lien s'il existe. Si seul le sens inverse est permis
-     * (porte puis levier), le lien est posé dans ce sens.
-     */
+    /** Lie {@code from} à {@code to}, ou retire ce lien s'il existe (sens inverse accepté). */
     public Result link(ServerPlayer player, String from, String to) {
         EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
-        }
-        List<Marker> markers = session.editableMarkers();
-        int a = indexOf(markers, from);
-        int b = indexOf(markers, to);
-        if (a < 0 || b < 0) {
-            return new Result(EditorAnswer.UNKNOWN_MARKER, a < 0 ? from : to);
-        }
-        if (a == b) {
-            return new Result(EditorAnswer.LINK_REFUSED, "un marqueur ne peut pas se lier à lui-même");
-        }
-        Marker source = markers.get(a);
-        Marker target = markers.get(b);
-        if (source.links().contains(target.id())) {
-            List<String> links = new ArrayList<>(source.links());
-            links.remove(target.id());
-            markers.set(a, withLinks(source, links));
-            session.edited();
-            return Result.of(EditorAnswer.UPDATED);
-        }
-        if (!source.type().canLink(target.type())) {
-            if (target.type().canLink(source.type()) && !target.links().contains(source.id())) {
-                int swap = a;
-                a = b;
-                b = swap;
-                source = markers.get(a);
-                target = markers.get(b);
-            } else {
-                return new Result(EditorAnswer.LINK_REFUSED, source.type().id() + " ne peut pas se lier à "
-                        + target.type().id());
-            }
-        }
-        List<String> links = new ArrayList<>(source.links());
-        links.add(target.id());
-        markers.set(a, withLinks(source, links));
-        session.edited();
-        return Result.of(EditorAnswer.UPDATED);
+        return session == null ? Result.of(EditorAnswer.NO_SESSION) : EditorMarkers.link(session, from, to);
     }
 
     /** Déplace le marqueur pour que son coin minimal soit en {@code worldPos} ; sa taille ne change pas. */
     public Result move(ServerPlayer player, String id, BlockPos worldPos) {
         EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
-        }
-        List<Marker> markers = session.editableMarkers();
-        int index = indexOf(markers, id);
-        if (index < 0 || worldPos == null) {
-            return new Result(EditorAnswer.UNKNOWN_MARKER, id);
-        }
-        Marker m = markers.get(index);
-        BlockPoint min = session.local(worldPos);
-        BlockPoint offset = new BlockPoint(min.x() - m.min().x(), min.y() - m.min().y(), min.z() - m.min().z());
-        Marker moved = m.translate(offset);
-        if (!session.inside(moved.min()) || !session.inside(moved.max())) {
-            return Result.of(EditorAnswer.OUTSIDE);
-        }
-        markers.set(index, moved);
-        session.edited();
-        return Result.of(EditorAnswer.UPDATED);
+        return session == null ? Result.of(EditorAnswer.NO_SESSION) : EditorMarkers.move(session, id, worldPos);
     }
 
-    // ---------------------------------------------------------------- validation et enregistrement
+    // ---------------------------------------------------------------- validation et enregistrement (voir EditorSave)
 
     /** Raisons pour lesquelles la pièce ne s'enregistrerait pas : marqueurs, kit, portes. Vide si valide. */
     public List<String> problems(EditorSession session) {
-        PieceDefinition piece = session.piece();
-        List<String> problems = new ArrayList<>(MarkerValidator.problems(piece.id(), session.markers(),
-                piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks()));
-        Optional<JsonObject> source = kits.source(session.kit());
-        if (source.isEmpty()) {
-            problems.add("manifeste du kit " + session.kit() + " introuvable");
-        } else {
-            try {
-                KitManifest.withMarkers(source.get(), piece.id(), session.markers());
-            } catch (KitException e) {
-                for (String part : e.getMessage().split(" ; ")) {
-                    if (!problems.contains(part)) {
-                        problems.add(part);
-                    }
-                }
-            }
-        }
-        problems.addAll(doorProblems(session));
-        return problems;
+        return EditorSave.problems(kits, session);
     }
 
     /** Chaque sortie doit garder son ouverture libre (contrat des portes). */
     public static List<String> doorProblems(EditorSession session) {
-        List<String> problems = new ArrayList<>();
-        ServerLevel level = session.level();
-        for (Exit exit : session.piece().exits()) {
-            for (BlockPoint local : Doors.opening(exit)) {
-                BlockPos pos = session.world(local);
-                BlockState state = level.getBlockState(pos);
-                if (!state.getCollisionShape(level, pos).isEmpty()) {
-                    problems.add(session.piece().id() + " : porte " + side(exit.side()) + " de la cellule ["
-                            + exit.cell().x() + ", " + exit.cell().y() + ", " + exit.cell().z() + "] bouchée en ["
-                            + local.x() + ", " + local.y() + ", " + local.z() + "] ("
-                            + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + ")");
-                    break;
-                }
-            }
-        }
-        return problems;
+        return EditorSave.doorProblems(session);
     }
 
     /**
@@ -616,52 +412,10 @@ public final class EditorService {
      */
     public Result save(ServerPlayer player, boolean exportSources) {
         EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
-        }
-        List<String> problems = problems(session);
-        if (!problems.isEmpty()) {
-            return new Result(EditorAnswer.SAVE_REFUSED, String.join(" ; ", problems.subList(0, Math.min(3, problems.size())))
-                    + (problems.size() > 3 ? " (+" + (problems.size() - 3) + ")" : ""));
-        }
-        PieceDefinition piece = session.piece();
-        JsonObject manifest;
-        Kit kit;
-        try {
-            manifest = KitManifest.withMarkers(kits.source(session.kit()).orElseThrow(), piece.id(), session.markers());
-            kit = KitParser.parse(manifest.toString());
-        } catch (KitException e) {
-            return new Result(EditorAnswer.SAVE_REFUSED, e.getMessage());
-        }
-        ResourceLocation structure = ResourceLocation.parse(piece.structure());
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(session.level(), session.origin(),
-                new Vec3i(piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks()), false, Blocks.STRUCTURE_VOID);
-        CompoundTag nbt = template.save(new CompoundTag());
-        MinecraftServer server = session.level().getServer();
-        Path pack = packRoot.apply(server);
-        try {
-            KitPack.write(pack, session.kit(), manifest, structure, nbt);
-            if (exportSources && !FMLEnvironment.production) {
-                Path sources = FMLPaths.GAMEDIR.get().resolve("../../neoforge/src/main/resources").normalize();
-                if (Files.isDirectory(sources)) {
-                    KitPack.writeSources(sources, session.kit(), manifest, structure, nbt);
-                }
-            }
-        } catch (IOException e) {
-            ArcadiaDungeon.LOGGER.error("Éditeur : écriture de {} impossible dans {}", session.kit(), pack, e);
-            return new Result(EditorAnswer.SAVE_FAILED, e.getMessage());
-        }
-        if (installTemplates) {
-            server.getStructureManager().getOrCreate(structure).load(BuiltInRegistries.BLOCK.asLookup(), nbt);
-        }
-        kits.replace(session.kit(), kit, manifest);
-        session.saved(kit.piece(piece.id()), kit.version());
-        session.clean();
-        ArcadiaDungeon.LOGGER.info("Éditeur : {} enregistre {} {} (version {}) dans {}", player.getScoreboardName(),
-                session.kit(), piece.id(), kit.version(), pack);
-        return new Result(EditorAnswer.SAVED, "version " + kit.version());
+        return session == null ? Result.of(EditorAnswer.NO_SESSION)
+                : EditorSave.save(kits, packRoot, installTemplates, player, session, exportSources);
     }
+
 
     // ---------------------------------------------------------------- état envoyé au client
 
@@ -728,65 +482,4 @@ public final class EditorService {
         }
     }
 
-    private int at(EditorSession session, BlockPos worldPos) {
-        if (worldPos == null) {
-            return -1;
-        }
-        BlockPoint local = session.local(worldPos);
-        List<Marker> markers = session.editableMarkers();
-        int best = -1;
-        for (int i = 0; i < markers.size(); i++) {
-            Marker m = markers.get(i);
-            if (m.contains(local.x(), local.y(), local.z()) && (best < 0 || m.volume() < markers.get(best).volume())) {
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    private static int indexOf(List<Marker> markers, String id) {
-        for (int i = 0; i < markers.size(); i++) {
-            if (markers.get(i).id().equals(id)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static Marker withLinks(Marker m, List<String> links) {
-        return new Marker(m.id(), m.type(), m.min(), m.max(), m.facing(), m.params(), links);
-    }
-
-    private static MarkerType type(String id) {
-        for (MarkerType type : MarkerType.values()) {
-            if (type.id().equals(id)) {
-                return type;
-            }
-        }
-        return null;
-    }
-
-    private static String side(Side side) {
-        return side.name().toLowerCase(Locale.ROOT);
-    }
-
-    private static String text(CompoundTag tag, String key, int max) {
-        if (!tag.contains(key, Tag.TAG_STRING)) {
-            return "";
-        }
-        String value = tag.getString(key);
-        return value.length() > max ? "" : value;
-    }
-
-    private static BlockPos blockPos(int[] c) {
-        return c.length == 3 ? new BlockPos(c[0], c[1], c[2]) : null;
-    }
-
-    private static JsonArray point(BlockPoint p) {
-        JsonArray array = new JsonArray();
-        array.add(p.x());
-        array.add(p.y());
-        array.add(p.z());
-        return array;
-    }
 }

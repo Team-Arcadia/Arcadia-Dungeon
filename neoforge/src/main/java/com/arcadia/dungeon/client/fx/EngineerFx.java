@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.client.entity.TurretGeometry;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.core.fx.SkillTimelines;
@@ -153,8 +154,7 @@ final class EngineerFx {
         public void tick(FxInstance fx, int age) {
             if (fx.phase != SkillFx.CAST) {
                 if (FxSounds.cue(fx, 1, age, 0)) {
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.12f, 2f);
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.DISPENSER_LAUNCH, 0.3f, 1.9f);
+                    FxSounds.play(fx.ox, fx.oy, fx.oz, ModSounds.TURRET_SHOOT, 0.7f, 1.0f);
                     SkillFxHandlers.sparks(fx.seed, 1, SkillFxHandlers.count(fx, 30), fx.x, fx.y, fx.z, 0.1f, 0.4f, 0.3f,
                             12, 0.1f, BRIGHT, 0.04f, Double.NaN);
                     SkillFxHandlers.sparks(fx.seed, 2, SkillFxHandlers.count(fx, 8), fx.ox, fx.oy, fx.oz, 0.05f, 0.2f, 0.2f,
@@ -165,8 +165,7 @@ final class EngineerFx {
             }
             double floor = fx.y + 0.05;
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.PISTON_EXTEND, 0.7f, 1.3f);
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.IRON_GOLEM_REPAIR, 0.6f, 1.5f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.TURRET_DEPLOY, 1f, 1.0f);
             }
             if (FxSounds.cue(fx, 2, age, 3)) {
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.18f, 1.9f);

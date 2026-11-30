@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.combat.ComboTracker;
 import com.arcadia.dungeon.core.fx.PoseClip;
 import com.arcadia.dungeon.core.fx.PoseClips;
 import com.arcadia.dungeon.item.BulwarkItem;
+import com.arcadia.dungeon.item.StaffItem;
 import com.arcadia.dungeon.net.SkillFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -207,6 +208,13 @@ public final class PlayerPoses {
                 OUT[c] = PoseClips.guard(c);
             }
             blend(rightArm, leftArm, body, !shieldRight, weight, true);
+        } else if (player.isUsingItem() && player.getUseItem().getItem() instanceof StaffItem) {
+            // Charge du bâton : pointé devant, à deux mains, le temps que le tir parte.
+            float weight = Mth.clamp((player.getTicksUsingItem() + partial) / 3f, 0, 1);
+            for (int c = 0; c < PoseClip.CHANNELS; c++) {
+                OUT[c] = PoseClips.staffCharge(c);
+            }
+            blend(rightArm, leftArm, body, right, weight, true);
         }
     }
 

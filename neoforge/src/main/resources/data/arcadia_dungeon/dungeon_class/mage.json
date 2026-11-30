@@ -26,5 +26,5 @@
       "params": { "radius": 6, "heal": 8 }
     }
   ],
-  "basic_attack": { "style": "missile", "params": { "damage": 4, "damage_per_level": 0.25, "cost": 5, "cooldown_seconds": 0.6, "range": 24 } }
+  "basic_attack": { "style": "missile", "params": { "damage": 4, "damage_per_level": 0.25, "cost": 5, "cooldown_seconds": 0.6, "range": 24, "charge_multiplier": 2.5, "charge_cost": 20, "charge_radius": 2.5 } }
 }

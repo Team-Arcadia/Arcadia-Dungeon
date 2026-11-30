@@ -42,6 +42,8 @@ public final class InventoryIsolation {
         }
         returnLooseItems(player);
         CompoundTag snapshot = PlayerSnapshot.capture(player);
+        // Parti du lieu central : retour à son arrivée en fin de partie.
+        com.arcadia.dungeon.sanctuary.SanctuaryStore.redirect(player, snapshot);
         snapshot.putUUID(TOKEN, UUID.randomUUID());
         if (!InventoryVault.get(player.server).store(player.getUUID(), snapshot)) {
             return false;

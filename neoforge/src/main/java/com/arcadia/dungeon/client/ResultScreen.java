@@ -1,12 +1,15 @@
 package com.arcadia.dungeon.client;
 
+import com.arcadia.dungeon.client.gear.GearUi;
 import com.arcadia.dungeon.client.hub.HubScreen;
 import com.arcadia.dungeon.client.ui.Anim;
 import com.arcadia.dungeon.client.ui.Draw;
 import com.arcadia.dungeon.client.ui.Theme;
 import com.arcadia.dungeon.client.ui.UiButton;
 import com.arcadia.dungeon.client.ui.UiSounds;
+import com.arcadia.dungeon.core.gear.GearPiece;
 import com.arcadia.dungeon.core.run.Outcome;
+import com.arcadia.dungeon.net.GearState;
 import com.arcadia.dungeon.net.HubAction;
 import com.arcadia.dungeon.net.RunResultPayload;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,8 +24,9 @@ import java.util.List;
 
 /**
  * Fin de partie animée : titre qui tombe en place, lignes qui apparaissent l'une après l'autre (chrono,
- * record, salles), expérience qui monte, niveau gagné, objets un par un ; Rejouer ou Retour au hub.
- * Échap ferme. Toute la séquence dure moins de trois secondes ; un clic n'importe où l'achève aussitôt.
+ * record, salles), expérience qui monte, niveau gagné, objets un par un, puis le butin d'équipement pièce par pièce
+ * (fiche au survol, comparée à la pièce portée) ; Rejouer ou Retour au hub.
+ * Échap ferme. La séquence dure quelques secondes ; un clic n'importe où l'achève aussitôt.
  */
 public final class ResultScreen extends Screen {
 
@@ -31,9 +35,12 @@ public final class ResultScreen extends Screen {
     private static final int ROW_STEP = 120;
     private static final int XP_AT = 750;
     private static final int ITEM_STEP = 80;
+    private static final int LOOT_STEP = 140;
 
     private final RunResultPayload result;
     private final List<ItemStack> items = new ArrayList<>();
+    private final List<GearPiece> loot;
+    private int lootRevealed;
     private final Outcome outcome;
     private final int xpDuration;
     private long openedAt;
@@ -52,6 +59,7 @@ public final class ResultScreen extends Screen {
         this.outcome = result.outcome() >= 0 && result.outcome() < outcomes.length ? outcomes[result.outcome()]
                 : Outcome.ABANDON;
         this.xpDuration = Math.min(1400, 300 + Math.max(0, result.xp()) * 4);
+        this.loot = result.loot();
         for (RunResultPayload.Item item : result.items()) {
             ResourceLocation id = ResourceLocation.tryParse(item.item());
             if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
@@ -85,7 +93,8 @@ public final class ResultScreen extends Screen {
             openedAt = Anim.now();
         }
         panelW = Math.min(width - 16, Math.max(220, Math.min(320, width / 2)));
-        panelH = Math.min(height - 16, 56 + Theme.LINE * 3 + 8 + 34 + (items.isEmpty() ? 0 : 26) + Theme.BUTTON + PAD * 2);
+        panelH = Math.min(height - 16, 56 + Theme.LINE * 3 + 8 + 34 + (items.isEmpty() ? 0 : 26)
+                + (loot.isEmpty() ? 0 : lootHeight()) + Theme.BUTTON + PAD * 2);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
         int gap = 6;
@@ -136,6 +145,11 @@ public final class ResultScreen extends Screen {
         if (!soundLevel && leveledUp() && t >= XP_AT + xpDuration) {
             soundLevel = true;
             UiSounds.levelUp();
+        }
+        // Une note par pièce dévoilée, plus aiguë pour les plus rares.
+        while (lootRevealed < loot.size() && t >= lootStart() + (long) lootRevealed * LOOT_STEP) {
+            UiSounds.tick(0.8f + loot.get(lootRevealed).rarity().ordinal() * 0.15f);
+            lootRevealed++;
         }
     }
 
@@ -196,8 +210,13 @@ public final class ResultScreen extends Screen {
         y = renderXp(g, x, y, w);
         if (!items.isEmpty()) {
             renderItems(g, x, y + 4, w);
+            y += 26;
         }
+        GearPiece hovered = loot.isEmpty() ? null : renderLoot(g, x, y + 4, w, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
+        if (hovered != null) {
+            lootCard(g, hovered, mouseX, mouseY);
+        }
     }
 
     private void row(GuiGraphics g, int index, Component text, int x, int y, int w, int color) {
@@ -218,8 +237,17 @@ public final class ResultScreen extends Screen {
         int xp = Math.round(Math.max(0, result.xp()) * t);
         Component className = result.classNameKey().isEmpty() ? Component.literal("?")
                 : Component.translatable(result.classNameKey());
-        Draw.line(g, font, Component.translatable("arcadia_dungeon.result.xp", xp, className), x + 5, y + 4, w - 10,
-                Theme.alpha(Theme.WARM, appear));
+        Component xpText = Component.translatable("arcadia_dungeon.result.xp", xp, className);
+        Draw.line(g, font, xpText, x + 5, y + 4, w - 10, Theme.alpha(Theme.WARM, appear));
+        if (result.coins() > 0) {
+            // Rouages gagnés, comptés en même temps que l'expérience.
+            int cx = x + 5 + font.width(xpText) + 10;
+            Component coins = Component.translatable("arcadia_dungeon.result.coins", Math.round(result.coins() * t));
+            if (cx + font.width(coins) < x + w - 70) {
+                Draw.diamond(g, cx - 5, y + 7, 2, Theme.alpha(Theme.COPPER, appear), true);
+                g.drawString(font, coins, cx, y + 4, Theme.alpha(Theme.COPPER, appear), false);
+            }
+        }
         Draw.gauge(g, x + 5, y + 16, w - 10, 7, t, Theme.WARM);
         float level = at(XP_AT + xpDuration, Theme.SLOW);
         if (level > 0) {
@@ -261,13 +289,72 @@ public final class ResultScreen extends Screen {
         }
     }
 
+    private int lootColumns() {
+        return Math.max(1, (panelW - PAD * 2) / (GearUi.CELL + 3));
+    }
+
+    private int lootHeight() {
+        int rows = (loot.size() + lootColumns() - 1) / lootColumns();
+        return 4 + Math.min(2, rows) * (GearUi.CELL + 3);
+    }
+
+    private long lootStart() {
+        return XP_AT + xpDuration + 150 + (long) ITEM_STEP * items.size() + 200;
+    }
+
+    /** Butin d'équipement : chaque pièce apparaît à son tour, avec un éclat à la couleur de sa rareté. */
+    private GearPiece renderLoot(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+        long start = lootStart();
+        if (elapsed() < start - 150) {
+            return null;
+        }
+        g.drawString(font, Component.translatable("arcadia_dungeon.result.loot", loot.size()), x, y, Theme.WARM, false);
+        int columns = lootColumns();
+        int step = GearUi.CELL + 3;
+        GearPiece hovered = null;
+        for (int i = 0; i < loot.size() && i < columns * 2; i++) {
+            float t = Anim.clamp((elapsed() - start - (long) i * LOOT_STEP) / (float) Theme.SLOW);
+            if (t <= 0) {
+                break;
+            }
+            GearPiece piece = loot.get(i);
+            int cx = x + (i % columns) * step;
+            int cy = y + 12 + (i / columns) * step;
+            boolean over = mouseX >= cx && mouseX < cx + GearUi.CELL && mouseY >= cy && mouseY < cy + GearUi.CELL;
+            hovered = over ? piece : hovered;
+            if (t < 1) {
+                // Éclat d'apparition : un carré de lumière qui s'ouvre et s'efface.
+                int r = Math.round(4 + 10 * t);
+                int c = Theme.alpha(piece.rarity().color(), 0.5f * (1 - t));
+                g.fill(cx + GearUi.CELL / 2 - r, cy + GearUi.CELL / 2 - r, cx + GearUi.CELL / 2 + r,
+                        cy + GearUi.CELL / 2 + r, c);
+            }
+            GearUi.cell(g, piece, cx, cy, GearUi.CELL, over, false, false, Anim.easeOutBack(t));
+        }
+        return hovered;
+    }
+
+    private void lootCard(GuiGraphics g, GearPiece piece, int mouseX, int mouseY) {
+        GearState gear = ClientState.INSTANCE.gear();
+        GearPiece worn = gear == null ? null : gear.worn(piece.slot());
+        String classId = gear == null ? "" : gear.classId();
+        int cw = Math.min(180, width - 8);
+        int ch = GearUi.cardHeight(font, piece, worn, classId, cw);
+        int cx = mouseX + 12 + cw > width - 4 ? Math.max(4, mouseX - cw - 8) : mouseX + 12;
+        int cy = Math.max(4, Math.min(mouseY - ch / 2, height - ch - 4));
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        GearUi.card(g, font, piece, worn, classId, cx, cy, cw, 1);
+        g.pose().popPose();
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         // Un clic hors des boutons achève l'animation.
-        long skip = XP_AT + xpDuration + ITEM_STEP * (long) items.size() + 400;
+        long skip = lootStart() + (long) LOOT_STEP * loot.size() + 400;
         if (elapsed() < skip) {
             openedAt = Anim.now() - skip;
             soundOpen = true;

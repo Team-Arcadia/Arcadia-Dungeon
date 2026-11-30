@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "name": "arcadia_dungeon.class.hunter.name",
+  "description": "arcadia_dungeon.class.hunter.description",
+  "stats": { "health": 20, "energy": 120, "energy_regen": 6, "health_per_level": 1.25, "energy_per_level": 4 },
+  "kit": [
+    { "item": "arcadia_dungeon:hunter_bow", "count": 1, "slot": "hotbar.0" },
+    { "item": "minecraft:bread", "count": 16, "slot": "hotbar.8" },
+    { "item": "minecraft:leather_helmet", "count": 1, "slot": "head" },
+    { "item": "minecraft:chainmail_chestplate", "count": 1, "slot": "chest" },
+    { "item": "minecraft:leather_leggings", "count": 1, "slot": "legs" },
+    { "item": "minecraft:leather_boots", "count": 1, "slot": "feet" }
+  ],
+  "passive": { "effect": "familiar", "params": { "health": 24, "damage": 3, "respawn_seconds": 20 } },
+  "skills": [
+    {
+      "effect": "volley",
+      "cost": 40,
+      "cooldown_seconds": 14,
+      "params": { "damage": 5, "radius": 3.5, "range": 20, "duration_seconds": 3, "amplifier": 0 }
+    },
+    {
+      "effect": "pounce",
+      "cost": 30,
+      "cooldown_seconds": 10,
+      "params": { "damage": 8, "range": 16, "duration_seconds": 3, "amplifier": 2 }
+    }
+  ],
+  "basic_attack": { "style": "missile", "params": { "damage": 4.5, "damage_per_level": 0.25, "cost": 4, "cooldown_seconds": 0.7, "range": 28, "charge_multiplier": 2.2, "charge_cost": 16, "charge_radius": 1.5 } }
+}

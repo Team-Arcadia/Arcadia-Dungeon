@@ -4,11 +4,18 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import com.arcadia.dungeon.core.sanctuary.NpcRole;
+import com.arcadia.dungeon.sanctuary.SanctuaryNpc;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Entités du mod. La tourelle n'est ni sauvegardée ni invocable par commande : seule la compétence la pose. */
+/**
+ * Entités du mod. La tourelle et le familier ne sont ni sauvegardés ni invocables par commande : seules les compétences les posent. Les
+ * personnages du lieu central sont gardés avec le monde (posés par {@code sanctuary place}, invocables par un
+ * opérateur).
+ */
 public final class ModEntities {
 
     private static final DeferredRegister<EntityType<?>> TYPES =
@@ -25,9 +32,52 @@ public final class ModEntities {
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":turret"));
 
+    /** Familier du Chasseur : posé par son passif à l'entrée en donjon, jamais sauvegardé ni invocable. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FamiliarEntity>> FAMILIAR = TYPES.register("familiar",
+            () -> EntityType.Builder.<FamiliarEntity>of(FamiliarEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.9F)
+                    .eyeHeight(0.7F)
+                    .clientTrackingRange(10)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":familiar"));
+    public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> DUNGEON_MASTER =
+            npc("dungeon_master", NpcRole.DUNGEON_MASTER, 0.7F, 2.1F);
+    public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> CLASS_MASTER =
+            npc("class_master", NpcRole.CLASS_MASTER, 0.7F, 2.0F);
+    public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> MERCHANT =
+            npc("merchant", NpcRole.MERCHANT, 0.8F, 1.9F);
+
     private ModEntities() {}
+
+    private static DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> npc(String name, NpcRole role, float width,
+                                                                               float height) {
+        return TYPES.register(name, () -> EntityType.Builder.<SanctuaryNpc>of(
+                        (type, level) -> new SanctuaryNpc(type, level, role), MobCategory.MISC)
+                .sized(width, height)
+                .eyeHeight(height * 0.85F)
+                .clientTrackingRange(8)
+                .fireImmune()
+                .build(ArcadiaDungeon.MOD_ID + ":" + name));
+    }
+
+    /** Type du personnage d'un rôle. */
+    public static EntityType<SanctuaryNpc> npc(NpcRole role) {
+        return switch (role) {
+            case DUNGEON_MASTER -> DUNGEON_MASTER.get();
+            case CLASS_MASTER -> CLASS_MASTER.get();
+            case MERCHANT -> MERCHANT.get();
+        };
+    }
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent event) -> {
+            for (NpcRole role : NpcRole.values()) {
+                event.put(npc(role), SanctuaryNpc.attributes().build());
+            }
+            event.put(FAMILIAR.get(), FamiliarEntity.attributes().build());
+        });
     }
 }

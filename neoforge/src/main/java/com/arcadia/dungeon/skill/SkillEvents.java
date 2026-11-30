@@ -15,6 +15,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -52,6 +53,28 @@ public final class SkillEvents {
                 if (bonus > 0) {
                     event.setAmount(event.getAmount() + bonus);
                 }
+            }
+        });
+        // Chasseur : le familier suit les coups de son maître ; une cible marquée prend plus.
+        bus.addListener((LivingIncomingDamageEvent event) -> {
+            if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer player
+                    && event.getEntity() != player) {
+                double factor = skills.struck(player, event.getEntity());
+                if (factor != 1) {
+                    event.setAmount((float) (event.getAmount() * factor));
+                }
+            }
+        });
+        // Équipement de donjon : après les bonus d'enchaînement, sur les coups encore valables.
+        bus.addListener(EventPriority.LOW, (LivingIncomingDamageEvent event) -> {
+            if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer player) {
+                event.setAmount(GearEffects.outgoing(skills, event.getEntity(), event.getSource(), event.getAmount(),
+                        player.getRandom().nextInt(100)));
+            }
+        });
+        bus.addListener(EventPriority.LOW, (LivingDeathEvent event) -> {
+            if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
+                GearEffects.killed(skills, event.getEntity(), event.getSource());
             }
         });
         // Une tourelle relue du disque vient d'une partie perdue : jamais annulée, retirée au tick suivant.

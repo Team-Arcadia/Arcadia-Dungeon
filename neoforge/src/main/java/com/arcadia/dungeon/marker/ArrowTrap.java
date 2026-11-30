@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.marker;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.kit.marker.Facing;
 import com.arcadia.dungeon.core.kit.marker.MarkerParams;
@@ -71,7 +72,7 @@ public final class ArrowTrap extends Trap {
             return;
         }
         arrows.add(arrow);
-        level.playSound(null, x, y, z, SoundEvents.DISPENSER_LAUNCH, SoundSource.BLOCKS, 0.8f, 1.2f);
+        level.playSound(null, x, y, z, ModSounds.ARROW_TRAP.get(), SoundSource.BLOCKS, 0.9f, 1.0f);
         level.sendParticles(ParticleTypes.SMOKE, x, y, z, 3, 0.05, 0.05, 0.05, 0.01);
     }
 

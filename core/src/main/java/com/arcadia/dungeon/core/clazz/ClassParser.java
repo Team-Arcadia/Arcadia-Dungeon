@@ -50,7 +50,8 @@ public final class ClassParser {
         return new BasicAttack(style, o.numbers("params"));
     }
 
-    private static SkillDefinition skill(JsonFields o) {
+    /** Une compétence ({@code effect}, {@code cost}, {@code cooldown_seconds}, {@code params}) ; sert aussi aux talents. */
+    public static SkillDefinition skill(JsonFields o) {
         String id = o.string("effect");
         SkillEffect effect = SkillEffect.byId(id)
                 .orElseThrow(() -> o.error("effect", "compétence inconnue « " + id + " »"));

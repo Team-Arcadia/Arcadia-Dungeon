@@ -16,6 +16,24 @@ public interface ClientSink {
 
     default void skillFx(SkillFx fx) {}
 
+    /** Équipement de donjon du joueur. */
+    default void gearState(GearState state) {}
+
+    /** Talents de la classe choisie. */
+    default void talentState(TalentState state) {}
+
+    /** Boutique du marchand (lieu central). */
+    default void shopState(ShopState state) {}
+
+    /** Dialogue avec un personnage (nœud, fin) ou scène d'intro de boss. */
+    default void dialogueState(DialogueState state) {}
+
+    /** Journal de quêtes, avec une notification éventuelle. */
+    default void questState(QuestState state) {}
+
+    /** Menu d'administration des quêtes et dialogues (opérateurs). */
+    default void adminState(AdminState state) {}
+
     /** État de l'éditeur de salles (opérateurs). */
     default void editorState(EditorState state) {}
 

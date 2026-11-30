@@ -34,6 +34,7 @@ tasks.named('test') {
     inputs.dir new File(data, 'dungeon_class')
     inputs.dir new File(data, 'dungeon')
     inputs.dir new File(data, 'dungeon_kit')
+    inputs.dir new File(data, 'dungeon_talent')
     // Traductions : mêmes clés en fr et en en, et toute clé utilisée par le code existe.
     def lang = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/lang')
     systemProperty 'arcadia.testLang', lang.absolutePath

@@ -28,6 +28,11 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Missiles {
 
     public static final String EFFECT = ArcadiaDungeon.MOD_ID + ":arcane_missile";
+    /** Tir chargé : même vol, trait plus épais, éclat qui touche les mobs proches de l'impact. */
+    public static final String CHARGED = ArcadiaDungeon.MOD_ID + ":charged_missile";
+    /** Flèches de l'arc du Chasseur : même vol, autre dessin. */
+    public static final String ARROW = ArcadiaDungeon.MOD_ID + ":hunter_arrow";
+    public static final String CHARGED_ARROW = ArcadiaDungeon.MOD_ID + ":charged_arrow";
     /** Au plus ce nombre de missiles en vol par joueur (le reste est refusé comme une recharge). */
     static final int MAX_PER_PLAYER = 4;
 
@@ -38,8 +43,11 @@ final class Missiles {
         this.fx = sink;
     }
 
-    /** Lance un missile depuis la pointe du bâton ; la première avancée a lieu tout de suite. */
-    void launch(SkillState state, float damage, double range) {
+    /**
+     * Lance un missile depuis la pointe du bâton ; la première avancée a lieu tout de suite. Tir chargé
+     * ({@code charged}) : effet à part, et l'impact touche aussi les mobs de la partie à {@code radius} blocs ou moins.
+     */
+    void launch(SkillState state, float damage, double range, boolean charged, double radius) {
         ServerPlayer player = state.player;
         Vec3 look = player.getLookAngle();
         Vec3 from = player.getEyePosition().add(0, -0.15, 0).add(look.scale(0.4));
@@ -49,9 +57,10 @@ final class Missiles {
                 ClipContext.Fluid.NONE, player));
         Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
         long seed = ThreadLocalRandom.current().nextLong();
-        Missile missile = new Missile(state.run, player, from, end, damage, seed);
+        boolean arrow = player.getMainHandItem().getItem() instanceof com.arcadia.dungeon.item.HunterBowItem;
+        Missile missile = new Missile(state.run, player, from, end, damage, charged, charged ? radius : 0, seed, arrow);
         flying.add(missile);
-        fx.attackFx(state.run, player, EFFECT, SkillFx.CAST, end.x, end.y, end.z, seed, true);
+        fx.attackFx(state.run, player, missile.effect(), SkillFx.CAST, end.x, end.y, end.z, seed, true);
         if (step(missile)) {
             flying.remove(missile);
         }
@@ -103,15 +112,31 @@ final class Missiles {
         if (hit != null && hit.getEntity() instanceof Mob mob) {
             mob.hurt(SkillEffects.attack(owner), missile.damage);
             Vec3 at = hit.getLocation();
-            fx.attackFx(missile.run, owner, EFFECT, SkillFx.IMPACT, at.x, at.y, at.z, missile.seed, true);
+            burst(missile, at, mob);
+            fx.attackFx(missile.run, owner, missile.effect(), SkillFx.IMPACT, at.x, at.y, at.z, missile.seed, true);
             return true;
         }
         missile.position = next;
         if (advance >= left - 1e-6) {
-            fx.attackFx(missile.run, owner, EFFECT, SkillFx.IMPACT, next.x, next.y, next.z, missile.seed, true);
+            burst(missile, next, null);
+            fx.attackFx(missile.run, owner, missile.effect(), SkillFx.IMPACT, next.x, next.y, next.z, missile.seed,
+                    true);
             return true;
         }
         return false;
+    }
+
+    /** Éclat du tir chargé : les autres mobs de la partie dans le rayon prennent les mêmes dégâts. */
+    private static void burst(Missile missile, Vec3 at, Mob already) {
+        if (missile.radius <= 0) {
+            return;
+        }
+        double r = missile.radius;
+        List<Mob> around = missile.level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(r),
+                mob -> mob != already && mob.distanceToSqr(at) <= r * r && SkillEffects.isEnemy(missile.run, mob));
+        for (int i = 0; i < around.size(); i++) {
+            around.get(i).hurt(SkillEffects.attack(missile.owner), missile.damage);
+        }
     }
 
     private static final class Missile {
@@ -120,17 +145,29 @@ final class Missiles {
         final net.minecraft.world.level.Level level;
         final Vec3 end;
         final float damage;
+        final boolean charged;
+        final double radius;
         final long seed;
         Vec3 position;
 
-        Missile(RunInstance run, ServerPlayer owner, Vec3 from, Vec3 end, float damage, long seed) {
+        final boolean arrow;
+
+        Missile(RunInstance run, ServerPlayer owner, Vec3 from, Vec3 end, float damage, boolean charged, double radius,
+                long seed, boolean arrow) {
+            this.arrow = arrow;
             this.run = run;
             this.owner = owner;
             this.level = owner.level();
             this.position = from;
             this.end = end;
             this.damage = damage;
+            this.charged = charged;
+            this.radius = radius;
             this.seed = seed;
+        }
+
+        String effect() {
+            return arrow ? (charged ? CHARGED_ARROW : ARROW) : charged ? CHARGED : EFFECT;
         }
     }
 }

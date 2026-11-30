@@ -16,11 +16,12 @@ import java.util.List;
  * @param cooldownMax    recharge complète par emplacement, en ticks
  * @param respawnTicks   délai avant réapparition si le joueur est à terre, 0 sinon
  * @param bossProgress   vie du boss entre 0 et 1, négatif si pas de boss
+ * @param familiar       familier du Chasseur ({@link Familiar#NONE} sans familier)
  */
 public record RunHud(int lives, int maxLives, int elapsedTicks, int remainingTicks, int roomsCleared,
                      int roomsTotal, float energy, float maxEnergy, List<String> skillKeys, List<Integer> cooldowns,
                      List<Integer> cooldownMax, int respawnTicks, List<Mate> party, String bossNameKey,
-                     float bossProgress, boolean bossPhaseTwo) implements CustomPacketPayload {
+                     float bossProgress, boolean bossPhaseTwo, Familiar familiar) implements CustomPacketPayload {
 
     public static final Type<RunHud> TYPE = new Type<>(ArcadiaDungeon.id("run_hud"));
     public static final StreamCodec<FriendlyByteBuf, RunHud> CODEC = StreamCodec.of(RunHud::write, RunHud::read);
@@ -30,9 +31,27 @@ public record RunHud(int lives, int maxLives, int elapsedTicks, int remainingTic
         cooldowns = List.copyOf(cooldowns);
         cooldownMax = List.copyOf(cooldownMax);
         party = List.copyOf(party);
+        familiar = familiar == null ? Familiar.NONE : familiar;
     }
 
     public record Mate(String name, float health, float maxHealth, boolean downed) {}
+
+    /** Familier : vie (0 s'il est tombé), délai de retour restant et total en ticks, rappelé ou non. */
+    public record Familiar(float health, float maxHealth, int respawnTicks, int respawnTotal, boolean recalled) {
+        public static final Familiar NONE = new Familiar(0, 0, 0, 0, false);
+
+        public boolean present() {
+            return maxHealth > 0;
+        }
+    }
+
+    public RunHud(int lives, int maxLives, int elapsedTicks, int remainingTicks, int roomsCleared, int roomsTotal,
+                  float energy, float maxEnergy, List<String> skillKeys, List<Integer> cooldowns,
+                  List<Integer> cooldownMax, int respawnTicks, List<Mate> party, String bossNameKey,
+                  float bossProgress, boolean bossPhaseTwo) {
+        this(lives, maxLives, elapsedTicks, remainingTicks, roomsCleared, roomsTotal, energy, maxEnergy, skillKeys,
+                cooldowns, cooldownMax, respawnTicks, party, bossNameKey, bossProgress, bossPhaseTwo, Familiar.NONE);
+    }
 
     public boolean hasBoss() {
         return bossProgress >= 0;
@@ -65,6 +84,11 @@ public record RunHud(int lives, int maxLives, int elapsedTicks, int remainingTic
         Wire.text(buf, hud.bossNameKey);
         buf.writeFloat(hud.bossProgress);
         buf.writeBoolean(hud.bossPhaseTwo);
+        buf.writeFloat(hud.familiar.health);
+        buf.writeFloat(hud.familiar.maxHealth);
+        buf.writeVarInt(hud.familiar.respawnTicks);
+        buf.writeVarInt(hud.familiar.respawnTotal);
+        buf.writeBoolean(hud.familiar.recalled);
     }
 
     private static RunHud read(FriendlyByteBuf buf) {
@@ -73,6 +97,7 @@ public record RunHud(int lives, int maxLives, int elapsedTicks, int remainingTic
                 Wire.list(buf, FriendlyByteBuf::readVarInt), Wire.list(buf, FriendlyByteBuf::readVarInt),
                 buf.readVarInt(),
                 Wire.list(buf, b -> new Mate(Wire.text(b), b.readFloat(), b.readFloat(), b.readBoolean())),
-                Wire.text(buf), buf.readFloat(), buf.readBoolean());
+                Wire.text(buf), buf.readFloat(), buf.readBoolean(),
+                new Familiar(buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
     }
 }

@@ -66,6 +66,13 @@ public final class JsonFields {
         return asString(required(name), path + name);
     }
 
+    public boolean bool(String name) {
+        if (required(name) instanceof JsonPrimitive primitive && primitive.isBoolean()) {
+            return primitive.getAsBoolean();
+        }
+        throw error(name, "true ou false attendu");
+    }
+
     public int integer(String name) {
         BigDecimal value = decimal(name);
         try {

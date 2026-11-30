@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "health": 18,
+  "damage": 4,
+  "armor": 2,
+  "speed": 0.24,
+  "knockback_resistance": 0.0,
+  "follow_range": 28,
+  "attacks": [
+    {
+      "id": "shot",
+      "windup_ticks": 22,
+      "recover_ticks": 10,
+      "cooldown_ticks": 26,
+      "range": 18,
+      "radius": 0.3,
+      "damage": 1.0
+    }
+  ]
+}

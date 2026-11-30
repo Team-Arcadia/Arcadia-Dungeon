@@ -30,6 +30,7 @@ public final class ModItems {
     public static final int GUARDIAN_COLOR = 0xF2B544;
     public static final int MAGE_COLOR = 0x6FA8FF;
     public static final int ENGINEER_COLOR = 0x5CF2B0;
+    public static final int HUNTER_COLOR = 0xFF7A6B;
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ArcadiaDungeon.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
@@ -47,9 +48,23 @@ public final class ModItems {
     /** Clé de l'Ingénieur : outil mécanique (5 dégâts, 1,2 coup/s). */
     public static final DeferredItem<ClassItem> ENGINEER_WRENCH = ITEMS.register("engineer_wrench",
             () -> new ClassItem(weapon(4, -2.8), ENGINEER_COLOR));
+    /** Arc du Chasseur : flèche au relâchement, tir chargé en le tendant ; corps à corps faible (3 dégâts). */
+    public static final DeferredItem<HunterBowItem> HUNTER_BOW = ITEMS.register("hunter_bow",
+            () -> new HunterBowItem(weapon(2, -2.4), HUNTER_COLOR));
+
+    /**
+     * Icônes des pièces d'équipement de donjon (écrans d'équipement et de résultat) : jamais données, hors de l'onglet
+     * créatif. Les pièces elles-mêmes vivent dans l'équipement du joueur, pas dans son inventaire.
+     */
+    public static final DeferredItem<Item> GEAR_COAT = ITEMS.register("gear_coat",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> GEAR_TALISMAN = ITEMS.register("gear_talisman",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> GEAR_RING = ITEMS.register("gear_ring",
+            () -> new Item(new Item.Properties().stacksTo(1)));
 
     public static final List<DeferredItem<? extends Item>> ALL =
-            List.of(GUARDIAN_HAMMER, GUARDIAN_BULWARK, MAGE_STAFF, ENGINEER_WRENCH);
+            List.of(GUARDIAN_HAMMER, GUARDIAN_BULWARK, MAGE_STAFF, ENGINEER_WRENCH, HUNTER_BOW);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
             () -> CreativeModeTab.builder()

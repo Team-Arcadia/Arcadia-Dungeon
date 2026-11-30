@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "slot": "charm",
+  "name": "arcadia_dungeon.gear.cog_talisman",
+  "stats": ["energy", "cooldown", "health", "crit"]
+}

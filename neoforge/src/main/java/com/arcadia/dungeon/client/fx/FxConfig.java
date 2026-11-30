@@ -15,6 +15,10 @@ public final class FxConfig {
     private static final ModConfigSpec.BooleanValue POST_EFFECTS;
     private static final ModConfigSpec.BooleanValue BOSS_INTRO;
     private static volatile boolean bossIntro = true;
+    private static final ModConfigSpec.BooleanValue NPC_VOICES;
+    private static volatile boolean npcVoices = true;
+    private static final ModConfigSpec.DoubleValue SPELL_CINEMATICS;
+    private static volatile float spellCinematics = 1;
 
     /** Facteur appliqué aux flashs quand ils sont réduits. */
     public static final float REDUCED_FLASH_FACTOR = 0.3f;
@@ -34,6 +38,14 @@ public final class FxConfig {
                 .define("postEffects", true);
         BOSS_INTRO = builder.comment("Courte caméra d'intro à l'apparition d'un boss (3 s, Échap la passe).")
                 .define("bossIntro", true);
+        SPELL_CINEMATICS = builder.comment("Mise en scène des sorts spectaculaires (assombrissement, bandes, flash,"
+                        + " secousse, ralenti, FOV) : 0 = aucune, 1 = pleine. Accessibilité : baisser pour réduire"
+                        + " flashs et secousses.")
+                .defineInRange("spellCinematics", 1.0, 0.0, 1.0);
+        builder.pop();
+        builder.push("sound");
+        NPC_VOICES = builder.comment("Voix de baragouin des personnages pendant les dialogues (catégorie Voix).")
+                .define("npcVoices", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -46,11 +58,22 @@ public final class FxConfig {
             reducedFlashes = REDUCED_FLASHES.get();
             postEffects = POST_EFFECTS.get();
             bossIntro = BOSS_INTRO.get();
+            npcVoices = NPC_VOICES.get();
+            spellCinematics = (float) (double) SPELL_CINEMATICS.get();
         }
     }
 
     public static boolean bossIntro() {
         return bossIntro;
+    }
+
+    public static boolean npcVoices() {
+        return npcVoices;
+    }
+
+    /** Intensité de la mise en scène des sorts (0 à 1), en plus du tremblement et des flashs réduits. */
+    public static float spellCinematics() {
+        return spellCinematics;
     }
 
     public static float shakeIntensity() {
@@ -66,6 +89,13 @@ public final class FxConfig {
     }
 
     // ---------------------------------------------------------------- réglages depuis l'écran Options
+
+    public static void setSpellCinematics(float value) {
+        spellCinematics = Math.max(0, Math.min(1, value));
+        if (SPEC.isLoaded()) {
+            SPELL_CINEMATICS.set((double) spellCinematics);
+        }
+    }
 
     public static void setShakeIntensity(float value) {
         shake = Math.max(0, Math.min(1, value));
@@ -92,6 +122,13 @@ public final class FxConfig {
         bossIntro = value;
         if (SPEC.isLoaded()) {
             BOSS_INTRO.set(value);
+        }
+    }
+
+    public static void setNpcVoices(boolean value) {
+        npcVoices = value;
+        if (SPEC.isLoaded()) {
+            NPC_VOICES.set(value);
         }
     }
 

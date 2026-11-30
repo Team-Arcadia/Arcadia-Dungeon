@@ -19,6 +19,9 @@ public interface RunListener {
     /** Le joueur est dans le donjon : inventaire vidé, mode aventure, au départ. */
     default void playerEntered(RunInstance run, ServerPlayer player) {}
 
+    /** Un joueur est à terre (une vie perdue). */
+    default void playerDowned(RunInstance run, java.util.UUID player) {}
+
     /** Réapparition au départ après une mort. */
     default void playerRespawned(RunInstance run, ServerPlayer player) {}
 

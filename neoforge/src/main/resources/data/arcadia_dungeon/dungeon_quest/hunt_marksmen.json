@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 8,
+  "title": "arcadia_dungeon.quest.hunt_marksmen.title",
+  "description": "arcadia_dungeon.quest.hunt_marksmen.description",
+  "objective": {
+    "type": "kill",
+    "target": "arcadia_dungeon:sanctum_marksman",
+    "count": 8
+  },
+  "reward": {
+    "coins": 40,
+    "xp": 120
+  }
+}

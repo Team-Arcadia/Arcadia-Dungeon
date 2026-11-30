@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "health": 26,
+  "damage": 5,
+  "armor": 6,
+  "speed": 0.26,
+  "knockback_resistance": 0.2,
+  "follow_range": 24,
+  "attacks": [
+    {
+      "id": "strike",
+      "windup_ticks": 12,
+      "recover_ticks": 12,
+      "cooldown_ticks": 16,
+      "range": 2.8,
+      "radius": 0.9,
+      "damage": 1.0
+    },
+    {
+      "id": "sweep",
+      "windup_ticks": 18,
+      "recover_ticks": 14,
+      "cooldown_ticks": 40,
+      "range": 2.6,
+      "radius": 2.6,
+      "damage": 1.3
+    }
+  ]
+}

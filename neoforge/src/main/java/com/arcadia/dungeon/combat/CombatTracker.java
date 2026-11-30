@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.combat;
 
 import com.arcadia.dungeon.core.dungeon.BossDefinition;
+import com.arcadia.dungeon.entity.enemy.ArcadiaBoss;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.core.dungeon.EffectSpec;
 import com.arcadia.dungeon.core.dungeon.MobGroup;
@@ -59,6 +60,9 @@ public final class CombatTracker implements RunListener {
     private final Map<UUID, CombatState> byToken = new HashMap<>();
     private final List<Entity> leftovers = new ArrayList<>();
     private BossFxSink fx = BossFxSink.NONE;
+    private java.util.function.ToIntBiFunction<String, List<net.minecraft.server.level.ServerPlayer>> intro =
+            (dungeon, players) -> 0;
+    private final CombatBoss boss = new CombatBoss(this);
 
     /** Effets visuels du boss ; {@code null} : aucun. */
     public void useFx(BossFxSink sink) {
@@ -69,7 +73,18 @@ public final class CombatTracker implements RunListener {
         return fx;
     }
 
-    private void bossFx(CombatState state, String event, Entity at) {
+    /**
+     * Intro du boss (dialogue joué chez les joueurs) : rend la grâce à ajouter, en ticks ; {@code null} : aucune.
+     */
+    public void useIntro(java.util.function.ToIntBiFunction<String, List<net.minecraft.server.level.ServerPlayer>> intro) {
+        this.intro = intro == null ? (dungeon, players) -> 0 : intro;
+    }
+
+    int bossIntro(CombatState state) {
+        return Math.max(0, intro.applyAsInt(state.run.definition().id(), List.copyOf(state.players)));
+    }
+
+    void bossFx(CombatState state, String event, Entity at) {
         fx.bossFx(state.run, state.players, event, at.getX(), at.getY(), at.getZ(), at.getYRot(), at.getUUID());
     }
 
@@ -144,7 +159,7 @@ public final class CombatTracker implements RunListener {
         }
         if (level.getDifficulty() == Difficulty.PEACEFUL) {
             // Les monstres sont retirés par le jeu : les salles se videraient toutes seules.
-            abort(state, "peaceful");
+            boss.abort(state, "peaceful");
             return;
         }
         scanPlayers(state);
@@ -152,7 +167,7 @@ public final class CombatTracker implements RunListener {
             checkMobs(state, level);
         }
         if (run.phase() == RunPhase.ACTIVE && run.run().bossStarted()) {
-            checkBoss(state, level);
+            boss.check(state, level);
         }
     }
 
@@ -264,190 +279,20 @@ public final class CombatTracker implements RunListener {
 
     @Override
     public void bossStarted(RunInstance run) {
-        CombatState state = state(run);
-        BossDefinition boss = run.definition().boss();
-        state.bossBar = new ServerBossEvent(Component.translatable(boss.nameKey()),
-                BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
-        state.players.forEach(state.bossBar::addPlayer);
-        spawnBoss(state);
+        boss.started(state(run));
     }
 
     @Override
     public void bossPhaseTwo(RunInstance run) {
         CombatState state = states.get(run);
-        if (state == null) {
-            return;
+        if (state != null) {
+            boss.phaseTwo(state);
         }
-        if (state.bossBar != null) {
-            state.bossBar.setColor(BossEvent.BossBarColor.PURPLE);
-        }
-        if (state.boss != null) {
-            applyPhaseTwo(run, state.boss.mob());
-            bossFx(state, BossTimelines.PHASE_TWO, state.boss.mob());
-        }
-        ServerLevel level = run.level().orElse(null);
-        int players = run.run().playerCount();
-        int spawned = 0;
-        for (Reinforcement reinforcement : run.definition().boss().phaseTwo().reinforcements()) {
-            int count = run.definition().mobCount(reinforcement.count(), players, 0);
-            for (int i = 0; level != null && state.bossSpawn != null && i < count; i++) {
-                BlockPos at = state.bossSpawn.offset(i % 3 - 1, 0, i / 3 % 3 - 1);
-                if (spawn(state, level, reinforcement.entity(), at, CombatState.REINFORCEMENT,
-                        run.definition().healthMultiplier(players, 0),
-                        run.definition().damageMultiplier(players, 0)) != null) {
-                    spawned++;
-                }
-            }
-        }
-        state.players.forEach(player -> player.sendSystemMessage(Component.translatable(
-                "arcadia_dungeon.combat.phase_two", Component.translatable(run.definition().boss().nameKey()))));
-        CombatLog.info(run, "boss_phase_two", "reinforcements", spawned);
-    }
-
-    private void checkBoss(CombatState state, ServerLevel level) {
-        RunInstance run = state.run;
-        if (state.boss == null) {
-            // Une apparition ratée est retentée : le boss ne doit jamais manquer.
-            spawnBoss(state);
-            return;
-        }
-        Mob boss = state.boss.mob();
-        Entity live = level.getEntity(state.boss.id());
-        if (live == null || live.isRemoved()) {
-            Entity.RemovalReason reason = boss.getRemovalReason();
-            if (reason == Entity.RemovalReason.KILLED || boss.isDeadOrDying()) {
-                defeat(state);
-            } else {
-                if (++state.bossReplacements > BOSS_ATTEMPTS) {
-                    CombatLog.error(run, "boss_lost", "reason", reason);
-                    abort(state, "boss_lost");
-                    return;
-                }
-                // Retiré sans mourir : le boss revient avec la vie qui lui restait.
-                CombatLog.info(run, "boss_replaced", "reason", reason);
-                state.boss = null;
-                spawnBoss(state);
-            }
-            return;
-        }
-        if (boss.isDeadOrDying()) {
-            defeat(state);
-            return;
-        }
-        state.bossHealthFraction = Math.max(0, Math.min(1, boss.getHealth() / boss.getMaxHealth()));
-        state.bossBar.setProgress(state.bossHealthFraction);
-        if (!run.run().bossInPhaseTwo()
-                && run.definition().boss().phaseTwo().isReached(boss.getHealth(), boss.getMaxHealth())) {
-            run.startBossPhaseTwo();
-        }
-        if (state.bossGraceTicks > 0) {
-            // Grâce d'intro : le boss ne bouge ni ne frappe tant que les clients le présentent.
-            state.bossGraceTicks -= INTERVAL;
-            if (state.bossGraceTicks > 0) {
-                return;
-            }
-            boss.setNoAi(false);
-        }
-        telegraph(state, boss);
-    }
-
-    /**
-     * Alerte de proximité : la cible est à portée de corps à corps et l'alerte précédente est assez ancienne.
-     * Le boss n'a pas d'attaque de zone et ses coups ne sont pas planifiés : ce cercle signale une zone de
-     * danger (« le boss peut frapper ici »), il n'annonce pas l'instant exact d'un coup. Sans allocation.
-     */
-    private void telegraph(CombatState state, Mob boss) {
-        if (state.bossTelegraphCooldown > 0) {
-            state.bossTelegraphCooldown -= INTERVAL;
-            return;
-        }
-        LivingEntity target = boss.getTarget();
-        double range = BossTimelines.TELEGRAPH_RANGE * Math.max(1, boss.getScale());
-        if (target == null || !target.isAlive() || target.level() != boss.level()
-                || target.distanceToSqr(boss) > range * range) {
-            return;
-        }
-        state.bossTelegraphCooldown = BossTimelines.TELEGRAPH_COOLDOWN;
-        fx.bossFx(state.run, state.players, BossTimelines.TELEGRAPH, target.getX(), target.getY(), target.getZ(),
-                boss.getYRot(), boss.getUUID());
-    }
-
-    private void spawnBoss(CombatState state) {
-        RunInstance run = state.run;
-        ServerLevel level = run.level().orElse(null);
-        if (level == null || state.bossSpawn == null || run.phase() != RunPhase.ACTIVE) {
-            if (run.phase() == RunPhase.ACTIVE) {
-                CombatLog.error(run, "boss_spawn_failed", "reason", "no_marker");
-                abort(state, "boss_lost");
-            }
-            return;
-        }
-        BossDefinition definition = run.definition().boss();
-        Mob boss = MobSpawner.create(level, definition.entity(), state.bossSpawn, state.token);
-        if (boss != null) {
-            int players = run.run().playerCount();
-            MobSpawner.set(boss, Attributes.MAX_HEALTH, run.definition().bossHealth(players));
-            MobSpawner.set(boss, Attributes.ATTACK_DAMAGE, run.definition().bossDamage(players));
-            MobSpawner.set(boss, Attributes.SCALE, definition.scale());
-            boss.setHealth(Math.max(1, boss.getMaxHealth() * state.bossHealthFraction));
-            boss.setCustomName(Component.translatable(definition.nameKey()));
-            if (run.run().bossInPhaseTwo()) {
-                applyPhaseTwo(run, boss);
-            }
-        }
-        if (boss == null || !MobSpawner.add(level, boss)) {
-            CombatLog.error(run, "boss_spawn_failed", "entity", definition.entity(), "attempt", state.bossFailures + 1);
-            if (++state.bossFailures >= BOSS_ATTEMPTS) {
-                abort(state, "boss_lost");
-            }
-            return;
-        }
-        state.boss = new CombatState.Tracked(boss.getUUID(), CombatState.BOSS, boss);
-        if (!state.bossAnnounced) {
-            state.bossGraceTicks = BossTimelines.INTRO_TICKS;
-        }
-        if (state.bossGraceTicks > 0) {
-            boss.setNoAi(true);
-        }
-        if (!state.bossAnnounced) {
-            state.bossAnnounced = true;
-            state.bossTelegraphCooldown = BossTimelines.TELEGRAPH_COOLDOWN;
-            bossFx(state, BossTimelines.SPAWN, boss);
-        }
-        if (state.bossBar != null) {
-            state.bossBar.setProgress(state.bossHealthFraction);
-        }
-        CombatLog.info(run, "boss", "entity", definition.entity(), "health", boss.getMaxHealth());
-    }
-
-    private static void applyPhaseTwo(RunInstance run, Mob boss) {
-        for (EffectSpec spec : run.definition().boss().phaseTwo().effects()) {
-            Optional<Holder.Reference<MobEffect>> effect =
-                    BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(spec.effect()));
-            effect.ifPresent(holder -> boss.addEffect(
-                    new MobEffectInstance(holder, MobEffectInstance.INFINITE_DURATION, spec.amplifier())));
-        }
-    }
-
-    /** Un boss qui ne peut pas venir ne donne jamais la victoire. */
-    private void abort(CombatState state, String cause) {
-        state.players.forEach(player -> player.sendSystemMessage(
-                Component.translatable("arcadia_dungeon.combat.aborted." + cause)));
-        CombatLog.error(state.run, "aborted", "cause", cause);
-        state.run.abort();
-    }
-
-    private void defeat(CombatState state) {
-        CombatLog.info(state.run, "boss_defeated");
-        if (state.boss != null) {
-            bossFx(state, BossTimelines.DEATH, state.boss.mob());
-        }
-        state.run.defeatBoss();
     }
 
     // ---------------------------------------------------------------- mobs
 
-    private Mob spawn(CombatState state, ServerLevel level, String entity, BlockPos at, int room,
+    Mob spawn(CombatState state, ServerLevel level, String entity, BlockPos at, int room,
                       double health, double damage) {
         Mob mob = MobSpawner.create(level, entity, at, state.token);
         if (mob == null) {
@@ -473,6 +318,10 @@ public final class CombatTracker implements RunListener {
      * @return le nombre de mobs apparus
      */
     public int spawnWave(RunInstance run, String entity, List<BlockPos> at, int count) {
+        return wave(run, entity, at, count, false);
+    }
+
+    private int wave(RunInstance run, String entity, List<BlockPos> at, int count, boolean lootless) {
         CombatState state = states.get(run);
         ServerLevel level = run.level().orElse(null);
         if (state == null || level == null || at.isEmpty() || run.phase() != RunPhase.ACTIVE) {
@@ -481,13 +330,29 @@ public final class CombatTracker implements RunListener {
         int players = run.run().playerCount();
         int spawned = 0;
         for (int i = 0; i < count; i++) {
-            if (spawn(state, level, entity, at.get(i % at.size()), CombatState.REINFORCEMENT,
-                    run.definition().healthMultiplier(players, 0), run.definition().damageMultiplier(players, 0)) != null) {
+            Mob mob = spawn(state, level, entity, at.get(i % at.size()), CombatState.REINFORCEMENT,
+                    run.definition().healthMultiplier(players, 0), run.definition().damageMultiplier(players, 0));
+            if (mob != null) {
+                if (lootless) {
+                    MobSpawner.markLootless(mob);
+                }
                 spawned++;
             }
         }
         CombatLog.info(run, "marker_wave", "entity", entity, "wanted", count, "spawned", spawned);
         return spawned;
+    }
+
+    /**
+     * Renforts appelés par un boss du mod : suivis comme ceux de la phase 2, sans butin (le boss en rappelle tant
+     * que le combat dure).
+     *
+     * @return le nombre apparu, -1 si l'appelant n'appartient à aucune partie en cours
+     */
+    public int summon(Entity caller, String entity, List<BlockPos> at, int count) {
+        UUID token = MobSpawner.tokenOf(caller);
+        CombatState state = token == null ? null : byToken.get(token);
+        return state == null ? -1 : wave(state.run, entity, at, count, true);
     }
 
     private static int discard(CombatState.Tracked tracked) {

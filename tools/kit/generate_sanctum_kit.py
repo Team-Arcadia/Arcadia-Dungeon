@@ -806,7 +806,7 @@ def room_bridges():
     p.pilasters(spacing=4, offset=2, sconce=FLOOR + 3, y0=0)
     p.chandelier(7, 7, drop=3)
     p.spawn("mobs_north", 7, 4)
-    p.spawn("mobs_platform", 8, 9, weight=2, group="minecraft:skeleton")
+    p.spawn("mobs_platform", 8, 9, weight=2, group="arcadia_dungeon:sanctum_marksman")
     p.spawn("mobs_east", 12, 7)
     return p
 
@@ -892,8 +892,8 @@ def room_gallery():
     for x, z in ((2, 3), (13, 3), (2, 7), (13, 7)):
         p.set(x, FLOOR, z, BULB)
     p.spawn("mobs_floor", 7, 8, weight=2)
-    p.spawn("mobs_west_balcony", 2, 4, y=balcony_y + 1, group="minecraft:skeleton")
-    p.spawn("mobs_east_balcony", 13, 6, y=balcony_y + 1, group="minecraft:skeleton")
+    p.spawn("mobs_west_balcony", 2, 4, y=balcony_y + 1, group="arcadia_dungeon:sanctum_marksman")
+    p.spawn("mobs_east_balcony", 13, 6, y=balcony_y + 1, group="arcadia_dungeon:sanctum_marksman")
     return p
 
 
@@ -999,7 +999,7 @@ def trap_arrows():
     for z in (1, 14):
         p.set(5, FLOOR, z, BULB)
         p.set(10, FLOOR, z, BULB)
-    p.spawn("mobs", 8, 8, group="minecraft:skeleton")
+    p.spawn("mobs", 8, 8, group="arcadia_dungeon:sanctum_marksman")
     return p
 
 
@@ -1035,7 +1035,7 @@ def trap_pits():
     p.marker("flame_plate", "trigger_zone", box=((8, FLOOR + 1, 2), (10, FLOOR + 1, 3)),
              params={"once": False, "cooldown_seconds": 5}, links=["flames"])
     # Embuscade : en approchant de la sortie sud, une vague sort des niches.
-    p.marker("ambush", "wave_trigger", pos=(12, FLOOR + 1, 13), params={"group": "minecraft:skeleton", "count": 3})
+    p.marker("ambush", "wave_trigger", pos=(12, FLOOR + 1, 13), params={"group": "arcadia_dungeon:sanctum_soldier", "count": 3})
     p.marker("ambush_zone", "trigger_zone", box=((5, FLOOR + 1, 12), (10, FLOOR + 1, 13)), links=["ambush"])
     p.pilasters(spacing=4, offset=0)
     for x, z in ((7, 3), (3, 7), (11, 13), (7, 10), (12, 8)):
@@ -1329,7 +1329,7 @@ def dead_end_archive():
     for x, z in ((4, 2), (11, 2), (4, 7), (11, 7), (7, 5), (10, 10), (3, 10), (12, 10), (5, 8)):
         p.set(x, FLOOR, z, BULB_SOFT)
     p.hang(8, 4, length=2)
-    p.spawn("mobs", 8, 6, group="minecraft:skeleton")
+    p.spawn("mobs", 8, 6, group="arcadia_dungeon:sanctum_marksman")
     return p
 
 

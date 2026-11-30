@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.net;
 
+import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.talent.TalentLoadout;
 import com.arcadia.dungeon.core.clazz.ClassDefinition;
 import com.arcadia.dungeon.core.clazz.SkillDefinition;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
@@ -26,10 +28,16 @@ public final class HubStates {
     }
 
     public static HubState build(RunManager runs, ServerPlayer player, boolean open) {
+        return build(runs, player, open ? HubState.OPEN_LAST : HubState.OPEN_NONE);
+    }
+
+    /** @param open onglet à ouvrir chez le client ({@code HubState.OPEN_*}) */
+    public static HubState build(RunManager runs, ServerPlayer player, int open) {
         PlayerProgress progress = ProfileStore.get(player.server).get(player.getUUID());
         List<HubState.ClassEntry> classes = new ArrayList<>();
         runs.classes().all().stream().sorted(Comparator.comparing(ClassDefinition::id)).limit(Wire.MAX_LIST)
-                .forEach(definition -> classes.add(classEntry(definition, progress.xp(definition.id()))));
+                .forEach(definition -> classes.add(classEntry(definition, progress.xp(definition.id()),
+                        ArcadiaDungeon.talents().loadout(player, definition))));
         List<HubState.DungeonEntry> dungeons = new ArrayList<>();
         runs.dungeons().all().stream().sorted(Comparator.comparing(DungeonDefinition::id)).limit(Wire.MAX_LIST)
                 .forEach(definition -> dungeons.add(new HubState.DungeonEntry(definition.id(),
@@ -47,23 +55,29 @@ public final class HubStates {
             }
             lobbies.add(lobby(runs, run));
         }
-        return new HubState(progress.selected().orElse(""), classes, dungeons, lobbies, current, open);
+        int coins = com.arcadia.dungeon.economy.WalletStore.get(player.server).wallet(self).balance();
+        return new HubState(progress.selected().orElse(""), classes, dungeons, lobbies, current, open, coins);
     }
 
     static HubState.ClassEntry classEntry(ClassDefinition definition, int xp) {
+        return classEntry(definition, xp, TalentLoadout.base(definition));
+    }
+
+    /** Fiche d'une classe ; les compétences sont celles des emplacements actifs, talents compris. */
+    static HubState.ClassEntry classEntry(ClassDefinition definition, int xp, TalentLoadout talents) {
         int level = Levels.levelFor(xp);
         List<HubState.SkillEntry> skills = new ArrayList<>();
         for (int slot = 0; slot < ClassDefinition.SKILL_SLOTS; slot++) {
-            SkillDefinition skill = definition.skill(slot);
+            SkillDefinition skill = talents.skill(slot);
             skills.add(new HubState.SkillEntry(skill.nameKey(), skill.descriptionKey(),
-                    (int) Math.round(skill.cost()), definition.cooldownTicks(slot)));
+                    (int) Math.round(skill.cost()), definition.cooldownTicks(skill)));
         }
         HubState.SkillEntry passive = new HubState.SkillEntry(definition.passive().nameKey(),
                 definition.passive().descriptionKey(), 0, 0);
         return new HubState.ClassEntry(definition.id(), definition.nameKey(), definition.descriptionKey(), level,
                 Levels.xpIntoLevel(xp), Levels.xpForNextLevel(xp),
-                (int) Math.round(definition.stats().healthAt(level)),
-                (int) Math.round(definition.stats().energyAt(level)), passive, skills);
+                (int) Math.round(definition.stats().healthAt(level) + talents.health()),
+                (int) Math.round(definition.stats().energyAt(level) + talents.energy()), passive, skills);
     }
 
     private static HubState.LobbyEntry lobby(RunManager runs, RunInstance run) {

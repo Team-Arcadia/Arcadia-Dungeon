@@ -14,7 +14,11 @@ public enum SkillAnswer {
     NO_ENERGY,
     COOLDOWN,
     /** L'objet n'est pas celui de la classe du joueur (bâton tenu par un Gardien...). */
-    WRONG_CLASS;
+    WRONG_CLASS,
+    /** Le bond exige un familier présent (pas tombé). */
+    NO_FAMILIAR,
+    /** Aucun ennemi visé (bond, marque). */
+    NO_TARGET;
 
     public boolean ok() {
         return this == OK;

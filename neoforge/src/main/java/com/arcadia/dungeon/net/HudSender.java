@@ -7,6 +7,8 @@ import com.arcadia.dungeon.core.run.RunPlayer;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
 import com.arcadia.dungeon.run.RunManager;
+import com.arcadia.dungeon.entity.FamiliarEntity;
+import com.arcadia.dungeon.skill.Familiars;
 import com.arcadia.dungeon.skill.SkillService;
 import com.arcadia.dungeon.skill.SkillState;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -122,9 +124,9 @@ public final class HudSender implements RunListener {
         List<Integer> cooldownMax = new ArrayList<>(ClassDefinition.SKILL_SLOTS);
         if (skill != null) {
             for (int slot = 0; slot < ClassDefinition.SKILL_SLOTS; slot++) {
-                keys.add(skill.definition().skill(slot).nameKey());
+                keys.add(skill.skill(slot).nameKey());
                 cooldowns.add(skill.cooldown(slot));
-                cooldownMax.add(skill.definition().cooldownTicks(slot));
+                cooldownMax.add(skill.cooldownMax(slot));
             }
         }
         List<RunHud.Mate> party = new ArrayList<>();
@@ -144,6 +146,19 @@ public final class HudSender implements RunListener {
                 state.roomsCleared(), state.roomsTotal(), skill == null ? 0 : (float) skill.energy(),
                 skill == null ? 0 : (float) skill.maxEnergy(), keys, cooldowns, cooldownMax,
                 self.downed() ? self.respawnTicks() : 0, party, run.definition().boss().nameKey(), bossProgress,
-                state.bossInPhaseTwo());
+                state.bossInPhaseTwo(), familiar(self.id()));
+    }
+
+    private RunHud.Familiar familiar(UUID owner) {
+        Familiars familiars = skills.familiars();
+        if (!familiars.has(owner)) {
+            return RunHud.Familiar.NONE;
+        }
+        FamiliarEntity entity = familiars.of(owner);
+        if (entity == null) {
+            return new RunHud.Familiar(0, 1, familiars.respawnLeft(owner), familiars.respawnTotal(owner), false);
+        }
+        return new RunHud.Familiar(entity.getHealth(), entity.getMaxHealth(), 0, familiars.respawnTotal(owner),
+                entity.isRecalled());
     }
 }

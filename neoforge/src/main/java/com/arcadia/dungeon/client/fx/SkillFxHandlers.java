@@ -14,10 +14,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.function.Supplier;
 
 /**
- * Enregistre les effets des six compétences ({@link GuardianFx}, {@link MageFx}, {@link EngineerFx}), des trois
+ * Enregistre les effets des compétences ({@link GuardianFx}, {@link MageFx}, {@link EngineerFx}, {@link HunterFx} et
+ * {@link FamiliarFx}, celles des talents dans {@link TalentSkillFx}), des
  * passifs ({@link PassiveFx}) et regroupe les émetteurs communs : gerbes d'étincelles, braises, débris de blocs.
  * Signature par classe : Gardien or et lumière sacrée lourde, Mage bleu éthéré et runique, Ingénieur vert
- * électrique, hexagones et arcs. Durées et trois temps : {@link SkillTimelines}.
+ * électrique, hexagones et arcs, Chasseur corail et braise, flèches et griffes. Durées et trois temps : {@link SkillTimelines}.
  */
 public final class SkillFxHandlers {
 
@@ -30,13 +31,18 @@ public final class SkillFxHandlers {
         GuardianFx.register();
         MageFx.register();
         EngineerFx.register();
+        HunterFx.register();
+        FamiliarFx.register();
+        TalentSkillFx.register();
         WeaponFx.register();
+        StaffChargeFx.register();
         PassiveFx.register(hud);
     }
 
     static void clear() {
         EngineerFx.clear();
         PassiveFx.clear();
+        StaffChargeFx.clear();
     }
 
     static String id(String effect) {

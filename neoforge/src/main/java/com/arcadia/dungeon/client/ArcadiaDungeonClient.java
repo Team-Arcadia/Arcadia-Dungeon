@@ -23,15 +23,26 @@ public final class ArcadiaDungeonClient {
     public ArcadiaDungeonClient(IEventBus modBus, ModContainer container) {
         ClientSink.set(ClientState.INSTANCE);
         FxClient.register(modBus, container);
+        MusicDirector.register();
         ItemModels.register(modBus);
         com.arcadia.dungeon.client.entity.TurretRenderer.register(modBus);
+        com.arcadia.dungeon.client.entity.enemy.EnemyRenderer.register(modBus);
+        com.arcadia.dungeon.client.entity.FamiliarRenderer.register(modBus);
+        com.arcadia.dungeon.client.fx.EnemyFx.register();
+        com.arcadia.dungeon.client.fx.LootFx.register();
+        com.arcadia.dungeon.client.entity.npc.NpcRenderer.register(modBus);
+        com.arcadia.dungeon.client.fx.SanctuaryFx.register();
+        com.arcadia.dungeon.client.dialogue.DialogueClient.register();
+        modBus.addListener(com.arcadia.dungeon.client.dialogue.DialogueOverlay::registerLayer);
         com.arcadia.dungeon.client.anim.PlayerPoses.register();
         com.arcadia.dungeon.client.fx.SkillFxHandlers.register(ClientState.INSTANCE::hud);
         com.arcadia.dungeon.client.fx.BossFxHandlers.register(modBus, ClientState.INSTANCE::hud);
+        com.arcadia.dungeon.client.fxlab.LabClient.register(modBus);
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(Keys.HUB);
             event.register(Keys.SKILL_1);
             event.register(Keys.SKILL_2);
+            event.register(Keys.FAMILIAR);
         });
         modBus.addListener((RegisterGuiLayersEvent event) ->
                 event.registerAbove(VanillaGuiLayers.HOTBAR, ArcadiaDungeon.id("run_hud"), new HudLayer()));
@@ -39,6 +50,7 @@ public final class ArcadiaDungeonClient {
             Minecraft minecraft = Minecraft.getInstance();
             ClientState.INSTANCE.tick();
             Keys.tick(minecraft);
+            MusicDirector.tick(minecraft);
         });
         if (net.neoforged.fml.ModList.get().isLoaded("arcadiabuild")) {
             // Éditeur de salles : classes absentes du jar quand le mod est compilé sans ArcadiaBuild.
@@ -51,6 +63,8 @@ public final class ArcadiaDungeonClient {
         }
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientState.INSTANCE.clear();
+            MusicDirector.clear();
+            com.arcadia.dungeon.client.dialogue.DialogueClient.clear();
             com.arcadia.dungeon.client.editor.EditorClientState.clear();
         });
         // En partie, la vie est dans le HUD du mod : cœurs et faim vanilla masqués.

@@ -70,7 +70,7 @@ public final class FxEngine {
         void render(long gameTime, float partial, FxDraw draw);
     }
 
-    private static final Ambient[] AMBIENTS = new Ambient[4];
+    private static final Ambient[] AMBIENTS = new Ambient[6];
     private static int ambients;
 
     public static void ambient(Ambient value) {

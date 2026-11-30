@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.marker;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.kit.marker.MarkerParams;
 import com.arcadia.dungeon.world.InstanceMarkers;
@@ -137,13 +138,13 @@ public final class HiddenDoor extends Mechanism {
 
     private static SoundEvent sound(String id, String marker) {
         if (id == null) {
-            return SoundEvents.PISTON_CONTRACT;
+            return ModSounds.SECRET_DOOR.get();
         }
         ResourceLocation location = ResourceLocation.tryParse(id);
         SoundEvent event = location == null ? null : BuiltInRegistries.SOUND_EVENT.get(location);
         if (event == null) {
             ArcadiaDungeon.LOGGER.warn("Marqueur {} : son inconnu {}, son par défaut", marker, id);
-            return SoundEvents.PISTON_CONTRACT;
+            return ModSounds.SECRET_DOOR.get();
         }
         return event;
     }

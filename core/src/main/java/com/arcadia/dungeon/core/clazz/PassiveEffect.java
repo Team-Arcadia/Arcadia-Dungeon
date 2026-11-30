@@ -11,12 +11,21 @@ public enum PassiveEffect {
     /** Énergie régénérée plus vite. */
     FOCUS(Map.of("regen_multiplier", ParamRule.MULTIPLIER)),
     /** Recharges réduites. */
-    TINKER(Map.of("cooldown_reduction", ParamRule.REDUCTION));
+    TINKER(Map.of("cooldown_reduction", ParamRule.REDUCTION)),
+    /**
+     * Familier : une bête qui suit le joueur en donjon et mord sa cible ({@code health} points de vie,
+     * {@code damage} par morsure), de retour {@code respawn_seconds} secondes après sa chute.
+     */
+    FAMILIAR(Map.of("health", ParamRule.POSITIVE, "damage", ParamRule.POSITIVE,
+            "respawn_seconds", ParamRule.DURATION));
 
     public static final String ARMOR = "armor";
     public static final String KNOCKBACK_RESISTANCE = "knockback_resistance";
     public static final String REGEN_MULTIPLIER = "regen_multiplier";
     public static final String COOLDOWN_REDUCTION = "cooldown_reduction";
+    public static final String FAMILIAR_HEALTH = "health";
+    public static final String FAMILIAR_DAMAGE = "damage";
+    public static final String RESPAWN_SECONDS = "respawn_seconds";
 
     private final Map<String, ParamRule> params;
 

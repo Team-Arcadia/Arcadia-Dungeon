@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"effect": "overclock", "cost": 40, "cooldown_seconds": 30, "params": {"duration_seconds": 8, "regen_multiplier": 2, "amplifier": 1}}
+  ],
+  "nodes": [
+    {"id": "plating", "column": 2, "row": 0, "effect": "health", "max_rank": 3, "value": 3},
+    {"id": "capacitor", "column": 1, "row": 1, "effect": "energy", "max_rank": 2, "requires": ["plating"], "value": 10},
+    {"id": "arc_rounds", "column": 0, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["capacitor"], "skill": "turret", "param": "damage", "value": 25},
+    {"id": "long_sight", "column": 1, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["capacitor"], "skill": "turret", "param": "range", "value": 20},
+    {"id": "rapid_deploy", "column": 0, "row": 3, "effect": "skill_cooldown", "max_rank": 2, "requires": ["arc_rounds"], "skill": "turret", "value": 15},
+    {"id": "calibration", "column": 3, "row": 1, "effect": "damage", "max_rank": 3, "requires": ["plating"], "value": 5},
+    {"id": "heavy_charge", "column": 3, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["calibration"], "skill": "slow_bomb", "param": "damage", "value": 25},
+    {"id": "cheap_parts", "column": 4, "row": 2, "effect": "skill_cost", "max_rank": 2, "requires": ["calibration"], "skill": "slow_bomb", "value": 15},
+    {"id": "precision_tools", "column": 4, "row": 3, "effect": "crit", "max_rank": 2, "requires": ["cheap_parts"], "value": 5},
+    {"id": "overdrive", "column": 2, "row": 4, "effect": "unlock_skill", "requires": ["capacitor", "calibration"], "level": 6, "skill": "overclock"},
+    {"id": "turbine", "column": 2, "row": 5, "effect": "energy_regen", "max_rank": 2, "requires": ["overdrive"], "value": 10},
+    {"id": "redline", "column": 2, "row": 6, "effect": "skill_cooldown", "max_rank": 2, "requires": ["turbine"], "level": 12, "skill": "overclock", "value": 20}
+  ]
+}

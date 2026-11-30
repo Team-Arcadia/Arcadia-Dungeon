@@ -15,10 +15,14 @@ public enum AttackStyle {
             "finisher_bonus", ParamRule.NON_NEGATIVE)),
     /**
      * Missile lancé par l'objet (clic droit) : {@code damage} plus {@code damage_per_level} par niveau au-delà
-     * du premier, {@code cost} d'énergie, recharge, portée en blocs.
+     * du premier, {@code cost} d'énergie, recharge, portée en blocs. Tir chargé (clic droit maintenu
+     * {@code SkillTimelines.MISSILE_CHARGE} ticks) : dégâts multipliés par {@code charge_multiplier},
+     * {@code charge_cost} d'énergie, éclat de {@code charge_radius} blocs autour de l'impact (0 : aucun).
      */
     MISSILE(Map.of("damage", ParamRule.POSITIVE, "damage_per_level", ParamRule.NON_NEGATIVE,
-            "cost", ParamRule.NON_NEGATIVE, "cooldown_seconds", ParamRule.DURATION, "range", ParamRule.POSITIVE));
+            "cost", ParamRule.NON_NEGATIVE, "cooldown_seconds", ParamRule.DURATION, "range", ParamRule.POSITIVE,
+            "charge_multiplier", ParamRule.MULTIPLIER, "charge_cost", ParamRule.NON_NEGATIVE,
+            "charge_radius", ParamRule.NON_NEGATIVE));
 
     private final Map<String, ParamRule> params;
 

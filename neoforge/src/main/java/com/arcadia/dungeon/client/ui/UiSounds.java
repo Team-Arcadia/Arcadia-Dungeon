@@ -1,18 +1,19 @@
 package com.arcadia.dungeon.client.ui;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
-/** Sons d'interface, tous vanilla, joués à volume discret. */
+/** Sons d'interface (clic et niveau du mod, le reste vanilla), joués à volume discret. */
 public final class UiSounds {
 
     private UiSounds() {}
 
     public static void click(float pitch) {
-        play(SoundEvents.UI_BUTTON_CLICK, pitch, 0.25f);
+        play(ModSounds.UI_CLICK, pitch, 0.5f);
     }
 
     /** Changement d'onglet ou de page. */
@@ -25,7 +26,21 @@ public final class UiSounds {
     }
 
     public static void levelUp() {
-        play(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.5f);
+        play(ModSounds.LEVEL_UP, 1.0f, 0.6f);
+    }
+
+    /** Rang de talent pris. */
+    public static void talent() {
+        play(ModSounds.LEVEL_UP, 1.25f, 0.4f);
+    }
+
+    /** Quête acceptée ({@code false}) ou finie, réclamée ({@code true}). */
+    public static void quest(boolean done) {
+        if (done) {
+            play(ModSounds.LEVEL_UP, 1.5f, 0.45f);
+        } else {
+            play(SoundEvents.NOTE_BLOCK_CHIME, 1.1f, 0.4f);
+        }
     }
 
     public static void victory() {

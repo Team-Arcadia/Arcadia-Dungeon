@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "earn": { "room": 6, "victory": 40, "defeat_share": 0.5 },
+  "sell": {
+    "per_level": 1,
+    "rarity": { "common": 3, "uncommon": 8, "rare": 20, "epic": 50, "legendary": 120 }
+  },
+  "shop": [
+    { "gear": "arcadia_dungeon:class_weapon", "rarity": "uncommon", "item_level_bonus": 0, "price": 45 },
+    { "gear": "arcadia_dungeon:copper_coat", "rarity": "uncommon", "item_level_bonus": 0, "price": 40 },
+    { "gear": "arcadia_dungeon:cog_talisman", "rarity": "uncommon", "item_level_bonus": 0, "price": 40 },
+    { "gear": "arcadia_dungeon:focus_ring", "rarity": "uncommon", "item_level_bonus": 0, "price": 40 },
+    { "gear": "arcadia_dungeon:class_weapon", "rarity": "rare", "item_level_bonus": 1, "price": 140 },
+    { "gear": "arcadia_dungeon:copper_coat", "rarity": "rare", "item_level_bonus": 1, "price": 120 }
+  ]
+}

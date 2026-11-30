@@ -24,6 +24,9 @@ class BasicAttackTest {
         assertEquals(5, missile.param("cost"));
         assertEquals(12, missile.ticks("cooldown_seconds"));
         assertEquals(24, missile.param("range"));
+        assertEquals(2.5, missile.param("charge_multiplier"));
+        assertEquals(20, missile.param("charge_cost"));
+        assertEquals(2.5, missile.param("charge_radius"));
     }
 
     @Test
@@ -50,6 +53,8 @@ class BasicAttackTest {
         rejects("mage", "\"cost\": 5", "\"cost\": -1", "cost");
         rejects("mage", "\"range\": 24", "\"range\": 24, \"speed\": 2", "paramètre inconnu : speed");
         rejects("mage", "\"cooldown_seconds\": 0.6", "\"cooldown_seconds\": 0", "cooldown_seconds");
+        rejects("mage", "\"charge_multiplier\": 2.5", "\"charge_multiplier\": 1", "charge_multiplier");
+        rejects("mage", "\"charge_radius\": 2.5", "\"charge_radius\": -1", "charge_radius");
         rejects("guardian", "\"hits\": 3", "\"hits\": 5", "hits");
         rejects("guardian", "\"hits\": 3", "\"hits\": 2.5", "hits");
         rejects("guardian", "\"finisher_bonus\": 3", "\"finisher_bonus\": -1", "finisher_bonus");

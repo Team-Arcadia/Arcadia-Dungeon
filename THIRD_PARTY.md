@@ -34,3 +34,9 @@ SOFTWARE.
 ```
 
 La licence MIT de God Wand ne couvre que son code Java ; elle n'accorde aucun droit sur son nom, ses logos ni ses assets.
+
+## Sons et musiques
+
+Les bruitages (`neoforge/src/main/resources/assets/arcadia_dungeon/sounds/sfx`) et les musiques (`sounds/music`) ont été générés avec ElevenLabs.
+
+Les voix des personnages (`sounds/voice/*.ogg`, 16 fichiers : `boss`, `mentor`, `merchant`, `sage`, variantes 1 à 4) sont des extraits courts, découpés et convertis en Vorbis, de sons générés avec ElevenLabs (sources `art/audio/raw/voice/*.mp3`, dont le manifeste C2PA désigne ElevenLabs comme générateur, action `c2pa.created`, média `trainedAlgorithmicMedia`).

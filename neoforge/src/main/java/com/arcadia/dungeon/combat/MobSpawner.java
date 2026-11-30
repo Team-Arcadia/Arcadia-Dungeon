@@ -21,6 +21,7 @@ public final class MobSpawner {
 
     /** Clé des données persistantes qui porte la marque de la partie. */
     public static final String TAG = "arcadia_dungeon_run";
+    private static final String LOOTLESS = "arcadia_dungeon_lootless";
 
     private MobSpawner() {}
 
@@ -85,6 +86,15 @@ public final class MobSpawner {
 
     static void mark(Entity entity, UUID token) {
         entity.getPersistentData().putUUID(TAG, token);
+    }
+
+    /** Renfort invoqué par un boss : suivi par la partie, mais sans butin (le combat peut durer). */
+    static void markLootless(Entity entity) {
+        entity.getPersistentData().putBoolean(LOOTLESS, true);
+    }
+
+    public static boolean isLootless(Entity entity) {
+        return entity.getPersistentData().getBoolean(LOOTLESS);
     }
 
     /** Marque de la partie, ou {@code null} si l'entité n'appartient à aucune partie. */

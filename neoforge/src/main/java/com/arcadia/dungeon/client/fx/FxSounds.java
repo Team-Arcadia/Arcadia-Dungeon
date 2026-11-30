@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * Sons des effets : uniquement des sons vanilla, superposés avec pitch et volume travaillés, joués par paliers
+ * Sons des effets : sons du mod ({@code ModSounds}) et sons vanilla, superposés avec pitch et volume travaillés, joués par paliers
  * le long de la timeline ({@link #cue}). Rien d'alloué hors des sons eux-mêmes.
  */
 public final class FxSounds {

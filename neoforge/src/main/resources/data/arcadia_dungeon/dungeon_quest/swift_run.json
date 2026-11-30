@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 5,
+  "title": "arcadia_dungeon.quest.swift_run.title",
+  "description": "arcadia_dungeon.quest.swift_run.description",
+  "objective": {
+    "type": "dungeon",
+    "count": 1,
+    "max_minutes": 12
+  },
+  "reward": {
+    "coins": 80,
+    "xp": 200
+  }
+}

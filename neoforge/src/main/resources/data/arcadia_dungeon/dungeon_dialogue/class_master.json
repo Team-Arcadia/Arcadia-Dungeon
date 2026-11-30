@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "speaker": "class_master",
+  "name": "entity.arcadia_dungeon.class_master",
+  "voice": {
+    "sound": "mentor",
+    "pitch": 1.0
+  },
+  "start": [
+    {
+      "when": [
+        {
+          "type": "first_visit"
+        }
+      ],
+      "node": "intro"
+    },
+    {
+      "when": [
+        {
+          "type": "class",
+          "class": "none"
+        }
+      ],
+      "node": "no_class"
+    },
+    {
+      "node": "hello"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intro",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.intro.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.intro.1"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.intro.2",
+          "expression": "serious"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "no_class",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.no_class.0",
+          "expression": "serious"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "hello",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.hello.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "menu",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.menu.0"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.menu.choice.0",
+          "do": [
+            {
+              "type": "open",
+              "screen": "classes"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.menu.choice.1",
+          "when": [
+            {
+              "type": "class",
+              "class": "none",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "open",
+              "screen": "talents"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.menu.choice.2",
+          "next": "advice"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.menu.choice.3"
+        }
+      ]
+    },
+    {
+      "id": "advice",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.1"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.2",
+          "expression": "happy"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.3"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.choice.trial",
+          "when": [
+            {
+              "type": "quest_active",
+              "quest": "arcadia_dungeon:skill_mastery",
+              "not": true
+            },
+            {
+              "type": "quest_done",
+              "quest": "arcadia_dungeon:skill_mastery",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "give_quest",
+              "quest": "arcadia_dungeon:skill_mastery"
+            }
+          ],
+          "next": "trial_given"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.advice.choice.back",
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "trial_given",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.class_master.trial_given.0",
+          "expression": "serious"
+        }
+      ],
+      "next": "menu"
+    }
+  ]
+}

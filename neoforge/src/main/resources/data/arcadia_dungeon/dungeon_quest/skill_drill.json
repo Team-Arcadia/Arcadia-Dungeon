@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 8,
+  "title": "arcadia_dungeon.quest.skill_drill.title",
+  "description": "arcadia_dungeon.quest.skill_drill.description",
+  "objective": {
+    "type": "skill",
+    "count": 25
+  },
+  "reward": {
+    "coins": 40,
+    "xp": 100,
+    "items": [
+      {
+        "item": "minecraft:bread",
+        "count": 4
+      }
+    ]
+  }
+}

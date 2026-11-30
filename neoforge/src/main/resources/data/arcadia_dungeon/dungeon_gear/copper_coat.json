@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "slot": "armor",
+  "name": "arcadia_dungeon.gear.copper_coat",
+  "stats": ["health", "energy", "cooldown", "damage"]
+}

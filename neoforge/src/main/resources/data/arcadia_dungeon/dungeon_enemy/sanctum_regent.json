@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "health": 300,
+  "damage": 9,
+  "armor": 8,
+  "speed": 0.24,
+  "knockback_resistance": 1.0,
+  "follow_range": 48,
+  "attacks": [
+    {
+      "id": "slam",
+      "windup_ticks": 26,
+      "recover_ticks": 18,
+      "cooldown_ticks": 20,
+      "range": 4.5,
+      "radius": 4.5,
+      "damage": 1.2
+    },
+    {
+      "id": "charge",
+      "windup_ticks": 30,
+      "recover_ticks": 34,
+      "cooldown_ticks": 120,
+      "range": 22,
+      "radius": 1.5,
+      "damage": 1.5
+    },
+    {
+      "id": "volley",
+      "windup_ticks": 24,
+      "recover_ticks": 14,
+      "cooldown_ticks": 60,
+      "range": 24,
+      "radius": 0.4,
+      "damage": 0.7
+    },
+    {
+      "id": "summon",
+      "windup_ticks": 40,
+      "recover_ticks": 16,
+      "cooldown_ticks": 400,
+      "range": 48,
+      "radius": 1.4,
+      "damage": 0
+    },
+    {
+      "id": "eruption",
+      "windup_ticks": 30,
+      "recover_ticks": 80,
+      "cooldown_ticks": 100,
+      "range": 48,
+      "radius": 2.5,
+      "damage": 0.5
+    }
+  ]
+}

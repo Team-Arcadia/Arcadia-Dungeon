@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "permanent",
+  "title": "arcadia_dungeon.quest.legend_hunter.title",
+  "description": "arcadia_dungeon.quest.legend_hunter.description",
+  "objective": {
+    "type": "loot",
+    "rarity": "legendary",
+    "count": 1
+  },
+  "reward": {
+    "coins": 300,
+    "title": "arcadia_dungeon.title.legend_hunter"
+  }
+}

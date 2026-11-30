@@ -1,0 +1,7 @@
+{
+  "credit": "Arcadia Dungeon - tools/models/generate_gear_icons.py",
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcadia_dungeon:item/gear_talisman"
+  }
+}

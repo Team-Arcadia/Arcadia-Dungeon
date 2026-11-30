@@ -1,0 +1,79 @@
+package com.arcadia.dungeon.entity.enemy;
+
+import com.arcadia.dungeon.ArcadiaDungeon;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+
+/**
+ * Ennemis du sanctuaire, leur boss, et les deux entités de leurs attaques (zone annoncée, trait). Les zones et les
+ * traits ne sont ni sauvegardés ni invocables.
+ */
+public final class ModEnemies {
+
+    private static final DeferredRegister<EntityType<?>> TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, ArcadiaDungeon.MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SoldierEntity>> SOLDIER =
+            monster("sanctum_soldier", SoldierEntity::new, 0.7F, 2.0F, 1.75F);
+    public static final DeferredHolder<EntityType<?>, EntityType<MarksmanEntity>> MARKSMAN =
+            monster("sanctum_marksman", MarksmanEntity::new, 0.6F, 1.9F, 1.65F);
+    public static final DeferredHolder<EntityType<?>, EntityType<ArcanistEntity>> ARCANIST =
+            monster("sanctum_arcanist", ArcanistEntity::new, 0.6F, 1.95F, 1.7F);
+    public static final DeferredHolder<EntityType<?>, EntityType<ColossusEntity>> COLOSSUS =
+            monster("sanctum_colossus", ColossusEntity::new, 1.4F, 2.6F, 2.1F);
+    public static final DeferredHolder<EntityType<?>, EntityType<RegentEntity>> REGENT =
+            monster("sanctum_regent", RegentEntity::new, 1.5F, 3.6F, 3.1F);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HazardEntity>> HAZARD = TYPES.register("hazard",
+            () -> EntityType.Builder.<HazardEntity>of(HazardEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.1F)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":hazard"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BoltEntity>> BOLT = TYPES.register("bolt",
+            () -> EntityType.Builder.<BoltEntity>of(BoltEntity::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F)
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":bolt"));
+
+    private ModEnemies() {}
+
+    private static <T extends EnemyEntity> DeferredHolder<EntityType<?>, EntityType<T>> monster(
+            String name, EntityType.EntityFactory<T> factory, float width, float height, float eyes) {
+        return TYPES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MONSTER)
+                .sized(width, height)
+                .eyeHeight(eyes)
+                .clientTrackingRange(8)
+                .build(ArcadiaDungeon.MOD_ID + ":" + name));
+    }
+
+    /** Types des ennemis du mod (zones et traits exclus). */
+    public static List<EntityType<? extends EnemyEntity>> enemies() {
+        return List.of(SOLDIER.get(), MARKSMAN.get(), ARCANIST.get(), COLOSSUS.get(), REGENT.get());
+    }
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(SOLDIER.get(), EnemyEntity.attributes(SoldierEntity.DEFAULTS).build());
+            event.put(MARKSMAN.get(), EnemyEntity.attributes(MarksmanEntity.DEFAULTS).build());
+            event.put(ARCANIST.get(), EnemyEntity.attributes(ArcanistEntity.DEFAULTS).build());
+            event.put(COLOSSUS.get(), EnemyEntity.attributes(ColossusEntity.DEFAULTS).build());
+            event.put(REGENT.get(), EnemyEntity.attributes(RegentEntity.DEFAULTS).build());
+        });
+    }
+}

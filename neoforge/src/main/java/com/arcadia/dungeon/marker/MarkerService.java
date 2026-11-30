@@ -105,6 +105,12 @@ public final class MarkerService implements RunListener {
         return entry == null ? Optional.empty() : Optional.ofNullable(entry.runtime);
     }
 
+    /** Vrai si un coffre marqué de cette partie est à cette position. */
+    public boolean hasChestAt(RunInstance run, BlockPos pos) {
+        Entry entry = entries.get(run);
+        return entry != null && entry.runtime != null && entry.runtime.hasChestAt(pos);
+    }
+
     /** Vrai si le joueur est dans une partie dont un levier marqué est à cette position. */
     public boolean allowsLever(ServerPlayer player, BlockPos pos) {
         for (Entry entry : entries.values()) {

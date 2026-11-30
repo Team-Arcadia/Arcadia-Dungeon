@@ -18,19 +18,20 @@ class ProgressionTest {
     private static final String DUNGEON = "arcadia_dungeon:test";
 
     @Test
-    void levelsGoFromOneToTen() {
+    void levelsGoFromOneToTwenty() {
         assertEquals(1, Levels.levelFor(0));
         assertEquals(1, Levels.levelFor(99));
         assertEquals(2, Levels.levelFor(100));
-        assertEquals(10, Levels.levelFor(Levels.MAX_XP));
-        assertEquals(10, Levels.levelFor(Integer.MAX_VALUE));
+        assertEquals(20, Levels.levelFor(Levels.MAX_XP));
+        assertEquals(20, Levels.levelFor(Integer.MAX_VALUE));
+        assertEquals(10, Levels.levelFor(3200));
         for (int level = 2; level <= Levels.MAX_LEVEL; level++) {
             assertTrue(Levels.threshold(level) > Levels.threshold(level - 1));
             assertEquals(level, Levels.levelFor(Levels.threshold(level)));
             assertEquals(level - 1, Levels.levelFor(Levels.threshold(level) - 1));
         }
         assertThrows(IllegalArgumentException.class, () -> Levels.threshold(0));
-        assertThrows(IllegalArgumentException.class, () -> Levels.threshold(11));
+        assertThrows(IllegalArgumentException.class, () -> Levels.threshold(21));
     }
 
     @Test

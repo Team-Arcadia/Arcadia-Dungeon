@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"effect": "meteor", "cost": 45, "cooldown_seconds": 12, "params": {"damage": 10, "radius": 3.5, "range": 24}}
+  ],
+  "nodes": [
+    {"id": "insight", "column": 2, "row": 0, "effect": "energy", "max_rank": 3, "value": 10},
+    {"id": "mending", "column": 1, "row": 1, "effect": "energy_regen", "max_rank": 2, "requires": ["insight"], "value": 10},
+    {"id": "bloom", "column": 0, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["mending"], "skill": "healing_circle", "param": "heal", "value": 20},
+    {"id": "serenity", "column": 1, "row": 2, "effect": "skill_cooldown", "max_rank": 2, "requires": ["mending"], "skill": "healing_circle", "value": 15},
+    {"id": "vitality", "column": 0, "row": 3, "effect": "health", "max_rank": 2, "requires": ["bloom"], "value": 2},
+    {"id": "potency", "column": 3, "row": 1, "effect": "damage", "max_rank": 3, "requires": ["insight"], "value": 5},
+    {"id": "sharpened", "column": 3, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["potency"], "skill": "bolt", "param": "damage", "value": 20},
+    {"id": "thrift", "column": 4, "row": 2, "effect": "skill_cost", "max_rank": 2, "requires": ["potency"], "skill": "bolt", "value": 15},
+    {"id": "precision", "column": 4, "row": 3, "effect": "crit", "max_rank": 2, "requires": ["thrift"], "value": 5},
+    {"id": "starfall", "column": 2, "row": 4, "effect": "unlock_skill", "requires": ["mending", "potency"], "level": 6, "skill": "meteor"},
+    {"id": "cataclysm", "column": 2, "row": 5, "effect": "skill_param", "max_rank": 2, "requires": ["starfall"], "skill": "meteor", "param": "damage", "value": 25},
+    {"id": "comet_rain", "column": 2, "row": 6, "effect": "skill_cooldown", "max_rank": 2, "requires": ["cataclysm"], "level": 12, "skill": "meteor", "value": 15}
+  ]
+}

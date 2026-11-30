@@ -33,6 +33,10 @@ public final class ChestMarker extends Mechanism {
         this.pos = placed.min();
     }
 
+    public BlockPos pos() {
+        return pos;
+    }
+
     public boolean isFilled() {
         return filled;
     }

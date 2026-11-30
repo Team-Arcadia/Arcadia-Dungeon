@@ -43,7 +43,7 @@ public final class FxDraw {
     private float bx;
     private float by;
     private float bz;
-    private final float[] sides = new float[(MAX_SEGMENTS + 1) * 3];
+    private final FxDrawShapes shapes = new FxDrawShapes(this);
 
     void begin(BufferBuilder buffer, boolean procedural, double camX, double camY, double camZ, Vector3f cameraLeft,
                Vector3f cameraUp) {
@@ -63,6 +63,18 @@ public final class FxDraw {
 
     int quads() {
         return quads;
+    }
+
+    Vector3f left() {
+        return left;
+    }
+
+    Vector3f up() {
+        return up;
+    }
+
+    boolean procedural() {
+        return procedural;
     }
 
     public double cameraX() {
@@ -134,31 +146,7 @@ public final class FxDraw {
 
     /** Une des quatre runes de l'atlas, face à la caméra. */
     public void glyph(double x, double y, double z, float size, int glyph, int argb) {
-        if (alphaZero(argb) || !room()) {
-            return;
-        }
-        float h = size / 2;
-        float px = left.x * h;
-        float py = left.y * h;
-        float pz = left.z * h;
-        float qx = up.x * h;
-        float qy = up.y * h;
-        float qz = up.z * h;
-        float cx = (float) (x - camX);
-        float cy = (float) (y - camY);
-        float cz = (float) (z - camZ);
-        float cu = FxAtlas.u0(FxAtlas.GLYPHS);
-        float cv = FxAtlas.v0(FxAtlas.GLYPHS);
-        float span = 0.125f;
-        float u0 = cu + FxAtlas.glyphU(glyph) * 0.25f;
-        float v0 = cv + FxAtlas.glyphV(glyph) * 0.25f;
-        float u1 = u0 + span - 0.001f;
-        float v1 = v0 + span - 0.001f;
-        float c = code(0.5f);
-        vertex(cx - px - qx, cy - py - qy, cz - pz - qz, u1, v1 + c, argb);
-        vertex(cx - px + qx, cy - py + qy, cz - pz + qz, u1, v0 + c, argb);
-        vertex(cx + px + qx, cy + py + qy, cz + pz + qz, u0, v0 + c, argb);
-        vertex(cx + px - qx, cy + py - qy, cz + pz - qz, u0, v1 + c, argb);
+        shapes.glyph(x, y, z, size, glyph, argb);
     }
 
     /**
@@ -166,43 +154,12 @@ public final class FxDraw {
      * {@code hex} : motif hexagonal (Ingénieur), sinon rayons sacrés (Gardien).
      */
     public void shield(double x, double y, double z, float radius, boolean hex, float ripple, int argb) {
-        if (!procedural) {
-            sprite(x, y, z, radius * 2, 0, FxAtlas.RING, argb, 0.3f);
-            sprite(x, y, z, radius * 2, 0, FxAtlas.HALO, FxColors.withAlpha(argb, 0.25f), 0);
-            return;
-        }
-        proceduralSprite(x, y, z, radius * 2, hex ? SHIELD_HEX : SHIELD_SACRED, progressCode(0, ripple), argb);
+        shapes.shield(x, y, z, radius, hex, ripple, argb);
     }
 
     /** Onde de choc épaisse face à la caméra (explosion en l'air). */
     public void shockSphere(double x, double y, double z, float radius, int argb, long seed) {
-        if (!procedural) {
-            sprite(x, y, z, radius * 2, 0, FxAtlas.SHOCK, argb, 0.4f);
-            return;
-        }
-        proceduralSprite(x, y, z, radius * 2, SHOCKWAVE, seedCode(seed), argb);
-    }
-
-    private void proceduralSprite(double x, double y, double z, float size, int mode, int code, int argb) {
-        if (alphaZero(argb) || !room()) {
-            return;
-        }
-        float h = size / 2;
-        float px = left.x * h;
-        float py = left.y * h;
-        float pz = left.z * h;
-        float qx = up.x * h;
-        float qy = up.y * h;
-        float qz = up.z * h;
-        float cx = (float) (x - camX);
-        float cy = (float) (y - camY);
-        float cz = (float) (z - camZ);
-        float u = 2f * mode;
-        float v = 2f * code;
-        vertex(cx - px - qx, cy - py - qy, cz - pz - qz, u + 1, v, argb);
-        vertex(cx - px + qx, cy - py + qy, cz - pz + qz, u + 1, v + 1, argb);
-        vertex(cx + px + qx, cy + py + qy, cz + pz + qz, u, v + 1, argb);
-        vertex(cx + px - qx, cy + py - qy, cz + pz - qz, u, v, argb);
+        shapes.shockSphere(x, y, z, radius, argb, seed);
     }
 
     // ---------------------------------------------------------------- quads à plat et orientés
@@ -355,6 +312,33 @@ public final class FxDraw {
         vertex(b0x - ax, b0y - ay, b0z - az, u, v + 1, argb);
     }
 
+    /**
+     * Quad libre de quatre coins du monde (a, b, c, d dans l'ordre), texturé d'une part de case de l'atlas : u de
+     * {@code uA} à {@code uB} de a vers b, v de {@code vA} à {@code vB} de a vers d (fractions de la case). Sert aux
+     * maillages (anneaux, murs d'onde, sphères) construits par quads : une tranche fixe de la case {@link
+     * FxAtlas#HALO} ({@code vA == vB == 0.5}) donne un profil lumineux continu le long d'une bande.
+     */
+    public void quad(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy,
+                     double cz, double dx, double dy, double dz, int cell, float uA, float uB, float vA, float vB,
+                     int argb, float core) {
+        if (alphaZero(argb) || !room()) {
+            return;
+        }
+        float c = code(core);
+        float u0 = FxAtlas.u0(cell);
+        float uw = FxAtlas.u1(cell) - u0;
+        float v0 = FxAtlas.v0(cell);
+        float vw = FxAtlas.v1(cell) - v0;
+        float ua = u0 + uw * uA;
+        float ub = u0 + uw * uB;
+        float va = v0 + vw * vA + c;
+        float vb = v0 + vw * vB + c;
+        vertex((float) (ax - camX), (float) (ay - camY), (float) (az - camZ), ua, va, argb);
+        vertex((float) (bx - camX), (float) (by - camY), (float) (bz - camZ), ub, va, argb);
+        vertex((float) (cx - camX), (float) (cy - camY), (float) (cz - camZ), ub, vb, argb);
+        vertex((float) (dx - camX), (float) (dy - camY), (float) (dz - camZ), ua, vb, argb);
+    }
+
     /** Faisceau d'énergie à stries qui défilent. */
     public void beam(double x0, double y0, double z0, double x1, double y1, double z1, float width, int argb) {
         band(x0, y0, z0, x1, y1, z1, width, BEAM, 0, argb);
@@ -371,7 +355,7 @@ public final class FxDraw {
         streakCell(x0, y0, z0, x1, y1, z1, width, FxAtlas.STREAK, argb, core);
     }
 
-    private void streakCell(double x0, double y0, double z0, double x1, double y1, double z1, float width, int cell,
+    void streakCell(double x0, double y0, double z0, double x1, double y1, double z1, float width, int cell,
                             int argb, float core) {
         if (alphaZero(argb) || !side(x0, y0, z0, x1, y1, z1, width)) {
             return;
@@ -421,87 +405,13 @@ public final class FxDraw {
 
     /**
      * Ruban continu à travers des points {@code xyz} (3 valeurs par point, la tête d'abord) : largeur et couleur
-     * passent de la tête à la queue. Les segments partagent leurs bords : aucun trou dans les virages.
-     * {@code mode} 0 : dégradé doux de l'atlas, sinon motif procédural (u en travers, v le long).
+     * passent de la tête à la queue. Voir {@link FxDrawShapes#ribbon}.
      */
     public void ribbon(double[] xyz, int points, float widthHead, float widthTail, int argbHead, int argbTail, int mode,
                        long seed) {
-        int n = Math.min(points, MAX_SEGMENTS + 1);
-        if (n < 2) {
-            return;
-        }
-        if (mode != 0 && !procedural) {
-            mode = 0;
-        }
-        // Côtés par point : direction locale x vers la caméra.
-        for (int i = 0; i < n; i++) {
-            int a = Math.max(0, i - 1);
-            int b = Math.min(n - 1, i + 1);
-            float dx = (float) (xyz[a * 3] - xyz[b * 3]);
-            float dy = (float) (xyz[a * 3 + 1] - xyz[b * 3 + 1]);
-            float dz = (float) (xyz[a * 3 + 2] - xyz[b * 3 + 2]);
-            float mx = (float) (camX - xyz[i * 3]);
-            float my = (float) (camY - xyz[i * 3 + 1]);
-            float mz = (float) (camZ - xyz[i * 3 + 2]);
-            float sx = dy * mz - dz * my;
-            float sy = dz * mx - dx * mz;
-            float sz = dx * my - dy * mx;
-            float len = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-            float t = (float) i / (n - 1);
-            float k = len < 1e-6f ? 0 : (widthHead + (widthTail - widthHead) * t) / 2 / len;
-            sides[i * 3] = sx * k;
-            sides[i * 3 + 1] = sy * k;
-            sides[i * 3 + 2] = sz * k;
-        }
-        int code = seedCode(seed);
-        float uLeft = mode == 0 ? (FxAtlas.u0(FxAtlas.STREAK) + FxAtlas.u1(FxAtlas.STREAK)) / 2 : 2f * mode;
-        float uRight = mode == 0 ? uLeft : 2f * mode + 1;
-        for (int i = 0; i + 1 < n; i++) {
-            if (!room()) {
-                return;
-            }
-            float t0 = (float) i / (n - 1);
-            float t1 = (float) (i + 1) / (n - 1);
-            int c0 = mix(argbHead, argbTail, t0);
-            int c1 = mix(argbHead, argbTail, t1);
-            float p0x = (float) (xyz[i * 3] - camX);
-            float p0y = (float) (xyz[i * 3 + 1] - camY);
-            float p0z = (float) (xyz[i * 3 + 2] - camZ);
-            float p1x = (float) (xyz[i * 3 + 3] - camX);
-            float p1y = (float) (xyz[i * 3 + 4] - camY);
-            float p1z = (float) (xyz[i * 3 + 5] - camZ);
-            float s0x = sides[i * 3];
-            float s0y = sides[i * 3 + 1];
-            float s0z = sides[i * 3 + 2];
-            float s1x = sides[i * 3 + 3];
-            float s1y = sides[i * 3 + 4];
-            float s1z = sides[i * 3 + 5];
-            float va;
-            float vb;
-            float vLeft;
-            float vRight;
-            if (mode == 0) {
-                vLeft = FxAtlas.v0(FxAtlas.STREAK) + code(0.6f);
-                vRight = FxAtlas.v1(FxAtlas.STREAK) + code(0.6f);
-                va = vb = 0;
-            } else {
-                vLeft = vRight = 0;
-                va = 2f * code + t0;
-                vb = 2f * code + t1;
-            }
-            if (mode == 0) {
-                vertex(p0x - s0x, p0y - s0y, p0z - s0z, uLeft, vLeft, c0);
-                vertex(p0x + s0x, p0y + s0y, p0z + s0z, uLeft, vRight, c0);
-                vertex(p1x + s1x, p1y + s1y, p1z + s1z, uLeft, vRight, c1);
-                vertex(p1x - s1x, p1y - s1y, p1z - s1z, uLeft, vLeft, c1);
-            } else {
-                vertex(p0x - s0x, p0y - s0y, p0z - s0z, uLeft, va, c0);
-                vertex(p0x + s0x, p0y + s0y, p0z + s0z, uRight, va, c0);
-                vertex(p1x + s1x, p1y + s1y, p1z + s1z, uRight, vb, c1);
-                vertex(p1x - s1x, p1y - s1y, p1z - s1z, uLeft, vb, c1);
-            }
-        }
+        shapes.ribbon(xyz, points, widthHead, widthTail, argbHead, argbTail, mode, seed);
     }
+
 
     /** Ancienne traînée : ruban qui s'affine et s'efface vers la queue. */
     public void trail(double[] xyz, int points, float width, int argb) {
@@ -509,55 +419,14 @@ public final class FxDraw {
     }
 
     /**
-     * Éclair ramifié de forme fixée par {@code seed} : mêmes zigzags chez tous les joueurs ; chaque segment est
-     * un arc électrique animé par le shader, avec un halo. {@code branches} ramifications au plus.
+     * Éclair ramifié de forme fixée par {@code seed} : mêmes zigzags chez tous les joueurs. Voir
+     * {@link FxDrawShapes#lightning}.
      */
     public void lightning(double x0, double y0, double z0, double x1, double y1, double z1, long seed, int segments,
                           float jitter, float width, int argb, int branches) {
-        int n = Math.max(1, Math.min(segments, MAX_SEGMENTS));
-        double px = x0;
-        double py = y0;
-        double pz = z0;
-        int made = 0;
-        double len = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
-        for (int i = 1; i <= n; i++) {
-            double t = (double) i / n;
-            double qx = x0 + (x1 - x0) * t;
-            double qy = y0 + (y1 - y0) * t;
-            double qz = z0 + (z1 - z0) * t;
-            if (i < n) {
-                qx += signed(seed, i * 3) * jitter;
-                qy += signed(seed, i * 3 + 1) * jitter;
-                qz += signed(seed, i * 3 + 2) * jitter;
-            }
-            arcSegment(px, py, pz, qx, qy, qz, width, argb, seed + i);
-            if (made < branches && i < n && signed(seed, 200 + i) > 0.2f) {
-                made++;
-                double bl = len * (0.18 + 0.15 * (signed(seed, 300 + i) + 1));
-                double bx = qx + signed(seed, 400 + i) * bl;
-                double by = qy + signed(seed, 500 + i) * bl * 0.6;
-                double bz = qz + signed(seed, 600 + i) * bl;
-                double sx = qx;
-                double sy = qy;
-                double sz = qz;
-                int bn = 4;
-                for (int k = 1; k <= bn; k++) {
-                    double bt = (double) k / bn;
-                    double ex = qx + (bx - qx) * bt + (k < bn ? signed(seed, 700 + i * 8 + k) * jitter * 0.6 : 0);
-                    double ey = qy + (by - qy) * bt + (k < bn ? signed(seed, 800 + i * 8 + k) * jitter * 0.6 : 0);
-                    double ez = qz + (bz - qz) * bt + (k < bn ? signed(seed, 900 + i * 8 + k) * jitter * 0.6 : 0);
-                    arcSegment(sx, sy, sz, ex, ey, ez, width * 0.55f * (1 - (float) bt * 0.5f),
-                            FxColors.withAlpha(argb, ((argb >>> 24) / 255f) * (1 - (float) bt * 0.6f)), seed + 50 + k);
-                    sx = ex;
-                    sy = ey;
-                    sz = ez;
-                }
-            }
-            px = qx;
-            py = qy;
-            pz = qz;
-        }
+        shapes.lightning(x0, y0, z0, x1, y1, z1, seed, segments, jitter, width, argb, branches);
     }
+
 
     /** Ancienne signature : éclair sans ramification. */
     public void lightning(double x0, double y0, double z0, double x1, double y1, double z1, long seed, int segments,
@@ -565,16 +434,6 @@ public final class FxDraw {
         lightning(x0, y0, z0, x1, y1, z1, seed, segments, jitter, width, argb, 0);
     }
 
-    private void arcSegment(double x0, double y0, double z0, double x1, double y1, double z1, float width, int argb,
-                            long seed) {
-        if (procedural) {
-            band(x0, y0, z0, x1, y1, z1, width * 3f, ELECTRIC, seedCode(seed), argb);
-        } else {
-            streakCell(x0, y0, z0, x1, y1, z1, width * 2.5f, FxAtlas.STREAK, argb, 0.8f);
-        }
-        streakCell(x0, y0, z0, x1, y1, z1, width * 0.6f, FxAtlas.STREAK, FxColors.withAlpha(FxColors.WHITE,
-                (argb >>> 24) / 255f * 0.8f), 1);
-    }
 
     // ---------------------------------------------------------------- outils
 
@@ -608,24 +467,24 @@ public final class FxDraw {
                 | (Math.round(ag + ((b >> 8 & 0xFF) - ag) * t) << 8) | Math.round(ab + ((b & 0xFF) - ab) * t);
     }
 
-    private static int progressCode(int variant, float progress) {
+    static int progressCode(int variant, float progress) {
         return (variant & 3) * 64 + Math.round(Math.max(0, Math.min(1, progress)) * 63);
     }
 
-    private static int seedCode(long seed) {
+    static int seedCode(long seed) {
         return (int) ((seed ^ seed >>> 17) & 0xFF);
     }
 
     /** Décalage de v qui code la part de blanc d'une case de l'atlas. */
-    private static float code(float core) {
+    static float code(float core) {
         return 2f * Math.round(Math.max(0, Math.min(1, core)) * 255);
     }
 
-    private static boolean alphaZero(int argb) {
+    static boolean alphaZero(int argb) {
         return (argb >>> 24) == 0;
     }
 
-    private boolean room() {
+    boolean room() {
         if (buffer == null || quads >= MAX_QUADS) {
             return false;
         }
@@ -633,7 +492,7 @@ public final class FxDraw {
         return true;
     }
 
-    private void vertex(float x, float y, float z, float u, float v, int argb) {
+    void vertex(float x, float y, float z, float u, float v, int argb) {
         buffer.addVertex(x, y, z).setUv(u, v).setColor(argb);
     }
 }

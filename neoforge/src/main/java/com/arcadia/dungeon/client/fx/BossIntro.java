@@ -49,6 +49,9 @@ public final class BossIntro {
     private static float savedPitch;
     private static Level level;
     private static Supplier<Component> name = Component::empty;
+    /** Durée de l'intro en cours : prolongée par une scène de dialogue du boss. */
+    private static int duration = BossTimelines.INTRO_TICKS;
+    private static int extra;
 
     private BossIntro() {}
 
@@ -76,6 +79,8 @@ public final class BossIntro {
         }
         active = true;
         age = 0;
+        duration = BossTimelines.INTRO_TICKS + extra;
+        extra = 0;
         bossId = id;
         tx = x;
         ty = y + 2;
@@ -83,6 +88,19 @@ public final class BossIntro {
         savedYaw = player.getYRot();
         savedPitch = player.getXRot();
         level = minecraft.level;
+    }
+
+    /**
+     * Prolonge l'intro de {@code ticks} (scène de dialogue du boss) : l'intro en cours, ou la prochaine si la scène
+     * arrive avant elle.
+     */
+    public static void extend(int ticks) {
+        int value = Math.max(0, Math.min(ticks, 20 * 30));
+        if (active) {
+            duration = Math.max(duration, BossTimelines.INTRO_TICKS + value);
+        } else if (FxConfig.bossIntro()) {
+            extra = value;
+        }
     }
 
     /** Fin de l'intro (Échap, fin du temps, déconnexion...). Idempotent. */
@@ -104,7 +122,7 @@ public final class BossIntro {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null || minecraft.level == null || minecraft.level != level || !player.isAlive()
-                || ++age >= BossTimelines.INTRO_TICKS) {
+                || ++age >= duration) {
             stop();
             return;
         }
@@ -130,7 +148,7 @@ public final class BossIntro {
     /** 0 → 1 à l'entrée, 1 → 0 à la sortie, courbes douces. */
     private static float blend(float t) {
         float in = FxCurves.easeOutCubic(FxCurves.clamp(t / BLEND_IN));
-        float out = FxCurves.easeOutCubic(FxCurves.clamp((BossTimelines.INTRO_TICKS - t) / BLEND_OUT));
+        float out = FxCurves.easeOutCubic(FxCurves.clamp((duration - t) / BLEND_OUT));
         return Math.min(in, out);
     }
 
@@ -181,7 +199,8 @@ public final class BossIntro {
     }
 
     private static void layer(RenderGuiLayerEvent.Pre event) {
-        if (active && !event.getName().equals(LAYER) && !event.getName().equals(SCREEN_FX)) {
+        if (active && !event.getName().equals(LAYER) && !event.getName().equals(SCREEN_FX)
+                && !event.getName().equals(com.arcadia.dungeon.client.dialogue.DialogueOverlay.LAYER)) {
             event.setCanceled(true);
         }
     }
@@ -212,7 +231,9 @@ public final class BossIntro {
             graphics.fill(0, bar, w, bar + 1, FxColors.withAlpha(0xFFB87333, 0.6f * k));
             graphics.fill(0, h - bar - 1, w, h - bar, FxColors.withAlpha(0xFFB87333, 0.6f * k));
         }
-        float textK = FxCurves.clamp((age - 8) / 8f) * k;
+        // Avec une scène de dialogue, le nom est dans le cartouche de la boîte.
+        float textK = com.arcadia.dungeon.client.dialogue.DialogueOverlay.active() ? 0
+                : FxCurves.clamp((age - 8) / 8f) * k;
         if (textK > 0.05f) {
             Minecraft minecraft = Minecraft.getInstance();
             int alpha = Math.max(5, Math.round(textK * 255)) << 24;

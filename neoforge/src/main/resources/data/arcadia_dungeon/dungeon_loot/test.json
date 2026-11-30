@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "enemy": {
+      "chance": 0.25,
+      "rolls": 1,
+      "item_level_bonus": 0,
+      "rarity": { "common": 60, "uncommon": 30, "rare": 10 },
+      "entries": [
+        { "gear": "arcadia_dungeon:copper_coat", "weight": 1 },
+        { "gear": "arcadia_dungeon:cog_talisman", "weight": 1 },
+        { "gear": "arcadia_dungeon:focus_ring", "weight": 1 }
+      ]
+    },
+    "chest": {
+      "chance": 1,
+      "rolls": 1,
+      "item_level_bonus": 1,
+      "rarity": { "uncommon": 60, "rare": 30, "epic": 10 },
+      "entries": [
+        { "gear": "arcadia_dungeon:class_weapon", "weight": 1 },
+        { "gear": "arcadia_dungeon:focus_ring", "weight": 1 }
+      ]
+    },
+    "boss": {
+      "chance": 1,
+      "rolls": 2,
+      "item_level_bonus": 2,
+      "rarity": { "rare": 50, "epic": 35, "legendary": 15 },
+      "entries": [
+        { "gear": "arcadia_dungeon:class_weapon", "weight": 2 },
+        { "gear": "arcadia_dungeon:copper_coat", "weight": 1 },
+        { "gear": "arcadia_dungeon:cog_talisman", "weight": 1 },
+        { "gear": "arcadia_dungeon:focus_ring", "weight": 1 }
+      ]
+    }
+  }
+}

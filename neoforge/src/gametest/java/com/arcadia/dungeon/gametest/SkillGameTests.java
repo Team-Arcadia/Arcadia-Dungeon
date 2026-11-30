@@ -13,6 +13,7 @@ import com.arcadia.dungeon.skill.SkillAnswer;
 import com.arcadia.dungeon.skill.SkillEvents;
 import com.arcadia.dungeon.skill.SkillService;
 import com.arcadia.dungeon.skill.SkillState;
+import com.arcadia.dungeon.skill.Turrets;
 import com.arcadia.dungeon.world.InstanceSlots;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -86,7 +88,7 @@ public final class SkillGameTests {
         RunManager runs = runs(helper);
         var sequence = helper.startSequence();
         for (String[] pair : new String[][] {{GUARDIAN, "guardian_hammer"}, {MAGE, "mage_staff"},
-                {ENGINEER, "engineer_wrench"}}) {
+                {ENGINEER, "engineer_wrench"}, {"arcadia_dungeon:hunter", "hunter_bow"}}) {
             AtomicReference<ServerPlayer> player = new AtomicReference<>();
             sequence = sequence
                     .thenExecute(() -> {
@@ -238,6 +240,30 @@ public final class SkillGameTests {
                     zombie.get().discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Tourelle : elle ne vise qu'une cible en vue ; un mur plein entre le canon et le mob bloque le tir. */
+    @GameTest(template = "empty", batch = "skills")
+    public static void turretNeedsLineOfSight(GameTestHelper helper) {
+        Zombie gun = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 0));
+        Zombie target = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 5));
+        gun.setNoAi(true);
+        target.setNoAi(true);
+        helper.assertTrue(Turrets.sees(gun, target), "cible en vue refusée");
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 1; y <= 6; y++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
+            }
+        }
+        helper.assertTrue(!Turrets.sees(gun, target), "tir à travers un mur");
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 1; y <= 6; y++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.AIR);
+            }
+        }
+        gun.discard();
+        target.discard();
+        helper.succeed();
     }
 
     /** Tourelle : entité du mod, blesse un mob, puis se replie et disparaît seule à la fin de sa durée. */

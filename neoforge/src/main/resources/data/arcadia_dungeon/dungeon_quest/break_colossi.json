@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 6,
+  "title": "arcadia_dungeon.quest.break_colossi.title",
+  "description": "arcadia_dungeon.quest.break_colossi.description",
+  "objective": {
+    "type": "kill",
+    "target": "arcadia_dungeon:sanctum_colossus",
+    "count": 3
+  },
+  "reward": {
+    "coins": 60,
+    "xp": 150
+  }
+}

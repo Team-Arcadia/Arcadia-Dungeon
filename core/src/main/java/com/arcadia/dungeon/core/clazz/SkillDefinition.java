@@ -29,6 +29,16 @@ public record SkillDefinition(SkillEffect effect, double cost, int cooldownTicks
         return Ticks.fromSeconds(param(name), name);
     }
 
+    /** La même compétence, paramètres, coût et recharge changés (talents). */
+    public SkillDefinition with(Map<String, Double> newParams, double newCost, int newCooldownTicks) {
+        return new SkillDefinition(effect, newCost, newCooldownTicks, newParams);
+    }
+
+    /** Règles d'une compétence hors d'une classe (talents) : paramètres permis, coût au plus {@code maxCost}. */
+    public java.util.List<String> problems(double maxCost) {
+        return ClassValidator.skillProblems(this, maxCost);
+    }
+
     public String nameKey() {
         return "arcadia_dungeon.skill." + effect.id() + ".name";
     }

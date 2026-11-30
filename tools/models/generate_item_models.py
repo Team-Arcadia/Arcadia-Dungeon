@@ -262,6 +262,93 @@ def engineer_wrench():
     ]
 
 
+# Arc du chasseur : arc composite mécanique. Axe y, grip au centre, tir vers -z, corde côté +z.
+# Quatre états (repos, trois tirages) : les branches fléchissent, la corde se creuse, la flèche s'encoche.
+BOW_C = 8.0                       # hauteur du centre (flèche, noeud de la corde)
+BOW_POSES = {                     # angles des deux segments de branche, hauteur de la corde tirée
+    "rest": (22.5, 22.5, None),
+    "pulling_0": (22.5, 22.5, 3.0),
+    "pulling_1": (22.5, 45.0, 5.5),
+    "pulling_2": (45.0, 45.0, "full"),
+}
+BOW_LEN_A, BOW_LEN_B = 3.5, 3.0
+
+
+def bow_limb(side, a, b):
+    """Branche haute (side = 1) ou basse (-1) : (cubes, pointe (y, z))."""
+    tag = "up" if side == 1 else "low"
+    root = BOW_C + side * 3.5
+    cubes = []
+    lo_a, hi_a = sorted((root, root + side * BOW_LEN_A))
+    cubes.append(Cube(f"limb_{tag}_a", [7.25, lo_a, 7.25], [8.75, hi_a, 8.75], "wood", "x", side * a, [8, root, 8]))
+    cubes.append(Cube(f"limb_{tag}_rune", [7.7, lo_a + 0.4, 7.1], [8.3, hi_a - 0.4, 7.3], "glow",
+                      "x", side * a, [8, root, 8]))
+    jy = root + side * BOW_LEN_A * math.cos(math.radians(a))
+    jz = 8 + BOW_LEN_A * math.sin(math.radians(a))
+    cubes.append(Cube(f"joint_{tag}", [7.1, jy - 0.45, jz - 0.8], [8.9, jy + 0.45, jz + 0.8], "brass",
+                      "x", side * a, [8, jy, jz]))
+    lo_b, hi_b = sorted((jy, jy + side * BOW_LEN_B))
+    cubes.append(Cube(f"limb_{tag}_b", [7.4, lo_b, jz - 0.6], [8.6, hi_b, jz + 0.6], "copper",
+                      "x", side * b, [8, jy, jz]))
+    ty = jy + side * BOW_LEN_B * math.cos(math.radians(b))
+    tz = jz + BOW_LEN_B * math.sin(math.radians(b))
+    cubes.append(Cube(f"pulley_{tag}", [7, ty - 1.3, tz - 1.3], [9, ty + 1.3, tz + 1.3], "brass"))
+    cubes.append(Cube(f"pulley_{tag}_45", [7, ty - 0.95, tz - 0.95], [9, ty + 0.95, tz + 0.95], "brass",
+                      "x", 45, [8, ty, tz]))
+    cubes.append(Cube(f"axle_{tag}", [6.6, ty - 0.4, tz - 0.4], [9.4, ty + 0.4, tz + 0.4], "rivet"))
+    return cubes, (ty, tz)
+
+
+def hunter_bow(pose="rest"):
+    a, b, h = BOW_POSES[pose]
+    cubes = [
+        Cube("grip", [7, 4.5, 6.75], [9, 7.5, 9.25], "leather"),
+        Cube("grip_band_low", [6.85, 4.5, 6.6], [9.15, 4.8, 9.4], "copper"),
+        Cube("grip_band_high", [6.85, 7.2, 6.6], [9.15, 7.5, 9.4], "copper"),
+        Cube("cap_low", [6.9, 4.0, 6.6], [9.1, 4.5, 9.4], "copper_dark"),
+        Cube("spine", [7.4, 4.5, 9.25], [8.6, 7.5, 9.8], "steel_dark"),
+        Cube("rest_shelf", [7.5, 7.5, 5.75], [8.5, 7.7, 7.0], "steel"),
+        Cube("riser", [6.75, 8.5, 6.5], [9.25, 11.5, 9.5], "copper_dark"),
+        Cube("riser_plate", [7, 8.7, 6.2], [9, 11.3, 6.5], "copper"),
+        Cube("crystal", [7.3, 9.3, 5.7], [8.7, 10.7, 6.9], "glow", "x", 45, [8, 10, 6.3]),
+        Cube("gear_right", [9.25, 9.3, 7.2], [9.6, 10.9, 8.8], "brass"),
+        Cube("gear_right_45", [9.25, 9.5, 7.4], [9.6, 10.7, 8.6], "brass", "x", 45, [9.4, 10.1, 8]),
+        Cube("gear_right_core", [9.55, 9.85, 7.75], [9.8, 10.35, 8.25], "rivet"),
+        Cube("gear_left", [6.4, 9.3, 7.2], [6.75, 10.9, 8.8], "brass"),
+        Cube("gear_left_45", [6.4, 9.5, 7.4], [6.75, 10.7, 8.6], "brass", "x", 45, [6.6, 10.1, 8]),
+        Cube("gear_left_core", [6.2, 9.85, 7.75], [6.45, 10.35, 8.25], "rivet"),
+    ]
+    tips = []
+    for side in (1, -1):
+        limb, tip = bow_limb(side, a, b)
+        cubes += limb
+        tips.append(tip)
+    ty, tz = tips[0]
+    zs = tz + 1.35
+    ylow = 2 * BOW_C - ty
+    if h is None:
+        cubes.append(Cube("string", [7.75, ylow, zs - 0.25], [8.25, ty, zs + 0.25], "ink_light"))
+        return cubes
+    if h == "full":
+        h = ty - BOW_C
+    k = math.tan(math.radians(22.5))
+    zj = zs + h * k
+    length = h / math.cos(math.radians(22.5))
+    jy, jl = ty - h, ylow + h
+    cubes.append(Cube("string_up", [7.75, jy, zj - 0.25], [8.25, jy + length, zj + 0.25], "ink_light",
+                      "x", -22.5, [8, jy, zj]))
+    cubes.append(Cube("string_low", [7.75, jl - length, zj - 0.25], [8.25, jl, zj + 0.25], "ink_light",
+                      "x", 22.5, [8, jl, zj]))
+    if jy - jl > 0.01:
+        cubes.append(Cube("string_mid", [7.75, jl, zj - 0.25], [8.25, jy, zj + 0.25], "ink_light"))
+    cubes.append(Cube("nock", [7.6, 7.6, zj - 0.3], [8.4, 8.4, zj + 0.3], "brass"))
+    cubes.append(Cube("arrow_shaft", [7.75, 7.75, 3.0], [8.25, 8.25, zj + 0.6], "glow"))
+    cubes.append(Cube("arrow_head", [7.45, 7.45, 2.4], [8.55, 8.55, 3.6], "glow"))
+    cubes.append(Cube("fletch_v", [7.9, 7.3, zj - 3.0], [8.1, 8.7, zj - 1.0], "accent"))
+    cubes.append(Cube("fletch_h", [7.3, 7.9, zj - 3.0], [8.7, 8.1, zj - 1.0], "accent"))
+    return cubes
+
+
 # grip : point tenu en main (pixels du modèle) ; tip : pointe de l'objet (d'où partiraient les effets).
 ITEMS = {
     "guardian_hammer": {"cubes": guardian_hammer, "accent": (0xF2, 0xB5, 0x44), "kind": "weapon",
@@ -272,6 +359,9 @@ ITEMS = {
                    "grip": [8, 2.5, 8], "tip": [8, 24, 8]},
     "engineer_wrench": {"cubes": engineer_wrench, "accent": (0x5C, 0xF2, 0xB0), "kind": "weapon",
                         "grip": [8, 1.75, 8], "tip": [8, 16.5, 8]},
+    # tip : pointe de la flèche encochée (au repos, le centre de la corde est en [8, 8, 12.5]).
+    "hunter_bow": {"cubes": hunter_bow, "accent": (0xFF, 0x7A, 0x6B), "kind": "bow",
+                   "grip": [8, 6, 8], "tip": [8, 8, 2.4]},
 }
 
 # ---------------------------------------------------------------- présentations (display)
@@ -358,6 +448,40 @@ def weapon_display(cubes, grip):
         "ground": fitted(cubes, [0, 0, 0], 8, 0.5),
         "fixed": fitted(cubes, [0, 180, -45], 15, 1.0),
     }
+
+
+def euler(m):
+    """Angles (x, y, z) en degrés tels que matrix([x, y, z]) == m."""
+    return [math.degrees(math.atan2(-m[1][2], m[2][2])), math.degrees(math.asin(m[0][2])),
+            math.degrees(math.atan2(-m[0][1], m[0][0]))]
+
+
+# Arc vanilla (item/bow) : sprite en diagonale, tir vers le haut à droite (1, 1), pointes des
+# branches sur (1, -1). Chez nous : branches sur y, tir vers -z, corde côté +z.
+_S = 2 ** -0.5
+BOW_FRAME = [[0, _S, -_S], [0, -_S, -_S], [-1, 0, 0]]
+
+
+def bow_display(cubes, grip):
+    g = centered(grip)
+    out = {}
+    for name, rot_v, t_v, s in (("thirdperson_righthand", [-80, 260, -40], [-1, -2, 2.5], 0.9),
+                                ("firstperson_righthand", [0, -90, 25], [1.13, 3.2, 1.13], 0.68)):
+        rot_mine = euler(mul(matrix(rot_v), BOW_FRAME))
+        out[name] = matched(rot_v, t_v, s, [0, 0, 0], rot_mine, g)
+        # arc symétrique en x : la main gauche reprend la pose, que Minecraft reflète
+        out[name.replace("right", "left")] = dict(out[name])
+    # Première personne : un sprite plat s'accommode de la pose vanilla, pas un arc en relief (il pointait vers la
+    # caméra). Arc droit, branches vers le haut, tir vers l'avant ; la pose d'arc vanilla (lacet de 35°) l'oriente
+    # ensuite vers le viseur pendant qu'on le tend.
+    out["firstperson_righthand"] = matched([0, -90, 25], [1.13, 3.2, 1.13], 0.42, [0, 0, 0], [0, 0, -8], g)
+    out["firstperson_lefthand"] = matched([0, 90, -25], [1.13, 3.2, 1.13], 0.42, [0, 0, 0], [0, 0, 8], g)
+    tilt = euler(mul(mul(matrix([0, 0, 40]), matrix([15, 0, 0])), matrix([0, -65, 0])))
+    flat = euler(mul(matrix([0, 0, 45]), matrix([0, -90, 0])))
+    out["gui"] = fitted(cubes, tilt, 15.5, 1.0)
+    out["ground"] = fitted(cubes, [0, -90, 0], 8, 0.5)
+    out["fixed"] = fitted(cubes, flat, 14, 1.0)
+    return out
 
 
 # Bouclier vanilla (item/shield, item/shield_blocking) : plaque dans le plan XY, face vers +z.
@@ -477,6 +601,16 @@ def main():
                         "display": shield_display(cubes, SHIELD_BLOCKING)}
             write_json(ASSETS / "models/item" / f"{name}_blocking.json", blocking)
             overrides = [{"predicate": {"blocking": 1}, "model": f"{NAMESPACE}:item/{name}_blocking"}]
+        elif spec["kind"] == "bow":
+            display = bow_display(cubes, spec["grip"])
+            overrides = []
+            for pull_name, pull in (("pulling_0", None), ("pulling_1", 0.65), ("pulling_2", 0.9)):
+                pulled = hunter_bow(pull_name)
+                check(f"{name}_{pull_name}", pulled)
+                write_json(ASSETS / "models/item" / f"{name}_{pull_name}.json",
+                           model_json(name, pulled, display))
+                predicate = {"pulling": 1} if pull is None else {"pulling": 1, "pull": pull}
+                overrides.append({"predicate": predicate, "model": f"{NAMESPACE}:item/{name}_{pull_name}"})
         else:
             display = weapon_display(cubes, spec["grip"])
         write_json(ASSETS / "models/item" / f"{name}.json", model_json(name, cubes, display, overrides))

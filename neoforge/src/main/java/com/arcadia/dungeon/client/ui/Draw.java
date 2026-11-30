@@ -183,6 +183,9 @@ public final class Draw {
     private static final String[] GEAR = {
             "....XXX....", ".X..XXX..X.", ".XXXXXXXXX.", "..XXX.XXX..", "XXXX...XXXX", "XXX.....XXX",
             "XXXX...XXXX", "..XXX.XXX..", ".XXXXXXXXX.", ".X..XXX..X.", "....XXX...."};
+    private static final String[] PAW = {
+            "..XX...XX..", ".XXXX.XXXX.", ".XXXX.XXXX.", "..XX...XX..", "X.........X", "XX..XXX..XX",
+            "XX.XXXXX.XX", "..XXXXXXX..", "..XXXXXXX..", "...XXXXX...", "....XXX...."};
     private static final String[] RUNE = {
             ".....X.....", "....XXX....", "...XX.XX...", "..XX...XX..", ".XX.....XX.", "XX...X...XX",
             ".XX.....XX.", "..XX...XX..", "...XX.XX...", "....XXX....", ".....X....."};
@@ -190,10 +193,11 @@ public final class Draw {
     /** Taille d'un emblème en pixels de motif. */
     public static final int EMBLEM = 11;
 
-    /** Emblème de classe dessiné en code : bouclier, étoile arcanique, engrenage ; rune si inconnue. */
+    /** Emblème de classe dessiné en code : bouclier, étoile arcanique, engrenage, empreinte ; rune si inconnue. */
     public static void emblem(GuiGraphics g, String classId, int x, int y, int scale, int color) {
         String[] mask = classId == null ? RUNE : classId.endsWith(":guardian") ? SHIELD
-                : classId.endsWith(":mage") ? STAR : classId.endsWith(":engineer") ? GEAR : RUNE;
+                : classId.endsWith(":mage") ? STAR : classId.endsWith(":engineer") ? GEAR
+                : classId.endsWith(":hunter") ? PAW : RUNE;
         int shadow = Theme.alpha(0xFF000000, ((color >>> 24) / 255f) * 0.6f);
         for (int pass = 0; pass < 2; pass++) {
             int ox = pass == 0 ? 1 : 0;

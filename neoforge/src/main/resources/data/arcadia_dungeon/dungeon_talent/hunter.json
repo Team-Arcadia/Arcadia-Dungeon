@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"effect": "mark", "cost": 30, "cooldown_seconds": 20, "params": {"range": 24, "duration_seconds": 8, "damage_multiplier": 1.3}}
+  ],
+  "nodes": [
+    {"id": "keen_eye", "column": 2, "row": 0, "effect": "crit", "max_rank": 3, "value": 3},
+    {"id": "bonded_core", "column": 1, "row": 1, "effect": "familiar_health", "max_rank": 3, "requires": ["keen_eye"], "value": 15},
+    {"id": "honed_fangs", "column": 0, "row": 2, "effect": "familiar_damage", "max_rank": 3, "requires": ["bonded_core"], "value": 15},
+    {"id": "swift_rebuild", "column": 1, "row": 2, "effect": "familiar_respawn", "max_rank": 2, "requires": ["bonded_core"], "value": 15},
+    {"id": "savage_leap", "column": 0, "row": 3, "effect": "skill_param", "max_rank": 2, "requires": ["honed_fangs"], "skill": "pounce", "param": "damage", "value": 25},
+    {"id": "fletching", "column": 3, "row": 1, "effect": "damage", "max_rank": 3, "requires": ["keen_eye"], "value": 5},
+    {"id": "wide_rain", "column": 3, "row": 2, "effect": "skill_param", "max_rank": 2, "requires": ["fletching"], "skill": "volley", "param": "radius", "value": 20},
+    {"id": "quick_quiver", "column": 4, "row": 2, "effect": "skill_cooldown", "max_rank": 2, "requires": ["fletching"], "skill": "volley", "value": 15},
+    {"id": "trail_stamina", "column": 4, "row": 3, "effect": "energy", "max_rank": 2, "requires": ["quick_quiver"], "value": 10},
+    {"id": "hunters_mark", "column": 2, "row": 4, "effect": "unlock_skill", "requires": ["bonded_core", "fletching"], "level": 6, "skill": "mark"},
+    {"id": "patient_stalk", "column": 2, "row": 5, "effect": "skill_param", "max_rank": 2, "requires": ["hunters_mark"], "skill": "mark", "param": "duration_seconds", "value": 25},
+    {"id": "pack_instinct", "column": 2, "row": 6, "effect": "familiar_damage", "max_rank": 2, "requires": ["patient_stalk"], "level": 12, "value": 20}
+  ]
+}

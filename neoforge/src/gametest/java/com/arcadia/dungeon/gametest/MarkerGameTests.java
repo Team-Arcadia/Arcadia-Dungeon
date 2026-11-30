@@ -3,33 +3,25 @@ package com.arcadia.dungeon.gametest;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
-import com.arcadia.dungeon.core.grid.BlockPoint;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.kit.marker.Facing;
-import com.arcadia.dungeon.core.kit.marker.Marker;
-import com.arcadia.dungeon.core.kit.marker.MarkerParser;
-import com.arcadia.dungeon.core.kit.marker.MarkerValidator;
 import com.arcadia.dungeon.marker.ArrowTrap;
 import com.arcadia.dungeon.marker.ChestMarker;
 import com.arcadia.dungeon.marker.FireJet;
 import com.arcadia.dungeon.marker.HiddenDoor;
-import com.arcadia.dungeon.marker.MarkerContext;
 import com.arcadia.dungeon.marker.MarkerRuntime;
 import com.arcadia.dungeon.marker.PitTrap;
 import com.arcadia.dungeon.marker.SpikeTrap;
 import com.arcadia.dungeon.marker.WaveTrigger;
-import com.arcadia.dungeon.world.InstanceChunks;
 import com.arcadia.dungeon.world.InstanceMarkers;
 import com.arcadia.dungeon.world.PreparedDungeon;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
@@ -43,8 +35,6 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -54,7 +44,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Marqueurs en partie, une famille par test, sur un banc d'essai loin de tout : pièges qui blessent,
@@ -65,7 +54,6 @@ import java.util.concurrent.atomic.AtomicReference;
 @PrefixGameTestTemplate(false)
 public final class MarkerGameTests {
 
-    private static final BlockPos BASE = new BlockPos(2_000_000, 100, 2_000_000);
     private static final AtomicInteger NAMES = new AtomicInteger();
     /** Ticks laissés au jet pour une bouffée, et à la fosse pour réessayer de se refermer. */
     private static final int JET_TICKS = 6;
@@ -76,7 +64,7 @@ public final class MarkerGameTests {
     /** Le piège à flèches tire une vraie flèche dans sa direction, qui blesse ; ses flèches partent en fin. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "markers")
     public static void arrowTrapShootsAndHurts(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 0);
+        MarkerBench bench = new MarkerBench(helper, 0);
         BlockPos target = bench.at(6, 5, 7);
         Zombie zombie = EntityType.ZOMBIE.create(bench.level);
         zombie.moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 90, 0);
@@ -88,6 +76,9 @@ public final class MarkerGameTests {
                    "params": { "interval_seconds": 0.5, "damage": 4 } }]""");
         ArrowTrap trap = runtime.mechanism(0, "arrows", ArrowTrap.class).orElseThrow();
         helper.startSequence()
+                // Chunks forcés chargés en différé : sans entités qui tickent, les flèches resteraient figées.
+                .thenWaitUntil(() -> helper.assertTrue(bench.level.isPositionEntityTicking(target)
+                        && bench.level.isPositionEntityTicking(bench.at(1, 5, 7)), "banc pas encore chargé"))
                 .thenExecuteFor(40, () -> runtime.tick())
                 .thenExecute(() -> {
                     helper.assertTrue(trap.fired() >= 2, "tirs : " + trap.fired());
@@ -107,7 +98,7 @@ public final class MarkerGameTests {
     /** Les pointes blessent le joueur qui marche sur la zone, après le délai, et lui seul. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "markers")
     public static void spikeTrapHurtsWhoStepsOnIt(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 1);
+        MarkerBench bench = new MarkerBench(helper, 1);
         Victim onTrap = bench.player(5, 5, 5);
         Victim aside = bench.player(10, 5, 10);
         MarkerRuntime runtime = bench.build("""
@@ -130,7 +121,7 @@ public final class MarkerGameTests {
     /** Une trigger_zone liée allume le jet de flammes : le joueur dans le jet brûle et perd des PV. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "markers")
     public static void triggerZoneFiresTheFireJet(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 2);
+        MarkerBench bench = new MarkerBench(helper, 2);
         Victim walker = bench.player(1, 5, 1);
         Victim inJet = bench.player(8, 5, 12);
         MarkerRuntime runtime = bench.build("""
@@ -159,7 +150,7 @@ public final class MarkerGameTests {
     /** La fosse s'effondre sous le joueur après le délai, puis revient, jamais sur lui. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "markers")
     public static void pitCollapsesThenComesBack(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 3);
+        MarkerBench bench = new MarkerBench(helper, 3);
         Victim victim = bench.player(6, 5, 6);
         MarkerRuntime runtime = bench.build("""
                 [{ "id": "pit", "type": "pit", "box": { "min": [6, 4, 6], "max": [7, 4, 7] },
@@ -194,7 +185,7 @@ public final class MarkerGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "markers")
     public static void hiddenDoorOpensWithLeverLayerByLayer(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 4);
+        MarkerBench bench = new MarkerBench(helper, 4);
         for (int x = 6; x <= 9; x++) {
             for (int y = 5; y <= 8; y++) {
                 bench.set(x, y, 8, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
@@ -250,7 +241,7 @@ public final class MarkerGameTests {
     /** Une trigger_zone lance une vague une seule fois, aux mob_spawn liés. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "markers")
     public static void triggerZoneStartsAWaveOnce(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 5);
+        MarkerBench bench = new MarkerBench(helper, 5);
         bench.player(2, 5, 2);
         List<String> calls = new ArrayList<>();
         bench.waves = (room, entity, at, count) -> {
@@ -282,7 +273,7 @@ public final class MarkerGameTests {
     /** Coffre rempli au début : par sa liste d'objets, ou par sa table de butin dans un coffre posé exprès. */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "markers")
     public static void chestsAreFilledAtStart(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 6);
+        MarkerBench bench = new MarkerBench(helper, 6);
         bench.set(3, 5, 3, Blocks.CHEST.defaultBlockState());
         MarkerRuntime runtime = bench.build("""
                 [{ "id": "listed", "type": "chest", "pos": [3, 5, 3],
@@ -305,7 +296,7 @@ public final class MarkerGameTests {
     /** Le point de repos soigne les joueurs à portée, pas les autres. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "markers")
     public static void restPointHealsNearbyPlayers(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 7);
+        MarkerBench bench = new MarkerBench(helper, 7);
         Victim near = bench.player(8, 5, 9);
         Victim far = bench.player(1, 5, 1);
         near.setHealth(10);
@@ -328,7 +319,7 @@ public final class MarkerGameTests {
     /** Mécanismes au repos, joueurs présents : le tick n'alloue pas. */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "markers")
     public static void markerTickDoesNotAllocate(GameTestHelper helper) {
-        Bench bench = new Bench(helper, 8);
+        MarkerBench bench = new MarkerBench(helper, 8);
         bench.player(13, 5, 13);
         bench.player(12, 5, 2);
         for (int x = 6; x <= 9; x++) {
@@ -370,7 +361,7 @@ public final class MarkerGameTests {
             for (int rotation = 0; rotation < 4; rotation++) {
                 Layout layout = new Layout(1, 0, List.of(new PlacedPiece(kit.piece(id), rotation, Cell.ZERO, 0, -1)));
                 PreparedDungeon dungeon = PreparedDungeon.prepare(level.getServer().getStructureManager(), layout);
-                BlockPos origin = BASE.offset(64 * (10 + rotation), 0, id.equals("treasure") ? 64 : 128);
+                BlockPos origin = MarkerBench.BASE.offset(64 * (10 + rotation), 0, id.equals("treasure") ? 64 : 128);
                 dungeon.place(level, origin, 0);
                 for (InstanceMarkers.Placed placed : InstanceMarkers.of(layout, origin).all()) {
                     String where = id + " r" + rotation + " " + placed.id();
@@ -424,76 +415,6 @@ public final class MarkerGameTests {
             last = source;
             setHealth(getHealth() - amount);
             return true;
-        }
-    }
-
-    /** Un carré de 16 x 16 : sol de pierre en y 4 (et 1 sous les fosses), air jusqu'en y 12, chunks forcés. */
-    private static final class Bench {
-
-        final ServerLevel level;
-        final BlockPos origin;
-        final BoundingBox box;
-        final List<ServerPlayer> players = new ArrayList<>();
-        MarkerContext.WaveSink waves = MarkerContext.WaveSink.NONE;
-        final AtomicReference<MarkerRuntime> runtime = new AtomicReference<>();
-
-        Bench(GameTestHelper helper, int index) {
-            this.level = helper.getLevel();
-            this.origin = BASE.offset(64 * index, 0, 0);
-            this.box = BoundingBox.fromCorners(origin, origin.offset(15, 15, 15));
-            InstanceChunks.force(level, box);
-            for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(15, 12, 15))) {
-                int y = pos.getY() - origin.getY();
-                level.setBlock(pos, y == 4 || y == 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-            }
-        }
-
-        BlockPos at(int x, int y, int z) {
-            return origin.offset(x, y, z);
-        }
-
-        BlockState state(int x, int y, int z) {
-            return level.getBlockState(at(x, y, z));
-        }
-
-        void set(int x, int y, int z, BlockState state) {
-            level.setBlock(at(x, y, z), state, 2);
-        }
-
-        AABB area() {
-            return AABB.of(box);
-        }
-
-        Victim player(int x, int y, int z) {
-            Victim victim = new Victim(level);
-            BlockPos at = at(x, y, z);
-            victim.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
-            players.add(victim);
-            return victim;
-        }
-
-        MarkerRuntime build(String json) {
-            List<Marker> markers = MarkerParser.parse(JsonParser.parseString(json), "banc");
-            List<String> problems = MarkerValidator.problems("banc", markers, 16, 16, 16);
-            if (!problems.isEmpty()) {
-                throw new IllegalStateException(String.join(" ; ", problems));
-            }
-            BlockPoint offset = new BlockPoint(origin.getX(), origin.getY(), origin.getZ());
-            List<InstanceMarkers.Placed> placed = markers.stream()
-                    .map(marker -> InstanceMarkers.Placed.of(0, marker.translate(offset)))
-                    .toList();
-            MarkerRuntime built = new MarkerRuntime(new MarkerContext(level, players, 42, waves), placed);
-            built.start();
-            runtime.set(built);
-            return built;
-        }
-
-        void release() {
-            MarkerRuntime built = runtime.get();
-            if (built != null) {
-                built.close();
-            }
-            InstanceChunks.release(level, box);
         }
     }
 }

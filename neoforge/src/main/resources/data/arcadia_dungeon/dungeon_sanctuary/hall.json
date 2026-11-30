@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "structure": "arcadia_dungeon:sanctuary/hall",
+  "size": {
+    "x": 33,
+    "y": 18,
+    "z": 33
+  },
+  "arrival": {
+    "x": 16.5,
+    "y": 1.0,
+    "z": 29.5,
+    "yaw": 180.0
+  },
+  "npcs": [
+    {
+      "role": "dungeon_master",
+      "x": 16.5,
+      "y": 2.0,
+      "z": 3.5,
+      "yaw": 0.0
+    },
+    {
+      "role": "class_master",
+      "x": 29.5,
+      "y": 2.0,
+      "z": 16.5,
+      "yaw": 90.0
+    },
+    {
+      "role": "merchant",
+      "x": 3.5,
+      "y": 2.0,
+      "z": 16.5,
+      "yaw": -90.0
+    }
+  ]
+}

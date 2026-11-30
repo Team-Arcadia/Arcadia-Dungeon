@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "slot": "ring",
+  "name": "arcadia_dungeon.gear.focus_ring",
+  "stats": ["crit", "damage", "energy", "health"]
+}

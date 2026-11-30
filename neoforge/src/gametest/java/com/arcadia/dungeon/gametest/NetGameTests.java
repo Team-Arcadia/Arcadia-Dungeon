@@ -57,7 +57,7 @@ public final class NetGameTests {
         helper.assertTrue(net().onHubRequest(player) == NetAnswer.ACCEPTED, "demande refusée");
         HubState state = last(player, HubState.class);
         helper.assertTrue(state != null, "aucun état envoyé");
-        helper.assertTrue(state.classes().size() == 3, "classes : " + state.classes().size());
+        helper.assertTrue(state.classes().size() == 4, "classes : " + state.classes().size());
         helper.assertTrue(state.dungeons().stream().anyMatch(d -> d.id().equals(DUNGEON)), "donjon test absent");
         helper.assertTrue(state.selectedClass().equals(MAGE), "classe choisie : " + state.selectedClass());
         helper.assertTrue(state.current() == -1, "hors lobby attendu");

@@ -86,6 +86,16 @@ final class ClassValidator {
         }
     }
 
+    /** Règles d'une compétence seule. */
+    static List<String> skillProblems(SkillDefinition skill, double maxCost) {
+        List<String> problems = new ArrayList<>();
+        if (!(skill.cost() >= 0 && skill.cost() <= maxCost)) {
+            problems.add(skill.effect().id() + " : cost doit être entre 0 et l'énergie de base");
+        }
+        checkParams(skill.effect().id(), skill.effect().params(), skill.params(), problems);
+        return problems;
+    }
+
     /** Règles du bloc facultatif {@code basic_attack}. */
     static List<String> basicAttackProblems(BasicAttack attack) {
         List<String> problems = new ArrayList<>();

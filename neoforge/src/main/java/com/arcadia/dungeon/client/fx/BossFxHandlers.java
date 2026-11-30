@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.fx.BossTimelines;
 import com.arcadia.dungeon.core.fx.FxCurves;
@@ -32,23 +33,14 @@ import java.util.function.Supplier;
  */
 public final class BossFxHandlers {
 
-    private static final int PHASE_ONE_COLOR = 0xFFE59A3A;
-    private static final int PHASE_TWO_COLOR = FxColors.DANGER;
-    private static final int COPPER = 0xFFB87333;
     private static final int PLAYED = 1;
 
-    private static Supplier<RunHud> hud = () -> null;
     private static Component lastName = Component.empty();
-    // Barre : valeurs lissées (mises à jour au tick, lues au rendu).
-    private static float shown = 1;
-    private static float trailing = 1;
-    private static float trailingPrevious = 1;
-    private static int phaseTwoAge = -1;
 
     private BossFxHandlers() {}
 
     public static void register(IEventBus modBus, Supplier<RunHud> runHud) {
-        hud = runHud;
+        BossBar.init(runHud);
         FxEngine.register(id(BossTimelines.SPAWN), new Spawn());
         FxEngine.register(id(BossTimelines.TELEGRAPH), new Telegraph());
         FxEngine.register(id(BossTimelines.PHASE_TWO), new PhaseTwo());
@@ -56,14 +48,14 @@ public final class BossFxHandlers {
         FxEngine.ambient(new Aura());
         BossIntro.register(BossFxHandlers::bossName);
         modBus.addListener((RegisterGuiLayersEvent event) -> {
-            event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ArcadiaDungeon.id("boss_bar"), BossFxHandlers::renderBar);
+            event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ArcadiaDungeon.id("boss_bar"), BossBar::render);
             event.registerAboveAll(BossIntro.LAYER, BossIntro::render);
         });
-        NeoForge.EVENT_BUS.addListener(BossFxHandlers::hideVanillaBar);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tickBar());
+        NeoForge.EVENT_BUS.addListener(BossBar::hideVanillaBar);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> BossBar.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             BossIntro.stop();
-            phaseTwoAge = -1;
+            BossBar.reset();
             bossEntity = -1;
             lastName = Component.empty();
         });
@@ -74,7 +66,7 @@ public final class BossFxHandlers {
     }
 
     private static Component bossName() {
-        RunHud h = hud.get();
+        RunHud h = BossBar.hud();
         return h != null && h.hasBoss() ? Component.translatable(h.bossNameKey()) : lastName;
     }
 
@@ -143,8 +135,7 @@ public final class BossFxHandlers {
             }
             if (FxSounds.cue(fx, 3, age, BossTimelines.SPAWN_STRIKE)) {
                 float d = distance(fx);
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.WITHER_SPAWN, 0.5f, 0.8f);
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6f, 0.6f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.BOSS_ROAR, 1f, 1.0f);
                 FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.6f);
                 ScreenFx.shake(0.65f, d);
                 ScreenFx.kick(0, -3f, d);
@@ -214,13 +205,13 @@ public final class BossFxHandlers {
         public void tick(FxInstance fx, int age) {
             // Paliers d'alerte qui montent et se rapprochent.
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.NOTE_BLOCK_BASS, 0.8f, 0.5f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.TELEGRAPH, 0.9f, 0.8f);
             }
             if (FxSounds.cue(fx, 2, age, 7)) {
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.NOTE_BLOCK_BASS, 0.8f, 0.7f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.TELEGRAPH, 0.9f, 1.0f);
             }
             if (FxSounds.cue(fx, 3, age, 12)) {
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.NOTE_BLOCK_BASS, 0.9f, 0.9f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.TELEGRAPH, 1f, 1.2f);
             }
             int warn = BossTimelines.TELEGRAPH_WARN;
             if (age < warn && age % 2 == 0) {
@@ -229,7 +220,7 @@ public final class BossFxHandlers {
                         fx.z, r, -0.12f, 10, 0.18f, FxColors.DANGER);
             }
             if (FxSounds.cue(fx, 4, age, warn)) {
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.GENERIC_EXPLODE, 0.35f, 1.4f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.BOSS_SLAM, 1f, 1.0f);
                 FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.FIRECHARGE_USE, 0.6f, 0.6f);
                 float d = distance(fx);
                 ScreenFx.shake(d < BossTimelines.TELEGRAPH_RADIUS + 1 ? 0.4f : 0.2f, d);
@@ -288,14 +279,13 @@ public final class BossFxHandlers {
                 ScreenFx.shockwave(fx.x, fx.y + 1.5, fx.z, 10, 18, 1f);
                 ScreenFx.desaturate(0.5f);
             }
-            phaseTwoAge = 0;
+            BossBar.startPhaseTwo();
         }
 
         @Override
         public void tick(FxInstance fx, int age) {
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.ENDER_DRAGON_GROWL, 0.6f, 0.7f);
-                FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.RAVAGER_ROAR, 0.8f, 0.6f);
+                FxSounds.hostile(fx.x, fx.y, fx.z, ModSounds.BOSS_PHASE2, 1f, 1.0f);
                 SkillFxHandlers.sparks(fx.seed, 1, SkillFxHandlers.count(fx, 150), fx.x, fx.y + 1.5, fx.z, 0.2f, 0.8f,
                         0.2f, 24, 0.16f, FxColors.DANGER, 0.02f, fx.y + 0.05);
                 SkillFxHandlers.ringOut(FxParticles.EMBER, fx.seed, 2, SkillFxHandlers.count(fx, 50), fx.x, fx.y, fx.z,
@@ -380,7 +370,7 @@ public final class BossFxHandlers {
                 FxSounds.hostile(fx.x, fx.y, fx.z, SoundEvents.BELL_RESONATE, 0.8f, 0.7f);
             }
             if (FxSounds.cue(fx, 3, age, 20)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.PLAYER_LEVELUP, 0.6f, 0.7f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.LEVEL_UP, 0.6f, 1.0f);
             }
             if (FxSounds.cue(fx, 4, age, 30)) {
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.BEACON_DEACTIVATE, 0.8f, 0.5f);
@@ -422,7 +412,7 @@ public final class BossFxHandlers {
         private long seed = 7;
 
         private Entity boss() {
-            RunHud h = hud.get();
+            RunHud h = BossBar.hud();
             ClientLevel level = Minecraft.getInstance().level;
             if (bossEntity < 0 || h == null || !h.hasBoss() || !h.bossPhaseTwo() || level == null) {
                 return null;
@@ -464,80 +454,4 @@ public final class BossFxHandlers {
         }
     }
 
-    // ---------------------------------------------------------------- barre de boss
-
-    /** Le boss de la partie a sa barre maison : la barre vanilla du même nom n'est pas dessinée. */
-    private static void hideVanillaBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        RunHud h = hud.get();
-        if (h != null && h.hasBoss() && event.getBossEvent().getName().getContents() instanceof TranslatableContents tc
-                && tc.getKey().equals(h.bossNameKey())) {
-            event.setCanceled(true);
-        }
-    }
-
-    private static void tickBar() {
-        RunHud h = hud.get();
-        if (h == null || !h.hasBoss()) {
-            shown = trailing = trailingPrevious = 1;
-            phaseTwoAge = -1;
-            return;
-        }
-        float target = FxCurves.clamp(h.bossProgress());
-        shown = target;
-        trailingPrevious = trailing;
-        // Le morceau perdu s'efface en ~250 ms.
-        trailing = trailing < target ? target : trailing + (target - trailing) * 0.25f;
-        if (phaseTwoAge >= 0 && phaseTwoAge < 100) {
-            phaseTwoAge++;
-        }
-    }
-
-    private static int mix(int a, int b, float t) {
-        int ar = a >> 16 & 0xFF, ag = a >> 8 & 0xFF, ab = a & 0xFF;
-        int br = b >> 16 & 0xFF, bg = b >> 8 & 0xFF, bb = b & 0xFF;
-        return 0xFF000000 | Math.round(ar + (br - ar) * t) << 16 | Math.round(ag + (bg - ag) * t) << 8
-                | Math.round(ab + (bb - ab) * t);
-    }
-
-    private static void renderBar(GuiGraphics graphics, DeltaTracker delta) {
-        RunHud h = hud.get();
-        Minecraft minecraft = Minecraft.getInstance();
-        if (h == null || !h.hasBoss() || minecraft.options.hideGui) {
-            return;
-        }
-        Font font = minecraft.font;
-        float partial = delta.getGameTimeDeltaPartialTick(false);
-        int w = Math.min(240, graphics.guiWidth() - 32);
-        int x = (graphics.guiWidth() - w) / 2;
-        int y = 14;
-        int barH = 7;
-        // Couleur : passage en phase 2 sur ~250 ms ; phase 2 déjà en cours (reconnexion) : directe.
-        float phase = !h.bossPhaseTwo() ? 0
-                : phaseTwoAge < 0 ? 1 : FxCurves.easeOutCubic(FxCurves.clamp((phaseTwoAge + partial) / 5f));
-        int fill = mix(PHASE_ONE_COLOR, PHASE_TWO_COLOR, phase);
-        // Verre fumé, filet cuivré.
-        graphics.fill(x - 3, y - 3, x + w + 3, y + barH + 3, 0xCC0B0F17);
-        graphics.fill(x - 3, y - 3, x + w + 3, y - 2, FxColors.withAlpha(COPPER, 0.8f));
-        graphics.fill(x - 3, y + barH + 2, x + w + 3, y + barH + 3, FxColors.withAlpha(COPPER, 0.8f));
-        graphics.fill(x, y, x + w, y + barH, 0xFF1A1F2B);
-        float trail = trailingPrevious + (trailing - trailingPrevious) * partial;
-        int trailW = Math.round(w * Math.max(trail, shown));
-        int fillW = Math.round(w * shown);
-        if (trailW > fillW) {
-            graphics.fill(x + fillW, y, x + trailW, y + barH, 0xCCFFF2D8);
-        }
-        if (fillW > 0) {
-            graphics.fillGradient(x, y, x + fillW, y + barH, fill, mix(fill, 0xFF000000, 0.35f));
-            graphics.fill(x, y, x + fillW, y + 1, FxColors.withAlpha(0xFFFFFFFF, 0.35f));
-        }
-        for (int i = 1; i < 10; i++) {
-            int tx = x + w * i / 10;
-            graphics.fill(tx, y + barH - 2, tx + 1, y + barH, 0x80000000);
-        }
-        Component title = h.bossPhaseTwo()
-                ? Component.translatable("arcadia_dungeon.hud.boss_phase_two", Component.translatable(h.bossNameKey()))
-                : Component.translatable(h.bossNameKey());
-        graphics.drawString(font, title, x + (w - font.width(title)) / 2, y - 12,
-                h.bossPhaseTwo() ? mix(0xFFF2E6D0, PHASE_TWO_COLOR, phase) : 0xFFF2E6D0, true);
-    }
 }

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "slot": "weapon",
+  "name": "arcadia_dungeon.gear.class_weapon",
+  "bound": "class",
+  "stats": ["damage", "crit", "cooldown", "energy", "health"]
+}

@@ -10,6 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -134,7 +136,8 @@ public final class Turrets {
         for (Mob mob : SkillEffects.enemies(turret.owner.run, (ServerLevel) body.level(),
                 body.getBoundingBox().inflate(turret.range))) {
             double distance = mob.distanceToSqr(body);
-            if (distance <= best) {
+            // Jamais à travers les murs : le canon doit voir la cible.
+            if (distance <= best && sees(body, mob)) {
                 best = distance;
                 target = mob;
             }
@@ -144,6 +147,14 @@ public final class Turrets {
         }
         target.hurt(SkillEffects.attack(turret.owner.player), turret.damage);
         return target;
+    }
+
+    /** Ligne de vue du canon (haut de la tourelle) aux yeux de la cible, arrêtée par les blocs pleins. */
+    public static boolean sees(Entity body, Entity target) {
+        Vec3 from = new Vec3(body.getX(), body.getY() + body.getBbHeight() * 0.8, body.getZ());
+        Vec3 to = target.getEyePosition();
+        return body.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body))
+                .getType() == HitResult.Type.MISS;
     }
 
     /** Retire les tourelles d'un joueur (départ) ; {@code null} : toutes celles de la partie. */

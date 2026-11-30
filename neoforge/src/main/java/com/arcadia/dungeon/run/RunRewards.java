@@ -18,7 +18,7 @@ import java.util.OptionalLong;
 import java.util.UUID;
 
 /** Donne les récompenses d'une partie finie : expérience de classe, record, objets. */
-final class RunRewards {
+public final class RunRewards {
 
     private RunRewards() {}
 
@@ -52,7 +52,8 @@ final class RunRewards {
                 after.level(reward.classId()), reward.items(), previous, newRecord);
     }
 
-    private static void giveItem(ServerPlayer player, ItemReward item) {
+    /** Donne un objet au joueur ; ce qui ne rentre pas tombe à ses pieds. */
+    public static void giveItem(ServerPlayer player, ItemReward item) {
         ResourceLocation id = ResourceLocation.tryParse(item.item());
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             ArcadiaDungeon.LOGGER.error("Récompense inconnue : {}", item.item());

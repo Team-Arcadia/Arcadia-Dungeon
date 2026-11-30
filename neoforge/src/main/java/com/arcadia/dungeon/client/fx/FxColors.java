@@ -6,6 +6,7 @@ public final class FxColors {
     public static final int GUARDIAN = 0xFFF2B544;
     public static final int MAGE = 0xFF6FA8FF;
     public static final int ENGINEER = 0xFF5CF2B0;
+    public static final int HUNTER = 0xFFFF7A6B;
     public static final int DANGER = 0xFFFF5A4E;
     public static final int HEAL = 0xFF7CFF9B;
     public static final int WHITE = 0xFFFFFFFF;
@@ -25,6 +26,9 @@ public final class FxColors {
         }
         if (classId.endsWith(":engineer")) {
             return ENGINEER;
+        }
+        if (classId.endsWith(":hunter")) {
+            return HUNTER;
         }
         return WHITE;
     }

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "speaker": "regent",
+  "name": "entity.arcadia_dungeon.sanctum_regent",
+  "voice": {
+    "sound": "boss",
+    "pitch": 0.85
+  },
+  "start": [
+    {
+      "when": [
+        {
+          "type": "first_visit"
+        }
+      ],
+      "node": "first"
+    },
+    {
+      "node": "again"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "first",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.boss_sanctum.first.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_sanctum.first.1"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_sanctum.first.2",
+          "expression": "angry"
+        }
+      ]
+    },
+    {
+      "id": "again",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.boss_sanctum.again.0",
+          "expression": "happy"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_sanctum.again.1",
+          "expression": "angry"
+        }
+      ]
+    }
+  ]
+}

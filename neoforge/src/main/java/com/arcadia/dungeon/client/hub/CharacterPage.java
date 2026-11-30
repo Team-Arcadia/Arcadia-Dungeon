@@ -114,6 +114,10 @@ final class CharacterPage extends HubPage {
                 Theme.HEAL);
         cy += Theme.LINE;
         stat(g, font, cx, cy, inner, Component.translatable("arcadia_dungeon.hub.stat.energy"), entry.energy(), color);
+        cy += Theme.LINE;
+        HubState state = state();
+        stat(g, font, cx, cy, inner, Component.translatable("arcadia_dungeon.hub.stat.coins"),
+                state == null ? 0 : state.coins(), Theme.COPPER);
         cy += Theme.LINE + 6;
         Draw.hairline(g, cx, cy - 4, inner, Theme.COPPER_FAINT);
         Draw.wrapped(g, font, Component.translatable(entry.descriptionKey()), cx, cy, inner, Theme.TEXT_DIM,

@@ -138,6 +138,16 @@ public final class MarkerRuntime {
         return false;
     }
 
+    /** Vrai si un coffre marqué de cette instance est à cette position (clic d'un joueur, jamais au tick). */
+    public boolean hasChestAt(BlockPos pos) {
+        for (Mechanism mechanism : mechanisms) {
+            if (mechanism instanceof ChestMarker chest && chest.pos().equals(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public int size() {
         return mechanisms.length;
     }

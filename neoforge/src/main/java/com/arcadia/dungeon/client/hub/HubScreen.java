@@ -23,17 +23,23 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Objects;
 
 /**
- * Hub plein écran, façon menu de JRPG : en-tête à onglets (Personnage, Classes, Donjons, Options),
+ * Hub plein écran, façon menu de JRPG : en-tête à onglets (Personnage, Équipement, Talents, Classes, Donjons,
+ * Quêtes, Options, et Administration pour les opérateurs),
  * contenu de l'onglet, rappel des touches en pied. La mise en page est refaite à chaque {@link #init()}
  * d'après la taille de l'écran. Clavier : Tab parcourt les boutons, Ctrl+Tab ou Pg.Préc/Pg.Suiv change
- * d'onglet, 1 à 4 y va directement, Échap ferme.
+ * d'onglet, 1 à 8 y va directement, Échap ferme.
  */
 public final class HubScreen extends Screen {
 
     public static final int CHARACTER = 0;
-    public static final int CLASSES = 1;
-    public static final int DUNGEONS = 2;
-    public static final int OPTIONS = 3;
+    public static final int EQUIPMENT = 1;
+    public static final int TALENTS = 2;
+    public static final int CLASSES = 3;
+    public static final int DUNGEONS = 4;
+    public static final int QUESTS = 5;
+    public static final int OPTIONS = 6;
+    /** Onglet Administration : opérateurs seulement (le serveur revérifie chaque demande). */
+    public static final int ADMIN = 7;
 
     /** Rafraîchissement de l'état pendant que l'écran est ouvert. */
     private static final int POLL_TICKS = 40;
@@ -62,9 +68,13 @@ public final class HubScreen extends Screen {
     /** @param tab onglet à ouvrir, -1 pour le dernier vu */
     public HubScreen(int tab) {
         super(Component.translatable("arcadia_dungeon.hub.title"));
-        pages = new HubPage[] {new CharacterPage(this), new ClassesPage(this), new DungeonsPage(this),
-                new OptionsPage(this)};
-        this.tab = tab >= 0 && tab < 4 ? tab : lastTab;
+        pages = new HubPage[] {new CharacterPage(this), new EquipmentPage(this), new TalentsPage(this),
+                new ClassesPage(this),
+                new DungeonsPage(this), new QuestsPage(this), new OptionsPage(this), new AdminPage(this)};
+        this.tab = tab >= 0 && tab < pages.length ? tab : lastTab;
+        if (this.tab == ADMIN && !isAdmin()) {
+            this.tab = CHARACTER;
+        }
         // Déjà en partie ou en lobby : l'onglet Donjons est le plus utile.
         HubState state = ClientState.INSTANCE.hub();
         if (tab < 0 && state != null && state.currentLobby() != null) {
@@ -93,8 +103,13 @@ public final class HubScreen extends Screen {
     }
 
     private void initTabs() {
-        String[] keys = {"arcadia_dungeon.hub.tab.character", "arcadia_dungeon.hub.tab.classes",
-                "arcadia_dungeon.hub.tab.dungeons", "arcadia_dungeon.hub.tab.options"};
+        String[] keys = {"arcadia_dungeon.hub.tab.character", "arcadia_dungeon.hub.tab.equipment",
+                "arcadia_dungeon.hub.tab.talents", "arcadia_dungeon.hub.tab.classes",
+                "arcadia_dungeon.hub.tab.dungeons", "arcadia_dungeon.hub.tab.quests", "arcadia_dungeon.hub.tab.options",
+                "arcadia_dungeon.hub.tab.admin"};
+        if (!isAdmin()) {
+            keys = java.util.Arrays.copyOf(keys, ADMIN);
+        }
         Component[] labels = new Component[keys.length];
         int total = 0;
         for (int i = 0; i < keys.length; i++) {
@@ -118,9 +133,19 @@ public final class HubScreen extends Screen {
         return width - margin * 2 - tabsWidth >= font.width(title) + 16;
     }
 
+    /** Vrai si le joueur est opérateur : l'onglet Administration est montré. */
+    public static boolean isAdmin() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player != null && player.hasPermissions(2);
+    }
+
+    private int tabCount() {
+        return isAdmin() ? pages.length : ADMIN;
+    }
+
     /** Va à l'onglet {@code index}, avec un fondu court. */
     public void select(int index) {
-        if (index == tab || index < 0 || index >= pages.length) {
+        if (index == tab || index < 0 || index >= tabCount()) {
             return;
         }
         pages[tab].closed();
@@ -159,6 +184,86 @@ public final class HubScreen extends Screen {
             rebuildWidgets();
             pages[tab].restoreFocus();
         }
+    }
+
+    /** Nouvel état de l'équipement : la page d'équipement est refaite si elle est ouverte. */
+    public void refreshGear() {
+        if (tab == EQUIPMENT) {
+            pages[tab].beforeRebuild();
+            rebuildWidgets();
+            pages[tab].restoreFocus();
+        }
+    }
+
+    /** Nouvel état des talents : la page des talents est refaite si elle est ouverte. */
+    public void refreshTalents() {
+        if (tab == TALENTS) {
+            pages[tab].beforeRebuild();
+            rebuildWidgets();
+            pages[tab].restoreFocus();
+        }
+    }
+
+    /** Nouveau journal de quêtes : la page des quêtes est refaite si elle est ouverte. */
+    public void refreshQuests() {
+        if (tab == QUESTS) {
+            pages[tab].beforeRebuild();
+            rebuildWidgets();
+            pages[tab].restoreFocus();
+        }
+    }
+
+    /** Nouvel état du menu d'administration : la page est refaite si elle est ouverte. */
+    public void refreshAdmin() {
+        if (tab == ADMIN) {
+            pages[tab].beforeRebuild();
+            rebuildWidgets();
+            pages[tab].restoreFocus();
+        }
+    }
+
+    /** Page d'administration (auto-test). */
+    public AdminPage admin() {
+        return (AdminPage) pages[ADMIN];
+    }
+
+    /** Survole un nœud de l'arbre de talents (auto-test), {@code null} : aucun. */
+    public void hoverTalent(String node) {
+        if (pages[TALENTS] instanceof TalentsPage page) {
+            page.forceHover(node);
+        }
+    }
+
+    /** Choisit une pièce de l'équipement (auto-test). */
+    public void selectGear(int id) {
+        if (pages[EQUIPMENT] instanceof EquipmentPage page) {
+            page.select(id);
+            if (tab == EQUIPMENT) {
+                rebuildWidgets();
+            }
+        }
+    }
+
+    public int tab() {
+        return tab;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (shown != null && button == 0 && pages[tab] instanceof TalentsPage page) {
+            return page.mouseClicked(mouseX, mouseY);
+        }
+        if (shown != null && button == 0 && pages[tab] instanceof QuestsPage page) {
+            return page.mouseClicked(mouseX, mouseY);
+        }
+        if (shown != null && button == 0 && pages[tab] instanceof AdminPage page) {
+            return page.mouseClicked(mouseX, mouseY);
+        }
+        return shown != null && button == 0 && pages[tab] instanceof EquipmentPage page
+                && page.mouseClicked(mouseX, mouseY);
     }
 
     @Override
@@ -212,18 +317,18 @@ public final class HubScreen extends Screen {
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         boolean typing = pages[tab].typing();
         if (key == InputConstants.KEY_TAB && hasControlDown()) {
-            select((tab + (hasShiftDown() ? pages.length - 1 : 1)) % pages.length);
+            select((tab + (hasShiftDown() ? tabCount() - 1 : 1)) % tabCount());
             return true;
         }
         if (key == InputConstants.KEY_PAGEDOWN) {
-            select((tab + 1) % pages.length);
+            select((tab + 1) % tabCount());
             return true;
         }
         if (key == InputConstants.KEY_PAGEUP) {
-            select((tab + pages.length - 1) % pages.length);
+            select((tab + tabCount() - 1) % tabCount());
             return true;
         }
-        if (!typing && key >= InputConstants.KEY_1 && key <= InputConstants.KEY_4) {
+        if (!typing && key >= InputConstants.KEY_1 && key <= InputConstants.KEY_8) {
             select(key - InputConstants.KEY_1);
             return true;
         }

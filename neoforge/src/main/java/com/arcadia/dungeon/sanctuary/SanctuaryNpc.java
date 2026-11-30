@@ -1,0 +1,192 @@
+package com.arcadia.dungeon.sanctuary;
+
+import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.sanctuary.NpcRole;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+/**
+ * Personnage du lieu central : immobile, invulnérable (sauf {@code /kill}), jamais poussé ni emmené, gardé avec le
+ * monde. Il suit du regard les joueurs proches ; un clic droit passe par {@link SanctuaryService#interact}, qui ouvre
+ * l'écran de son rôle chez le joueur. Le salut (événement d'entité) ne sert qu'à l'animation.
+ */
+public final class SanctuaryNpc extends PathfinderMob {
+
+    /** Événement d'entité : le personnage salue (animation cliente). */
+    public static final byte GREET = 64;
+    /** Couleurs des noms : or des donjons, patine des classes, laiton du marchand. */
+    private static final int[] COLORS = {0xF2B544, 0x7FD8C8, 0xE3A25E};
+
+    private final NpcRole role;
+    /** Pose du lieu central qui l'a mis là ; 0 : posé à la main (jamais retiré d'office). */
+    private long stamp;
+    /** Âge du dernier salut (client), très ancien sinon. */
+    private int greetedAt = -10_000;
+
+    public SanctuaryNpc(EntityType<? extends SanctuaryNpc> type, Level level, NpcRole role) {
+        super(type, level);
+        this.role = role;
+        setInvulnerable(true);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 20)
+                .add(Attributes.MOVEMENT_SPEED, 0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                .add(Attributes.FOLLOW_RANGE, 12);
+    }
+
+    public NpcRole role() {
+        return role;
+    }
+
+    /** Pose qui l'a mis là, 0 s'il a été posé à la main. */
+    public long stamp() {
+        return stamp;
+    }
+
+    void placedBy(long value) {
+        stamp = value;
+    }
+
+    /** Un personnage d'une pose remplacée se retire (vérifié une fois par seconde, serveur). */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (stamp != 0 && !level().isClientSide && tickCount % 20 == 0 && getServer() != null
+                && SanctuaryStore.get(getServer()).stamp() != stamp) {
+            discard();
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putLong("sanctuary_stamp", stamp);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        stamp = tag.getLong("sanctuary_stamp");
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8F, 1F));
+        goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+    }
+
+    /** Le corps garde l'orientation de sa place ; seule la tête suit. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {}
+        };
+    }
+
+    @Override
+    public int getMaxHeadYRot() {
+        return 60;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (!level().isClientSide && player instanceof ServerPlayer server
+                && ArcadiaDungeon.sanctuary().interact(server, this)) {
+            level().broadcastEntityEvent(this, GREET);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == GREET) {
+            greetedAt = tickCount;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** Ticks depuis le dernier salut (client). */
+    public float greetAge(float partial) {
+        return tickCount - greetedAt + partial;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return super.getDisplayName().copy().withColor(COLORS[role.ordinal()]);
+    }
+
+    @Override
+    public boolean shouldShowName() {
+        return true;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    protected void doPush(Entity entity) {}
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+}

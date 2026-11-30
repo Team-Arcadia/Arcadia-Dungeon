@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "permanent",
+  "title": "arcadia_dungeon.quest.skill_mastery.title",
+  "description": "arcadia_dungeon.quest.skill_mastery.description",
+  "objective": {
+    "type": "skill",
+    "count": 200
+  },
+  "reward": {
+    "xp": 800,
+    "title": "arcadia_dungeon.title.virtuoso"
+  }
+}

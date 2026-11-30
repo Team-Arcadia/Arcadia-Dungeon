@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "daily",
+  "weight": 8,
+  "title": "arcadia_dungeon.quest.clean_sweep.title",
+  "description": "arcadia_dungeon.quest.clean_sweep.description",
+  "objective": {
+    "type": "kill",
+    "count": 30
+  },
+  "reward": {
+    "coins": 50,
+    "xp": 150
+  }
+}

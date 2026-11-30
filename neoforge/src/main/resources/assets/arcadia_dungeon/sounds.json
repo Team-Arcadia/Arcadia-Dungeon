@@ -1,0 +1,289 @@
+{
+  "mage_cast": {
+    "subtitle": "subtitles.arcadia_dungeon.mage_cast",
+    "sounds": [
+      "arcadia_dungeon:sfx/mage_cast"
+    ]
+  },
+  "mage_impact": {
+    "subtitle": "subtitles.arcadia_dungeon.mage_impact",
+    "sounds": [
+      "arcadia_dungeon:sfx/mage_impact"
+    ]
+  },
+  "staff_charge": {
+    "subtitle": "subtitles.arcadia_dungeon.staff_charge",
+    "sounds": [
+      "arcadia_dungeon:sfx/staff_charge"
+    ]
+  },
+  "staff_release": {
+    "subtitle": "subtitles.arcadia_dungeon.staff_release",
+    "sounds": [
+      "arcadia_dungeon:sfx/staff_release"
+    ]
+  },
+  "guardian_slam": {
+    "subtitle": "subtitles.arcadia_dungeon.guardian_slam",
+    "sounds": [
+      "arcadia_dungeon:sfx/guardian_slam"
+    ]
+  },
+  "sword_swing": {
+    "subtitle": "subtitles.arcadia_dungeon.sword_swing",
+    "sounds": [
+      "arcadia_dungeon:sfx/sword_swing"
+    ]
+  },
+  "turret_deploy": {
+    "subtitle": "subtitles.arcadia_dungeon.turret_deploy",
+    "sounds": [
+      "arcadia_dungeon:sfx/turret_deploy"
+    ]
+  },
+  "turret_shoot": {
+    "subtitle": "subtitles.arcadia_dungeon.turret_shoot",
+    "sounds": [
+      "arcadia_dungeon:sfx/turret_shoot"
+    ]
+  },
+  "secret_door": {
+    "subtitle": "subtitles.arcadia_dungeon.secret_door",
+    "sounds": [
+      "arcadia_dungeon:sfx/secret_door"
+    ]
+  },
+  "arrow_trap": {
+    "subtitle": "subtitles.arcadia_dungeon.arrow_trap",
+    "sounds": [
+      "arcadia_dungeon:sfx/arrow_trap"
+    ]
+  },
+  "telegraph": {
+    "subtitle": "subtitles.arcadia_dungeon.telegraph",
+    "sounds": [
+      "arcadia_dungeon:sfx/telegraph"
+    ]
+  },
+  "colossus_step": {
+    "subtitle": "subtitles.arcadia_dungeon.colossus_step",
+    "sounds": [
+      "arcadia_dungeon:sfx/colossus_step"
+    ]
+  },
+  "colossus_charge": {
+    "subtitle": "subtitles.arcadia_dungeon.colossus_charge",
+    "sounds": [
+      "arcadia_dungeon:sfx/colossus_charge"
+    ]
+  },
+  "caster_cast": {
+    "subtitle": "subtitles.arcadia_dungeon.caster_cast",
+    "sounds": [
+      "arcadia_dungeon:sfx/caster_cast"
+    ]
+  },
+  "boss_roar": {
+    "subtitle": "subtitles.arcadia_dungeon.boss_roar",
+    "sounds": [
+      "arcadia_dungeon:sfx/boss_roar"
+    ]
+  },
+  "boss_slam": {
+    "subtitle": "subtitles.arcadia_dungeon.boss_slam",
+    "sounds": [
+      "arcadia_dungeon:sfx/boss_slam"
+    ]
+  },
+  "boss_phase2": {
+    "subtitle": "subtitles.arcadia_dungeon.boss_phase2",
+    "sounds": [
+      "arcadia_dungeon:sfx/boss_phase2"
+    ]
+  },
+  "loot_rare": {
+    "subtitle": "subtitles.arcadia_dungeon.loot_rare",
+    "sounds": [
+      "arcadia_dungeon:sfx/loot_rare"
+    ]
+  },
+  "loot_legendary": {
+    "subtitle": "subtitles.arcadia_dungeon.loot_legendary",
+    "sounds": [
+      "arcadia_dungeon:sfx/loot_legendary"
+    ]
+  },
+  "level_up": {
+    "subtitle": "subtitles.arcadia_dungeon.level_up",
+    "sounds": [
+      "arcadia_dungeon:sfx/level_up"
+    ]
+  },
+  "coins": {
+    "subtitle": "subtitles.arcadia_dungeon.coins",
+    "sounds": [
+      "arcadia_dungeon:sfx/coins"
+    ]
+  },
+  "ui_click": {
+    "subtitle": "subtitles.arcadia_dungeon.ui_click",
+    "sounds": [
+      "arcadia_dungeon:sfx/ui_click"
+    ]
+  },
+  "music.dungeon": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/dungeon",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss1": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/boss1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss2": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/boss2",
+        "stream": true
+      }
+    ]
+  },
+  "music.hub": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/hub",
+        "stream": true
+      }
+    ]
+  },
+  "music.victory": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/victory",
+        "stream": true
+      }
+    ]
+  },
+  "music.defeat": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/defeat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.sage": {
+    "sounds": [
+      "arcadia_dungeon:voice/sage_1",
+      "arcadia_dungeon:voice/sage_2",
+      "arcadia_dungeon:voice/sage_3",
+      "arcadia_dungeon:voice/sage_4"
+    ]
+  },
+  "voice.mentor": {
+    "sounds": [
+      "arcadia_dungeon:voice/mentor_1",
+      "arcadia_dungeon:voice/mentor_2",
+      "arcadia_dungeon:voice/mentor_3",
+      "arcadia_dungeon:voice/mentor_4"
+    ]
+  },
+  "voice.merchant": {
+    "sounds": [
+      "arcadia_dungeon:voice/merchant_1",
+      "arcadia_dungeon:voice/merchant_2",
+      "arcadia_dungeon:voice/merchant_3",
+      "arcadia_dungeon:voice/merchant_4"
+    ]
+  },
+  "voice.boss": {
+    "sounds": [
+      "arcadia_dungeon:voice/boss_1",
+      "arcadia_dungeon:voice/boss_2",
+      "arcadia_dungeon:voice/boss_3",
+      "arcadia_dungeon:voice/boss_4"
+    ]
+  },
+  "hunter_shot": {
+    "subtitle": "subtitles.arcadia_dungeon.hunter_shot",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/arrow_trap",
+        "pitch": 1.25,
+        "volume": 0.9
+      },
+      {
+        "name": "arcadia_dungeon:sfx/arrow_trap",
+        "pitch": 1.4,
+        "volume": 0.8
+      }
+    ]
+  },
+  "hunter_volley": {
+    "subtitle": "subtitles.arcadia_dungeon.hunter_volley",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/arrow_trap",
+        "pitch": 0.8,
+        "volume": 1.0
+      },
+      {
+        "name": "arcadia_dungeon:sfx/arrow_trap",
+        "pitch": 0.9,
+        "volume": 1.0
+      }
+    ]
+  },
+  "familiar_bite": {
+    "subtitle": "subtitles.arcadia_dungeon.familiar_bite",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/colossus_step",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "name": "arcadia_dungeon:sfx/sword_swing",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "familiar_howl": {
+    "subtitle": "subtitles.arcadia_dungeon.familiar_howl",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/boss_roar",
+        "pitch": 1.9,
+        "volume": 0.45
+      }
+    ]
+  },
+  "familiar_summon": {
+    "subtitle": "subtitles.arcadia_dungeon.familiar_summon",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/turret_deploy",
+        "pitch": 1.3,
+        "volume": 0.8
+      }
+    ]
+  },
+  "familiar_down": {
+    "subtitle": "subtitles.arcadia_dungeon.familiar_down",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:sfx/boss_slam",
+        "pitch": 1.7,
+        "volume": 0.5
+      }
+    ]
+  }
+}

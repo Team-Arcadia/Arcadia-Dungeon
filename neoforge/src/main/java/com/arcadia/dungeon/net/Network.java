@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "4";
+    public static final String VERSION = "12";
 
     private Network() {}
 
@@ -36,6 +36,47 @@ public final class Network {
                     server.onUseSkill(player, message);
                 }
             });
+            registrar.playToServer(FamiliarCommand.TYPE, FamiliarCommand.CODEC,
+                    (FamiliarCommand message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            server.onFamiliarCommand(player, message);
+                        }
+                    });
+            registrar.playToServer(GearAction.TYPE, GearAction.CODEC, (GearAction message, IPayloadContext context) -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    server.onGearAction(player, message);
+                }
+            });
+            registrar.playToServer(TalentAction.TYPE, TalentAction.CODEC,
+                    (TalentAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            server.onTalentAction(player, message);
+                        }
+                    });
+            registrar.playToServer(ShopAction.TYPE, ShopAction.CODEC,
+                    (ShopAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            server.onShopAction(player, message);
+                        }
+                    });
+            registrar.playToServer(DialogueReply.TYPE, DialogueReply.CODEC,
+                    (DialogueReply message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.dialogues().onReply(player, message);
+                        }
+                    });
+            registrar.playToServer(QuestAction.TYPE, QuestAction.CODEC,
+                    (QuestAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.quests().onAction(player, message);
+                        }
+                    });
+            registrar.playToServer(AdminAction.TYPE, AdminAction.CODEC,
+                    (AdminAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.admin().onAction(player, message);
+                        }
+                    });
             registrar.playToServer(AbandonRun.TYPE, AbandonRun.CODEC,
                     serverSide(server, (net, player) -> net.onAbandon(player)));
             registrar.playToServer(EditorRequest.TYPE, EditorRequest.CODEC,
@@ -52,6 +93,18 @@ public final class Network {
                     (message, context) -> ClientSink.get().runHud(message));
             registrar.playToClient(RunResultPayload.TYPE, RunResultPayload.CODEC,
                     (message, context) -> ClientSink.get().runResult(message));
+            registrar.playToClient(GearState.TYPE, GearState.CODEC,
+                    (message, context) -> ClientSink.get().gearState(message));
+            registrar.playToClient(TalentState.TYPE, TalentState.CODEC,
+                    (message, context) -> ClientSink.get().talentState(message));
+            registrar.playToClient(ShopState.TYPE, ShopState.CODEC,
+                    (message, context) -> ClientSink.get().shopState(message));
+            registrar.playToClient(DialogueState.TYPE, DialogueState.CODEC,
+                    (message, context) -> ClientSink.get().dialogueState(message));
+            registrar.playToClient(QuestState.TYPE, QuestState.CODEC,
+                    (message, context) -> ClientSink.get().questState(message));
+            registrar.playToClient(AdminState.TYPE, AdminState.CODEC,
+                    (message, context) -> ClientSink.get().adminState(message));
             registrar.playToClient(SkillFx.TYPE, SkillFx.CODEC,
                     (message, context) -> ClientSink.get().skillFx(message));
         });

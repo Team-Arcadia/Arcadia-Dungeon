@@ -13,15 +13,42 @@ import java.util.UUID;
  *
  * @param selectedClass classe choisie, vide si aucune
  * @param current       index dans {@code lobbies} de la partie du joueur, -1 sinon
- * @param open          vrai si le client doit ouvrir l'écran (commande {@code hub})
+ * @param open          onglet à ouvrir chez le client ({@link #OPEN_NONE} : aucun ; commande {@code hub}, personnages
+ *                      du lieu central)
+ * @param coins         rouages du joueur
  */
 public record HubState(String selectedClass, List<ClassEntry> classes, List<DungeonEntry> dungeons,
-                       List<LobbyEntry> lobbies, int current, boolean open) implements CustomPacketPayload {
+                       List<LobbyEntry> lobbies, int current, int open, int coins) implements CustomPacketPayload {
+
+    /** Rien à ouvrir. */
+    public static final int OPEN_NONE = 0;
+    /** Le dernier onglet vu (commande {@code hub}). */
+    public static final int OPEN_LAST = 1;
+    /** Onglet Donjons (maître des donjons). */
+    public static final int OPEN_DUNGEONS = 2;
+    /** Onglet Classes (maître des classes). */
+    public static final int OPEN_CLASSES = 3;
+    /** Onglet Talents (dialogue du maître des classes). */
+    public static final int OPEN_TALENTS = 4;
+    /** Onglet Quêtes (choix « journal » d'un dialogue). */
+    public static final int OPEN_QUESTS = 5;
+    /** Onglet Administration (commande {@code admin}, opérateurs). */
+    public static final int OPEN_ADMIN = 6;
+    private static final int OPEN_MAX = OPEN_ADMIN;
 
     public static final Type<HubState> TYPE = new Type<>(ArcadiaDungeon.id("hub_state"));
     public static final StreamCodec<FriendlyByteBuf, HubState> CODEC = StreamCodec.of(HubState::write, HubState::read);
 
+    /** État sans rouages ; {@code open} vrai : dernier onglet vu. */
+    public HubState(String selectedClass, List<ClassEntry> classes, List<DungeonEntry> dungeons,
+                    List<LobbyEntry> lobbies, int current, boolean open) {
+        this(selectedClass, classes, dungeons, lobbies, current, open ? OPEN_LAST : OPEN_NONE, 0);
+    }
+
     public HubState {
+        if (open < OPEN_NONE || open > OPEN_MAX) {
+            throw new IllegalArgumentException("onglet à ouvrir inconnu : " + open);
+        }
         classes = List.copyOf(classes);
         dungeons = List.copyOf(dungeons);
         lobbies = List.copyOf(lobbies);
@@ -93,7 +120,8 @@ public record HubState(String selectedClass, List<ClassEntry> classes, List<Dung
             });
         });
         buf.writeVarInt(state.current);
-        buf.writeBoolean(state.open);
+        buf.writeByte(state.open);
+        buf.writeVarInt(state.coins);
     }
 
     private static HubState read(FriendlyByteBuf buf) {
@@ -105,7 +133,23 @@ public record HubState(String selectedClass, List<ClassEntry> classes, List<Dung
                         b.readVarInt(), b.readLong())),
                 Wire.list(buf, b -> new LobbyEntry(b.readUUID(), Wire.text(b), Wire.text(b), b.readVarInt(),
                         b.readVarInt(), Wire.list(b, m -> new Member(Wire.text(m), Wire.text(m), m.readBoolean())))),
-                buf.readVarInt(), buf.readBoolean());
+                buf.readVarInt(), readOpen(buf), readCoins(buf));
+    }
+
+    private static int readOpen(FriendlyByteBuf buf) {
+        int open = buf.readUnsignedByte();
+        if (open > OPEN_MAX) {
+            throw new io.netty.handler.codec.DecoderException("Onglet inconnu : " + open);
+        }
+        return open;
+    }
+
+    private static int readCoins(FriendlyByteBuf buf) {
+        int coins = buf.readVarInt();
+        if (coins < 0 || coins > com.arcadia.dungeon.core.economy.Economy.MAX_BALANCE) {
+            throw new io.netty.handler.codec.DecoderException("Rouages hors bornes : " + coins);
+        }
+        return coins;
     }
 
     private static void writeSkill(FriendlyByteBuf buf, SkillEntry skill) {

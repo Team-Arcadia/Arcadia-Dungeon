@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * Définitions lues dans {@code data/<namespace>/<dossier>/<nom>.json}. Un fichier invalide est ignoré,
@@ -31,7 +32,11 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
     private final Parser<T> parser;
     /** Vérifications qui demandent les registres du jeu (objets, entités…). */
     private final Function<T, List<String>> check;
+    /** Lu dans les datapacks. */
+    private volatile Map<ResourceLocation, T> base = Map.of();
+    /** Après la surcouche (réglages du monde, prioritaires). */
     private volatile Map<ResourceLocation, T> entries = Map.of();
+    private UnaryOperator<Map<ResourceLocation, T>> overlay = UnaryOperator.identity();
 
     public DataRegistry(String folder, Parser<T> parser, Function<T, List<String>> check) {
         super(new Gson(), folder);
@@ -56,8 +61,34 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
                 ArcadiaDungeon.LOGGER.error("{} {} ignoré : {}", folder, id, e.getMessage());
             }
         });
-        entries = loaded;
+        base = loaded;
+        merge();
         ArcadiaDungeon.LOGGER.info("{} : {} fichier(s) chargé(s) : {}", folder, loaded.size(), loaded.keySet());
+    }
+
+    /**
+     * Surcouche appliquée aux définitions du datapack (ajouts, remplacements, retraits) : rappelée à chaque
+     * rechargement et par {@link #merge()}. Reçoit une copie modifiable, triée par identifiant.
+     */
+    public void useOverlay(UnaryOperator<Map<ResourceLocation, T>> value) {
+        overlay = value == null ? UnaryOperator.identity() : value;
+        merge();
+    }
+
+    /** Refait les définitions effectives (surcouche changée) : effet immédiat, sans recharger les datapacks. */
+    public void merge() {
+        Map<ResourceLocation, T> merged = overlay.apply(new TreeMap<>(base));
+        entries = merged instanceof TreeMap<ResourceLocation, T> sorted ? sorted : new TreeMap<>(merged);
+    }
+
+    /** Définition du datapack seul, sans la surcouche. */
+    public Optional<T> base(String id) {
+        ResourceLocation location = ResourceLocation.tryParse(id);
+        return location == null ? Optional.empty() : Optional.ofNullable(base.get(location));
+    }
+
+    public Set<ResourceLocation> baseIds() {
+        return base.keySet();
     }
 
     public Optional<T> get(ResourceLocation id) {

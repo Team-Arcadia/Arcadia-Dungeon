@@ -502,7 +502,7 @@
             9
           ],
           "params": {
-            "group": "minecraft:skeleton",
+            "group": "arcadia_dungeon:sanctum_marksman",
             "weight": 2
           }
         },
@@ -643,7 +643,7 @@
             4
           ],
           "params": {
-            "group": "minecraft:skeleton"
+            "group": "arcadia_dungeon:sanctum_marksman"
           }
         },
         {
@@ -655,7 +655,7 @@
             6
           ],
           "params": {
-            "group": "minecraft:skeleton"
+            "group": "arcadia_dungeon:sanctum_marksman"
           }
         }
       ]
@@ -918,7 +918,7 @@
             8
           ],
           "params": {
-            "group": "minecraft:skeleton"
+            "group": "arcadia_dungeon:sanctum_marksman"
           }
         }
       ]
@@ -1123,7 +1123,7 @@
             13
           ],
           "params": {
-            "group": "minecraft:skeleton",
+            "group": "arcadia_dungeon:sanctum_soldier",
             "count": 3
           }
         },
@@ -1481,7 +1481,7 @@
             6
           ],
           "params": {
-            "group": "minecraft:skeleton"
+            "group": "arcadia_dungeon:sanctum_marksman"
           }
         }
       ]

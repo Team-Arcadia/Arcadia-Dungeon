@@ -10,7 +10,16 @@ import com.arcadia.dungeon.command.DungeonCommand;
 import com.arcadia.dungeon.core.clazz.ClassDefinition;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.data.DataRegistry;
+import com.arcadia.dungeon.core.enemy.EnemyDefinition;
+import com.arcadia.dungeon.entity.enemy.ModEnemies;
 import com.arcadia.dungeon.data.GameContent;
+import com.arcadia.dungeon.gear.GearEvents;
+import com.arcadia.dungeon.core.talent.TalentTree;
+import com.arcadia.dungeon.gear.GearService;
+import com.arcadia.dungeon.talent.TalentService;
+import com.arcadia.dungeon.gear.LootService;
+import com.arcadia.dungeon.core.gear.DungeonLoot;
+import com.arcadia.dungeon.core.gear.GearBase;
 import com.arcadia.dungeon.editor.EditorService;
 import com.arcadia.dungeon.entity.ModEntities;
 import com.arcadia.dungeon.item.ModItems;
@@ -49,6 +58,10 @@ public final class ArcadiaDungeon {
     private static final KitRegistry KITS = new KitRegistry();
     private static final DataRegistry<ClassDefinition> CLASSES = GameContent.classes();
     private static final DataRegistry<DungeonDefinition> DUNGEONS = GameContent.dungeons();
+    private static final DataRegistry<EnemyDefinition> ENEMIES = GameContent.enemies();
+    private static final DataRegistry<GearBase> GEAR_BASES = GameContent.gear();
+    private static final DataRegistry<DungeonLoot> LOOT_TABLES = GameContent.loot();
+    private static final DataRegistry<TalentTree> TALENT_TREES = GameContent.talents();
     private static final DungeonBuilder BUILDER = new DungeonBuilder();
     private static final InstanceCleaner CLEANER = new InstanceCleaner();
     private static final RunManager RUNS = new RunManager(CLASSES, DUNGEONS, KITS, BUILDER, CLEANER);
@@ -57,13 +70,37 @@ public final class ArcadiaDungeon {
     private static final SkillService SKILLS = new SkillService(CLASSES);
     private static final HudSender HUD = new HudSender(RUNS, SKILLS, COMBAT);
     private static final NetServer NET = new NetServer(RUNS, SKILLS, HUD);
+    private static final GearService GEAR = new GearService(RUNS);
+    private static final TalentService TALENTS = new TalentService(RUNS, TALENT_TREES);
+    private static final LootService LOOT = new LootService(RUNS, MARKERS, GEAR_BASES, LOOT_TABLES);
     private static final EditorService EDITOR = new EditorService(KITS, NET::send);
+    private static final DataRegistry<com.arcadia.dungeon.core.economy.Economy> ECONOMIES = GameContent.economies();
+    private static final DataRegistry<com.arcadia.dungeon.core.sanctuary.SanctuaryLayout> SANCTUARIES =
+            GameContent.sanctuaries();
+    private static final com.arcadia.dungeon.economy.EconomyService ECONOMY =
+            new com.arcadia.dungeon.economy.EconomyService(RUNS, ECONOMIES, GEAR_BASES);
+    private static final com.arcadia.dungeon.sanctuary.SanctuaryService SANCTUARY =
+            new com.arcadia.dungeon.sanctuary.SanctuaryService(RUNS, SANCTUARIES);
+    private static final com.arcadia.dungeon.dialogue.DialogueService DIALOGUES =
+            new com.arcadia.dungeon.dialogue.DialogueService(RUNS, GameContent.dialogues());
+    private static final com.arcadia.dungeon.quest.QuestService QUESTS =
+            new com.arcadia.dungeon.quest.QuestService(RUNS, GameContent.quests());
+    private static final com.arcadia.dungeon.admin.AdminService ADMIN =
+            new com.arcadia.dungeon.admin.AdminService(QUESTS, DIALOGUES.trees(), DUNGEONS);
     /** Classe d'intégration, chargée seulement si ArcadiaBuild est présent (absente du jar sans lui à la compilation). */
     private static final String ARCADIA_BUILD = "com.arcadia.dungeon.integration.arcadiabuild.ArcadiaBuildIntegration";
 
-    public ArcadiaDungeon(IEventBus modBus) {
+    public ArcadiaDungeon(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
+                com.arcadia.dungeon.quest.QuestConfig.SPEC);
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading event) ->
+                com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) ->
+                com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
         ModItems.register(modBus);
         ModEntities.register(modBus);
+        ModEnemies.register(modBus);
+        com.arcadia.dungeon.sound.ModSounds.register(modBus);
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
         if (ModList.get().isLoaded("arcadiabuild")) {
             registerArcadiaBuild();
@@ -71,18 +108,55 @@ public final class ArcadiaDungeon {
         NET.useSink(null);
         SKILLS.useFx(new FxSender(RUNS, NET));
         COMBAT.useFx(new BossFxSender(NET));
+        SKILLS.useGear(GEAR::bonuses);
+        SKILLS.useTalents(TALENTS::loadout);
+        NET.useGear(GEAR, LOOT);
+        NET.useTalents(TALENTS);
+        NET.useEconomy(ECONOMY);
+        SANCTUARY.use(NET, ECONOMY);
+        SANCTUARY.useDialogues(DIALOGUES);
+        DIALOGUES.use(NET::send, SANCTUARY::openScreen);
+        COMBAT.useIntro(DIALOGUES::bossIntro);
+        QUESTS.use(NET::send);
+        DIALOGUES.useQuests(QUESTS);
+        ADMIN.use(NET::send, player -> NET.send(player, com.arcadia.dungeon.net.HubStates.build(RUNS, player,
+                com.arcadia.dungeon.net.HubState.OPEN_ADMIN)));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) ->
+                ADMIN.start(event.getServer()));
+        LOOT.useObserver((player, piece) -> {
+            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks
+                    .getCurrentServer();
+            if (server != null) {
+                QUESTS.onLoot(server, player, piece.rarity());
+            }
+        });
+        SKILLS.useObserver(QUESTS::onSkill);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> {
             event.addListener(KITS);
             event.addListener(CLASSES);
             event.addListener(DUNGEONS);
+            event.addListener(ENEMIES);
+            event.addListener(GEAR_BASES);
+            event.addListener(LOOT_TABLES);
+            event.addListener(TALENT_TREES);
+            event.addListener(ECONOMIES);
+            event.addListener(SANCTUARIES);
+            event.addListener(DIALOGUES.trees());
+            event.addListener(QUESTS.definitions());
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
-                DungeonCommand.register(event.getDispatcher(), KITS, BUILDER, RUNS, EDITOR));
+        {
+            DungeonCommand.register(event.getDispatcher(), KITS, BUILDER, RUNS, EDITOR, SANCTUARY);
+            com.arcadia.dungeon.command.AdminCommand.register(event.getDispatcher(), ADMIN);
+            com.arcadia.dungeon.fxlab.SpellLabCommand.register(event.getDispatcher());
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             BUILDER.tick();
             RUNS.tick(event.getServer());
             CLEANER.tick();
+            QUESTS.tick(event.getServer());
         });
+        com.arcadia.dungeon.fxlab.SpellLab.register(NeoForge.EVENT_BUS);
         RunEvents.register(NeoForge.EVENT_BUS, RUNS);
         RUNS.addListener(COMBAT);
         CombatEvents.register(NeoForge.EVENT_BUS, COMBAT);
@@ -90,6 +164,19 @@ public final class ArcadiaDungeon {
         MarkerEvents.register(NeoForge.EVENT_BUS, MARKERS);
         RUNS.addListener(SKILLS);
         SkillEvents.register(NeoForge.EVENT_BUS, SKILLS);
+        // Butin : la victoire est tirée à la fin, avant l'écran de résultat envoyé par le réseau.
+        RUNS.addListener(LOOT);
+        // Rouages crédités à la fin, lus ensuite par l'écran de résultat.
+        RUNS.addListener(ECONOMY);
+        // Fins de partie et chutes comptées pour les quêtes.
+        RUNS.addListener(QUESTS);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
+                (net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> {
+                    if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
+                        QUESTS.onKill(event.getEntity(), event.getSource());
+                    }
+                });
+        GearEvents.register(NeoForge.EVENT_BUS, LOOT);
         // Après les compétences : le HUD lit leur état du tick.
         RUNS.addListener(HUD);
         RUNS.addListener(NET);
@@ -104,7 +191,19 @@ public final class ArcadiaDungeon {
                 EDITOR.onBlocksChanged(level, new BoundingBox(event.getPos()));
             }
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event)
+                -> {
+            SANCTUARY.forget(event.getEntity().getUUID());
+            DIALOGUES.forget(event.getEntity().getUUID());
+            QUESTS.forget(event.getEntity().getUUID());
+            ADMIN.forget(event.getEntity().getUUID());
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            SANCTUARY.clear();
+            DIALOGUES.clear();
+            QUESTS.clear();
+            QUESTS.useClock(null);
+            ADMIN.stop();
             BUILDER.clear();
             CLEANER.clear();
             MARKERS.clear();
@@ -136,6 +235,11 @@ public final class ArcadiaDungeon {
         return CLASSES;
     }
 
+    /** Caractéristiques des ennemis du mod ({@code dungeon_enemy/<entité>.json}). */
+    public static DataRegistry<EnemyDefinition> enemies() {
+        return ENEMIES;
+    }
+
     public static DataRegistry<DungeonDefinition> dungeons() {
         return DUNGEONS;
     }
@@ -162,6 +266,45 @@ public final class ArcadiaDungeon {
 
     public static MarkerService markers() {
         return MARKERS;
+    }
+
+    /** Équipement de donjon : demandes et bonus. */
+    public static GearService gear() {
+        return GEAR;
+    }
+
+    /** Talents des joueurs : arbres, achats, emplacements actifs. */
+    public static TalentService talents() {
+        return TALENTS;
+    }
+
+    /** Butin de donjon : tirages et trouvailles. */
+    public static LootService loot() {
+        return LOOT;
+    }
+
+    /** Lieu central : pose, personnages, retour. */
+    public static com.arcadia.dungeon.sanctuary.SanctuaryService sanctuary() {
+        return SANCTUARY;
+    }
+
+    /** Rouages et marchand. */
+    public static com.arcadia.dungeon.economy.EconomyService economy() {
+        return ECONOMY;
+    }
+
+    /** Dialogues des personnages et intros de boss. */
+    public static com.arcadia.dungeon.dialogue.DialogueService dialogues() {
+        return DIALOGUES;
+    }
+
+    /** Quêtes du jour et permanentes, journal des joueurs. */
+    public static com.arcadia.dungeon.admin.AdminService admin() {
+        return ADMIN;
+    }
+
+    public static com.arcadia.dungeon.quest.QuestService quests() {
+        return QUESTS;
     }
 
     public static NetServer net() {

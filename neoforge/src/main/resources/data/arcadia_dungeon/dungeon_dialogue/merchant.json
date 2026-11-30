@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "speaker": "merchant",
+  "name": "entity.arcadia_dungeon.merchant",
+  "voice": {
+    "sound": "merchant",
+    "pitch": 1.1
+  },
+  "start": [
+    {
+      "when": [
+        {
+          "type": "first_visit"
+        }
+      ],
+      "node": "intro"
+    },
+    {
+      "node": "hello"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "intro",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.intro.0",
+          "expression": "happy"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.intro.1"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "hello",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.hello.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "menu",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.menu.0"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.menu.choice.0",
+          "do": [
+            {
+              "type": "open",
+              "screen": "merchant"
+            }
+          ]
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.menu.choice.1",
+          "next": "origin"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.menu.choice.errand",
+          "next": "errand"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.menu.choice.2"
+        }
+      ]
+    },
+    {
+      "id": "origin",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.origin.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.origin.1",
+          "expression": "angry"
+        }
+      ],
+      "next": "menu"
+    },
+    {
+      "id": "errand",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.errand.0"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.errand.1",
+          "expression": "happy"
+        }
+      ],
+      "choices": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.errand.choice.accept",
+          "when": [
+            {
+              "type": "quest_active",
+              "quest": "arcadia_dungeon:legend_hunter",
+              "not": true
+            },
+            {
+              "type": "quest_done",
+              "quest": "arcadia_dungeon:legend_hunter",
+              "not": true
+            }
+          ],
+          "do": [
+            {
+              "type": "give_quest",
+              "quest": "arcadia_dungeon:legend_hunter"
+            }
+          ],
+          "next": "errand_given"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.errand.choice.back",
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "errand_given",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.merchant.errand_given.0",
+          "expression": "happy"
+        }
+      ],
+      "next": "menu"
+    }
+  ]
+}

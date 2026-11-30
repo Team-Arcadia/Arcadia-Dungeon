@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.core.fx.SkillTimelines;
 import com.arcadia.dungeon.net.SkillFx;
@@ -108,8 +109,7 @@ final class GuardianFx {
             }
             // Arrivée.
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.GENERIC_EXPLODE, 0.55f, 1.25f);
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.ANVIL_LAND, 0.45f, 0.55f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.GUARDIAN_SLAM, 1f, 1.0f);
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.6f);
                 float distance = distanceToPlayer(fx);
                 ScreenFx.shake(0.55f, distance);
@@ -251,7 +251,7 @@ final class GuardianFx {
         public void tick(FxInstance fx, int age) {
             if (FxSounds.cue(fx, 1, age, 0)) {
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.BEACON_ACTIVATE, 0.7f, 1.5f);
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.ARMOR_EQUIP_GOLD, 1f, 0.8f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.GUARDIAN_SLAM, 0.8f, 1.2f);
                 if (FxOrigin.isLocal(fx)) {
                     ScreenFx.pullFov(0.03f);
                 }

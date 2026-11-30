@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.sound.ModSounds;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.core.fx.SkillTimelines;
 import com.arcadia.dungeon.net.SkillFx;
@@ -67,9 +68,8 @@ final class MageFx {
             boolean local = FxOrigin.isLocal(fx);
             if (fx.phase == SkillFx.CAST) {
                 if (FxSounds.cue(fx, 1, age, 0)) {
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.ILLUSIONER_CAST_SPELL, 0.55f, 1.6f);
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.AMETHYST_BLOCK_HIT, 1f, 1.4f);
-                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.ENCHANTMENT_TABLE_USE, 0.6f, 1.5f);
+                    FxSounds.play(fx.ox, fx.oy, fx.oz, ModSounds.MAGE_CAST, 0.9f, 1.0f);
+                    FxSounds.play(fx.ox, fx.oy, fx.oz, SoundEvents.ENCHANTMENT_TABLE_USE, 0.25f, 1.5f);
                     if (local) {
                         ScreenFx.pullFov(0.03f);
                     }
@@ -92,9 +92,8 @@ final class MageFx {
                         12, 0.1f, ETHER, 0, Double.NaN);
             }
             if (FxSounds.cue(fx, 2, age, flight)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 1.2f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.MAGE_IMPACT, 1f, 1.0f);
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.4f, 1.6f);
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.BEACON_DEACTIVATE, 0.3f, 2f);
                 if (local) {
                     ScreenFx.shake(0.12f, 0);
                     ScreenFx.kickFov(0.03f);
@@ -228,11 +227,9 @@ final class MageFx {
         @Override
         public void tick(FxInstance fx, int age) {
             if (FxSounds.cue(fx, 1, age, 0)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 1.2f);
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.ENCHANTMENT_TABLE_USE, 0.5f, 1.2f);
+                FxSounds.play(fx.x, fx.y, fx.z, ModSounds.MAGE_CAST, 0.8f, 1.15f);
             }
             if (FxSounds.cue(fx, 2, age, SkillTimelines.HEAL_DRAW)) {
-                FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.PLAYER_LEVELUP, 0.3f, 1.8f);
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.BEACON_POWER_SELECT, 0.4f, 1.5f);
                 FxSounds.play(fx.x, fx.y, fx.z, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.6f);
                 SkillFxHandlers.rise(FxParticles.EMBER, fx.seed, 1, SkillFxHandlers.count(fx, 120), fx.x, fx.y, fx.z,

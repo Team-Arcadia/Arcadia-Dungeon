@@ -264,6 +264,10 @@ public final class Run {
 
     /** Rend les événements en attente, dans l'ordre, et les oublie. */
     public List<RunEvent> drainEvents() {
+        if (events.isEmpty()) {
+            // Cas de chaque tick : liste vide partagée, aucune allocation.
+            return List.of();
+        }
         List<RunEvent> drained = List.copyOf(events);
         events.clear();
         return drained;

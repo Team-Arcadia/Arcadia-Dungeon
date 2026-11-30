@@ -23,9 +23,9 @@ class ClassParserTest {
     }
 
     @Test
-    void shipsExactlyTheThreeClasses() throws IOException {
+    void shipsExactlyTheFourClasses() throws IOException {
         try (Stream<Path> files = Files.list(TestData.directory("dungeon_class"))) {
-            assertEquals(List.of("engineer.json", "guardian.json", "mage.json"),
+            assertEquals(List.of("engineer.json", "guardian.json", "hunter.json", "mage.json"),
                     files.map(f -> f.getFileName().toString()).sorted().toList());
         }
     }
@@ -34,7 +34,8 @@ class ClassParserTest {
     @CsvSource({
             "guardian, STURDY, CHARGE, WARD",
             "mage, FOCUS, BOLT, HEALING_CIRCLE",
-            "engineer, TINKER, TURRET, SLOW_BOMB"
+            "engineer, TINKER, TURRET, SLOW_BOMB",
+            "hunter, FAMILIAR, VOLLEY, POUNCE"
     })
     void readsTheBundledClasses(String name, PassiveEffect passive, SkillEffect first, SkillEffect second) {
         ClassDefinition definition = TestData.bundledClass(name);

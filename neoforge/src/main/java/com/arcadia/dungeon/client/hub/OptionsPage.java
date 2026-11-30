@@ -41,6 +41,13 @@ final class OptionsPage extends HubPage {
             dirty = true;
         }));
         by += step;
+        screen.add(new UiSlider(bx, by, bw, Theme.ROW, FxConfig.spellCinematics(),
+                value -> Component.translatable("arcadia_dungeon.options.spell_cinematics", Math.round(value * 100)),
+                Component.translatable("arcadia_dungeon.options.spell_cinematics_tip"), value -> {
+            FxConfig.setSpellCinematics((float) value);
+            dirty = true;
+        }));
+        by += step;
         screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.options.reduced_flashes"),
                 Component.translatable("arcadia_dungeon.options.reduced_flashes_tip"), FxConfig.reducedFlashes(),
                 value -> {
@@ -59,6 +66,13 @@ final class OptionsPage extends HubPage {
                 Component.translatable("arcadia_dungeon.options.boss_intro_tip"), FxConfig.bossIntro(),
                 value -> {
                     FxConfig.setBossIntro(value);
+                    dirty = true;
+                }));
+        by += step;
+        screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.options.npc_voices"),
+                Component.translatable("arcadia_dungeon.options.npc_voices_tip"), FxConfig.npcVoices(),
+                value -> {
+                    FxConfig.setNpcVoices(value);
                     dirty = true;
                 }));
         by += step;

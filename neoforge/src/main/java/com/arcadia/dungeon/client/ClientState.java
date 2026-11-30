@@ -25,6 +25,11 @@ public final class ClientState implements ClientSink {
     private long hudAt;
     private long ticks;
     private RunResultPayload pendingResult;
+    private com.arcadia.dungeon.net.GearState gear;
+    private com.arcadia.dungeon.net.TalentState talents;
+    private com.arcadia.dungeon.net.ShopState shop;
+    private com.arcadia.dungeon.net.QuestState quests;
+    private com.arcadia.dungeon.net.AdminState admin;
 
     private ClientState() {}
 
@@ -34,9 +39,92 @@ public final class ClientState implements ClientSink {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof HubScreen screen) {
             screen.refresh();
-        } else if (state.open() && minecraft.screen == null) {
-            minecraft.setScreen(new HubScreen());
+        } else if (state.open() != HubState.OPEN_NONE && minecraft.screen == null) {
+            minecraft.setScreen(new HubScreen(switch (state.open()) {
+                case HubState.OPEN_DUNGEONS -> HubScreen.DUNGEONS;
+                case HubState.OPEN_CLASSES -> HubScreen.CLASSES;
+                case HubState.OPEN_TALENTS -> HubScreen.TALENTS;
+                case HubState.OPEN_QUESTS -> HubScreen.QUESTS;
+                case HubState.OPEN_ADMIN -> HubScreen.ADMIN;
+                default -> -1;
+            }));
         }
+    }
+
+    @Override
+    public void shopState(com.arcadia.dungeon.net.ShopState state) {
+        shop = state;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof com.arcadia.dungeon.client.shop.MerchantScreen screen) {
+            screen.refresh();
+        } else if (state.open() && minecraft.screen == null) {
+            minecraft.setScreen(new com.arcadia.dungeon.client.shop.MerchantScreen());
+        }
+    }
+
+    @Override
+    public void dialogueState(com.arcadia.dungeon.net.DialogueState state) {
+        com.arcadia.dungeon.client.dialogue.DialogueClient.receive(state);
+    }
+
+    /** La boutique reçue, ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.ShopState shop() {
+        return shop;
+    }
+
+    @Override
+    public void gearState(com.arcadia.dungeon.net.GearState state) {
+        gear = state;
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) {
+            screen.refreshGear();
+        } else if (Minecraft.getInstance().screen instanceof com.arcadia.dungeon.client.shop.MerchantScreen screen) {
+            screen.refresh();
+        }
+    }
+
+    @Override
+    public void talentState(com.arcadia.dungeon.net.TalentState state) {
+        talents = state;
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) {
+            screen.refreshTalents();
+        }
+    }
+
+    @Override
+    public void questState(com.arcadia.dungeon.net.QuestState state) {
+        quests = state;
+        com.arcadia.dungeon.client.quest.QuestToast.offer(state);
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) {
+            screen.refreshQuests();
+        }
+    }
+
+    @Override
+    public void adminState(com.arcadia.dungeon.net.AdminState state) {
+        admin = state;
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) {
+            screen.refreshAdmin();
+        }
+    }
+
+    /** L'état du menu d'administration reçu, ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.AdminState admin() {
+        return admin;
+    }
+
+    /** Le journal de quêtes reçu, ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.QuestState quests() {
+        return quests;
+    }
+
+    /** Les talents reçus, ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.TalentState talents() {
+        return talents;
+    }
+
+    /** L'équipement de donjon reçu, ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.GearState gear() {
+        return gear;
     }
 
     @Override
@@ -68,6 +156,7 @@ public final class ClientState implements ClientSink {
     public void runResult(RunResultPayload result) {
         hud = null;
         pendingResult = result;
+        MusicDirector.onResult(result.outcome());
         showPendingResult();
     }
 
@@ -99,5 +188,9 @@ public final class ClientState implements ClientSink {
         hub = null;
         hud = null;
         pendingResult = null;
+        gear = null;
+        talents = null;
+        shop = null;
+        quests = null;
     }
 }
