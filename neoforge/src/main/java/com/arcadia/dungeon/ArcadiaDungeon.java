@@ -47,6 +47,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.arcadia.dungeon.perf.Probe;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -181,12 +182,37 @@ public final class ArcadiaDungeon {
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
         com.arcadia.dungeon.marker.SpawnPreviews.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
-            BUILDER.tick();
+            int probe = Probe.enter(Probe.Site.BUILDER_TICK);
+            try {
+                BUILDER.tick();
+            } finally {
+                Probe.exit(probe);
+            }
             RUNS.tick(event.getServer());
-            CLEANER.tick();
-            QUESTS.tick(event.getServer());
-            CONTENT.tick(event.getServer());
-            com.arcadia.dungeon.marker.TrapPreviews.tick();
+            probe = Probe.enter(Probe.Site.CLEANER_TICK);
+            try {
+                CLEANER.tick();
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.QUESTS_TICK);
+            try {
+                QUESTS.tick(event.getServer());
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.CONTENT_TICK);
+            try {
+                CONTENT.tick(event.getServer());
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.TRAP_PREVIEWS);
+            try {
+                com.arcadia.dungeon.marker.TrapPreviews.tick();
+            } finally {
+                Probe.exit(probe);
+            }
         });
         com.arcadia.dungeon.fxlab.SpellLab.register(NeoForge.EVENT_BUS);
         RunEvents.register(NeoForge.EVENT_BUS, RUNS);
@@ -210,11 +236,12 @@ public final class ArcadiaDungeon {
         // Fins de partie et chutes comptées pour les quêtes.
         RUNS.addListener(QUESTS);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
-                (net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> {
+                net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class,
+                Probe.timed(Probe.Site.QUEST_KILL, event -> {
                     if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
                         QUESTS.onKill(event.getEntity(), event.getSource());
                     }
-                });
+                }));
         GearEvents.register(NeoForge.EVENT_BUS, LOOT, CHEST_LOOT);
         // Après les compétences : le HUD lit leur état du tick.
         RUNS.addListener(HUD);

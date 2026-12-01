@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.entity.enemy;
 
+import com.arcadia.dungeon.perf.Probe;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -44,6 +45,15 @@ final class EnemyCombatGoal extends Goal {
 
     @Override
     public void tick() {
+        int probe = Probe.enter(Probe.Site.ENEMY_GOAL);
+        try {
+            probedTick();
+        } finally {
+            Probe.exit(probe);
+        }
+    }
+
+    private void probedTick() {
         if (this.enemy.busy()) {
             this.enemy.getNavigation().stop();
             return;

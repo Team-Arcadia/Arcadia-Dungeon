@@ -206,7 +206,12 @@ public final class SkillService implements RunListener {
         }
         turrets.tick(run);
         missiles.tick(run);
-        familiars.tick(run);
+        int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.FAMILIARS);
+        try {
+            familiars.tick(run);
+        } finally {
+            com.arcadia.dungeon.perf.Probe.exit(probe);
+        }
     }
 
     @Override

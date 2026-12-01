@@ -103,7 +103,12 @@ final class RunApplier {
                 Kit sized = definition.rooms().isKit() ? kit
                         : new Kit(kit.version(), definition.rooms().apply(kit.settings()), kit.pieces());
                 Layout layout = com.arcadia.dungeon.creator.CreatorLayouts.layout(definition, sized, run.run().seed());
-                dungeon = PreparedDungeon.prepare(runs.server.getStructureManager(), layout);
+                int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.BUILD_PREPARE);
+                try {
+                    dungeon = PreparedDungeon.prepare(runs.server.getStructureManager(), layout);
+                } finally {
+                    com.arcadia.dungeon.perf.Probe.exit(probe);
+                }
             } catch (GenerationException | IllegalStateException e) {
                 ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",
                         definition.id(), run.run().seed(), e);
@@ -119,7 +124,12 @@ final class RunApplier {
         PreparedDungeon prepared = dungeon;
         InstanceSlots.Slot slot = InstanceSlots.claim(level, runs.site.base(), prepared::bounds);
         run.setInstance(level, prepared, slot);
-        InstanceChunks.force(level, slot.bounds());
+        int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.BUILD_FORCE);
+        try {
+            InstanceChunks.force(level, slot.bounds());
+        } finally {
+            com.arcadia.dungeon.perf.Probe.exit(probe);
+        }
         runs.broadcast(run, RunManager.message("building"));
         runs.builder.submit(level, prepared, slot.origin(),
                 () -> {

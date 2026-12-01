@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.combat;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
@@ -21,23 +22,23 @@ public final class CombatEvents {
     private CombatEvents() {}
 
     public static void register(IEventBus bus, CombatTracker tracker) {
-        bus.addListener((LivingChangeTargetEvent event) -> {
+        bus.addListener(LivingChangeTargetEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> {
             if (!tracker.allowsTarget(event.getEntity(), event.getNewAboutToBeSetTarget())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((LivingConversionEvent.Pre event) -> {
+        }));
+        bus.addListener(LivingConversionEvent.Pre.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> {
             if (MobSpawner.tokenOf(event.getEntity()) != null) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((EntityTravelToDimensionEvent event) -> {
+        }));
+        bus.addListener(EntityTravelToDimensionEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> {
             if (MobSpawner.tokenOf(event.getEntity()) != null) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((EntityJoinLevelEvent event) -> onJoin(tracker, event));
-        bus.addListener((ServerTickEvent.Post event) -> tracker.tickLeftovers());
+        }));
+        bus.addListener(EntityJoinLevelEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> onJoin(tracker, event)));
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.COMBAT_LEFTOVERS, event -> tracker.tickLeftovers()));
         bus.addListener((ServerStoppedEvent event) -> tracker.clear());
         ArcadiaDungeon.LOGGER.debug("Événements du combat branchés");
     }

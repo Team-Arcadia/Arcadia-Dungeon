@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.run;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -25,11 +26,11 @@ public final class RunEvents {
 
     public static void register(IEventBus bus, RunManager manager) {
         // Au plus tôt : aucun autre mod ne doit traiter une mort qui n'aura pas lieu.
-        bus.addListener(EventPriority.HIGHEST, (LivingDeathEvent event) -> {
+        bus.addListener(EventPriority.HIGHEST, LivingDeathEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             if (event.getEntity() instanceof ServerPlayer player && manager.onDeath(player)) {
                 event.setCanceled(true);
             }
-        });
+        }));
         bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 manager.onLogin(player);
@@ -43,17 +44,17 @@ public final class RunEvents {
         bus.addListener((ServerStartedEvent event) -> manager.onServerStarted(event.getServer()));
         bus.addListener((ServerStoppedEvent event) -> manager.onServerStopped());
 
-        bus.addListener((BlockEvent.BreakEvent event) -> {
+        bus.addListener(BlockEvent.BreakEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             if (event.getPlayer() instanceof ServerPlayer player && manager.isInside(player)) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+        }));
+        bus.addListener(BlockEvent.EntityPlaceEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             if (event.getEntity() instanceof ServerPlayer player && manager.isInside(player)) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((ItemTossEvent event) -> {
+        }));
+        bus.addListener(ItemTossEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             if (event.getPlayer() instanceof ServerPlayer player && manager.isInside(player)) {
                 // L'objet a déjà quitté l'inventaire : il y revient.
                 ItemStack stack = event.getEntity().getItem().copy();
@@ -64,8 +65,8 @@ public final class RunEvents {
                     event.getEntity().setItem(stack);
                 }
             }
-        });
-        bus.addListener((CommandEvent event) -> {
+        }));
+        bus.addListener(CommandEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
             if (player == null || !manager.isInside(player)) {
                 return;
@@ -75,13 +76,13 @@ public final class RunEvents {
                 event.setCanceled(true);
                 player.sendSystemMessage(RunManager.message("command_blocked"));
             }
-        });
-        bus.addListener((EntityTravelToDimensionEvent event) -> {
+        }));
+        bus.addListener(EntityTravelToDimensionEvent.class, Probe.timed(Probe.Site.RUN_EVENT, event -> {
             if (event.getEntity() instanceof ServerPlayer player && manager.isInside(player)
                     && !manager.isTravelling()) {
                 event.setCanceled(true);
             }
-        });
+        }));
         ArcadiaDungeon.LOGGER.debug("Événements des parties branchés");
     }
 }

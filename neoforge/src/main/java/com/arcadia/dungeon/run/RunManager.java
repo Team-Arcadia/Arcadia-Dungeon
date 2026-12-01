@@ -53,6 +53,8 @@ public final class RunManager {
     final DungeonBuilder builder;
     final InstanceCleaner cleaner;
     private final List<RunListener> listeners = new CopyOnWriteArrayList<>();
+    /** Site de mesure de chaque écouteur (banc de charge), dans le même ordre. */
+    private final List<com.arcadia.dungeon.perf.Probe.Site> listenerSites = new CopyOnWriteArrayList<>();
     private final RunApplier applier = new RunApplier(this);
     final List<RunInstance> runs = new ArrayList<>();
     /** Copie de travail de {@link #runs} pour le tick (réutilisée : aucune allocation par tick). */
@@ -79,6 +81,7 @@ public final class RunManager {
     // ---------------------------------------------------------------- réglages
 
     public void addListener(RunListener listener) {
+        listenerSites.add(com.arcadia.dungeon.perf.Probe.listenerSite(listener));
         listeners.add(listener);
     }
 
@@ -314,6 +317,15 @@ public final class RunManager {
     }
 
     public void tick(MinecraftServer server) {
+        int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.RUNS_TICK);
+        try {
+            tickRuns(server);
+        } finally {
+            com.arcadia.dungeon.perf.Probe.exit(probe);
+        }
+    }
+
+    private void tickRuns(MinecraftServer server) {
         this.server = server;
         ticking.clear();
         ticking.addAll(runs);
@@ -322,10 +334,13 @@ public final class RunManager {
             if (run.phase() == RunPhase.ACTIVE) {
                 for (int i = 0; i < listeners.size(); i++) {
                     RunListener listener = listeners.get(i);
+                    int probe = com.arcadia.dungeon.perf.Probe.enter(listenerSites.get(i));
                     try {
                         listener.tick(run);
                     } catch (RuntimeException e) {
                         failed(listener, e);
+                    } finally {
+                        com.arcadia.dungeon.perf.Probe.exit(probe);
                     }
                 }
             }
@@ -446,10 +461,13 @@ public final class RunManager {
     void each(java.util.function.Consumer<RunListener> call) {
         for (int i = 0; i < listeners.size(); i++) {
             RunListener listener = listeners.get(i);
+            int probe = com.arcadia.dungeon.perf.Probe.enter(listenerSites.get(i));
             try {
                 call.accept(listener);
             } catch (RuntimeException e) {
                 failed(listener, e);
+            } finally {
+                com.arcadia.dungeon.perf.Probe.exit(probe);
             }
         }
     }

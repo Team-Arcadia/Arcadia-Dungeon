@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.mist;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.net.MistScene;
 import com.arcadia.dungeon.world.DungeonDimension;
@@ -74,7 +75,7 @@ public final class MistTravel {
     private ServerLevel testTarget;
 
     public void register(IEventBus bus) {
-        bus.addListener((ServerTickEvent.Post event) -> tick(event.getServer()));
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.MIST_TICK, event -> tick(event.getServer())));
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 onLogout(player);
@@ -85,18 +86,18 @@ public final class MistTravel {
                 onLogin(player);
             }
         });
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.MIST_EVENT, event -> {
             if (event.getEntity() instanceof ServerPlayer player && protectedNow(player)
                     && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((BlockEvent.BreakEvent event) -> {
+        }));
+        bus.addListener(BlockEvent.BreakEvent.class, Probe.timed(Probe.Site.MIST_EVENT, event -> {
             if (event.getLevel() instanceof ServerLevel level && isHall(level)
                     && !(event.getPlayer().isCreative() && event.getPlayer().hasPermissions(2))) {
                 event.setCanceled(true);
             }
-        });
+        }));
         bus.addListener((ServerStoppedEvent event) -> clear());
     }
 

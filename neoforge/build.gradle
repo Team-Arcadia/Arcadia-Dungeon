@@ -93,6 +93,10 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',').collect { "${mod_id}_${it.trim()}" }.join(',')
                     : ([mod_id] + lots.collect { "${mod_id}_${it}" }).join(',')
+            // Banc de charge (docs/PERF.md) : -Pgametests=bench, hors de la suite normale ; seul lui allume la sonde.
+            if (project.findProperty('gametests')?.toString()?.split(',')?.collect { it.trim() }?.contains('bench')) {
+                systemProperty 'arcadia_dungeon.probe', 'true'
+            }
         }
         // ./gradlew :neoforge:runSelfTest : vrai client (dossier run/selftest) avec ArcadiaBuild, joue les scénarios de
         // l'éditeur de donjon, captures dans run/selftest/selftest-shots, rapport run/selftest/selftest-report.json, puis
