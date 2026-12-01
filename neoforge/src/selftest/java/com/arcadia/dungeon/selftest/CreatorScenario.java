@@ -72,6 +72,14 @@ final class CreatorScenario {
                     CreatorClient.changed();
                 })
                 .until("plan de la seed 42", 60, () -> plan(42))
+                // posé au sol avant de noter la position (un scénario précédent peut laisser le joueur en vol)
+                .act("vol arrêté", () -> Scenarios.server(server -> {
+                    net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+                    p.getAbilities().flying = false;
+                    p.onUpdateAbilities();
+                    return null;
+                }))
+                .until("au sol", 200, () -> Scenarios.mc().player.onGround())
                 .act("partie test", () -> {
                     editing = Scenarios.mc().player.position();
                     CreatorClient.send(CreatorAction.TEST);

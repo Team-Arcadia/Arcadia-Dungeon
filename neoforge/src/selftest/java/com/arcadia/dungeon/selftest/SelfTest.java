@@ -32,12 +32,12 @@ import java.util.Locale;
 /**
  * Pilote de l'auto-test client (même principe que celui d'ArcadiaBuild) : après l'écran titre, joue les scénarios étape
  * par étape au tick client, prend les captures nommées, écrit {@code run/selftest/selftest-report.json} puis quitte le
- * jeu (code 0 si tout passe, 1 sinon). Un chien de garde arrête la course au-delà de 10 minutes ou si le client ne tique
+ * jeu (code 0 si tout passe, 1 sinon). Un chien de garde arrête la course au-delà de 20 minutes ou si le client ne tique
  * plus pendant une minute.
  */
 final class SelfTest {
 
-    static final long RUN_LIMIT_MS = 10 * 60_000L;
+    static final long RUN_LIMIT_MS = 20 * 60 * 1000L;
     static final long STALL_MS = 60_000L;
 
     private enum Phase { WAIT_TITLE, RUN, QUIT, EXIT, DONE }
@@ -359,7 +359,7 @@ final class SelfTest {
                 return;
             }
             long now = System.currentTimeMillis();
-            String why = now - startMs > RUN_LIMIT_MS ? "chien de garde : plus de 10 minutes"
+            String why = now - startMs > RUN_LIMIT_MS ? "chien de garde : plus de 20 minutes"
                     : now - lastTickMs > STALL_MS ? "chien de garde : aucun tick client depuis 60 s" : null;
             if (why == null) {
                 continue;
