@@ -1,35 +1,41 @@
 # HANDOFF F1 (perf thread principal) — à supprimer une fois repris
 
-Branche `perf-f1-tick` (depuis 15264f2). Branche jetable `f1-bench-tmp` = mon travail + `bench-perf` fusionné (banc adapté
-à la salle de brume étalée), pour mesurer seulement.
+Branche `perf-f1-tick` (depuis 15264f2), `client` fusionnée dedans (commit de fusion 1ac2c13). `f1-bench-tmp` pointe
+sur le même commit (le banc fait partie de `client`).
 
 ## Fait
-- `world/WorldWork` : file commune, budget en temps par tick partagé à tour de rôle (`BuildBudget`, 2 ms, horloge lue
-  toutes les 64 opérations), journal des pas > 20 ms.
-- `world/InstanceChunks` : tickets de région asynchrones (niveau 31, forceTicks), `Hold.ready()` sans chargement
-  bloquant (chunks + voisins directs), seulement les chunks des pièces, libération progressive (16/tick), compteur
-  `heldChunks()`, purge des chunks forcés hérités dans la dimension des donjons au démarrage, `keepAwake()`.
-  `force(box)` (atelier, bancs) garde les chunks forcés du jeu (chargement immédiat).
-- `world/TemplatePlacement` : pose d'un gabarit bloc par bloc comme `placeInWorld` (même ordre, même graine de butin,
-  eau), drapeaux sans voisins, passe des formes à la fin. Identique bloc pour bloc (GameTest `world`).
-- `DungeonBuilder` (attente chunks, pose coupable au milieu d'une pièce, formes, délai max, avancement),
-  `InstanceCleaner` (sections vides sautées, budget, fenêtres de 32 chunks, chunks rendus même en échec),
-  `TemplateWork` (lieu central étalé ; atelier : pose immédiate mais sans voisins + vidage par sections).
-- `RunApplier` : plan hors thread (`world/Planner`), avancement en barre d'action, prise des chunks des pièces.
-- Salle de brume : plan hors thread, pose étalée, bâtie au démarrage, l'arrivée attend (<= 180 ticks) sinon annule.
-- Mobs d'une salle : plafond + 5 par tick (`combat/SpawnQueue`) ; `EnemyCombatGoal` : chemin décalé par entité et non
-  recalculé si la cible n'a pas bougé ; `RegentEntity.adds()` 1 fois/s ; `MistTravel` ne balaie plus une salle vide.
+- File commune `world/WorldWork` en deux budgets par tick, lus dans les réglages serveur `[performance]` :
+  construction `buildBudgetMs` (DungeonBuilder, salle de brume, lieu central, atelier) et nettoyage `cleanBudgetMs`
+  (InstanceCleaner, rendu des tickets). `BuildBudget.tickMillis` reste pour les tests (`useSettings()` pour revenir).
+- `world/InstanceChunks` : tickets de région asynchrones, jamais de chargement bloquant. **Cause des 12 échecs** :
+  `Hold.ready()` ne regardait que `getChunkNow` (bloc prêt) ; le jeu ne confirme l'état « animé » d'un chunk (et ne
+  charge ses entités) que par des tâches du thread serveur qu'il n'exécute que s'il lui reste du temps avant le tick
+  suivant. Serveur chargé (suite de tests, gros serveur) : entités des chunks cachées, mobs/zombie/tourelle/familier
+  posés mais inexistants pour le jeu (`getEntity` nul, aucun coup, aucune IA). Correction : `ready(budget)` exige
+  `areEntitiesLoaded` + `isNaturalSpawningAllowed` (statut animé confirmé) sur chaque chunk pris et exécute les
+  tâches de chunks en attente (`getChunkSource().pollTask()`) dans le budget tant qu'il attend.
+- Combat : plafond d'ennemis vivants par partie `maxLiveEnemiesPerRun` (dans `CombatTracker.spawn`), balayage des
+  parties disparues (`CombatTracker.retainRuns`, branché dans `PlayerDataSetup.sweepRuns`, diagnostic `combat.runs`).
+- IA : décision d'attaque tous les `aiIntervalTicks` (décalée par entité) dans `EnemyCombatGoal`.
+- RunQueue : une partie en file reste en lobby (ni plan, ni ticket, ni budget) ; seules COUNTDOWN/BUILDING/ACTIVE
+  comptent.
+- Sonde : `BUILDER_TICK` couvre WorldWork, `BUILD_PREPARE` le gabarit (plan hors thread par Planner), `BUILD_FORCE`
+  la prise des tickets.
+- Tests : bancs d'ennemis (EnemyGameTests.Bench) qui exécutent les tâches de chunks en attendant et retirent les restes
+  d'un lancement précédent (monde de test gardé) : `marksmanFanVolley` stable. `-Pgametests=main` (ou `base`).
+- Délais des tests gardés à 12000/14400 ticks : le serveur de GameTests ne attend pas entre deux ticks (~1 ms/tick) ;
+  une construction étalée y dure 1200 ticks en médiane, 2200 au pire (≈ 1,2 à 2,4 s réelles, surtout le chargement
+  asynchrone des chunks) et `eachClassKitGivesItsItem` en enchaîne 4.
 
-## Reste (BLOQUANT pour fusion)
-- Suite complète : 12 GameTests de l'espace principal échouent (skills/familier/tourelle « aucun dégât »,
-  `mobsTrackedByUuidInForcedChunks` « UUID suivi introuvable », `removedWithoutDyingNeverBlocks`,
-  `talentsApplyInDungeonOnly`). Les lots world, creator, spawnwaves, enemies, mist, sanctuary, chests passent (hors
-  `marksmanFanVolley`, déjà instable sur 15264f2). Piste : entités des chunks pris par ticket de région pas
-  « accessibles/animées » comme avec des chunks forcés quand seuls des FakePlayer sont là. Essai à faire : dans
-  `RunApplier.planned`, prendre aussi les chunks avec `setChunkForced` (comparer), ou attendre
-  `level.areEntitiesLoaded(chunk)` dans `Hold.ready()`, ou vérifier l'ordre file de pose / `CombatSupport.enter`.
-  Autre piste : `SpawnQueue` (5 mobs/tick) ou le premier chemin décalé (`EnemyCombatGoal.start`).
-- Selftest `mist` et `creator` non lancés.
+## Reste
+- `MarkerService.started` : 47 ms seulement à la première partie après démarrage (chargement des classes, premier
+  tirage de butin de `ChestMarker` 20 ms) ; ensuite 0,2 à 1,2 ms. Non étalé (rien à gagner à chaud).
+- Atelier de l'éditeur : `EditorService.open` garde `InstanceChunks.force` + pose immédiate (chargement bloquant
+  possible) ; passer à une ouverture différée demande une réponse « en préparation » côté client.
+- `Familiars.tick` parcourt tous les familiers pour chaque partie (O(parties x familiers)) ; pas mesuré comme coûteux.
+- Monde de test gardé entre lancements : 3 emplacements de l'overworld restés occupés par des tests arrêtés en plein
+  nettoyage (le nettoyage au démarrage ne vise que la dimension des donjons).
 
 ## Reprendre
-`./gradlew build :neoforge:runGameTestServer --offline` (journal : grep « failed at »), puis le rapport.
+`./gradlew build :neoforge:runGameTestServer --offline` (grep « failed at » dans run/gametest/logs/latest.log),
+`-Pgametests=bench` (run/gametest/perf/bench-summary.md, copie dans docs/perf/bench-2026-12-01-f1-summary.md).
