@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.marker;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.core.spawn.WavePlan;
@@ -66,35 +67,35 @@ public final class SpawnPreviews {
     private SpawnPreviews() {}
 
     public static void register(IEventBus bus) {
-        bus.addListener((ServerTickEvent.Post event) -> tick());
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> tick()));
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> stop(event.getEntity().getUUID()));
         bus.addListener((ServerStoppedEvent event) -> clear());
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getSource().getEntity()) || marked(event.getSource().getDirectEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((LivingDropsEvent event) -> {
+        }));
+        bus.addListener(LivingDropsEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((LivingExperienceDropEvent event) -> {
+        }));
+        bus.addListener(LivingExperienceDropEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((ExplosionEvent.Start event) -> {
+        }));
+        bus.addListener(ExplosionEvent.Start.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getExplosion().getDirectSourceEntity()) || marked(event.getExplosion().getIndirectSourceEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((EntityMobGriefingEvent event) -> {
+        }));
+        bus.addListener(EntityMobGriefingEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanGrief(false);
             }
-        });
-        bus.addListener((EntityJoinLevelEvent event) -> {
+        }));
+        bus.addListener(EntityJoinLevelEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             Entity entity = event.getEntity();
             if (event.getLevel().isClientSide() || !marked(entity) || active(entity.getPersistentData().getUUID(TAG))) {
                 return;
@@ -105,7 +106,7 @@ public final class SpawnPreviews {
             } else {
                 event.setCanceled(true);
             }
-        });
+        }));
     }
 
     /**
