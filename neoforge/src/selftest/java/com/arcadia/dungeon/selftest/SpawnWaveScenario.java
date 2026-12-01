@@ -41,7 +41,8 @@ final class SpawnWaveScenario {
                     }
                 })
                 .until("mode quitté ou atelier en place", 400, () -> atelier() || !Scenarios.inMode() && !Scenarios.sessionOpen())
-                .waitTicks(10)
+                // fermeture demandée au serveur : sa réponse arrive avant la réouverture
+                .waitTicks(60)
                 .act("entrer dans le mode Éditeur de donjon s'il ne l'est pas", () -> {
                     if (!Scenarios.inMode()) {
                         EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuEnter();
