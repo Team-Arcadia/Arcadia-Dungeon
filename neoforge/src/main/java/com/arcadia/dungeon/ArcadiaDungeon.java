@@ -118,6 +118,9 @@ public final class ArcadiaDungeon {
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
         com.arcadia.dungeon.creator.CreatorSetup.install(modBus, RUNS, KITS, DUNGEONS, LOOT_TABLES);
         com.arcadia.dungeon.archive.ArchiveSetup.install(modBus);
+        com.arcadia.dungeon.player.PlayerDataSetup.install(modBus, NeoForge.EVENT_BUS,
+                new com.arcadia.dungeon.player.PlayerDataSetup.Services(RUNS, QUESTS, DIALOGUES, ECONOMY, LOOT,
+                        CHEST_LOOT, CHESTS, MARKERS));
         if (ModList.get().isLoaded("arcadiabuild")) {
             registerArcadiaBuild();
         }

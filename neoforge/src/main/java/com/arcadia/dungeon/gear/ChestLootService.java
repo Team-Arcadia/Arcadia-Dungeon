@@ -156,6 +156,21 @@ public final class ChestLootService implements RunListener {
         limiter.clear();
     }
 
+    /** Parties suivies (diagnostic). */
+    public int trackedRuns() {
+        return byRun.size();
+    }
+
+    /** Joueurs suivis par le limiteur (diagnostic). */
+    public int limiterSize() {
+        return limiter.size();
+    }
+
+    /** Parties disparues sans {@link #ended} (écouteur en échec) : oubliées. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        byRun.keySet().removeIf(run -> !live.test(run));
+    }
+
     private void bank(MinecraftServer server, RunInstance run, UUID id, Map<Long, Box> boxes) {
         if (boxes == null) {
             return;

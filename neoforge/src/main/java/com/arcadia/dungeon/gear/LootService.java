@@ -161,6 +161,21 @@ public final class LootService implements RunListener {
         lastRun.clear();
     }
 
+    /** Parties suivies (diagnostic). */
+    public int trackedRuns() {
+        return byRun.size();
+    }
+
+    /** Butins de fin de partie pas encore montrés (diagnostic). */
+    public int lastRunCount() {
+        return lastRun.size();
+    }
+
+    /** Parties disparues sans {@link #ended} (écouteur en échec) : oubliées. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        byRun.keySet().removeIf(run -> !live.test(run));
+    }
+
     // ---------------------------------------------------------------- sources
 
     /** Un ennemi d'une partie active tombe sous les coups d'un joueur : chaque joueur entré tire son butin. */

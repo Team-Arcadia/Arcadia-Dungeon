@@ -149,6 +149,16 @@ public final class ChestReveal implements RunListener {
         byRun.clear();
     }
 
+    /** Parties suivies (diagnostic). */
+    public int trackedRuns() {
+        return byRun.size();
+    }
+
+    /** Parties disparues sans {@link #ended} (écouteur en échec) : oubliées. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        byRun.keySet().removeIf(run -> !live.test(run));
+    }
+
     /**
      * Première ouverture d'un coffre marqué par ce joueur (jugée par {@link com.arcadia.dungeon.gear.ChestLootService}) :
      * l'animation lui est envoyée avec l'heure de jeu ; l'état ouvert est le sien seulement.
