@@ -282,6 +282,12 @@ public final class EnemyGameTests {
          */
         GameTestSequence ready() {
             return helper.startSequence().thenWaitUntil(() -> {
+                // Les confirmations de chargement du jeu n'avancent que s'il lui reste du temps entre deux ticks :
+                // un serveur de test chargé les repousse, on les exécute donc ici (2 ms au plus par tick).
+                long until = System.nanoTime() + 2_000_000L;
+                while (System.nanoTime() < until && level.getChunkSource().pollTask()) {
+                    // tâches de chunks en attente
+                }
                 for (int x = floor.minX() >> 4; x <= floor.maxX() >> 4; x++) {
                     for (int z = floor.minZ() >> 4; z <= floor.maxZ() >> 4; z++) {
                         helper.assertTrue(level.areEntitiesLoaded(ChunkPos.asLong(x, z))
@@ -289,7 +295,19 @@ public final class EnemyGameTests {
                                 "chunks du banc en chargement");
                     }
                 }
-            });
+            }).thenExecute(this::clearLeftovers);
+        }
+
+        /**
+         * Le monde de test est gardé d'un lancement à l'autre et les bancs reprennent les mêmes places : les entités
+         * laissées par un lancement précédent (test interrompu) sont retirées avant l'essai.
+         */
+        private void clearLeftovers() {
+            for (Entity entity : level.getEntitiesOfClass(Entity.class, AABB.of(floor).inflate(8))) {
+                if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
+                    entity.discard();
+                }
+            }
         }
 
         AABB area() {

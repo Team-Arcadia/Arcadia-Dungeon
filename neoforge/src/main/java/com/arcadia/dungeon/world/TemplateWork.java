@@ -100,7 +100,7 @@ public final class TemplateWork implements WorldWork.Task {
 
     @Override
     public boolean step(WorldWork.Budget budget) {
-        if (!chunks.ready()) {
+        if (!chunks.ready(budget)) {
             if ((System.nanoTime() - started) / 50_000_000L > BuildBudget.chunkWaitTicks()) {
                 throw new IllegalStateException("chunks non chargés");
             }

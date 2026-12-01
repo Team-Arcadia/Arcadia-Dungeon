@@ -47,6 +47,7 @@ public final class InstanceChunks {
         private final long[] chunks;
         private final long id;
         private int readyCursor;
+        private int activeCursor;
         private long[] watched;
         private boolean released;
 
@@ -69,11 +70,26 @@ public final class InstanceChunks {
         }
 
         /**
-         * Vrai quand tous les chunks et leurs voisins directs sont chargés et prêts (sans jamais en charger un) : une
-         * pose qui lit un voisin de l'autre côté d'un bord ne déclenche pas de chargement bloquant. Les voisins sont
-         * chargés par le même ticket (niveau 32 et 33).
+         * Vrai quand la prise est prête, sans jamais charger un chunk de façon bloquante : chaque chunk pris est
+         * confirmé par le jeu comme animé (entités chargées et animées, comme un chunk forcé) et ses voisins directs
+         * sont chargés (une pose qui lit de l'autre côté d'un bord ne déclenche pas de chargement).
+         * <p>
+         * Le jeu ne confirme un chunk chargé (passage au statut plein ou animé, chargement de ses entités) que par
+         * des tâches du thread serveur, qu'il n'exécute que s'il lui reste du temps avant le tick suivant : un
+         * serveur chargé les repousse indéfiniment, et un chunk dont le bloc est prêt ({@code getChunkNow}) peut
+         * avoir encore ses entités cachées (un mob y apparaît sans exister pour le jeu, ne bouge pas, ne reçoit
+         * aucun coup). Tant que la prise attend, ces tâches sont donc exécutées ici, dans le budget du tick.
+         * Tests ({@link WorldWork#finishNowForTest()}) : chargement bloquant des blocs seulement, comme l'ancien forçage.
          */
+        /** {@link #ready(WorldWork.Budget)} sans exécuter de tâche du jeu. */
         public boolean ready() {
+            return ready(WorldWork.Budget.none());
+        }
+
+        public boolean ready(WorldWork.Budget budget) {
+            if (released) {
+                return false;
+            }
             if (watched == null) {
                 LongLinkedOpenHashSet around = new LongLinkedOpenHashSet();
                 for (long chunk : chunks) {
@@ -85,17 +101,30 @@ public final class InstanceChunks {
                 }
                 watched = around.toLongArray();
             }
-            while (readyCursor < watched.length) {
-                long chunk = watched[readyCursor];
-                if (syncForTest && !released) {
-                    level.getChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+            while (true) {
+                if (readyCursor < watched.length) {
+                    long chunk = watched[readyCursor];
+                    if (syncForTest) {
+                        level.getChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+                    }
+                    if (level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) != null) {
+                        readyCursor++;
+                        continue;
+                    }
+                } else if (activeCursor < chunks.length && !syncForTest) {
+                    long chunk = chunks[activeCursor];
+                    if (level.areEntitiesLoaded(chunk) && level.isNaturalSpawningAllowed(new ChunkPos(chunk))) {
+                        activeCursor++;
+                        continue;
+                    }
+                } else {
+                    return true;
                 }
-                if (released || level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == null) {
+                // Pas encore : tâches de chunks en attente du jeu, tant que le budget le permet.
+                if (!budget.moreNow() || !level.getChunkSource().pollTask()) {
                     return false;
                 }
-                readyCursor++;
             }
-            return !released;
         }
 
         boolean holds(int chunkX, int chunkZ) {

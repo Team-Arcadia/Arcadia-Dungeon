@@ -30,6 +30,7 @@ public final class DungeonBuilder {
         private final Consumer<String> onFailure;
         private final IntConsumer progress;
         private final long started = System.nanoTime();
+        private final long startedTick;
         private final List<TemplatePlacement> placements = new ArrayList<>();
         private boolean loaded;
         private int piece;
@@ -41,6 +42,7 @@ public final class DungeonBuilder {
         private Job(ServerLevel level, PreparedDungeon dungeon, BlockPos origin, InstanceChunks.Hold hold,
                     Runnable onDone, Consumer<String> onFailure, IntConsumer progress) {
             this.level = level;
+            this.startedTick = level.getGameTime();
             this.dungeon = dungeon;
             this.origin = origin;
             this.ownHold = hold == null;
@@ -54,7 +56,7 @@ public final class DungeonBuilder {
         public boolean step(WorldWork.Budget budget) {
             long elapsedTicks = (System.nanoTime() - started) / 50_000_000L;
             if (!loaded) {
-                if (!hold.ready()) {
+                if (!hold.ready(budget)) {
                     if (elapsedTicks > BuildBudget.chunkWaitTicks()) {
                         throw new IllegalStateException("chunks non chargés après " + elapsedTicks + " ticks");
                     }
@@ -83,9 +85,9 @@ public final class DungeonBuilder {
                 shaped++;
             }
             finish();
-            ArcadiaDungeon.LOGGER.info("Donjon construit : seed {}, {} pièces, origine {}, {} ms",
+            ArcadiaDungeon.LOGGER.info("Donjon construit : seed {}, {} pièces, origine {}, {} ms, {} ticks",
                     dungeon.layout().seed(), dungeon.size(), origin.toShortString(),
-                    (System.nanoTime() - started) / 1_000_000);
+                    (System.nanoTime() - started) / 1_000_000, level.getGameTime() - startedTick);
             // Suite (entrée des joueurs) après le travail du tick, hors du budget de pose.
             completed.add(onDone);
             return true;

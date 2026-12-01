@@ -98,7 +98,7 @@ final class MistHallBuilder {
 
             @Override
             public boolean step(WorldWork.Budget budget) {
-                if (!chunks.ready()) {
+                if (!chunks.ready(budget)) {
                     return false;
                 }
                 while (next < ops.size()) {

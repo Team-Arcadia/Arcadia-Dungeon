@@ -65,7 +65,7 @@ public final class InstanceCleaner {
                 failNextForTest = false;
                 throw new IllegalStateException("échec simulé du nettoyage");
             }
-            if (!loaded()) {
+            if (!loaded(budget)) {
                 if ((System.nanoTime() - started) / 50_000_000L > BuildBudget.chunkWaitTicks() * 4L) {
                     throw new IllegalStateException("chunks de l'instance non chargés");
                 }
@@ -99,15 +99,15 @@ public final class InstanceCleaner {
             return true;
         }
 
-        private boolean loaded() {
+        private boolean loaded(WorldWork.Budget budget) {
             if (inherited != null) {
-                return inherited.ready();
+                return inherited.ready(budget);
             }
             if (window == null) {
                 windowEnd = Math.min(chunks.length, chunk + WINDOW);
                 window = InstanceChunks.hold(level, Arrays.copyOfRange(chunks, chunk, windowEnd));
             }
-            return window.ready();
+            return window.ready(budget);
         }
 
         /** @return vrai quand le chunk courant est vidé */

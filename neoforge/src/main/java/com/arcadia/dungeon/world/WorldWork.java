@@ -38,6 +38,14 @@ public final class WorldWork {
             return budget;
         }
 
+        /** Épuisé : pour une simple question (« prêt ? ») qui ne doit rien exécuter. */
+        public static Budget none() {
+            Budget budget = new Budget();
+            budget.reset(Long.MIN_VALUE);
+            budget.spent = true;
+            return budget;
+        }
+
         private void reset(long deadline) {
             this.deadline = deadline;
             this.count = 0;
