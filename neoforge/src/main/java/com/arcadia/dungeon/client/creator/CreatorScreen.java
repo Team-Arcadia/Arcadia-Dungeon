@@ -27,11 +27,13 @@ import java.util.function.IntConsumer;
 public final class CreatorScreen extends Screen {
 
     private static final int PAD = 6;
-    private static final int LEFT = 156;
+    private static final int LEFT = 172;
     private static final int RIGHT = 128;
     private static final int ROW = 14;
     private static final int BTN = 12;
     private static final int TOP = 22;
+    /** Début des valeurs, après le libellé le plus long. */
+    private static final int VALUE_X = 60;
 
     private final PlanView map = new PlanView();
     private final List<Row> rows = new ArrayList<>();
@@ -42,6 +44,8 @@ public final class CreatorScreen extends Screen {
     private UiButton saveButton;
     private UiButton deleteButton;
     private UiButton levelButton;
+    private UiButton undoButton;
+    private UiButton clearButton;
     private final UiButton[] modes = new UiButton[3];
     private int savedIndex;
     private int choicesVersion = -1;
@@ -142,22 +146,22 @@ public final class CreatorScreen extends Screen {
         testButton = addRenderableWidget(new UiButton(mapX, 4, 92, BTN + 2,
                 Component.translatable("arcadia_dungeon.creator.test"), () -> CreatorClient.send(CreatorAction.TEST))
                 .style(UiButton.Style.PRIMARY).tooltipText(Component.translatable("arcadia_dungeon.creator.test_tip")));
-        addRenderableWidget(new UiToggle(mapX + 96, 4, 92, BTN + 2,
+        addRenderableWidget(new UiToggle(mapX + 96, 4, 118, BTN + 2,
                 Component.translatable("arcadia_dungeon.creator.nearby"),
                 Component.translatable("arcadia_dungeon.creator.nearby_tip"), CreatorClient.nearby,
                 value -> CreatorClient.nearby = value));
-        backButton = addRenderableWidget(new UiButton(mapX + 192, 4, 92, BTN + 2,
+        backButton = addRenderableWidget(new UiButton(mapX + 218, 4, 112, BTN + 2,
                 Component.translatable("arcadia_dungeon.creator.back"), () -> CreatorClient.send(CreatorAction.BACK)));
-        levelButton = addRenderableWidget(new UiButton(width - PAD - 70, 4, 70, BTN + 2, Component.empty(),
+        levelButton = addRenderableWidget(new UiButton(width - PAD - 84, 4, 84, BTN + 2, Component.empty(),
                 map::cycleLevel));
-        if (rightW < 300) {
-            levelButton.setX(mapX + 288);
+        if (rightW < 420) {
+            levelButton.setX(mapX + 334);
         }
         layoutMap();
         int rx = width - PAD - RIGHT + 4;
-        addRenderableWidget(new UiButton(rx, TOP + 6, RIGHT / 2 - 6, BTN,
+        undoButton = addRenderableWidget(new UiButton(rx, TOP + 6, RIGHT / 2 - 6, BTN,
                 Component.translatable("arcadia_dungeon.creator.undo"), CreatorClient::undo));
-        addRenderableWidget(new UiButton(rx + RIGHT / 2 - 4, TOP + 6, RIGHT / 2 - 6, BTN,
+        clearButton = addRenderableWidget(new UiButton(rx + RIGHT / 2 - 4, TOP + 6, RIGHT / 2 - 6, BTN,
                 Component.translatable("arcadia_dungeon.creator.clear"), () -> {
             CreatorClient.STEPS.clear();
             CreatorClient.door = -1;
@@ -200,6 +204,8 @@ public final class CreatorScreen extends Screen {
         deleteButton.enabled(plan != null && plan.saved().stream()
                 .anyMatch(s -> s.id().equals(CreatedDungeon.idFor(CreatorClient.name))));
         levelButton.setMessage(map.levelText());
+        undoButton.visible = manual();
+        clearButton.visible = manual();
         if (!seedBox.getValue().equals(CreatorClient.seedText) && !seedBox.isFocused()) {
             seedBox.setValue(CreatorClient.seedText);
         }
@@ -232,7 +238,7 @@ public final class CreatorScreen extends Screen {
         int x = PAD + 4;
         for (Row row : rows) {
             g.drawString(font, row.label, x, row.y + 2, Theme.TEXT_DIM, false);
-            Draw.line(g, font, row.shown, x + 46, row.y + 2, LEFT - 46 - 8 - 30, Theme.TEXT);
+            Draw.line(g, font, row.shown, x + VALUE_X, row.y + 2, LEFT - VALUE_X - 8 - 30, Theme.TEXT);
         }
         g.drawString(font, SEED_LABEL, x, seedBox.getY() + 1, Theme.TEXT_DIM, false);
         g.drawString(font, NAME_LABEL, x, nameBox.getY() + 1, Theme.TEXT_DIM, false);
