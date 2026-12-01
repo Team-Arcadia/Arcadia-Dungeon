@@ -84,8 +84,7 @@ public final class ArchiveSetup {
         game.addListener((AddReloadListenerEvent event) -> event.addListener(REMOVALS));
         game.addListener((ServerStartedEvent event) -> SERVICE.start(event.getServer()));
         game.addListener((ServerStoppedEvent event) -> SERVICE.stop());
-        // Filet : tout ce qui reste à écrire l'est avant la fin de l'arrêt.
-        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ServerStoppedEvent event) -> DeferredFiles.flush());
+        // Vidage à l'arrêt : PlayerDataSetup (un seul arrêt propre, avant les fichiers de joueurs).
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> SERVICE.forget(event.getEntity().getUUID()));
         game.addListener((RegisterCommandsEvent event) -> register(event.getDispatcher()));
     }

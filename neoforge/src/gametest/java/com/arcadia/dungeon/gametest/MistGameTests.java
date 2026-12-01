@@ -91,7 +91,7 @@ public final class MistGameTests {
         helper.assertTrue(Math.abs(player.getYRot() - 37) < 0.01f && Math.abs(player.getXRot() - 12) < 0.01f,
                 "regard non rendu");
         helper.assertTrue(player.getVehicle() == null, "joueur resté assis");
-        helper.assertFalse(player.getPersistentData().contains("arcadia_dungeon_mist_origin"), "point d'origine gardé");
+        helper.assertFalse(player.hasData(com.arcadia.dungeon.player.PlayerAttachments.MIST_ORIGIN), "point d'origine gardé");
     }
 
     @GameTest(template = "empty", batch = "mist_refuse")
@@ -103,7 +103,7 @@ public final class MistGameTests {
                 .getResult().consumesAction(), "le sceptre se charge pour un non-opérateur");
         helper.assertFalse(MistTravel.INSTANCE.release(player, 200), "voyage accordé à un non-opérateur");
         helper.assertFalse(MistTravel.INSTANCE.travelling(player.getUUID()), "voyage en cours");
-        helper.assertFalse(player.getPersistentData().contains("arcadia_dungeon_mist_origin"), "origine notée");
+        helper.assertFalse(player.hasData(com.arcadia.dungeon.player.PlayerAttachments.MIST_ORIGIN), "origine notée");
         helper.assertTrue(last(player) == -1, "cinématique envoyée à un non-opérateur");
         OPS.add(player.getUUID());
         helper.assertFalse(MistTravel.INSTANCE.release(player, MistTravel.CHARGE_TICKS - 1), "charge trop courte acceptée");

@@ -326,6 +326,11 @@ public final class DialogueService {
         sessions.clear();
     }
 
+    /** Dialogues ouverts (diagnostic). */
+    public int sessionCount() {
+        return sessions.size();
+    }
+
     /** Faits d'un joueur pour les conditions. */
     private final class Facts implements DialogueFacts {
         private final ServerPlayer player;

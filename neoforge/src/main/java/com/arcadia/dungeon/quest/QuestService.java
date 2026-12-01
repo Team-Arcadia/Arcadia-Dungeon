@@ -112,21 +112,24 @@ public final class QuestService implements RunListener, DialogueQuests {
     }
 
     /**
-     * Renouvellement forcé (la génération vient d'augmenter) : nouveau tirage pour tous les journaux, à accepter de
-     * nouveau ; les joueurs en ligne reçoivent leur journal.
+     * Renouvellement forcé (la génération vient d'augmenter) : nouveau tirage pour les journaux en mémoire, à
+     * accepter de nouveau ; les joueurs hors ligne l'ont à leur prochaine lecture (génération gardée dans le
+     * journal, voir {@link #log}). Les joueurs en ligne reçoivent leur journal.
      *
-     * @return journaux renouvelés
+     * @return journaux renouvelés tout de suite (en mémoire)
      */
     public int renewAll(MinecraftServer server) {
         QuestStore store = QuestStore.get(server);
         long day = today();
+        int current = generation.getAsInt();
         int count = 0;
         for (Map.Entry<UUID, QuestLog> entry : store.logs().entrySet()) {
             UUID id = entry.getKey();
             entry.getValue().redraw(day, () -> draw(day, id));
+            store.setGeneration(id, current);
+            store.setDirty(id);
             count++;
         }
-        store.setDirty();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             send(player, QuestState.RENEWED, -1);
         }
@@ -147,7 +150,9 @@ public final class QuestService implements RunListener, DialogueQuests {
     /** Mène au but toutes les quêtes non réclamées du joueur (menu d'administration) ; renvoie le nombre changé. */
     public int finishAll(MinecraftServer server, UUID player) {
         int changed = log(server, player).finishAll(lookup);
-        QuestStore.get(server).setDirty();
+        if (changed > 0) {
+            QuestStore.get(server).setDirty(player);
+        }
         pending.remove(player);
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online == null) {
@@ -166,15 +171,43 @@ public final class QuestService implements RunListener, DialogueQuests {
         }
     }
 
-    /** Journal du joueur, renouvelé si le jour a changé. */
+    /**
+     * Journal du joueur, renouvelé si le jour a changé, ou retiré si un renouvellement forcé a eu lieu depuis son
+     * tirage (joueur hors ligne au moment du renouvellement).
+     */
     public QuestLog log(MinecraftServer server, UUID player) {
         QuestStore store = QuestStore.get(server);
         QuestLog log = store.log(player);
         long day = today();
-        if (log.renew(day, () -> draw(day, player))) {
-            store.setDirty();
+        int current = generation.getAsInt();
+        int stored = store.generation(player);
+        boolean changed = false;
+        if (stored != current) {
+            if (stored != QuestStore.UNKNOWN && !log.empty()) {
+                log.redraw(day, () -> draw(day, player));
+                changed = true;
+            }
+            store.setGeneration(player, current);
+        }
+        changed |= log.renew(day, () -> draw(day, player));
+        if (changed) {
+            store.setDirty(player);
         }
         return log;
+    }
+
+    /** Joueurs dont des chutes sont retenues, par partie (diagnostic). */
+    public int trackedRuns() {
+        return downed.size();
+    }
+
+    public int pendingCount() {
+        return pending.size();
+    }
+
+    /** Parties finies sans passer par {@link #ended} : leurs chutes sont oubliées. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        downed.keySet().removeIf(run -> !live.test(run));
     }
 
     // ---------------------------------------------------------------- dialogues
@@ -217,7 +250,7 @@ public final class QuestService implements RunListener, DialogueQuests {
             given = definition(quest).filter(definition -> !definition.daily()).isPresent() && log.give(quest);
         }
         if (given) {
-            QuestStore.get(player.server).setDirty();
+            QuestStore.get(player.server).setDirty(player.getUUID());
             ArcadiaDungeon.LOGGER.info("quest event=given player={} quest={}", player.getUUID(), quest);
             send(player, QuestState.ACCEPTED, QuestLog.DAILY.equals(quest) ? -1 : 0, quest);
         }
@@ -251,7 +284,7 @@ public final class QuestService implements RunListener, DialogueQuests {
         if (changed.isEmpty()) {
             return;
         }
-        QuestStore.get(server).setDirty();
+        QuestStore.get(server).setDirty(player);
         ServerPlayer online = runs.player(player);
         for (QuestLog.Entry entry : changed) {
             if (isReady(log, entry)) {
@@ -374,7 +407,7 @@ public final class QuestService implements RunListener, DialogueQuests {
                 if (!log(player.server, player.getUUID()).wear(action.value())) {
                     yield Answer.INVALID;
                 }
-                QuestStore.get(player.server).setDirty();
+                QuestStore.get(player.server).setDirty(player.getUUID());
                 send(player, QuestState.NONE, -1);
                 yield Answer.OK;
             }
@@ -401,7 +434,7 @@ public final class QuestService implements RunListener, DialogueQuests {
         if (log.claim(quest, lookup).isEmpty()) {
             return Answer.INVALID;
         }
-        QuestStore.get(player.server).setDirty();
+        QuestStore.get(player.server).setDirty(player.getUUID());
         QuestRewards.give(player, definition);
         ArcadiaDungeon.LOGGER.info("quest event=claimed player={} quest={}", player.getUUID(), quest);
         send(player, QuestState.CLAIMED, 0, quest);

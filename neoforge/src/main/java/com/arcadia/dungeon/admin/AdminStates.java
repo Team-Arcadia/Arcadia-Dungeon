@@ -99,7 +99,7 @@ final class AdminStates {
         for (ServerPlayer online : server.getPlayerList().getPlayers()) {
             names.put(online.getUUID(), online.getGameProfile().getName());
         }
-        for (UUID id : QuestStore.get(server).logs().keySet()) {
+        for (UUID id : QuestStore.get(server).known()) {
             if (names.size() >= Wire.MAX_LIST) {
                 break;
             }

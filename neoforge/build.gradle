@@ -89,9 +89,11 @@ neoForge {
             gameDirectory = rootProject.file('run/gametest')
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
-            def lots = ['mist', 'enemies', 'spawnwaves', 'chests', 'configurator', 'creator', 'export']
+            // -Pgametests=base joue l'espace principal arcadia_dungeon seul.
+            def lots = ['mist', 'enemies', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
-                    ? project.property('gametests').toString().split(',').collect { "${mod_id}_${it.trim()}" }.join(',')
+                    ? project.property('gametests').toString().split(',')
+                        .collect { it.trim() == 'base' ? mod_id : "${mod_id}_${it.trim()}" }.join(',')
                     : ([mod_id] + lots.collect { "${mod_id}_${it}" }).join(',')
             // Banc de charge (docs/PERF.md) : -Pgametests=bench, hors de la suite normale ; seul lui allume la sonde.
             if (project.findProperty('gametests')?.toString()?.split(',')?.collect { it.trim() }?.contains('bench')) {
