@@ -18,6 +18,7 @@ import java.util.Map;
  * @param size      taille en cellules
  * @param points    listes de points, en blocs locaux, par nom ({@code player_spawns}, ... : voir {@link Points})
  * @param markers   marqueurs typés (schéma 2), en blocs locaux ; vide en schéma 1
+ * @param act       place dans un kit à actes, {@link ActInfo#NONE} sinon
  */
 public record PieceDefinition(
         String id,
@@ -29,12 +30,29 @@ public record PieceDefinition(
         Cell size,
         List<Exit> exits,
         Map<String, List<BlockPoint>> points,
-        List<Marker> markers) {
+        List<Marker> markers,
+        ActInfo act) {
 
     public PieceDefinition {
         exits = List.copyOf(exits);
         points = Map.copyOf(points);
         markers = List.copyOf(markers);
+    }
+
+    /** Pièce d'un kit sans acte. */
+    public PieceDefinition(String id, String structure, PieceKind kind, PieceRole role, int weight, int maxCount,
+                           Cell size, List<Exit> exits, Map<String, List<BlockPoint>> points, List<Marker> markers) {
+        this(id, structure, kind, role, weight, maxCount, size, exits, points, markers, ActInfo.NONE);
+    }
+
+    /** La même pièce avec un autre poids et une autre limite d'exemplaires. */
+    public PieceDefinition withDraw(int newWeight, int newMaxCount) {
+        return new PieceDefinition(id, structure, kind, role, newWeight, newMaxCount, size, exits, points, markers, act);
+    }
+
+    /** Variantes de décor : deux pièces du même groupe ne se suivent pas. */
+    public String group() {
+        return act.group().isEmpty() ? id : act.group();
     }
 
     /** Pièce sans marqueur typé. */

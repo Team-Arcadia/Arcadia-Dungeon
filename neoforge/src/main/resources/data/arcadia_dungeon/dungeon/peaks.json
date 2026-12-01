@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "name": "arcadia_dungeon.dungeon.peaks.name",
+  "description": "arcadia_dungeon.dungeon.peaks.description",
+  "kit": "arcadia_dungeon:peaks",
+  "players": {
+    "min": 1,
+    "max": 4
+  },
+  "lives": 3,
+  "respawn_delay_seconds": 5,
+  "max_duration_seconds": 3600,
+  "blocked_commands": [
+    "tp",
+    "teleport",
+    "spawn",
+    "home",
+    "homes",
+    "sethome",
+    "back",
+    "warp",
+    "warps",
+    "tpa",
+    "tpahere",
+    "tpaccept",
+    "tpyes",
+    "rtp",
+    "spreadplayers",
+    "wild",
+    "tpr",
+    "tprandom",
+    "randomtp",
+    "ec",
+    "enderchest",
+    "echest",
+    "trash",
+    "disposal",
+    "invsee",
+    "endersee",
+    "kit",
+    "kits",
+    "lobby",
+    "hub",
+    "craft",
+    "workbench",
+    "anvil",
+    "bin"
+  ],
+  "mob_groups": [
+    {
+      "entity": "arcadia_dungeon:peaks_squire",
+      "count": 3,
+      "weight": 10
+    },
+    {
+      "entity": "arcadia_dungeon:peaks_bulwark",
+      "count": 2,
+      "weight": 6
+    },
+    {
+      "entity": "arcadia_dungeon:peaks_pikeman",
+      "count": 2,
+      "weight": 6
+    },
+    {
+      "entity": "arcadia_dungeon:peaks_hound",
+      "count": 3,
+      "weight": 5
+    },
+    {
+      "entity": "arcadia_dungeon:peaks_golem",
+      "count": 1,
+      "weight": 2
+    }
+  ],
+  "per_extra_player": {
+    "count": 0.4,
+    "health": 0.3,
+    "damage": 0.05
+  },
+  "per_depth": {
+    "count": 0.03,
+    "health": 0.035,
+    "damage": 0.02
+  },
+  "boss": {
+    "entity": "arcadia_dungeon:peaks_champion",
+    "name": "arcadia_dungeon.dungeon.peaks.boss",
+    "health": 520,
+    "damage": 10,
+    "scale": 1.6,
+    "phase_two": {
+      "health_threshold": 0.66,
+      "effects": [
+        {
+          "effect": "minecraft:resistance",
+          "amplifier": 0
+        }
+      ],
+      "reinforcements": [
+        {
+          "entity": "arcadia_dungeon:peaks_squire",
+          "count": 2
+        },
+        {
+          "entity": "arcadia_dungeon:peaks_bulwark",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "rewards": {
+    "xp_per_room": 22,
+    "xp_boss": 180,
+    "xp_victory": 90,
+    "defeat_xp_fraction": 0.5,
+    "items": [
+      {
+        "item": "minecraft:emerald",
+        "count": 6
+      },
+      {
+        "item": "minecraft:copper_ingot",
+        "count": 12
+      },
+      {
+        "item": "minecraft:raw_gold",
+        "count": 4
+      },
+      {
+        "item": "minecraft:diamond",
+        "count": 2
+      }
+    ]
+  },
+  "atmosphere": {
+    "sky": "peaks",
+    "fog_color": "#8C96AA",
+    "fog_start": 32,
+    "fog_end": 180,
+    "sky_top": "#141B2E",
+    "sky_horizon": "#D08A52",
+    "ambient_particles": "snow",
+    "altitude_fog": true
+  }
+}

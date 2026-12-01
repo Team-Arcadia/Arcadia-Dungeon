@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "health": 420,
+  "damage": 10,
+  "armor": 8,
+  "speed": 0.23,
+  "knockback_resistance": 1,
+  "follow_range": 48,
+  "xp": 200,
+  "loot_chance": 1,
+  "attacks": [
+    {
+      "id": "cleave",
+      "windup_ticks": 18,
+      "recover_ticks": 20,
+      "cooldown_ticks": 24,
+      "range": 5.5,
+      "radius": 1.6,
+      "damage": 1.1
+    },
+    {
+      "id": "sweep",
+      "windup_ticks": 24,
+      "recover_ticks": 20,
+      "cooldown_ticks": 70,
+      "range": 4.5,
+      "radius": 5,
+      "damage": 1.3
+    },
+    {
+      "id": "lunge",
+      "windup_ticks": 26,
+      "recover_ticks": 30,
+      "cooldown_ticks": 140,
+      "range": 22,
+      "radius": 1.6,
+      "damage": 1.5
+    },
+    {
+      "id": "pillars",
+      "windup_ticks": 34,
+      "recover_ticks": 20,
+      "cooldown_ticks": 300,
+      "range": 48,
+      "radius": 1.2,
+      "damage": 0.5
+    },
+    {
+      "id": "shockwave",
+      "windup_ticks": 44,
+      "recover_ticks": 34,
+      "cooldown_ticks": 120,
+      "range": 48,
+      "radius": 14,
+      "damage": 1.6
+    },
+    {
+      "id": "plunge",
+      "windup_ticks": 30,
+      "recover_ticks": 70,
+      "cooldown_ticks": 220,
+      "range": 48,
+      "radius": 2.4,
+      "damage": 1
+    },
+    {
+      "id": "collapse",
+      "windup_ticks": 30,
+      "recover_ticks": 20,
+      "cooldown_ticks": 160,
+      "range": 7,
+      "radius": 2.2,
+      "damage": 0.6
+    }
+  ]
+}

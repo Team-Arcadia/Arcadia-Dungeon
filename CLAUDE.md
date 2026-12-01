@@ -61,6 +61,10 @@ Export en datapack et historique (01/12/2026) : sections Export et Historique du
 
 Serveur public et performance (01/12/2026) : banc de charge `-Pgametests=bench` (hors suite normale, sonde `perf.Probe` autour des points d'entrée ; chiffres dans [docs/PERF.md](docs/PERF.md)) ; marques d'entités en pièces jointes (`server.EntityMarks`), liste blanche de commandes (`CommandPolicy`), nœuds de permission (`ModPermissions`, utilisés aussi par les paquets admin et `/arcadia_dungeon perf`), protection des dimensions, `arcadia_dungeon-server.toml` (section performance), file des parties, préchargements au démarrage ; paquets admin gardés par `net.PacketGuard` (limiteur puis nœud), états découpés, simulateur hors thread, import étalé, écritures différées (`archive.DeferredFiles`) ; un fichier par joueur (`player.PlayerData`, écrit hors thread, migration `LegacyMigration`) ; un seul arrêt propre (`PlayerDataSetup` : écritures différées puis fichiers de joueurs) ; protocole réseau en version 19 ; GameTests `-Pgametests=server`, `-Pgametests=playerdata`.
 
+Ennemis des Cimes (01/12/2026), premier lot du donjon `arcadia_dungeon:peaks` (montagne-forteresse de chevaliers de pierre ; noms neutres seulement) : écuyer, porte-pavois (pavois de face, rempart pour ses alliés), piquier (tient à distance, repli et riposte), molosse (bond, traversée), golem de minerai (rochers lancés, gravats), capitaine à la bannière (mini-boss : bannière `peaks_banner` qui galvanise les ennemis tant qu'elle est debout, à abattre) et champion des cimes (boss en trois phases : duel, piliers de roche posés par `WorldWork` qui abritent de l'onde de choc, éboulement qui referme l'arène et fenêtre de l'épée plantée) ; styles de zone `ROCK`, `RISE`, `WARD`, rocher en vol `peaks_rock` (image seule) ; modèles `tools/models/generate_peaks_models.py`, animations `PeaksPoses` et `PeaksBossPoses`, effets `client.fx.PeaksFx`, sons `peaks.*` dédiés (`sounds/peaks/`) ; protocole inchangé ; GameTests `-Pgametests=peaks`, captures `-Pselftest=peaks`, vitrine. Kit de salles, génération en actes et donjon : à venir. Détail : [docs/CIMES.md](docs/CIMES.md). Vu en captures, pas encore joué.
+
+Donjon des Cimes (01/12/2026), deuxième lot : kits à actes (`acts`, `forbidden_links`, `act`/`slot`/`style`/`group`/`directed` ; `core/generation/ActAssembler`, kits sans acte inchangés), kit `arcadia_dungeon:peaks` (42 pièces, 5 actes, `tools/kit/generate_peaks_kit.py`), donjons `peaks`, `peaks_hard`, `peaks_heroic`, marqueurs `fragment` (stèles à lire, `dungeon_fragment/*.json`, suivi par joueur, Codex dans l'onglet Quêtes du hub), `decor` (chaînes, bannières, braises, brume, filons rendus en volume par le client) et `collapse` (éboulement de salle : gravats `arcadia_dungeon:rubble` dégagés à coups ou seuls après un délai), piège `rockfall`, bloc `atmosphere` du donjon (ciel, brouillard, neige dessinés par le client), tables de butin `peaks` ; protocole réseau en version 21. Détail : [docs/CIMES.md](docs/CIMES.md), [docs/KITS.md](docs/KITS.md#actes). Vu en captures, jamais joué.
+
 Idées retenues et leçons : [docs/IDEES.md](docs/IDEES.md). Format des kits : [docs/KITS.md](docs/KITS.md). Recherche sur la génération : [docs/GENERATION.md](docs/GENERATION.md).
 
 ## Structure
@@ -81,6 +85,8 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=enemies # ennemis et boss en captures
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=enemymoves # patterns d'attaque des ennemis : anticipation et coup
 ./gradlew :neoforge:runGameTestServer --offline -Pgametests=enemies # GameTests des ennemis seuls
+./gradlew :neoforge:runGameTestServer --offline -Pgametests=peaks # GameTests des ennemis, du mini-boss et du boss des Cimes
+./gradlew :neoforge:runSelfTest --offline -Pselftest=peaks # ennemis des Cimes : chaque geste, bannière, phases du boss
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=gear # équipement, résultat et butin en captures
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=talents # onglet Talents et effets des compétences débloquées
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=sanctuary # lieu central, personnages, écrans, marchand
@@ -103,7 +109,13 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=export # sections Export et Historique du menu d'administration
 /arcadia_dungeon export <nom> [tout|butin|ennemis|donjons|quêtes|créés|kits] [namespace] # en jeu, opérateurs
 /arcadia_dungeon import <nom>            # en jeu : un export comme surcouche du monde
+./gradlew :neoforge:runSelfTest --offline -Pselftest=cimes # visite des Cimes : plan du Créateur, donjon entier, éboulement, stèle
+./gradlew :neoforge:runSelfTest --offline -Pselftest=cimes -PcimesPieces=great_shaft,great_forge # pièces seules (all : toutes)
+./gradlew :neoforge:runSelfTest --offline -Pselftest=fragments # stèles, écran de lecture, codex (aussi : decor, rockfall)
+./gradlew :core:test --offline --tests '*Peaks*' # kit peaks : 400 seeds, hauteur, outils
+python tools/kit/generate_peaks_kit.py   # kit peaks (contrôles compris)
 python tools/models/generate_enemy_models.py # modèles, textures et géométries des ennemis
+python tools/models/generate_peaks_models.py # modèles, textures et géométries des ennemis des Cimes
 python tools/models/generate_gear_icons.py # icônes des pièces d'équipement
 python tools/kit/generate_sanctum_kit.py # kit sanctum (contrôles compris)
 python tools/sanctuary/generate_sanctuary.py # lieu central (contrôles compris)

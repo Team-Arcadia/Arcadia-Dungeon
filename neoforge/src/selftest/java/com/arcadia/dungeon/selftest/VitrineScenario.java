@@ -75,6 +75,14 @@ final class VitrineScenario {
         mob(list, "sanctum_arcanist", "Arcaniste", () -> ModEnemies.ARCANIST.get(), 2.1F);
         mob(list, "sanctum_colossus", "Colosse", () -> ModEnemies.COLOSSUS.get(), 2.7F);
         mob(list, "sanctum_regent", "Gardien des rouages", () -> ModEnemies.REGENT.get(), 3.7F);
+        mob(list, "peaks_squire", "Écuyer de roche", () -> ModEnemies.PEAKS_SQUIRE.get(), 2.3F);
+        mob(list, "peaks_bulwark", "Porte-pavois", () -> ModEnemies.PEAKS_BULWARK.get(), 2.4F);
+        mob(list, "peaks_pikeman", "Piquier", () -> ModEnemies.PEAKS_PIKEMAN.get(), 3.2F);
+        mob(list, "peaks_hound", "Molosse de pierre", () -> ModEnemies.PEAKS_HOUND.get(), 1.6F);
+        mob(list, "peaks_golem", "Golem de minerai", () -> ModEnemies.PEAKS_GOLEM.get(), 3.4F);
+        mob(list, "peaks_captain", "Capitaine à la bannière", () -> ModEnemies.PEAKS_CAPTAIN.get(), 3.6F);
+        mob(list, "peaks_banner", "Bannière des cimes", () -> ModEnemies.PEAKS_BANNER.get(), 3.6F);
+        mob(list, "peaks_champion", "Champion des cimes", () -> ModEnemies.PEAKS_CHAMPION.get(), 5.0F);
         mob(list, "dungeon_master", "Maître des donjons", () -> ModEntities.DUNGEON_MASTER.get(), 2.2F);
         mob(list, "class_master", "Maître des classes", () -> ModEntities.CLASS_MASTER.get(), 2.2F);
         mob(list, "merchant", "Marchand", () -> ModEntities.MERCHANT.get(), 2.1F);

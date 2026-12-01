@@ -30,7 +30,9 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.entity.FamiliarRenderer.register(modBus);
         com.arcadia.dungeon.client.entity.trap.TrapRenderer.register(modBus);
         com.arcadia.dungeon.client.trap.TrapClient.register(modBus);
+        com.arcadia.dungeon.client.decor.DecorClient.register(modBus);
         com.arcadia.dungeon.client.fx.EnemyFx.register();
+        com.arcadia.dungeon.client.fx.RubbleFx.register(modBus);
         com.arcadia.dungeon.client.fx.LootFx.register();
         com.arcadia.dungeon.client.chest.ChestClient.register(modBus);
         com.arcadia.dungeon.client.entity.npc.NpcRenderer.register(modBus);
@@ -38,6 +40,7 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.dialogue.DialogueClient.register();
         com.arcadia.dungeon.client.creator.CreatorClient.register();
         com.arcadia.dungeon.archive.ArchiveSetup.useClientSink(ClientState.INSTANCE::archiveState);
+        com.arcadia.dungeon.client.fragment.FragmentClient.register();
         modBus.addListener(com.arcadia.dungeon.client.dialogue.DialogueOverlay::registerLayer);
         com.arcadia.dungeon.client.anim.PlayerPoses.register();
         com.arcadia.dungeon.client.fx.SkillFxHandlers.register(ClientState.INSTANCE::hud);

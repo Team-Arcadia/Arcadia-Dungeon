@@ -15,6 +15,10 @@ final class HazardFx {
 
     static void render(HazardEntity hazard, float partial, FxDraw draw) {
         float age = hazard.tickCount + partial;
+        if (PeaksFx.handles(hazard.style()) && hazard.shape() == HazardEntity.CIRCLE) {
+            PeaksFx.hazard(hazard, age, draw);
+            return;
+        }
         int warn = hazard.warn();
         int color = EnemyFx.color(hazard.style());
         double x = hazard.getX();

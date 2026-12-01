@@ -248,3 +248,38 @@ Contrôles en jeu : `core` `SanctumKitTest` (1 000 seeds, toutes les pièces tir
 | ![Flèches](images/sanctum/piege-fleches.jpg) | ![Caveau ouvert](images/sanctum/tresor.jpg) |
 | ![Fontaine](images/sanctum/repos.jpg) | ![Antichambre](images/sanctum/antichambre.jpg) |
 | ![Arène](images/sanctum/arene.jpg) | |
+
+## Actes
+
+Un kit peut imposer une structure en actes (facultatif ; un kit sans `acts` s'assemble exactement comme avant, mêmes donjons pour les mêmes seeds). Le chemin principal est alors posé acte par acte, étape par étape (`core/generation/ActAssembler`, appelé par `DungeonAssembler.assemble`), avec retour en arrière quand une pièce ne trouve pas sa place ; `Layout.actOf(index)` donne l'acte de chaque pièce.
+
+```json
+"acts": [
+  { "id": "threshold", "sequence": [ { "slot": "gate" }, { "slot": "liaison", "count": [1, 2] }, { "slot": "signature" } ] }
+],
+"forbidden_links": [ ["mine", "ledge"] ],
+"pieces": [ { "id": "...", "act": "threshold", "slot": "liaison", "style": "hall", "group": "threshold_passage", "directed": false } ]
+```
+
+| Champ | Règle |
+|---|---|
+| `acts[].sequence` | étapes dans l'ordre du chemin ; chaque étape pose `count` pièces (entier ou `[min, max]`, 12 au plus, défaut 1) tirées par poids parmi les pièces de l'acte dont le `slot` est celui de l'étape (`slot` : un nom ou une liste) |
+| `forbidden_links` | paires de `style` qui ne se touchent jamais par une porte |
+| pièce `act`, `slot` | acte et emplacement ; `act` vide seulement pour une pièce `side` commune |
+| pièce `style` | famille de décor, pour `forbidden_links` |
+| pièce `group` | variantes de décor d'une même pièce : jamais deux à la suite (ni deux pièges, ni deux repos) tant qu'un autre choix existe |
+| pièce `directed` | la 1re sortie est toujours l'entrée et la 2e la suite du chemin (escaliers, salles signature) ; pour `start`, la 1re est la suite |
+
+Obligations vérifiées au chargement : chaque acte a une étape `signature` obligatoire ; la première étape du premier acte pose la pièce `start`, la dernière du dernier acte la pièce `boss`, précédée d'une étape de pièces de rôle `rest` ; une pièce du chemin a au moins deux sorties ; les sorties qui ne servent ni d'entrée ni de suite sont fermées par une pièce `slot: "side"` à une seule sortie, de l'acte ou commune (salle secrète, trésor, alcôve) ; le Créateur refuse le mode manuel pour un kit à actes.
+
+## Kit peaks
+
+Kit du donjon des Cimes ([CIMES.md](CIMES.md)) : 42 pièces en 5 actes (`threshold`, `galleries`, `heart`, `ascent`, `summit`), une salle signature par acte (`hall_of_colossi`, `great_shaft`, `great_forge`, `cloud_ledge`, `summit_arena`), repos avant le mini-boss et avant le boss, montée réelle d'acte en acte, toute pièce `side` porte un coffre (un fragment seul ne suffit pas : il ne récompense qu'une fois par joueur). Marqueurs propres : `fragment`, `decor`, `collapse`, piège `rockfall` (CIMES.md). Blocs vanilla, plus les deux blocs de filon du mod `arcadia_dungeon:amber_vein` (lumière 12) et `amber_vein_dense` (lumière 14), seule source de lumière ambrée du kit.
+
+Règles du kit, refusées par le générateur (`tools/kit/peaks/checks.py`) : pièges `rockfall` seulement (aucun mécanisme d'horlogerie) ; éboulements `collapse` dans 8 pièces au moins, dont la signature des Galeries, celle du Cœur et 2 pièces de l'Ascension, jamais au départ, au repos ni chez le boss, `clear_seconds` de 5 à 120 ; aucune lave à l'air libre (sous grille ou sous pierre) ; aucun bloc lumineux vanilla nu (froglight, shroomlight, verre teinté) ; lumière de 8 au moins partout où l'on marche.
+
+```powershell
+python tools/kit/generate_peaks_kit.py   # paquet tools/kit/peaks/, contrôles compris (portes, traversée, étanchéité, lumière, marqueurs, déterminisme)
+```
+
+Contrôles : `core` `PeaksKitTest` (400 seeds : actes dans l'ordre, signatures, repos, montée, aucune feuille sans coffre, raccords, déterminisme, toutes les pièces tirées), `PeaksHeightTest`, `PeaksToolingTest` ; GameTests `PeaksDungeonGameTests` ; captures `-Pselftest=cimes` (`-PcimesPieces=<ids>|all` pour les pièces seules).

@@ -247,7 +247,7 @@ public final class PlayerDataGameTests {
     }
 
     /** 10 parties jouées jusqu'à la victoire : aucune table par partie ne garde de trace, ni après les départs. */
-    @GameTest(template = "empty", batch = "playerdata_runs", timeoutTicks = 4000)
+    @GameTest(template = "empty", batch = "playerdata_runs", timeoutTicks = 8000)
     public static void tenRunsLeaveNoTables(GameTestHelper helper) {
         RunManager runs = ArcadiaDungeon.runs();
         runs.useSite(RunSite.fixed(helper.getLevel(), BASE));

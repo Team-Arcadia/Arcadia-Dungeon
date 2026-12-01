@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "dungeon": "arcadia_dungeon:peaks",
+  "order": 1,
+  "title": "arcadia_dungeon.fragment.peaks_fragment_1.title",
+  "text": "arcadia_dungeon.fragment.peaks_fragment_1.text",
+  "xp": 10
+}

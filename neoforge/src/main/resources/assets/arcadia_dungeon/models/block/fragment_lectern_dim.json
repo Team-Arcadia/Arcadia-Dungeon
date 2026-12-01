@@ -1,0 +1,405 @@
+{
+  "parent": "block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "arcadia_dungeon:block/fragment_bronze",
+    "stone": "arcadia_dungeon:block/fragment_stone",
+    "bronze": "arcadia_dungeon:block/fragment_bronze",
+    "face": "arcadia_dungeon:block/fragment_face",
+    "face_dim": "arcadia_dungeon:block/fragment_face_dim",
+    "vein": "arcadia_dungeon:block/fragment_vein",
+    "vein_dim": "arcadia_dungeon:block/fragment_vein_dim",
+    "glyphs": "arcadia_dungeon:block/fragment_glyphs"
+  },
+  "render_type": "minecraft:cutout",
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        1.5,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        1.5,
+        4.5
+      ],
+      "to": [
+        11.5,
+        3,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        3,
+        6.5
+      ],
+      "to": [
+        9.5,
+        10.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        10.5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        12,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        12,
+        3
+      ],
+      "to": [
+        13,
+        13.2,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        3.5,
+        13.2,
+        3.5
+      ],
+      "to": [
+        12.5,
+        14.3,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        3.5,
+        14.3,
+        3.5
+      ],
+      "to": [
+        12.5,
+        14.35,
+        12.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "up": {
+          "texture": "#face_dim",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#face_dim",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        13.2,
+        2.4
+      ],
+      "to": [
+        13,
+        14.6,
+        3.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "east": {
+          "texture": "#bronze"
+        },
+        "west": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "down": {
+          "texture": "#bronze"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.4,
+        4,
+        9.45
+      ],
+      "to": [
+        8.6,
+        10,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#vein_dim"
+        },
+        "south": {
+          "texture": "#vein_dim"
+        },
+        "east": {
+          "texture": "#vein_dim"
+        },
+        "west": {
+          "texture": "#vein_dim"
+        },
+        "up": {
+          "texture": "#vein_dim"
+        },
+        "down": {
+          "texture": "#vein_dim"
+        }
+      }
+    },
+    {
+      "from": [
+        5.3,
+        10.9,
+        7.5
+      ],
+      "to": [
+        5.6,
+        11.6,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#vein_dim"
+        },
+        "south": {
+          "texture": "#vein_dim"
+        },
+        "east": {
+          "texture": "#vein_dim"
+        },
+        "west": {
+          "texture": "#vein_dim"
+        },
+        "up": {
+          "texture": "#vein_dim"
+        },
+        "down": {
+          "texture": "#vein_dim"
+        }
+      }
+    },
+    {
+      "from": [
+        10.4,
+        10.9,
+        7.5
+      ],
+      "to": [
+        10.7,
+        11.6,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#vein_dim"
+        },
+        "south": {
+          "texture": "#vein_dim"
+        },
+        "east": {
+          "texture": "#vein_dim"
+        },
+        "west": {
+          "texture": "#vein_dim"
+        },
+        "up": {
+          "texture": "#vein_dim"
+        },
+        "down": {
+          "texture": "#vein_dim"
+        }
+      }
+    }
+  ]
+}

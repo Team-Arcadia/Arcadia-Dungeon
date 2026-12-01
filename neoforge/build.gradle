@@ -90,7 +90,7 @@ neoForge {
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
             // -Pgametests=base (ou main) joue l'espace principal arcadia_dungeon seul.
-            def lots = ['mist', 'enemies', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world']
+            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',')
                         .collect { it.trim() in ['base', 'main'] ? mod_id : "${mod_id}_${it.trim()}" }.join(',')
@@ -110,6 +110,8 @@ neoForge {
             gameDirectory = rootProject.file('run/selftest')
             sourceSet = sourceSets.selftest
             systemProperty 'arcadia_dungeon.selftest', (project.findProperty('selftest') ?: 'all').toString()
+            // Pièces du kit peaks montrées par le scénario cimes : -PcimesPieces=great_shaft,great_forge (vide : toutes).
+            systemProperty 'cimes.pieces', (project.findProperty('cimesPieces') ?: '').toString()
             programArguments.addAll '--width', '1280', '--height', '720'
         }
     }

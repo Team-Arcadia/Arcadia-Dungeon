@@ -87,6 +87,8 @@ public record CreatorSpec(String kit, Mode mode, long seed, int minPieces, int m
         }
         if (mode != Mode.MANUAL) {
             problems.addAll(settings(base).problems());
+        } else if (!base.acts().isEmpty()) {
+            problems.add("assemblage manuel non pris en charge pour un kit à actes : choisir une seed");
         }
         checkPiece(base, startPiece, PieceKind.START, "départ", problems);
         checkPiece(base, bossPiece, PieceKind.BOSS, "boss", problems);

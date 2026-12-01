@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "health": 90,
+  "damage": 8,
+  "armor": 10,
+  "speed": 0.18,
+  "knockback_resistance": 1,
+  "follow_range": 32,
+  "xp": 20,
+  "loot_chance": 1,
+  "attacks": [
+    {
+      "id": "hurl",
+      "windup_ticks": 18,
+      "recover_ticks": 16,
+      "cooldown_ticks": 70,
+      "range": 18,
+      "radius": 2.2,
+      "damage": 1
+    },
+    {
+      "id": "barrage",
+      "windup_ticks": 22,
+      "recover_ticks": 28,
+      "cooldown_ticks": 220,
+      "range": 18,
+      "radius": 2,
+      "damage": 0.8
+    },
+    {
+      "id": "quake",
+      "windup_ticks": 22,
+      "recover_ticks": 18,
+      "cooldown_ticks": 60,
+      "range": 4,
+      "radius": 4,
+      "damage": 1.3
+    }
+  ]
+}

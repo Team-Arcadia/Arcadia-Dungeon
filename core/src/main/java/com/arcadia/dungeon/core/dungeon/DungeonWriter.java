@@ -51,6 +51,19 @@ public final class DungeonWriter {
             rooms.addProperty("boss_depth", d.rooms().minBossDepth());
             root.add("rooms", rooms);
         }
+        if (!d.atmosphere().isNone()) {
+            Atmosphere a = d.atmosphere();
+            JsonObject atmosphere = new JsonObject();
+            atmosphere.addProperty("sky", a.sky());
+            atmosphere.addProperty("fog_color", Atmosphere.hex(a.fogColor()));
+            atmosphere.addProperty("fog_start", a.fogStart());
+            atmosphere.addProperty("fog_end", a.fogEnd());
+            atmosphere.addProperty("sky_top", Atmosphere.hex(a.skyTop()));
+            atmosphere.addProperty("sky_horizon", Atmosphere.hex(a.skyHorizon()));
+            atmosphere.addProperty("ambient_particles", a.ambientParticles());
+            atmosphere.addProperty("altitude_fog", a.altitudeFog());
+            root.add("atmosphere", atmosphere);
+        }
         return root;
     }
 

@@ -41,6 +41,10 @@ public final class DungeonAssembler {
     private DungeonAssembler() {}
 
     public static Layout assemble(Kit kit, long seed) {
+        if (!kit.acts().isEmpty()) {
+            // Kit à actes : chemin principal acte par acte (ActAssembler). Les kits sans acte ne changent pas.
+            return ActAssembler.assemble(kit, seed);
+        }
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             Optional<List<PlacedPiece>> pieces =
                     new Attempt(kit, SeededRandom.stream(seed, "layout", attempt)).run();

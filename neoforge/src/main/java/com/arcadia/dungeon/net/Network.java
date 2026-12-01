@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "20";
+    public static final String VERSION = "21";
 
     private Network() {}
 
@@ -142,6 +142,10 @@ public final class Network {
                     (message, context) -> ClientSink.get().skillFx(message));
             registrar.playToClient(MistScene.TYPE, MistScene.CODEC,
                     (message, context) -> ClientSink.get().mistScene(message));
+            registrar.playToClient(DecorState.TYPE, DecorState.CODEC,
+                    (message, context) -> DecorState.handler.accept(message));
+            registrar.playToClient(ActZones.TYPE, ActZones.CODEC,
+                    (message, context) -> ActZones.handler.accept(message));
         });
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             server.onLogout(event.getEntity().getUUID());

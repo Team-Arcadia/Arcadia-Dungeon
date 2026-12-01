@@ -47,7 +47,7 @@ public final class CreatorAssembly {
             }
         }
         try {
-            return new Kit(kit.version(), spec.settings(kit), pieces);
+            return kit.with(spec.settings(kit), pieces);
         } catch (KitException e) {
             throw new GenerationException(e.getMessage());
         }

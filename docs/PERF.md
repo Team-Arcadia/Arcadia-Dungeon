@@ -249,3 +249,7 @@ Dépassements, du plus grave au moins grave :
   le tick des entités du mod inclut leur part vanilla.
 - La sonde coûte elle-même environ 0,1 à 0,2 µs par point d'entrée (deux lectures d'horloge et deux lectures du
   compteur d'allocations) ; sur les 100 000 ticks d'ennemis de la charge, c'est de l'ordre de 10 à 20 µs par tick.
+
+## Banc dans les Cimes (2026-12-01)
+
+Le banc joue aussi 5 parties de 4 joueurs dans `arcadia_dungeon:peaks` (scénarios « cimes d1, c, d2 », `PerfLoad` avec le donjon en paramètre). Relevé : [perf/bench-2026-12-01-cimes-summary.md](perf/bench-2026-12-01-cimes-summary.md). Charge : 1,92 ms de mod par tick en moyenne (p99 3,7 ms), plus long blocage 4,3 ms ; création des 5 parties : 0,66 ms en moyenne, plus long blocage 16,2 ms ; fin et nettoyage : 2,2 ms en moyenne, plus long blocage 10,9 ms. Cibles (moins de 3 ms en moyenne, aucun blocage au-dessus de 50 ms) tenues dans les Cimes.

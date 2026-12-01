@@ -26,7 +26,9 @@ public enum TrapKind {
     /** Tourelle de cristal qui sort du sol, vise puis tire. */
     CRYSTAL_TURRET(Shape.POINT, 30, 60, 3, 0, 140, 0xD07CFF, 0x7FD8FF),
     /** Scie circulaire qui court sur un rail, aller et retour. */
-    SAW_RAIL(Shape.LINE, 20, 0, 5, 0, 60, 0xFFD27F, 0xD8DEE8);
+    SAW_RAIL(Shape.LINE, 20, 0, 5, 0, 60, 0xFFD27F, 0xD8DEE8),
+    /** Chute de rochers du plafond : poussière et ombres au sol, puis les blocs s'écrasent (donjon des Cimes). */
+    ROCKFALL(Shape.ZONE, 34, 30, 5, 0, 140, 0xE8A23A, 0x8A8F98);
 
     /** Zone dangereuse : boîte du marqueur, ligne devant le noyau ou portée autour de lui. */
     public enum Shape { ZONE, LINE, POINT }

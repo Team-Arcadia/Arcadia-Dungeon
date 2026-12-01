@@ -34,11 +34,24 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
     final int plateL;
     final int robe;
     final int core;
+    // Os des modèles des Cimes (quadrupède, cape, bannière, rocher tenu, étoffe en trois pans).
+    final int hindR;
+    final int hindL;
+    final int tail;
+    final int jaw;
+    final int cape;
+    final int banner;
+    final int boulder;
+    final int cloth1;
+    final int cloth2;
+    final int cloth3;
 
     /** Intensité de la lueur (0 à 1) et teinte, calculées par la pose. */
     float glowLevel = 1;
     int glowTint = 0xFFFFFF;
     private boolean glowPass;
+    /** Vrai : pas de voile rouge de dégât pour cette image (statue qui se disloque : la pierre reste pierre). */
+    boolean plain;
 
     EnemyModel(ModelPart root, String[] names, boolean[] glow, ModelPart[] parts, EnemyPoses.Poser poser) {
         this.root = root;
@@ -63,6 +76,16 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
         this.plateL = index(names, "plate_l");
         this.robe = index(names, "robe");
         this.core = index(names, "core");
+        this.hindR = index(names, "hind_r");
+        this.hindL = index(names, "hind_l");
+        this.tail = index(names, "tail");
+        this.jaw = index(names, "jaw");
+        this.cape = index(names, "cape");
+        this.banner = index(names, "banner");
+        this.boulder = index(names, "boulder");
+        this.cloth1 = index(names, "cloth1");
+        this.cloth2 = index(names, "cloth2");
+        this.cloth3 = index(names, "cloth3");
     }
 
     private static int index(String[] names, String name) {
@@ -83,6 +106,7 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
             part.visible = true;
         }
         this.glowTint = 0xFFFFFF;
+        this.plain = false;
         float partial = ageInTicks - enemy.tickCount;
         this.poser.pose(this, enemy, limbSwing, limbAmount, ageInTicks, partial, headYaw, headPitch);
     }
@@ -107,6 +131,13 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
         }
     }
 
+    /** Masque un os (et ses enfants) pour cette image. */
+    void hide(int index) {
+        if (index >= 0) {
+            this.parts[index].visible = false;
+        }
+    }
+
     ModelPart part(int index) {
         return index >= 0 ? this.parts[index] : null;
     }
@@ -120,6 +151,7 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
         for (int i = 0; i < this.parts.length; i++) {
             this.parts[i].skipDraw = this.glow[i] != this.glowPass;
         }
-        this.root.render(pose, buffer, light, overlay, color);
+        this.root.render(pose, buffer, light, this.plain ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY
+                : overlay, color);
     }
 }

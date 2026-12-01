@@ -17,10 +17,12 @@ import java.util.Set;
  */
 public final class SpawnCatalog {
 
-    /** Monstres refusés : boss, géants, et le régent du mod (boss de salle, jamais en vague). */
+    /** Monstres refusés : boss, géants, les boss du mod (régent, champion des cimes : boss de salle, jamais en
+     * vague) et la bannière du capitaine (plantée par lui seul). */
     private static final Set<String> DENIED = Set.of("minecraft:ender_dragon", "minecraft:wither", "minecraft:warden",
             "minecraft:elder_guardian", "minecraft:giant", "minecraft:illusioner",
-            ArcadiaDungeon.MOD_ID + ":sanctum_regent");
+            ArcadiaDungeon.MOD_ID + ":sanctum_regent", ArcadiaDungeon.MOD_ID + ":peaks_champion",
+            ArcadiaDungeon.MOD_ID + ":peaks_banner");
 
     private static List<String> cached;
 

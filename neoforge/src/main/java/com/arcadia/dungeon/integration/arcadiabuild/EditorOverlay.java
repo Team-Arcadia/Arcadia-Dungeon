@@ -51,7 +51,7 @@ final class EditorOverlay {
     static int color(MarkerType type) {
         return switch (type) {
             case MOB_SPAWN, BOSS_SPAWN -> SPAWN;
-            case CHEST, REST_POINT -> LOOT;
+            case CHEST, REST_POINT, FRAGMENT -> LOOT;
             case WAVE_TRIGGER -> WAVE;
             case HIDDEN_DOOR, LEVER, TRIGGER_ZONE -> PASSAGE;
             default -> type.isTrap() ? TRAP : PASSAGE;

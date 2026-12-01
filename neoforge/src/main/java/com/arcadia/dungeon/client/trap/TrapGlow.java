@@ -27,7 +27,7 @@ final class TrapGlow implements FxEngine.Ambient {
     /** Voyant de chaque piège, en pixels du modèle (x à droite, y en haut, z vers l'arrière). */
     private static final float[][] LAMPS = {
             {6, 3, 6}, {-4, 10, 4}, {-6, 18, 6}, {0, 9, 0}, {-4, 11, 4},
-            {4, 3, 4}, {6, 3, -6}, {0, 3, 5}, {6, 3, 6}, {-5, 11, 5}};
+            {4, 3, 4}, {6, 3, -6}, {0, 3, 5}, {6, 3, 6}, {-5, 11, 5}, {5, 14, 0}};
 
     @Override
     public boolean active() {

@@ -92,6 +92,12 @@ final class QuestsPage extends HubPage {
     private int leftMax;
     private int rightMax;
     private int splitX;
+    /** Sous-section montrée : journal de quêtes ou codex des fragments (gardée pendant la session). */
+    private static boolean codex;
+    private static final int TOGGLE = -100;
+    private static final Component CODEX = Component.translatable("arcadia_dungeon.codex.title");
+    private final CodexView codexView = new CodexView();
+    private int toggleEnd;
 
     QuestsPage(HubScreen screen) {
         super(screen);
@@ -174,6 +180,12 @@ final class QuestsPage extends HubPage {
         Font font = font();
         QuestState quests = ClientState.INSTANCE.quests();
         zoneCount = 0;
+        if (codex) {
+            renderToggle(g, font, mouseX, mouseY);
+            Draw.hairline(g, x, y + HEADER - 1, w, Theme.COPPER_DIM);
+            codexView.render(g, font, x, y + HEADER + 4, w, h - HEADER - 4, mouseX, mouseY);
+            return;
+        }
         if (quests == null) {
             Draw.centered(g, font, Component.translatable("arcadia_dungeon.hub.loading"), x + w / 2, y + h / 2 - 4, w,
                     Theme.TEXT_DIM);
@@ -182,6 +194,7 @@ final class QuestsPage extends HubPage {
         if (quests != prepared) {
             prepare(quests);
         }
+        renderToggle(g, font, mouseX, mouseY);
         renderHeader(g, font, quests);
         int top = y + HEADER + 4;
         int bottom = y + h - FOOTER - 4;
@@ -214,7 +227,6 @@ final class QuestsPage extends HubPage {
     }
 
     private void renderHeader(GuiGraphics g, Font font, QuestState quests) {
-        g.drawString(font, TITLE, x, y + 2, Theme.WARM, false);
         long left = Math.max(0, quests.resetSeconds() - (System.currentTimeMillis() - receivedAt) / 1000) / 60;
         if (left != resetShown) {
             resetShown = left;
@@ -222,11 +234,32 @@ final class QuestsPage extends HubPage {
         }
         Draw.right(g, font, reset, x + w, y + 2, Theme.TEXT_DIM);
         if (quests.readyCount() > 0) {
-            int tx = x + font.width(TITLE) + 10;
+            int tx = toggleEnd + 6;
             Draw.diamond(g, tx + 3, y + 5, 3, Theme.HEAL, true);
             Draw.line(g, font, readyText, tx + 10, y + 2, x + w - font.width(reset) - tx - 20, Theme.HEAL);
         }
         Draw.hairline(g, x, y + HEADER - 1, w, Theme.COPPER_DIM);
+    }
+
+    /** Deux onglets légers en tête : journal de quêtes, codex des fragments. */
+    private void renderToggle(GuiGraphics g, Font font, int mouseX, int mouseY) {
+        int cx = toggle(g, font, TITLE, "journal", !codex, x, mouseX, mouseY);
+        toggleEnd = toggle(g, font, CODEX, "codex", codex, cx, mouseX, mouseY);
+    }
+
+    private int toggle(GuiGraphics g, Font font, Component text, String value, boolean selected, int cx, int mouseX,
+                       int mouseY) {
+        int cw = font.width(text) + 12;
+        int cy = y - 1;
+        boolean hover = mouseX >= cx && mouseX < cx + cw && mouseY >= cy && mouseY < cy + 13;
+        if (selected) {
+            g.fill(cx, cy + 12, cx + cw, cy + 13, Theme.WARM);
+        }
+        g.drawString(font, text, cx + 6, cy + 3, selected ? Theme.WARM : hover ? Theme.TEXT : Theme.TEXT_DIM, false);
+        if (!selected) {
+            zone(cx, cy, cw, 13, TOGGLE, value);
+        }
+        return cx + cw + 2;
     }
 
     /** @return hauteur occupée */
@@ -353,10 +386,18 @@ final class QuestsPage extends HubPage {
     // ---------------------------------------------------------------- entrées
 
     boolean mouseClicked(double mx, double my) {
+        if (codex && codexView.mouseClicked(mx, my)) {
+            return true;
+        }
         for (int i = 0; i < zoneCount; i++) {
             int at = i * 5;
             if (mx >= zones[at] && mx < zones[at] + zones[at + 2] && my >= zones[at + 1]
                     && my < zones[at + 1] + zones[at + 3]) {
+                if (zones[at + 4] == TOGGLE) {
+                    codex = "codex".equals(zoneValues[i]);
+                    UiSounds.page();
+                    return true;
+                }
                 HubScreen.send(new QuestAction(zones[at + 4], zoneValues[i]));
                 UiSounds.click(zones[at + 4] == QuestAction.CLAIM ? 1.2f : 1.0f);
                 return true;
@@ -367,6 +408,9 @@ final class QuestsPage extends HubPage {
 
     @Override
     boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        if (codex) {
+            return codexView.mouseScrolled(amount);
+        }
         boolean left = narrow || mouseX < splitX;
         if (left && leftMax > 0) {
             leftScroll = (float) Math.max(0, Math.min(leftMax, leftScroll - amount * 16));

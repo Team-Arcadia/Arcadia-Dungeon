@@ -1,0 +1,8273 @@
+{
+  "schema_version": 2,
+  "version": 1,
+  "generation": {
+    "min_pieces": 18,
+    "max_pieces": 40,
+    "min_boss_depth": 8,
+    "min_level": -2,
+    "max_level": 14,
+    "max_radius": 24
+  },
+  "acts": [
+    {
+      "id": "threshold",
+      "sequence": [
+        {
+          "slot": "gate"
+        },
+        {
+          "slot": "liaison",
+          "count": [
+            1,
+            2
+          ]
+        },
+        {
+          "slot": "signature"
+        }
+      ]
+    },
+    {
+      "id": "galleries",
+      "sequence": [
+        {
+          "slot": "liaison",
+          "count": [
+            2,
+            3
+          ]
+        },
+        {
+          "slot": "climb",
+          "count": [
+            0,
+            1
+          ]
+        },
+        {
+          "slot": "signature"
+        },
+        {
+          "slot": "liaison",
+          "count": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heart",
+      "sequence": [
+        {
+          "slot": "liaison",
+          "count": [
+            1,
+            2
+          ]
+        },
+        {
+          "slot": "signature"
+        },
+        {
+          "slot": "liaison",
+          "count": [
+            1,
+            2
+          ]
+        },
+        {
+          "slot": "rest"
+        },
+        {
+          "slot": "miniboss"
+        },
+        {
+          "slot": "climb"
+        }
+      ]
+    },
+    {
+      "id": "ascent",
+      "sequence": [
+        {
+          "slot": "climb",
+          "count": [
+            1,
+            2
+          ]
+        },
+        {
+          "slot": "liaison",
+          "count": [
+            1,
+            2
+          ]
+        },
+        {
+          "slot": "signature"
+        },
+        {
+          "slot": "liaison",
+          "count": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "summit",
+      "sequence": [
+        {
+          "slot": "climb"
+        },
+        {
+          "slot": "rest"
+        },
+        {
+          "slot": "signature"
+        }
+      ]
+    }
+  ],
+  "forbidden_links": [
+    [
+      "mine",
+      "ledge"
+    ],
+    [
+      "mine",
+      "arena"
+    ],
+    [
+      "forge",
+      "ledge"
+    ]
+  ],
+  "pieces": [
+    {
+      "id": "gate",
+      "structure": "arcadia_dungeon:peaks/gate",
+      "kind": "start",
+      "role": "rest",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        1,
+        2,
+        2
+      ],
+      "exits": [
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {
+        "player_spawns": [
+          [
+            6,
+            5,
+            21
+          ],
+          [
+            9,
+            5,
+            21
+          ],
+          [
+            6,
+            5,
+            24
+          ],
+          [
+            9,
+            5,
+            24
+          ]
+        ]
+      },
+      "act": "threshold",
+      "slot": "gate",
+      "style": "gate",
+      "directed": true,
+      "markers": [
+        {
+          "id": "cliff_vein",
+          "type": "decor",
+          "box": {
+            "min": [
+              13,
+              9,
+              12
+            ],
+            "max": [
+              13,
+              10,
+              14
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 0
+          }
+        },
+        {
+          "id": "gate_banner_w",
+          "type": "decor",
+          "pos": [
+            4,
+            18,
+            6
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_banner_e",
+          "type": "decor",
+          "pos": [
+            11,
+            18,
+            6
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_chain_w",
+          "type": "decor",
+          "pos": [
+            6,
+            14,
+            4
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_chain_e",
+          "type": "decor",
+          "pos": [
+            9,
+            14,
+            4
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_mist_w",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              18
+            ],
+            "max": [
+              2,
+              5,
+              30
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "gate_mist_s",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              28
+            ],
+            "max": [
+              14,
+              5,
+              30
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "gate_rest",
+          "type": "rest_point",
+          "pos": [
+            8,
+            5,
+            22
+          ],
+          "params": {
+            "radius": 6,
+            "heal": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "threshold_passage",
+      "structure": "arcadia_dungeon:peaks/threshold_passage",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 12,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "threshold",
+      "slot": "liaison",
+      "style": "hall",
+      "group": "threshold_passage",
+      "directed": false,
+      "markers": [
+        {
+          "id": "passage_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "passage_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "passage_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            5,
+            5
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "passage_wave_s0",
+            "passage_wave_s1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threshold_passage_collapsed",
+      "structure": "arcadia_dungeon:peaks/threshold_passage_collapsed",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 12,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "threshold",
+      "slot": "liaison",
+      "style": "hall",
+      "group": "threshold_passage",
+      "directed": false,
+      "markers": [
+        {
+          "id": "ceiling_falls",
+          "type": "collapse",
+          "box": {
+            "min": [
+              6,
+              5,
+              6
+            ],
+            "max": [
+              9,
+              7,
+              9
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "telegraph_seconds": 2.5
+          }
+        },
+        {
+          "id": "dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              8,
+              6
+            ],
+            "max": [
+              9,
+              10,
+              9
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.5
+          }
+        },
+        {
+          "id": "rubble_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "rubble_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            3
+          ]
+        },
+        {
+          "id": "rubble_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            5,
+            12
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "rubble_wave_s0",
+            "rubble_wave_s1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threshold_bend",
+      "structure": "arcadia_dungeon:peaks/threshold_bend",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 8,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "threshold",
+      "slot": "liaison",
+      "style": "hall",
+      "directed": false,
+      "markers": [
+        {
+          "id": "bend_banner",
+          "type": "decor",
+          "pos": [
+            9,
+            11,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 2,
+            "scale": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "threshold_guardroom",
+      "structure": "arcadia_dungeon:peaks/threshold_guardroom",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 8,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "threshold",
+      "slot": "liaison",
+      "style": "hall",
+      "directed": false,
+      "markers": [
+        {
+          "id": "guard_banner_0",
+          "type": "decor",
+          "pos": [
+            2,
+            11,
+            4
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 0,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "guard_banner_1",
+          "type": "decor",
+          "pos": [
+            2,
+            11,
+            11
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "guard_chain",
+          "type": "decor",
+          "pos": [
+            7,
+            12,
+            10
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "guard_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "guard_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            11
+          ]
+        },
+        {
+          "id": "guard_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            13,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "guard_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            5,
+            5
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "guard_wave_s0",
+            "guard_wave_s1",
+            "guard_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall_of_colossi",
+      "structure": "arcadia_dungeon:peaks/hall_of_colossi",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            1,
+            0,
+            2
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            1,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "threshold",
+      "slot": "signature",
+      "style": "hall",
+      "directed": true,
+      "markers": [
+        {
+          "id": "vein_0_w",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              17,
+              9
+            ],
+            "max": [
+              4,
+              21,
+              15
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 0
+          }
+        },
+        {
+          "id": "vein_0_e",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              14,
+              9
+            ],
+            "max": [
+              43,
+              21,
+              15
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 0
+          }
+        },
+        {
+          "id": "vein_1_w",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              19,
+              21
+            ],
+            "max": [
+              4,
+              21,
+              27
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 1
+          }
+        },
+        {
+          "id": "vein_1_e",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              21,
+              21
+            ],
+            "max": [
+              43,
+              25,
+              27
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 1
+          }
+        },
+        {
+          "id": "vein_2_w",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              20,
+              33
+            ],
+            "max": [
+              4,
+              22,
+              39
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 2
+          }
+        },
+        {
+          "id": "vein_2_e",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              21,
+              33
+            ],
+            "max": [
+              43,
+              23,
+              39
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 2
+          }
+        },
+        {
+          "id": "banner_14_17",
+          "type": "decor",
+          "pos": [
+            17,
+            28,
+            18
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "banner_14_29",
+          "type": "decor",
+          "pos": [
+            17,
+            28,
+            30
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "banner_14_41",
+          "type": "decor",
+          "pos": [
+            17,
+            28,
+            42
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "banner_31_17",
+          "type": "decor",
+          "pos": [
+            30,
+            28,
+            18
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "banner_31_29",
+          "type": "decor",
+          "pos": [
+            30,
+            28,
+            30
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "banner_31_41",
+          "type": "decor",
+          "pos": [
+            30,
+            28,
+            42
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "fragment_1",
+          "type": "fragment",
+          "pos": [
+            23,
+            6,
+            31
+          ],
+          "facing": "south",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_1"
+          }
+        },
+        {
+          "id": "great_chain_0",
+          "type": "decor",
+          "pos": [
+            21,
+            30,
+            26
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 14,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "great_chain_1",
+          "type": "decor",
+          "pos": [
+            26,
+            30,
+            26
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 14,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "great_chain_2",
+          "type": "decor",
+          "pos": [
+            21,
+            30,
+            38
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 14,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "great_chain_3",
+          "type": "decor",
+          "pos": [
+            26,
+            30,
+            38
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 14,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "great_chain_4",
+          "type": "decor",
+          "pos": [
+            23,
+            30,
+            44
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 10,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "hall_dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              17,
+              5,
+              20
+            ],
+            "max": [
+              30,
+              16,
+              46
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "hall_entry",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              20,
+              5,
+              40
+            ],
+            "max": [
+              27,
+              5,
+              44
+            ]
+          },
+          "links": [
+            "hall_wave"
+          ]
+        },
+        {
+          "id": "hall_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            20,
+            5,
+            26
+          ]
+        },
+        {
+          "id": "hall_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            27,
+            5,
+            26
+          ]
+        },
+        {
+          "id": "hall_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            13,
+            5,
+            24
+          ]
+        },
+        {
+          "id": "hall_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            34,
+            5,
+            24
+          ]
+        },
+        {
+          "id": "hall_wave",
+          "type": "wave_trigger",
+          "pos": [
+            20,
+            5,
+            26
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 3,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 2,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "hall_wave_s0",
+            "hall_wave_s1",
+            "hall_wave_s2",
+            "hall_wave_s3",
+            "hall_wave_2"
+          ]
+        },
+        {
+          "id": "hall_wave_2_s0",
+          "type": "mob_spawn",
+          "pos": [
+            20,
+            21,
+            2
+          ]
+        },
+        {
+          "id": "hall_wave_2_s1",
+          "type": "mob_spawn",
+          "pos": [
+            27,
+            21,
+            2
+          ]
+        },
+        {
+          "id": "hall_wave_2_s2",
+          "type": "mob_spawn",
+          "pos": [
+            23,
+            5,
+            21
+          ]
+        },
+        {
+          "id": "hall_wave_2",
+          "type": "wave_trigger",
+          "pos": [
+            20,
+            21,
+            2
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 3,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "hall_wave_2_s0",
+            "hall_wave_2_s1",
+            "hall_wave_2_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_gallery",
+      "structure": "arcadia_dungeon:peaks/mine_gallery",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "group": "mine_gallery",
+      "directed": false,
+      "markers": [
+        {
+          "id": "gallery_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "gallery_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "gallery_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "gallery_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "gallery_wave_s0",
+            "gallery_wave_s1",
+            "gallery_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_gallery_collapsed",
+      "structure": "arcadia_dungeon:peaks/mine_gallery_collapsed",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "group": "mine_gallery",
+      "directed": false,
+      "markers": [
+        {
+          "id": "gallery_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              5,
+              5,
+              7
+            ],
+            "max": [
+              10,
+              7,
+              9
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "telegraph_seconds": 2.5,
+            "clear_seconds": 25
+          }
+        },
+        {
+          "id": "gallery_dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              7,
+              6
+            ],
+            "max": [
+              10,
+              8,
+              10
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.6
+          }
+        },
+        {
+          "id": "gallery_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "gallery_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            3
+          ]
+        },
+        {
+          "id": "gallery_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            2
+          ]
+        },
+        {
+          "id": "gallery_wave",
+          "type": "wave_trigger",
+          "pos": [
+            9,
+            5,
+            12
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "gallery_wave_s0",
+            "gallery_wave_s1",
+            "gallery_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_gallery_flooded",
+      "structure": "arcadia_dungeon:peaks/mine_gallery_flooded",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "group": "mine_gallery",
+      "directed": false,
+      "markers": [
+        {
+          "id": "flood_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            1
+          ]
+        },
+        {
+          "id": "flood_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            14
+          ]
+        },
+        {
+          "id": "flood_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            5,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "flood_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            5,
+            1
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "flood_wave_s0",
+            "flood_wave_s1",
+            "flood_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_gallery_veins",
+      "structure": "arcadia_dungeon:peaks/mine_gallery_veins",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "group": "mine_gallery",
+      "directed": false,
+      "markers": [
+        {
+          "id": "seam_w1",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              5,
+              2
+            ],
+            "max": [
+              5,
+              8,
+              5
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 0
+          }
+        },
+        {
+          "id": "seam_w2",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              6,
+              13
+            ],
+            "max": [
+              5,
+              7,
+              13
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 2
+          }
+        },
+        {
+          "id": "seam_e1",
+          "type": "decor",
+          "box": {
+            "min": [
+              10,
+              7,
+              5
+            ],
+            "max": [
+              10,
+              8,
+              5
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 1
+          }
+        },
+        {
+          "id": "seam_e2",
+          "type": "decor",
+          "box": {
+            "min": [
+              10,
+              5,
+              8
+            ],
+            "max": [
+              10,
+              7,
+              9
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 3
+          }
+        },
+        {
+          "id": "vein_roof",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              12,
+              3
+            ],
+            "max": [
+              10,
+              13,
+              12
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 5
+          }
+        },
+        {
+          "id": "veins_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "veins_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            3
+          ]
+        },
+        {
+          "id": "veins_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "veins_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            5
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "veins_wave_s0",
+            "veins_wave_s1",
+            "veins_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_bend",
+      "structure": "arcadia_dungeon:peaks/mine_bend",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "bend_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "bend_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "bend_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            12
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "bend_wave_s0",
+            "bend_wave_s1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_fork",
+      "structure": "arcadia_dungeon:peaks/mine_fork",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "fork_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              1,
+              5,
+              5
+            ],
+            "max": [
+              2,
+              7,
+              10
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "chance": 0.7,
+            "clear_seconds": 20
+          }
+        },
+        {
+          "id": "fork_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "fork_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "fork_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "fork_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            6
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "fork_wave_s0",
+            "fork_wave_s1",
+            "fork_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_cavern",
+      "structure": "arcadia_dungeon:peaks/mine_cavern",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        2,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "cavern_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              2,
+              10,
+              10
+            ],
+            "max": [
+              2,
+              10,
+              12
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 0
+          }
+        },
+        {
+          "id": "cavern_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              5,
+              2
+            ],
+            "max": [
+              17,
+              8,
+              2
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 2
+          }
+        },
+        {
+          "id": "cavern_vein_4",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              9,
+              2
+            ],
+            "max": [
+              4,
+              10,
+              2
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 4
+          }
+        },
+        {
+          "id": "cavern_vein_5",
+          "type": "decor",
+          "box": {
+            "min": [
+              22,
+              5,
+              2
+            ],
+            "max": [
+              24,
+              6,
+              2
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 5
+          }
+        },
+        {
+          "id": "cavern_vein_7",
+          "type": "decor",
+          "box": {
+            "min": [
+              30,
+              6,
+              13
+            ],
+            "max": [
+              30,
+              6,
+              13
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "vein",
+            "scale": 1.3,
+            "variant": 7
+          }
+        },
+        {
+          "id": "cavern_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              19,
+              5,
+              8
+            ],
+            "max": [
+              22,
+              7,
+              11
+            ]
+          },
+          "params": {
+            "radius": 5,
+            "height": 4,
+            "clear_seconds": 30
+          }
+        },
+        {
+          "id": "cavern_dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              8,
+              6,
+              4
+            ],
+            "max": [
+              24,
+              12,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "cavern_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "cavern_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            15,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "cavern_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            24,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "cavern_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            17,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "cavern_wave_s4",
+          "type": "mob_spawn",
+          "pos": [
+            11,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "cavern_wave",
+          "type": "wave_trigger",
+          "pos": [
+            8,
+            5,
+            6
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 3,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "cavern_wave_s0",
+            "cavern_wave_s1",
+            "cavern_wave_s2",
+            "cavern_wave_s3",
+            "cavern_wave_s4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mine_crusher",
+      "structure": "arcadia_dungeon:peaks/mine_crusher",
+      "kind": "corridor",
+      "role": "trap",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "liaison",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "pillar_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              6,
+              6
+            ],
+            "max": [
+              6,
+              8,
+              8
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 0.8,
+            "variant": 0
+          }
+        },
+        {
+          "id": "pillar_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              9,
+              6,
+              7
+            ],
+            "max": [
+              9,
+              8,
+              9
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 0.8,
+            "variant": 0
+          }
+        },
+        {
+          "id": "rocks_west",
+          "type": "trap",
+          "box": {
+            "min": [
+              3,
+              5,
+              5
+            ],
+            "max": [
+              6,
+              5,
+              10
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "cyclic",
+            "cooldown_seconds": 9,
+            "offset_seconds": 2
+          }
+        },
+        {
+          "id": "rocks_east",
+          "type": "trap",
+          "box": {
+            "min": [
+              9,
+              5,
+              5
+            ],
+            "max": [
+              12,
+              5,
+              10
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "mine_incline",
+      "structure": "arcadia_dungeon:peaks/mine_incline",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "climb",
+      "style": "mine",
+      "directed": true,
+      "markers": [
+        {
+          "id": "incline_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              17,
+              3
+            ],
+            "max": [
+              1,
+              20,
+              9
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 0
+          }
+        },
+        {
+          "id": "incline_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              19,
+              9
+            ],
+            "max": [
+              14,
+              19,
+              9
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 1
+          }
+        },
+        {
+          "id": "incline_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              17,
+              1
+            ],
+            "max": [
+              12,
+              18,
+              1
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 2
+          }
+        },
+        {
+          "id": "incline_dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              13,
+              3
+            ],
+            "max": [
+              10,
+              18,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.5
+          }
+        },
+        {
+          "id": "incline_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            13,
+            4
+          ]
+        },
+        {
+          "id": "incline_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            2,
+            17,
+            9
+          ]
+        },
+        {
+          "id": "incline_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            21,
+            6
+          ]
+        },
+        {
+          "id": "incline_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            13,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "incline_wave_s0",
+            "incline_wave_s1",
+            "incline_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "great_shaft",
+      "structure": "arcadia_dungeon:peaks/great_shaft",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            1,
+            0,
+            2
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            1,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "signature",
+      "style": "mine",
+      "directed": true,
+      "markers": [
+        {
+          "id": "fragment_2",
+          "type": "fragment",
+          "pos": [
+            41,
+            14,
+            21
+          ],
+          "facing": "west",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_2"
+          }
+        },
+        {
+          "id": "shaft_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              8,
+              14
+            ],
+            "max": [
+              43,
+              8,
+              14
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 0
+          }
+        },
+        {
+          "id": "shaft_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              18,
+              30
+            ],
+            "max": [
+              43,
+              20,
+              39
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.75,
+            "variant": 1
+          }
+        },
+        {
+          "id": "shaft_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              20,
+              10
+            ],
+            "max": [
+              43,
+              24,
+              15
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 2.0,
+            "variant": 2
+          }
+        },
+        {
+          "id": "shaft_vein_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              22,
+              4,
+              4
+            ],
+            "max": [
+              29,
+              7,
+              4
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 3
+          }
+        },
+        {
+          "id": "shaft_vein_4",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              9,
+              4
+            ],
+            "max": [
+              21,
+              13,
+              4
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.75,
+            "variant": 0
+          }
+        },
+        {
+          "id": "shaft_vein_5",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              28,
+              26
+            ],
+            "max": [
+              4,
+              29,
+              27
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 2.0,
+            "variant": 1
+          }
+        },
+        {
+          "id": "shaft_vein_6",
+          "type": "decor",
+          "box": {
+            "min": [
+              30,
+              14,
+              43
+            ],
+            "max": [
+              39,
+              21,
+              43
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "vein",
+            "scale": 1.5,
+            "variant": 2
+          }
+        },
+        {
+          "id": "shaft_vein_7",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              22,
+              43
+            ],
+            "max": [
+              23,
+              28,
+              43
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "vein",
+            "scale": 1.75,
+            "variant": 3
+          }
+        },
+        {
+          "id": "shaft_vein_8",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              4,
+              30
+            ],
+            "max": [
+              43,
+              11,
+              37
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 2.0,
+            "variant": 0
+          }
+        },
+        {
+          "id": "shaft_chain_0",
+          "type": "decor",
+          "pos": [
+            20,
+            27,
+            26
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 22,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "shaft_chain_1",
+          "type": "decor",
+          "pos": [
+            27,
+            27,
+            24
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 18,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "shaft_chain_2",
+          "type": "decor",
+          "pos": [
+            24,
+            27,
+            31
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 24,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "shaft_chain_3",
+          "type": "decor",
+          "pos": [
+            17,
+            27,
+            15
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 20,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_chain_4",
+          "type": "decor",
+          "pos": [
+            30,
+            27,
+            16
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 14,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_chain_5",
+          "type": "decor",
+          "pos": [
+            12,
+            27,
+            26
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 23,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_banner_18",
+          "type": "decor",
+          "pos": [
+            18,
+            27,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_banner_29",
+          "type": "decor",
+          "pos": [
+            29,
+            27,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_dust",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              3,
+              12
+            ],
+            "max": [
+              34,
+              18,
+              33
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "shaft_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              2,
+              4
+            ],
+            "max": [
+              43,
+              4,
+              34
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "shaft_entry",
+          "type": "trigger_zone",
+          "box": {
+            "min": [
+              19,
+              5,
+              39
+            ],
+            "max": [
+              28,
+              5,
+              43
+            ]
+          },
+          "links": [
+            "shaft_wave"
+          ]
+        },
+        {
+          "id": "shaft_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            16,
+            5,
+            39
+          ]
+        },
+        {
+          "id": "shaft_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            30,
+            5,
+            39
+          ]
+        },
+        {
+          "id": "shaft_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            23,
+            5,
+            37
+          ]
+        },
+        {
+          "id": "shaft_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            14,
+            13,
+            21
+          ]
+        },
+        {
+          "id": "shaft_wave_s4",
+          "type": "mob_spawn",
+          "pos": [
+            26,
+            13,
+            21
+          ]
+        },
+        {
+          "id": "shaft_wave",
+          "type": "wave_trigger",
+          "pos": [
+            16,
+            5,
+            39
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 3,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 2,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "shaft_wave_s0",
+            "shaft_wave_s1",
+            "shaft_wave_s2",
+            "shaft_wave_s3",
+            "shaft_wave_s4",
+            "shaft_wave_2"
+          ]
+        },
+        {
+          "id": "shaft_wave_2_s0",
+          "type": "mob_spawn",
+          "pos": [
+            26,
+            21,
+            6
+          ]
+        },
+        {
+          "id": "shaft_wave_2_s1",
+          "type": "mob_spawn",
+          "pos": [
+            22,
+            21,
+            7
+          ]
+        },
+        {
+          "id": "shaft_wave_2_s2",
+          "type": "mob_spawn",
+          "pos": [
+            5,
+            18,
+            7
+          ]
+        },
+        {
+          "id": "shaft_wave_2_s3",
+          "type": "mob_spawn",
+          "pos": [
+            40,
+            13,
+            25
+          ]
+        },
+        {
+          "id": "shaft_wave_2",
+          "type": "wave_trigger",
+          "pos": [
+            26,
+            21,
+            6
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_golem",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "shaft_wave_2_s0",
+            "shaft_wave_2_s1",
+            "shaft_wave_2_s2",
+            "shaft_wave_2_s3"
+          ]
+        },
+        {
+          "id": "shaft_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              17,
+              13,
+              20
+            ],
+            "max": [
+              22,
+              15,
+              22
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "clear_seconds": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "mine_cache",
+      "structure": "arcadia_dungeon:peaks/mine_cache",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "side",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "cracked_wall",
+          "type": "hidden_door",
+          "box": {
+            "min": [
+              6,
+              5,
+              7
+            ],
+            "max": [
+              9,
+              8,
+              7
+            ]
+          }
+        },
+        {
+          "id": "cache_lever",
+          "type": "lever",
+          "pos": [
+            6,
+            6,
+            10
+          ],
+          "facing": "east",
+          "links": [
+            "cracked_wall"
+          ]
+        },
+        {
+          "id": "cache",
+          "type": "chest",
+          "pos": [
+            7,
+            5,
+            3
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "cache_vein",
+          "type": "decor",
+          "box": {
+            "min": [
+              3,
+              6,
+              3
+            ],
+            "max": [
+              3,
+              8,
+              5
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "mine_vein_alcove",
+      "structure": "arcadia_dungeon:peaks/mine_vein_alcove",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "galleries",
+      "slot": "side",
+      "style": "mine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "fragment_6",
+          "type": "fragment",
+          "pos": [
+            7,
+            6,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_6"
+          }
+        },
+        {
+          "id": "vein_chest",
+          "type": "chest",
+          "pos": [
+            9,
+            6,
+            3
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              6,
+              7
+            ],
+            "max": [
+              12,
+              6,
+              7
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 0
+          }
+        },
+        {
+          "id": "vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              7,
+              3
+            ],
+            "max": [
+              6,
+              7,
+              3
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 0
+          }
+        },
+        {
+          "id": "alcove_glow",
+          "type": "decor",
+          "box": {
+            "min": [
+              4,
+              5,
+              3
+            ],
+            "max": [
+              11,
+              9,
+              8
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "forge_passage",
+      "structure": "arcadia_dungeon:peaks/forge_passage",
+      "kind": "corridor",
+      "role": "trap",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "liaison",
+      "style": "forge",
+      "group": "forge_passage",
+      "directed": false,
+      "markers": [
+        {
+          "id": "rocks_south",
+          "type": "trap",
+          "box": {
+            "min": [
+              5,
+              5,
+              9
+            ],
+            "max": [
+              10,
+              5,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 3,
+            "chain_seconds": 1.2
+          },
+          "links": [
+            "rocks_north"
+          ]
+        },
+        {
+          "id": "rocks_north",
+          "type": "trap",
+          "box": {
+            "min": [
+              5,
+              5,
+              4
+            ],
+            "max": [
+              10,
+              5,
+              6
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 3,
+            "chain_seconds": 1.2
+          },
+          "links": [
+            "rocks_south"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forge_passage_embers",
+      "structure": "arcadia_dungeon:peaks/forge_passage_embers",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "liaison",
+      "style": "forge",
+      "group": "forge_passage",
+      "directed": false,
+      "markers": [
+        {
+          "id": "embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              5,
+              2
+            ],
+            "max": [
+              10,
+              10,
+              13
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "embers_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            3
+          ]
+        },
+        {
+          "id": "embers_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "embers_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "embers_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            3
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "embers_wave_s0",
+            "embers_wave_s1",
+            "embers_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armory",
+      "structure": "arcadia_dungeon:peaks/armory",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "liaison",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "armory_banner",
+          "type": "decor",
+          "pos": [
+            7,
+            11,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 2,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "armory_rocks",
+          "type": "trap",
+          "box": {
+            "min": [
+              5,
+              5,
+              6
+            ],
+            "max": [
+              10,
+              5,
+              8
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 4
+          }
+        },
+        {
+          "id": "armory_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "armory_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "armory_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            11
+          ]
+        },
+        {
+          "id": "armory_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "armory_wave_s0",
+            "armory_wave_s1",
+            "armory_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barracks",
+      "structure": "arcadia_dungeon:peaks/barracks",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        2,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "west",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "liaison",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "barracks_banner_4",
+          "type": "decor",
+          "pos": [
+            4,
+            11,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_banner_12",
+          "type": "decor",
+          "pos": [
+            12,
+            11,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 0,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_banner_20",
+          "type": "decor",
+          "pos": [
+            20,
+            11,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 2,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_banner_28",
+          "type": "decor",
+          "pos": [
+            28,
+            11,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_tenture_0",
+          "type": "decor",
+          "pos": [
+            6,
+            10,
+            14
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_tenture_1",
+          "type": "decor",
+          "pos": [
+            18,
+            10,
+            14
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_tenture_2",
+          "type": "decor",
+          "pos": [
+            26,
+            10,
+            14
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "barracks_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              18,
+              5,
+              5
+            ],
+            "max": [
+              19,
+              7,
+              10
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "chance": 0.6,
+            "clear_seconds": 25
+          }
+        },
+        {
+          "id": "barracks_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "barracks_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            16,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "barracks_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            24,
+            5,
+            5
+          ]
+        },
+        {
+          "id": "barracks_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "barracks_wave",
+          "type": "wave_trigger",
+          "pos": [
+            8,
+            5,
+            5
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "barracks_wave_s0",
+            "barracks_wave_s1",
+            "barracks_wave_s2",
+            "barracks_wave_s3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chasm_bridge",
+      "structure": "arcadia_dungeon:peaks/chasm_bridge",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        2,
+        2
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "liaison",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "chasm_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              9
+            ],
+            "max": [
+              1,
+              3,
+              11
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 0
+          }
+        },
+        {
+          "id": "chasm_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              1,
+              18
+            ],
+            "max": [
+              14,
+              5,
+              24
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 1
+          }
+        },
+        {
+          "id": "chasm_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              5,
+              20
+            ],
+            "max": [
+              1,
+              7,
+              27
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 2
+          }
+        },
+        {
+          "id": "chasm_vein_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              8,
+              7
+            ],
+            "max": [
+              14,
+              9,
+              14
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 3
+          }
+        },
+        {
+          "id": "chasm_vein_4",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              12,
+              12
+            ],
+            "max": [
+              1,
+              15,
+              19
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 4
+          }
+        },
+        {
+          "id": "chasm_vein_5",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              10,
+              22
+            ],
+            "max": [
+              14,
+              14,
+              28
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 5
+          }
+        },
+        {
+          "id": "chasm_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              2,
+              3
+            ],
+            "max": [
+              14,
+              8,
+              28
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "chasm_embers_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              2,
+              3
+            ],
+            "max": [
+              5,
+              24,
+              28
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.6
+          }
+        },
+        {
+          "id": "chasm_haze_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              12,
+              4
+            ],
+            "max": [
+              5,
+              17,
+              27
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "chasm_embers_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              10,
+              2,
+              3
+            ],
+            "max": [
+              14,
+              24,
+              28
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.6
+          }
+        },
+        {
+          "id": "chasm_haze_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              10,
+              12,
+              4
+            ],
+            "max": [
+              14,
+              17,
+              27
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "chasm_chain_0",
+          "type": "decor",
+          "pos": [
+            2,
+            29,
+            8
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 27,
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "chasm_chain_1",
+          "type": "decor",
+          "pos": [
+            13,
+            29,
+            13
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 27,
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "chasm_chain_2",
+          "type": "decor",
+          "pos": [
+            2,
+            29,
+            21
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 26,
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "chasm_chain_3",
+          "type": "decor",
+          "pos": [
+            13,
+            29,
+            24
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 27,
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "chasm_chain_4",
+          "type": "decor",
+          "pos": [
+            4,
+            29,
+            15
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 12,
+            "scale": 1.8
+          }
+        },
+        {
+          "id": "chasm_chain_5",
+          "type": "decor",
+          "pos": [
+            11,
+            29,
+            16
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 12,
+            "scale": 1.8
+          }
+        },
+        {
+          "id": "bridge_banner_0",
+          "type": "decor",
+          "pos": [
+            6,
+            19,
+            9
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "bridge_banner_1",
+          "type": "decor",
+          "pos": [
+            9,
+            19,
+            22
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "bridge_rockfall",
+          "type": "trap",
+          "box": {
+            "min": [
+              7,
+              21,
+              12
+            ],
+            "max": [
+              8,
+              21,
+              19
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 5
+          }
+        },
+        {
+          "id": "bridge_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            21,
+            9
+          ]
+        },
+        {
+          "id": "bridge_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            21,
+            16
+          ]
+        },
+        {
+          "id": "bridge_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            21,
+            22
+          ]
+        },
+        {
+          "id": "bridge_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            21,
+            9
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 3,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "bridge_wave_s0",
+            "bridge_wave_s1",
+            "bridge_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "great_forge",
+      "structure": "arcadia_dungeon:peaks/great_forge",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            1,
+            0,
+            2
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "signature",
+      "style": "forge",
+      "directed": true,
+      "markers": [
+        {
+          "id": "fragment_3",
+          "type": "fragment",
+          "pos": [
+            23,
+            6,
+            33
+          ],
+          "facing": "south",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_3"
+          }
+        },
+        {
+          "id": "forge_banner_0",
+          "type": "decor",
+          "pos": [
+            3,
+            24,
+            12
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 10,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "forge_banner_1",
+          "type": "decor",
+          "pos": [
+            44,
+            24,
+            12
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 10,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "forge_banner_2",
+          "type": "decor",
+          "pos": [
+            3,
+            24,
+            34
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 10,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "forge_banner_3",
+          "type": "decor",
+          "pos": [
+            44,
+            24,
+            42
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 10,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "forge_chain_0",
+          "type": "decor",
+          "pos": [
+            14,
+            27,
+            26
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 16,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "forge_chain_1",
+          "type": "decor",
+          "pos": [
+            33,
+            27,
+            19
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 15,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "forge_chain_2",
+          "type": "decor",
+          "pos": [
+            20,
+            27,
+            39
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 12,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "forge_chain_3",
+          "type": "decor",
+          "pos": [
+            27,
+            27,
+            7
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 12,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "forge_chain_4",
+          "type": "decor",
+          "pos": [
+            8,
+            27,
+            24
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 9,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "forge_collapse",
+          "type": "collapse",
+          "box": {
+            "min": [
+              20,
+              5,
+              5
+            ],
+            "max": [
+              27,
+              7,
+              7
+            ]
+          },
+          "params": {
+            "radius": 6,
+            "height": 4,
+            "hits": 8,
+            "clear_seconds": 35
+          }
+        },
+        {
+          "id": "crucible_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              19,
+              11,
+              18
+            ],
+            "max": [
+              28,
+              26,
+              27
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "forge_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              5,
+              10
+            ],
+            "max": [
+              42,
+              12,
+              38
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "forge_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            17,
+            5,
+            35
+          ]
+        },
+        {
+          "id": "forge_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            30,
+            5,
+            35
+          ]
+        },
+        {
+          "id": "forge_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            14,
+            5,
+            26
+          ]
+        },
+        {
+          "id": "forge_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            33,
+            5,
+            26
+          ]
+        },
+        {
+          "id": "forge_wave",
+          "type": "wave_trigger",
+          "pos": [
+            17,
+            5,
+            35
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 4,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "forge_wave_s0",
+            "forge_wave_s1",
+            "forge_wave_s2",
+            "forge_wave_s3",
+            "forge_wave_2"
+          ]
+        },
+        {
+          "id": "forge_wave_2_s0",
+          "type": "mob_spawn",
+          "pos": [
+            23,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "forge_wave_2_s1",
+          "type": "mob_spawn",
+          "pos": [
+            15,
+            5,
+            11
+          ]
+        },
+        {
+          "id": "forge_wave_2_s2",
+          "type": "mob_spawn",
+          "pos": [
+            32,
+            5,
+            11
+          ]
+        },
+        {
+          "id": "forge_wave_2",
+          "type": "wave_trigger",
+          "pos": [
+            23,
+            5,
+            12
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "forge_wave_2_s0",
+            "forge_wave_2_s1",
+            "forge_wave_2_s2",
+            "forge_wave_3"
+          ]
+        },
+        {
+          "id": "forge_wave_3_s0",
+          "type": "mob_spawn",
+          "pos": [
+            23,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "forge_wave_3_s1",
+          "type": "mob_spawn",
+          "pos": [
+            14,
+            5,
+            18
+          ]
+        },
+        {
+          "id": "forge_wave_3_s2",
+          "type": "mob_spawn",
+          "pos": [
+            33,
+            5,
+            18
+          ]
+        },
+        {
+          "id": "forge_wave_3",
+          "type": "wave_trigger",
+          "pos": [
+            23,
+            5,
+            10
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_golem",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 2,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "forge_wave_3_s0",
+            "forge_wave_3_s1",
+            "forge_wave_3_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heart_camp",
+      "structure": "arcadia_dungeon:peaks/heart_camp",
+      "kind": "room",
+      "role": "rest",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "rest",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "camp_banner_1",
+          "type": "decor",
+          "pos": [
+            1,
+            10,
+            8
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "camp_banner_2",
+          "type": "decor",
+          "pos": [
+            14,
+            10,
+            4
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "camp_banner_3",
+          "type": "decor",
+          "pos": [
+            14,
+            10,
+            11
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "camp_banner",
+          "type": "decor",
+          "pos": [
+            12,
+            10,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "camp_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              5,
+              6
+            ],
+            "max": [
+              9,
+              9,
+              9
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.6
+          }
+        },
+        {
+          "id": "camp_rest",
+          "type": "rest_point",
+          "pos": [
+            7,
+            5,
+            12
+          ],
+          "params": {
+            "radius": 7,
+            "heal": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "captain_hall",
+      "structure": "arcadia_dungeon:peaks/captain_hall",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        2,
+        1,
+        2
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "miniboss",
+      "style": "forge",
+      "directed": true,
+      "markers": [
+        {
+          "id": "captain_banner_0",
+          "type": "decor",
+          "pos": [
+            5,
+            13,
+            2
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "captain_banner_1",
+          "type": "decor",
+          "pos": [
+            8,
+            13,
+            2
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "captain_banner_2",
+          "type": "decor",
+          "pos": [
+            11,
+            13,
+            2
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "captain_chain",
+          "type": "decor",
+          "pos": [
+            15,
+            14,
+            16
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 5,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "captain_tenture_0",
+          "type": "decor",
+          "pos": [
+            2,
+            13,
+            6
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 1,
+            "scale": 1.3
+          }
+        },
+        {
+          "id": "captain_tenture_1",
+          "type": "decor",
+          "pos": [
+            29,
+            13,
+            6
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 3,
+            "scale": 1.3
+          }
+        },
+        {
+          "id": "captain_tenture_2",
+          "type": "decor",
+          "pos": [
+            2,
+            13,
+            28
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 3,
+            "scale": 1.3
+          }
+        },
+        {
+          "id": "captain_tenture_3",
+          "type": "decor",
+          "pos": [
+            29,
+            13,
+            28
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 1,
+            "scale": 1.3
+          }
+        },
+        {
+          "id": "captain_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              5,
+              7
+            ],
+            "max": [
+              25,
+              9,
+              26
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "captain_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            11,
+            6,
+            4
+          ]
+        },
+        {
+          "id": "captain_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "captain_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            19,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "captain_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            16,
+            5,
+            13
+          ]
+        },
+        {
+          "id": "captain_wave",
+          "type": "wave_trigger",
+          "pos": [
+            11,
+            6,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_captain",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "captain_wave_s0",
+            "captain_wave_s1",
+            "captain_wave_s2",
+            "captain_wave_s3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heart_stairs",
+      "structure": "arcadia_dungeon:peaks/heart_stairs",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "climb",
+      "style": "stairs",
+      "directed": true,
+      "markers": [
+        {
+          "id": "stairs_banner_0",
+          "type": "decor",
+          "pos": [
+            1,
+            25,
+            8
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "stairs_banner_1",
+          "type": "decor",
+          "pos": [
+            14,
+            25,
+            8
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "stairs_chain",
+          "type": "decor",
+          "pos": [
+            7,
+            26,
+            11
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 6,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "stairs_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            13,
+            3
+          ]
+        },
+        {
+          "id": "stairs_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            2,
+            21,
+            14
+          ]
+        },
+        {
+          "id": "stairs_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            21,
+            10
+          ]
+        },
+        {
+          "id": "stairs_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            13,
+            3
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "stairs_wave_s0",
+            "stairs_wave_s1",
+            "stairs_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heart_vault",
+      "structure": "arcadia_dungeon:peaks/heart_vault",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "side",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "vault_door",
+          "type": "hidden_door",
+          "box": {
+            "min": [
+              6,
+              5,
+              7
+            ],
+            "max": [
+              9,
+              8,
+              7
+            ]
+          }
+        },
+        {
+          "id": "vault_lever",
+          "type": "lever",
+          "pos": [
+            4,
+            6,
+            12
+          ],
+          "facing": "east",
+          "links": [
+            "vault_door"
+          ]
+        },
+        {
+          "id": "vault_chest",
+          "type": "chest",
+          "pos": [
+            8,
+            5,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks",
+            "style": "rare"
+          }
+        },
+        {
+          "id": "vault_banner",
+          "type": "decor",
+          "pos": [
+            7,
+            9,
+            2
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "vault_banner_front",
+          "type": "decor",
+          "pos": [
+            5,
+            10,
+            8
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 3,
+            "scale": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "heart_reliquary",
+      "structure": "arcadia_dungeon:peaks/heart_reliquary",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "heart",
+      "slot": "side",
+      "style": "forge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "fragment_7",
+          "type": "fragment",
+          "pos": [
+            7,
+            5,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_7",
+            "style": "lectern"
+          }
+        },
+        {
+          "id": "relic_chest",
+          "type": "chest",
+          "pos": [
+            8,
+            6,
+            2
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "relic_chain",
+          "type": "decor",
+          "pos": [
+            7,
+            13,
+            7
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "relic_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              5,
+              3
+            ],
+            "max": [
+              10,
+              8,
+              6
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "ascent_stairs",
+      "structure": "arcadia_dungeon:peaks/ascent_stairs",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "climb",
+      "style": "stairs",
+      "group": "ascent_stairs",
+      "directed": true,
+      "markers": [
+        {
+          "id": "cleft_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              14,
+              2
+            ],
+            "max": [
+              1,
+              16,
+              6
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 0
+          }
+        },
+        {
+          "id": "cleft_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              13,
+              2
+            ],
+            "max": [
+              14,
+              14,
+              6
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 1
+          }
+        },
+        {
+          "id": "cleft_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              22,
+              10
+            ],
+            "max": [
+              1,
+              25,
+              14
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 2
+          }
+        },
+        {
+          "id": "cleft_vein_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              22,
+              10
+            ],
+            "max": [
+              14,
+              24,
+              14
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 3
+          }
+        },
+        {
+          "id": "cleft_banner_0",
+          "type": "decor",
+          "pos": [
+            1,
+            28,
+            7
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 0,
+            "scale": 1.4
+          }
+        },
+        {
+          "id": "cleft_banner_1",
+          "type": "decor",
+          "pos": [
+            14,
+            28,
+            7
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 1,
+            "scale": 1.4
+          }
+        },
+        {
+          "id": "cleft_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              24,
+              1
+            ],
+            "max": [
+              14,
+              29,
+              3
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "cleft_slide",
+          "type": "collapse",
+          "box": {
+            "min": [
+              1,
+              13,
+              4
+            ],
+            "max": [
+              3,
+              15,
+              5
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "clear_seconds": 30
+          }
+        },
+        {
+          "id": "stairs_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            13,
+            4
+          ]
+        },
+        {
+          "id": "stairs_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            17,
+            9
+          ]
+        },
+        {
+          "id": "stairs_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            21,
+            6
+          ]
+        },
+        {
+          "id": "stairs_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            13,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "stairs_wave_s0",
+            "stairs_wave_s1",
+            "stairs_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ascent_stairs_snow",
+      "structure": "arcadia_dungeon:peaks/ascent_stairs_snow",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "climb",
+      "style": "stairs",
+      "group": "ascent_stairs",
+      "directed": true,
+      "markers": [
+        {
+          "id": "cleft_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              14,
+              2
+            ],
+            "max": [
+              1,
+              18,
+              6
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 0
+          }
+        },
+        {
+          "id": "cleft_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              14,
+              2
+            ],
+            "max": [
+              14,
+              16,
+              6
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 1
+          }
+        },
+        {
+          "id": "cleft_vein_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              20,
+              10
+            ],
+            "max": [
+              1,
+              22,
+              12
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 2
+          }
+        },
+        {
+          "id": "cleft_vein_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              14,
+              20,
+              10
+            ],
+            "max": [
+              14,
+              22,
+              12
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.1,
+            "variant": 3
+          }
+        },
+        {
+          "id": "cleft_banner_0",
+          "type": "decor",
+          "pos": [
+            1,
+            28,
+            7
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 6,
+            "scale": 1.4
+          }
+        },
+        {
+          "id": "cleft_banner_1",
+          "type": "decor",
+          "pos": [
+            14,
+            28,
+            7
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 7,
+            "scale": 1.4
+          }
+        },
+        {
+          "id": "cleft_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              24,
+              1
+            ],
+            "max": [
+              14,
+              29,
+              3
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.6
+          }
+        },
+        {
+          "id": "cleft_slide",
+          "type": "collapse",
+          "box": {
+            "min": [
+              12,
+              13,
+              4
+            ],
+            "max": [
+              14,
+              15,
+              5
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "clear_seconds": 30
+          }
+        },
+        {
+          "id": "stairs_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            13,
+            4
+          ]
+        },
+        {
+          "id": "stairs_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            17,
+            9
+          ]
+        },
+        {
+          "id": "stairs_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            21,
+            6
+          ]
+        },
+        {
+          "id": "stairs_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            13,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "stairs_wave_s0",
+            "stairs_wave_s1",
+            "stairs_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledge_path",
+      "structure": "arcadia_dungeon:peaks/ledge_path",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "liaison",
+      "style": "ledge",
+      "group": "ledge_path",
+      "directed": false,
+      "markers": [
+        {
+          "id": "cliff_vein",
+          "type": "decor",
+          "box": {
+            "min": [
+              10,
+              6,
+              1
+            ],
+            "max": [
+              10,
+              9,
+              5
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 0
+          }
+        },
+        {
+          "id": "ledge_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              1
+            ],
+            "max": [
+              3,
+              6,
+              14
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.8
+          }
+        },
+        {
+          "id": "torn_banner_0",
+          "type": "decor",
+          "pos": [
+            10,
+            10,
+            4
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "torn_banner_1",
+          "type": "decor",
+          "pos": [
+            10,
+            12,
+            12
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 5,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "ledge_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              9,
+              6,
+              2
+            ],
+            "max": [
+              10,
+              10,
+              4
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.5
+          }
+        },
+        {
+          "id": "ledge_slide",
+          "type": "collapse",
+          "box": {
+            "min": [
+              5,
+              5,
+              1
+            ],
+            "max": [
+              10,
+              7,
+              2
+            ]
+          },
+          "params": {
+            "radius": 4,
+            "chance": 0.8,
+            "clear_seconds": 25
+          }
+        },
+        {
+          "id": "ledge_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "ledge_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            11
+          ]
+        },
+        {
+          "id": "ledge_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": "ledge_wave",
+          "type": "wave_trigger",
+          "pos": [
+            6,
+            5,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_squire",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "ledge_wave_s0",
+            "ledge_wave_s1",
+            "ledge_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledge_path_snow",
+      "structure": "arcadia_dungeon:peaks/ledge_path_snow",
+      "kind": "corridor",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "liaison",
+      "style": "ledge",
+      "group": "ledge_path",
+      "directed": false,
+      "markers": [
+        {
+          "id": "cliff_vein",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              7,
+              8
+            ],
+            "max": [
+              5,
+              8,
+              10
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.0,
+            "variant": 1
+          }
+        },
+        {
+          "id": "ledge_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              1,
+              1
+            ],
+            "max": [
+              14,
+              6,
+              14
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.8
+          }
+        },
+        {
+          "id": "torn_banner_0",
+          "type": "decor",
+          "pos": [
+            5,
+            12,
+            8
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 6,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "torn_banner_1",
+          "type": "decor",
+          "pos": [
+            5,
+            11,
+            13
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 7,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "ledge_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "ledge_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            9,
+            5,
+            10
+          ]
+        },
+        {
+          "id": "ledge_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "ledge_wave",
+          "type": "wave_trigger",
+          "pos": [
+            8,
+            5,
+            4
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 3,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "ledge_wave_s0",
+            "ledge_wave_s1",
+            "ledge_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledge_bend",
+      "structure": "arcadia_dungeon:peaks/ledge_bend",
+      "kind": "junction",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "east",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "liaison",
+      "style": "ledge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "tower_banner",
+          "type": "decor",
+          "pos": [
+            5,
+            12,
+            6
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "ledge_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              1
+            ],
+            "max": [
+              3,
+              6,
+              14
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.8
+          }
+        },
+        {
+          "id": "bend_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": "bend_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            8
+          ]
+        },
+        {
+          "id": "bend_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "bend_wave",
+          "type": "wave_trigger",
+          "pos": [
+            3,
+            5,
+            9
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_bulwark",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 1,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "bend_wave_s0",
+            "bend_wave_s1",
+            "bend_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wind_gap",
+      "structure": "arcadia_dungeon:peaks/wind_gap",
+      "kind": "room",
+      "role": "trap",
+      "weight": 10,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "liaison",
+      "style": "ledge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "gap_rocks",
+          "type": "trap",
+          "box": {
+            "min": [
+              5,
+              5,
+              4
+            ],
+            "max": [
+              10,
+              5,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "rockfall",
+            "trigger": "proximity",
+            "radius": 4
+          }
+        },
+        {
+          "id": "gap_banner_n",
+          "type": "decor",
+          "pos": [
+            5,
+            12,
+            6
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 5,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gap_banner_s",
+          "type": "decor",
+          "pos": [
+            10,
+            12,
+            9
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 7,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gap_mist_w",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              4
+            ],
+            "max": [
+              3,
+              7,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "gap_mist_e",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              1,
+              4
+            ],
+            "max": [
+              14,
+              7,
+              11
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "gap_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            7,
+            5,
+            3
+          ]
+        },
+        {
+          "id": "gap_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            8,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "gap_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            6,
+            5,
+            13
+          ]
+        },
+        {
+          "id": "gap_wave",
+          "type": "wave_trigger",
+          "pos": [
+            7,
+            5,
+            3
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 3,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "gap_wave_s0",
+            "gap_wave_s1",
+            "gap_wave_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cloud_ledge",
+      "structure": "arcadia_dungeon:peaks/cloud_ledge",
+      "kind": "room",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        3,
+        2,
+        2
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            1,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "signature",
+      "style": "ledge",
+      "directed": true,
+      "markers": [
+        {
+          "id": "colonnade_banner_0",
+          "type": "decor",
+          "pos": [
+            8,
+            18,
+            14
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "colonnade_banner_1",
+          "type": "decor",
+          "pos": [
+            8,
+            18,
+            20
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 1,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "colonnade_banner_2",
+          "type": "decor",
+          "pos": [
+            8,
+            18,
+            26
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 7,
+            "variant": 5,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "fragment_4",
+          "type": "fragment",
+          "pos": [
+            3,
+            6,
+            20
+          ],
+          "facing": "east",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_4"
+          }
+        },
+        {
+          "id": "gate_banner_0",
+          "type": "decor",
+          "pos": [
+            18,
+            27,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_banner_1",
+          "type": "decor",
+          "pos": [
+            29,
+            27,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 5,
+            "variant": 1,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "brazier_embers_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              11,
+              8,
+              15
+            ],
+            "max": [
+              13,
+              13,
+              17
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "brazier_embers_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              11,
+              8,
+              26
+            ],
+            "max": [
+              13,
+              13,
+              28
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "brazier_embers_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              34,
+              8,
+              15
+            ],
+            "max": [
+              36,
+              13,
+              17
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "brazier_embers_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              34,
+              8,
+              26
+            ],
+            "max": [
+              36,
+              13,
+              28
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "cliff_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              38,
+              10,
+              14
+            ],
+            "max": [
+              38,
+              11,
+              17
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 0
+          }
+        },
+        {
+          "id": "cliff_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              38,
+              11,
+              22
+            ],
+            "max": [
+              38,
+              15,
+              25
+            ]
+          },
+          "facing": "west",
+          "params": {
+            "kind": "vein",
+            "scale": 1.4,
+            "variant": 1
+          }
+        },
+        {
+          "id": "north_vein_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              12,
+              9,
+              11
+            ],
+            "max": [
+              13,
+              10,
+              11
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 2
+          }
+        },
+        {
+          "id": "north_vein_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              34,
+              8,
+              10
+            ],
+            "max": [
+              36,
+              10,
+              10
+            ]
+          },
+          "facing": "south",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 3
+          }
+        },
+        {
+          "id": "cliff_banner_0",
+          "type": "decor",
+          "pos": [
+            39,
+            16,
+            12
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 6,
+            "variant": 6,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "cliff_banner_1",
+          "type": "decor",
+          "pos": [
+            38,
+            16,
+            24
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 6,
+            "variant": 7,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "void_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              1,
+              11
+            ],
+            "max": [
+              6,
+              6,
+              30
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 3.0
+          }
+        },
+        {
+          "id": "edge_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              8,
+              5,
+              12
+            ],
+            "max": [
+              13,
+              6,
+              30
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "stair_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              18,
+              5,
+              22
+            ],
+            "max": [
+              29,
+              6,
+              29
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "cloud_wave_s0",
+          "type": "mob_spawn",
+          "pos": [
+            12,
+            5,
+            21
+          ]
+        },
+        {
+          "id": "cloud_wave_s1",
+          "type": "mob_spawn",
+          "pos": [
+            35,
+            5,
+            21
+          ]
+        },
+        {
+          "id": "cloud_wave_s2",
+          "type": "mob_spawn",
+          "pos": [
+            23,
+            5,
+            27
+          ]
+        },
+        {
+          "id": "cloud_wave_s3",
+          "type": "mob_spawn",
+          "pos": [
+            27,
+            5,
+            25
+          ]
+        },
+        {
+          "id": "cloud_wave",
+          "type": "wave_trigger",
+          "pos": [
+            12,
+            5,
+            21
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_pikeman",
+                "count": 2,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              }
+            ],
+            "trigger": "room"
+          },
+          "links": [
+            "cloud_wave_s0",
+            "cloud_wave_s1",
+            "cloud_wave_s2",
+            "cloud_wave_s3",
+            "cloud_wave_2"
+          ]
+        },
+        {
+          "id": "cloud_wave_2_s0",
+          "type": "mob_spawn",
+          "pos": [
+            21,
+            21,
+            3
+          ]
+        },
+        {
+          "id": "cloud_wave_2_s1",
+          "type": "mob_spawn",
+          "pos": [
+            26,
+            21,
+            3
+          ]
+        },
+        {
+          "id": "cloud_wave_2_s2",
+          "type": "mob_spawn",
+          "pos": [
+            14,
+            5,
+            13
+          ]
+        },
+        {
+          "id": "cloud_wave_2",
+          "type": "wave_trigger",
+          "pos": [
+            21,
+            21,
+            3
+          ],
+          "params": {
+            "entries": [
+              {
+                "entity": "arcadia_dungeon:peaks_golem",
+                "count": 1,
+                "level": 1
+              },
+              {
+                "entity": "arcadia_dungeon:peaks_hound",
+                "count": 2,
+                "level": 1
+              }
+            ]
+          },
+          "links": [
+            "cloud_wave_2_s0",
+            "cloud_wave_2_s1",
+            "cloud_wave_2_s2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyrie",
+      "structure": "arcadia_dungeon:peaks/eyrie",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "side",
+      "style": "ledge",
+      "directed": false,
+      "markers": [
+        {
+          "id": "fragment_8",
+          "type": "fragment",
+          "pos": [
+            7,
+            5,
+            6
+          ],
+          "facing": "south",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_8"
+          }
+        },
+        {
+          "id": "eyrie_chest",
+          "type": "chest",
+          "pos": [
+            9,
+            5,
+            6
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "eyrie_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              3,
+              1,
+              1
+            ],
+            "max": [
+              12,
+              7,
+              3
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ascent_cache",
+      "structure": "arcadia_dungeon:peaks/ascent_cache",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "ascent",
+      "slot": "side",
+      "style": "stairs",
+      "directed": false,
+      "markers": [
+        {
+          "id": "ascent_chest",
+          "type": "chest",
+          "pos": [
+            7,
+            5,
+            3
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "cache_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              5,
+              9
+            ],
+            "max": [
+              9,
+              6,
+              13
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "summit_stairs",
+      "structure": "arcadia_dungeon:peaks/summit_stairs",
+      "kind": "vertical",
+      "role": "combat",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        1,
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "summit",
+      "slot": "climb",
+      "style": "stairs",
+      "directed": true,
+      "markers": [
+        {
+          "id": "summit_banner_0",
+          "type": "decor",
+          "pos": [
+            1,
+            28,
+            5
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 9,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "summit_banner_2",
+          "type": "decor",
+          "pos": [
+            14,
+            28,
+            5
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 9,
+            "variant": 3,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "summit_banner_1",
+          "type": "decor",
+          "pos": [
+            1,
+            28,
+            11
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 9,
+            "variant": 3,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "summit_banner_3",
+          "type": "decor",
+          "pos": [
+            14,
+            28,
+            11
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 9,
+            "variant": 0,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "summit_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              14,
+              3
+            ],
+            "max": [
+              9,
+              28,
+              8
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "summit_shrine",
+      "structure": "arcadia_dungeon:peaks/summit_shrine",
+      "kind": "antechamber",
+      "role": "rest",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "side": "north",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "summit",
+      "slot": "rest",
+      "style": "shrine",
+      "directed": false,
+      "markers": [
+        {
+          "id": "fragment_5",
+          "type": "fragment",
+          "pos": [
+            2,
+            6,
+            8
+          ],
+          "facing": "east",
+          "params": {
+            "fragment": "arcadia_dungeon:peaks_fragment_5"
+          }
+        },
+        {
+          "id": "apse_vein",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              7,
+              6
+            ],
+            "max": [
+              1,
+              8,
+              10
+            ]
+          },
+          "facing": "east",
+          "params": {
+            "kind": "vein",
+            "scale": 1.2,
+            "variant": 3
+          }
+        },
+        {
+          "id": "apse_chain",
+          "type": "decor",
+          "pos": [
+            1,
+            11,
+            8
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "chain",
+            "length": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "shrine_rest",
+          "type": "rest_point",
+          "pos": [
+            7,
+            5,
+            12
+          ],
+          "params": {
+            "radius": 6,
+            "heal": 2
+          }
+        },
+        {
+          "id": "shrine_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              7,
+              7
+            ],
+            "max": [
+              8,
+              13,
+              9
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.8
+          }
+        },
+        {
+          "id": "gate_banner_0",
+          "type": "decor",
+          "pos": [
+            5,
+            14,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 0,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "gate_banner_1",
+          "type": "decor",
+          "pos": [
+            10,
+            14,
+            1
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 0,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "shrine_mist",
+          "type": "decor",
+          "box": {
+            "min": [
+              13,
+              1,
+              5
+            ],
+            "max": [
+              14,
+              6,
+              12
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "summit_arena",
+      "structure": "arcadia_dungeon:peaks/summit_arena",
+      "kind": "boss",
+      "role": "boss",
+      "weight": 10,
+      "max_count": 1,
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            1,
+            0,
+            2
+          ]
+        }
+      ],
+      "points": {},
+      "act": "summit",
+      "slot": "signature",
+      "style": "arena",
+      "directed": true,
+      "markers": [
+        {
+          "id": "passage_banner_19_0",
+          "type": "decor",
+          "pos": [
+            20,
+            10,
+            42
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "passage_banner_19_1",
+          "type": "decor",
+          "pos": [
+            20,
+            10,
+            44
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "passage_banner_28_0",
+          "type": "decor",
+          "pos": [
+            27,
+            10,
+            42
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "passage_banner_28_1",
+          "type": "decor",
+          "pos": [
+            27,
+            10,
+            44
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 3,
+            "variant": 4,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "arch_banner_0",
+          "type": "decor",
+          "pos": [
+            17,
+            16,
+            39
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 3,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "arch_banner_1",
+          "type": "decor",
+          "pos": [
+            30,
+            16,
+            39
+          ],
+          "facing": "north",
+          "params": {
+            "kind": "banner",
+            "length": 8,
+            "variant": 3,
+            "scale": 1.5
+          }
+        },
+        {
+          "id": "throne_banner_16",
+          "type": "decor",
+          "pos": [
+            16,
+            25,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 0,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "throne_banner_30",
+          "type": "decor",
+          "pos": [
+            31,
+            25,
+            4
+          ],
+          "facing": "south",
+          "params": {
+            "kind": "banner",
+            "length": 12,
+            "variant": 0,
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "boss_chest",
+          "type": "chest",
+          "pos": [
+            24,
+            6,
+            9
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks",
+            "style": "boss"
+          }
+        },
+        {
+          "id": "brazier_embers_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              40,
+              24,
+              40
+            ],
+            "max": [
+              42,
+              31,
+              42
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "brazier_embers_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              22,
+              40
+            ],
+            "max": [
+              7,
+              29,
+              42
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "brazier_embers_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              24,
+              5
+            ],
+            "max": [
+              7,
+              31,
+              7
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "brazier_embers_3",
+          "type": "decor",
+          "box": {
+            "min": [
+              40,
+              22,
+              5
+            ],
+            "max": [
+              42,
+              29,
+              7
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "boss",
+          "type": "boss_spawn",
+          "pos": [
+            24,
+            5,
+            24
+          ]
+        },
+        {
+          "id": "arena_mist_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              5,
+              1
+            ],
+            "max": [
+              6,
+              9,
+              38
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "arena_mist_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              41,
+              5,
+              1
+            ],
+            "max": [
+              46,
+              9,
+              38
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "arena_mist_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              7,
+              5,
+              1
+            ],
+            "max": [
+              40,
+              9,
+              5
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.5
+          }
+        },
+        {
+          "id": "peak_mist_0",
+          "type": "decor",
+          "box": {
+            "min": [
+              1,
+              13,
+              1
+            ],
+            "max": [
+              4,
+              18,
+              46
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "peak_mist_1",
+          "type": "decor",
+          "box": {
+            "min": [
+              43,
+              13,
+              1
+            ],
+            "max": [
+              46,
+              18,
+              46
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        },
+        {
+          "id": "peak_mist_2",
+          "type": "decor",
+          "box": {
+            "min": [
+              5,
+              13,
+              1
+            ],
+            "max": [
+              42,
+              18,
+              3
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "mist",
+            "scale": 2.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "alcove_offering",
+      "structure": "arcadia_dungeon:peaks/alcove_offering",
+      "kind": "dead_end",
+      "role": "treasure",
+      "weight": 6,
+      "max_count": 0,
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "side": "south",
+          "cell": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "points": {},
+      "act": "",
+      "slot": "side",
+      "style": "",
+      "directed": false,
+      "markers": [
+        {
+          "id": "offering",
+          "type": "chest",
+          "pos": [
+            9,
+            5,
+            7
+          ],
+          "facing": "south",
+          "params": {
+            "loot": "arcadia_dungeon:peaks"
+          }
+        },
+        {
+          "id": "offering_banner_0",
+          "type": "decor",
+          "pos": [
+            4,
+            11,
+            9
+          ],
+          "facing": "east",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 2,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "offering_banner_1",
+          "type": "decor",
+          "pos": [
+            11,
+            11,
+            9
+          ],
+          "facing": "west",
+          "params": {
+            "kind": "banner",
+            "length": 4,
+            "variant": 3,
+            "scale": 1.0
+          }
+        },
+        {
+          "id": "offering_embers",
+          "type": "decor",
+          "box": {
+            "min": [
+              6,
+              6,
+              4
+            ],
+            "max": [
+              8,
+              9,
+              6
+            ]
+          },
+          "facing": "north",
+          "params": {
+            "kind": "embers",
+            "scale": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

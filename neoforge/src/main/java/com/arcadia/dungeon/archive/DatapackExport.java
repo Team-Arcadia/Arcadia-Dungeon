@@ -222,6 +222,26 @@ public final class DatapackExport {
                 }
             }
             counts.put("donjons", content.dungeons().size());
+            if (custom) {
+                // Les fragments de récit suivent la copie de leur donjon (sinon le pack d'origine les fournit déjà).
+                int fragments = 0;
+                for (var fragment : com.arcadia.dungeon.fragment.FragmentSetup.SERVICE.definitions().all()) {
+                    String dungeon = renamedDungeons.get(fragment.dungeon());
+                    if (dungeon == null) {
+                        continue;
+                    }
+                    JsonObject json = new JsonObject();
+                    json.addProperty("schema_version", 1);
+                    json.addProperty("dungeon", dungeon);
+                    json.addProperty("order", fragment.order());
+                    json.addProperty("title", fragment.title());
+                    json.addProperty("text", fragment.text());
+                    json.addProperty("xp", fragment.xp());
+                    put(files, data(remap(fragment.id(), namespace, true), "dungeon_fragment"), json);
+                    fragments++;
+                }
+                counts.put("fragments", fragments);
+            }
         }
         if (category.has(Category.CREATED) && CreatorSetup.service() != null) {
             int created = 0;

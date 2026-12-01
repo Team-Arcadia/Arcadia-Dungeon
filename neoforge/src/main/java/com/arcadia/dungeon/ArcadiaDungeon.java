@@ -120,6 +120,7 @@ public final class ArcadiaDungeon {
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
         com.arcadia.dungeon.creator.CreatorSetup.install(modBus, RUNS, KITS, DUNGEONS, LOOT_TABLES);
         com.arcadia.dungeon.archive.ArchiveSetup.install(modBus);
+        com.arcadia.dungeon.fragment.FragmentSetup.install(modBus);
         com.arcadia.dungeon.player.PlayerDataSetup.install(modBus, NeoForge.EVENT_BUS,
                 new com.arcadia.dungeon.player.PlayerDataSetup.Services(RUNS, QUESTS, DIALOGUES, ECONOMY, LOOT,
                         CHEST_LOOT, CHESTS, MARKERS, COMBAT));
@@ -230,6 +231,7 @@ public final class ArcadiaDungeon {
         RUNS.addListener(COMBAT);
         CombatEvents.register(NeoForge.EVENT_BUS, COMBAT);
         RUNS.addListener(MARKERS);
+        RUNS.addListener(new com.arcadia.dungeon.marker.DecorSync());
         MarkerEvents.register(NeoForge.EVENT_BUS, MARKERS);
         // Allure et ouverture des coffres marqués, montrées aux joueurs (avant le butin : l'effet de trouvaille suit).
         RUNS.addListener(CHESTS);

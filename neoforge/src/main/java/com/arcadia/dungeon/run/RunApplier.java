@@ -108,7 +108,7 @@ final class RunApplier {
         }
         // Nombre de salles propre au donjon (réglage du monde), sinon celui du kit.
         Kit sized = definition.rooms().isKit() ? kit
-                : new Kit(kit.version(), definition.rooms().apply(kit.settings()), kit.pieces());
+                : kit.with(definition.rooms().apply(kit.settings()), kit.pieces());
         net.minecraft.server.MinecraftServer server = runs.server;
         runs.broadcast(run, RunManager.message("building"));
         Planner.compute(com.arcadia.dungeon.creator.CreatorLayouts.planner(definition, sized, run.run().seed()),

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "health": 30,
+  "damage": 0,
+  "armor": 0,
+  "speed": 0.05,
+  "knockback_resistance": 1,
+  "follow_range": 4,
+  "xp": 0,
+  "loot_chance": 0,
+  "attacks": [
+    {
+      "id": "pulse",
+      "windup_ticks": 10,
+      "recover_ticks": 1,
+      "cooldown_ticks": 40,
+      "range": 12,
+      "radius": 9,
+      "damage": 0
+    }
+  ]
+}

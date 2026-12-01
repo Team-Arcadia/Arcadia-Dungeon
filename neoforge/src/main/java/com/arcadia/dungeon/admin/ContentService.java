@@ -282,7 +282,7 @@ public final class ContentService {
             problems.add("kit inconnu « " + dungeon.kit() + " »");
         } else if (!dungeon.rooms().isKit()) {
             // Trois seeds : le kit doit savoir produire ce nombre de salles.
-            Kit sized = new Kit(kit.version(), dungeon.rooms().apply(kit.settings()), kit.pieces());
+            Kit sized = kit.with(dungeon.rooms().apply(kit.settings()), kit.pieces());
             for (long seed = 1; seed <= 3; seed++) {
                 try {
                     DungeonAssembler.assemble(sized, seed);

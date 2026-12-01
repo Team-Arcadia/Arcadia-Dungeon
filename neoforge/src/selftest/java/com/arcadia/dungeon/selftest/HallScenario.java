@@ -46,6 +46,9 @@ final class HallScenario {
                     at(a.x(), a.y() + 0.1, a.z() - 0.5, 180, 4);
                 })
                 .waitTicks(100)
+                // Après une longue session, les chunks du lieu peuvent arriver après les 100 ticks.
+                .until("chunks du lieu reçus par le client", 400,
+                        () -> !Scenarios.mc().level.getBlockState(origin.offset(16, 0, 22)).isAir())
                 .check("repère du lieu retrouvé côté client", () -> HallFrame.here() ? null : "lieu non reconnu")
                 .check("dallage posé (vu du client)", () -> {
                     var state = Scenarios.mc().level.getBlockState(origin.offset(16, 0, 22));

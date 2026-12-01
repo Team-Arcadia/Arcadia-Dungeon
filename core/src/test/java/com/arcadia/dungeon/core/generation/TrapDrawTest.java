@@ -59,9 +59,9 @@ class TrapDrawTest {
                 }
             }
             assertFalse(seen.isEmpty(), "aucun piège du mod tiré");
-            // Le kit sanctum offre toutes les familles : les dix pièges doivent sortir.
+            // Le kit sanctum offre toutes les familles : les dix pièges doivent sortir (l'éboulement est propre aux Cimes).
             if (kit.pieces().stream().anyMatch(p -> p.id().equals("pit_hall"))) {
-                assertEquals(EnumSet.allOf(TrapKind.class), seen, "pièges tirés dans le sanctum");
+                assertEquals(EnumSet.complementOf(EnumSet.of(TrapKind.ROCKFALL)), seen, "pièges tirés dans le sanctum");
             } else {
                 assertTrue(seen.size() >= 6, "pièges tirés dans le kit de test : " + seen);
             }

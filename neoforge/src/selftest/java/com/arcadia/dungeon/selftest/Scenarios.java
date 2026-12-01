@@ -71,13 +71,14 @@ final class Scenarios {
     static List<Scenario> build(String filter) {
         List<Scenario> all = new ArrayList<>(List.of(world(), EditorScenarios.mode(), EditorScenarios.markers(), EditorScenarios.pieces(),
                 EditorScenarios.save(), EditorScenarios.leave(),
-                SanctumScenario.build(), EnemyScenario.build(), EnemyMovesScenario.build(), GearScenario.build(),
+                SanctumScenario.build(), EnemyScenario.build(), EnemyMovesScenario.build(), PeaksScenario.build(), GearScenario.build(),
                 TalentScenario.build(), SanctuaryScenario.build(), StaffScenario.build(),
                 DialogueScenario.build(), QuestScenario.build(), AdminScenario.build(), LootScenario.build(), HunterScenario.build(),
                 SpellScenario.build(), TrapScenario.build(), TrapDungeonScenario.build(), MistScenario.build(),
-                ScepterScenario.build(),
+                ScepterScenario.build(), FragmentScenario.build(),
                 HallScenario.build(), ChestScenario.build(), VitrineScenario.build(), CreatorScenario.build(),
-                ConfiguratorScenario.build(), SpawnWaveScenario.build(), ExportScenario.build()));
+                ConfiguratorScenario.build(), SpawnWaveScenario.build(), ExportScenario.build(), DecorScenario.build(),
+                RockfallScenario.build(), CimesScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
@@ -87,7 +88,7 @@ final class Scenarios {
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
                 && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("sceptre") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine")
                 && !w.equals("creator") && !w.equals("loot") && !w.equals("configurator") && !w.equals("spawnwaves")
-                && !w.equals("export"));
+                && !w.equals("export") && !w.equals("peaks") && !w.equals("decor") && !w.equals("rockfall") && !w.equals("fragments") && !w.equals("cimes"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }

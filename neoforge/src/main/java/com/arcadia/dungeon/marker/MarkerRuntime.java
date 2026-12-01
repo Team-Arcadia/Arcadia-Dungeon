@@ -47,6 +47,8 @@ public final class MarkerRuntime {
                 case REST_POINT -> new RestPoint(marker);
                 case WAVE_TRIGGER -> new WaveTrigger(marker, spawnsOf(marker, placed));
                 case TRAP -> new ArcaneTrap(marker);
+                case COLLAPSE -> new CollapseEvent(marker);
+                case FRAGMENT -> new FragmentMarker(marker);
                 default -> null;
             };
             if (mechanism != null) {
@@ -61,7 +63,8 @@ public final class MarkerRuntime {
                 for (Mechanism target : targets(marker, built)) {
                     if (target instanceof HiddenDoor door) {
                         doors.add(door);
-                    } else if (target instanceof ArcaneTrap || target instanceof WaveTrigger) {
+                    } else if (target instanceof ArcaneTrap || target instanceof WaveTrigger
+                            || target instanceof CollapseEvent) {
                         traps.add(target);
                     }
                 }
@@ -174,6 +177,10 @@ public final class MarkerRuntime {
             wave.force(context);
             return true;
         }
+        if (mechanism instanceof CollapseEvent collapse) {
+            collapse.trigger(context);
+            return true;
+        }
         return false;
     }
 
@@ -227,6 +234,12 @@ public final class MarkerRuntime {
     private void fail(int index, RuntimeException e) {
         if (!broken[index]) {
             broken[index] = true;
+            // Ce qu'il a ajouté au monde (gravats, noyau) est retiré : une panne ne bloque jamais la partie.
+            try {
+                mechanisms[index].close(context);
+            } catch (RuntimeException ignored) {
+                // déjà hors service
+            }
             ArcadiaDungeon.LOGGER.error("Marqueur {} hors service (pièce {})", mechanisms[index].placed().id(),
                     mechanisms[index].placed().room(), e);
         }

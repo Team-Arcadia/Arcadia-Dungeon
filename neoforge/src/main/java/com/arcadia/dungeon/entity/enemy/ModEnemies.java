@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
 
 /**
- * Ennemis du sanctuaire, leur boss, et les deux entités de leurs attaques (zone annoncée, trait). Les zones et les
+ * Ennemis du sanctuaire et des Cimes, leurs boss, et les deux entités de leurs attaques (zone annoncée, trait). Les zones et les
  * traits ne sont ni sauvegardés ni invocables.
  */
 public final class ModEnemies {
@@ -50,6 +50,34 @@ public final class ModEnemies {
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":bolt"));
 
+    // Les Cimes : chevaliers et bêtes de roche, mini-boss, sa bannière, boss.
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksSquireEntity>> PEAKS_SQUIRE =
+            monster("peaks_squire", PeaksSquireEntity::new, 0.7F, 2.0F, 1.75F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksBulwarkEntity>> PEAKS_BULWARK =
+            monster("peaks_bulwark", PeaksBulwarkEntity::new, 0.9F, 2.1F, 1.8F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksPikemanEntity>> PEAKS_PIKEMAN =
+            monster("peaks_pikeman", PeaksPikemanEntity::new, 0.6F, 2.1F, 1.85F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksHoundEntity>> PEAKS_HOUND =
+            monster("peaks_hound", PeaksHoundEntity::new, 0.9F, 1.0F, 0.8F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksGolemEntity>> PEAKS_GOLEM =
+            monster("peaks_golem", PeaksGolemEntity::new, 1.6F, 2.9F, 2.3F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksCaptainEntity>> PEAKS_CAPTAIN =
+            monster("peaks_captain", PeaksCaptainEntity::new, 0.8F, 2.4F, 2.1F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksBannerEntity>> PEAKS_BANNER =
+            monster("peaks_banner", PeaksBannerEntity::new, 0.6F, 3.0F, 2.5F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksChampionEntity>> PEAKS_CHAMPION =
+            monster("peaks_champion", PeaksChampionEntity::new, 1.5F, 3.6F, 3.1F);
+    /** Image d'un rocher en vol (lancer du golem, éboulements) : ni sauvegardée ni invocable. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PeaksRockEntity>> PEAKS_ROCK = TYPES.register(
+            "peaks_rock", () -> EntityType.Builder.<PeaksRockEntity>of(PeaksRockEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":peaks_rock"));
+
     private ModEnemies() {}
 
     private static <T extends EnemyEntity> DeferredHolder<EntityType<?>, EntityType<T>> monster(
@@ -63,7 +91,9 @@ public final class ModEnemies {
 
     /** Types des ennemis du mod (zones et traits exclus). */
     public static List<EntityType<? extends EnemyEntity>> enemies() {
-        return List.of(SOLDIER.get(), MARKSMAN.get(), ARCANIST.get(), COLOSSUS.get(), REGENT.get());
+        return List.of(SOLDIER.get(), MARKSMAN.get(), ARCANIST.get(), COLOSSUS.get(), REGENT.get(),
+                PEAKS_SQUIRE.get(), PEAKS_BULWARK.get(), PEAKS_PIKEMAN.get(), PEAKS_HOUND.get(),
+                PEAKS_GOLEM.get(), PEAKS_CAPTAIN.get(), PEAKS_BANNER.get(), PEAKS_CHAMPION.get());
     }
 
     public static void register(IEventBus modBus) {
@@ -74,6 +104,14 @@ public final class ModEnemies {
             event.put(ARCANIST.get(), EnemyEntity.attributes(ArcanistEntity.DEFAULTS).build());
             event.put(COLOSSUS.get(), EnemyEntity.attributes(ColossusEntity.DEFAULTS).build());
             event.put(REGENT.get(), EnemyEntity.attributes(RegentEntity.DEFAULTS).build());
+            event.put(PEAKS_SQUIRE.get(), EnemyEntity.attributes(PeaksSquireEntity.DEFAULTS).build());
+            event.put(PEAKS_BULWARK.get(), EnemyEntity.attributes(PeaksBulwarkEntity.DEFAULTS).build());
+            event.put(PEAKS_PIKEMAN.get(), EnemyEntity.attributes(PeaksPikemanEntity.DEFAULTS).build());
+            event.put(PEAKS_HOUND.get(), EnemyEntity.attributes(PeaksHoundEntity.DEFAULTS).build());
+            event.put(PEAKS_GOLEM.get(), EnemyEntity.attributes(PeaksGolemEntity.DEFAULTS).build());
+            event.put(PEAKS_CAPTAIN.get(), EnemyEntity.attributes(PeaksCaptainEntity.DEFAULTS).build());
+            event.put(PEAKS_BANNER.get(), EnemyEntity.attributes(PeaksBannerEntity.DEFAULTS).build());
+            event.put(PEAKS_CHAMPION.get(), EnemyEntity.attributes(PeaksChampionEntity.DEFAULTS).build());
         });
     }
 }

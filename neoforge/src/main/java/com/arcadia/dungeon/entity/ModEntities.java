@@ -52,6 +52,16 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":trap_core"));
+    /** Prise des gravats d'un éboulement {@code collapse} : posée par le mécanisme, jamais sauvegardée. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RubbleEntity>> RUBBLE = TYPES.register("rubble",
+            () -> EntityType.Builder.<RubbleEntity>of(RubbleEntity::new, MobCategory.MISC)
+                    .sized(1F, 1F)
+                    .clientTrackingRange(8)
+                    .updateInterval(10)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build(ArcadiaDungeon.MOD_ID + ":rubble"));
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> DUNGEON_MASTER =
             npc("dungeon_master", NpcRole.DUNGEON_MASTER, 0.7F, 2.1F);
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> CLASS_MASTER =

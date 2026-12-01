@@ -5,7 +5,8 @@ import com.arcadia.dungeon.core.json.Ticks;
 
 /**
  * Lit le JSON d'un donjon. Toute erreur devient une {@code DataException} explicite. Facultatifs : {@code difficulty}
- * (1, 1, 1), {@code rooms} (ceux du kit) et {@code enabled} (vrai).
+ * (1, 1, 1), {@code rooms} (ceux du kit), {@code enabled} (vrai) et {@code atmosphere} (aucun : rendu habituel ;
+ * dans le bloc, tout est facultatif sauf {@code sky}).
  */
 public final class DungeonParser {
 
@@ -35,7 +36,20 @@ public final class DungeonParser {
                         o.number("health"), o.number("damage"), o.number("loot"))) : Difficulty.NORMAL,
                 root.has("rooms") ? root.object("rooms", o -> new RoomLimits(
                         o.integer("min"), o.integer("max"), o.integer("boss_depth"))) : RoomLimits.KIT,
-                !root.has("enabled") || root.bool("enabled")));
+                !root.has("enabled") || root.bool("enabled"),
+                root.has("atmosphere") ? root.object("atmosphere", DungeonParser::atmosphere) : Atmosphere.NONE));
+    }
+
+    private static Atmosphere atmosphere(JsonFields o) {
+        String sky = o.string("sky");
+        return new Atmosphere(sky,
+                o.has("fog_color") ? Atmosphere.color(o.string("fog_color")) : 0x8A95A8,
+                o.has("fog_start") ? o.number("fog_start") : 24,
+                o.has("fog_end") ? o.number("fog_end") : 160,
+                o.has("sky_top") ? Atmosphere.color(o.string("sky_top")) : 0x1B2236,
+                o.has("sky_horizon") ? Atmosphere.color(o.string("sky_horizon")) : 0xC98A5A,
+                o.has("ambient_particles") ? o.string("ambient_particles") : Atmosphere.PARTICLES_NONE,
+                o.has("altitude_fog") && o.bool("altitude_fog"));
     }
 
     private static Scaling scaling(JsonFields o) {

@@ -86,6 +86,44 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MIST_DESCEND = sfx("mist.descend");
     public static final DeferredHolder<SoundEvent, SoundEvent> MIST_AMBIENCE = sfx("mist.ambience");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_MIST = sfx("music.mist");
+    // Les Cimes : sons dédiés, branchés provisoirement sur des bruitages existants (voir docs/CIMES.md).
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_STEP = sfx("peaks.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_ROCK_CRACK = sfx("peaks.rock_crack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_ROCK_IMPACT = sfx("peaks.rock_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_ROCK_THROW = sfx("peaks.rock_throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_HOUND_GROWL = sfx("peaks.hound_growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_HOUND_BITE = sfx("peaks.hound_bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_SHIELD_WARD = sfx("peaks.shield_ward");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_BANNER_PLANT = sfx("peaks.banner_plant");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_BANNER_PULSE = sfx("peaks.banner_pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_BANNER_BREAK = sfx("peaks.banner_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_CAPTAIN_RALLY = sfx("peaks.captain_rally");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_CHAMPION_ROAR = sfx("peaks.champion_roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_CHAMPION_SWORD = sfx("peaks.champion_sword");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_PILLAR_RISE = sfx("peaks.pillar_rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_PILLAR_BREAK = sfx("peaks.pillar_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_SHOCKWAVE = sfx("peaks.shockwave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_COLLAPSE = sfx("peaks.collapse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_CHAMPION_DEATH = sfx("peaks.champion_death");
+    /** Éboulements (provisoires : sons existants) : poussière qui tombe, coup sur les gravats, gravats qui cèdent. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_DUST_FALL = sfx("peaks.dust_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_RUBBLE_HIT = sfx("peaks.rubble_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_RUBBLE_CLEAR = sfx("peaks.rubble_clear");
+    /** Lecture d'un fragment de récit (provisoire : son de porte secrète, grave). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FRAGMENT_READ = sfx("fragment.read");
+    /** Ambiance des Cimes (provisoire : sons existants) : vent d'altitude, forge lointaine, mine, chaîne, bannière. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_AMBIENT_WIND = sfx("peaks.ambient_wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_AMBIENT_FORGE = sfx("peaks.ambient_forge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_AMBIENT_MINE = sfx("peaks.ambient_mine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_CHAIN_CREAK = sfx("peaks.chain_creak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_BANNER_FLAP = sfx("peaks.banner_flap");
+    /** Musique par acte des Cimes (provisoire : morceaux existants ; aucun choix par acte encore côté client). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_THRESHOLD = sfx("peaks.music.threshold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_GALLERIES = sfx("peaks.music.galleries");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_HEART = sfx("peaks.music.heart");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_ASCENT = sfx("peaks.music.ascent");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_SUMMIT = sfx("peaks.music.summit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEAKS_MUSIC_BOSS = sfx("peaks.music.boss");
 
     private ModSounds() {}
 

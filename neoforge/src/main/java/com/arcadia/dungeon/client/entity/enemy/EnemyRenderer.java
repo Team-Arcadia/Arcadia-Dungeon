@@ -118,6 +118,14 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
             layerOf(event, "sanctum_arcanist", ArcanistGeometry::createBodyLayer);
             layerOf(event, "sanctum_colossus", ColossusGeometry::createBodyLayer);
             layerOf(event, "sanctum_regent", RegentGeometry::createBodyLayer);
+            layerOf(event, "peaks_squire", PeaksSquireGeometry::createBodyLayer);
+            layerOf(event, "peaks_bulwark", PeaksBulwarkGeometry::createBodyLayer);
+            layerOf(event, "peaks_pikeman", PeaksPikemanGeometry::createBodyLayer);
+            layerOf(event, "peaks_hound", PeaksHoundGeometry::createBodyLayer);
+            layerOf(event, "peaks_golem", PeaksGolemGeometry::createBodyLayer);
+            layerOf(event, "peaks_captain", PeaksCaptainGeometry::createBodyLayer);
+            layerOf(event, "peaks_banner", PeaksBannerGeometry::createBodyLayer);
+            layerOf(event, "peaks_champion", PeaksChampionGeometry::createBodyLayer);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             renderer(event, ModEnemies.SOLDIER.get(), "sanctum_soldier", SoldierGeometry.NAMES, SoldierGeometry.GLOW,
@@ -130,6 +138,23 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
                     ColossusGeometry.GLOW, ColossusGeometry::parts, EnemyPoses::colossus, 1.0F);
             renderer(event, ModEnemies.REGENT.get(), "sanctum_regent", RegentGeometry.NAMES, RegentGeometry.GLOW,
                     RegentGeometry::parts, EnemyPoses::regent, 1.2F);
+            renderer(event, ModEnemies.PEAKS_SQUIRE.get(), "peaks_squire", PeaksSquireGeometry.NAMES, PeaksSquireGeometry.GLOW,
+                    PeaksSquireGeometry::parts, PeaksPoses::squire, 0.5F);
+            renderer(event, ModEnemies.PEAKS_BULWARK.get(), "peaks_bulwark", PeaksBulwarkGeometry.NAMES, PeaksBulwarkGeometry.GLOW,
+                    PeaksBulwarkGeometry::parts, PeaksPoses::bulwark, 0.65F);
+            renderer(event, ModEnemies.PEAKS_PIKEMAN.get(), "peaks_pikeman", PeaksPikemanGeometry.NAMES, PeaksPikemanGeometry.GLOW,
+                    PeaksPikemanGeometry::parts, PeaksPoses::pikeman, 0.45F);
+            renderer(event, ModEnemies.PEAKS_HOUND.get(), "peaks_hound", PeaksHoundGeometry.NAMES, PeaksHoundGeometry.GLOW,
+                    PeaksHoundGeometry::parts, PeaksPoses::hound, 0.6F);
+            renderer(event, ModEnemies.PEAKS_GOLEM.get(), "peaks_golem", PeaksGolemGeometry.NAMES, PeaksGolemGeometry.GLOW,
+                    PeaksGolemGeometry::parts, PeaksPoses::golem, 1.1F);
+            renderer(event, ModEnemies.PEAKS_CAPTAIN.get(), "peaks_captain", PeaksCaptainGeometry.NAMES, PeaksCaptainGeometry.GLOW,
+                    PeaksCaptainGeometry::parts, PeaksPoses::captain, 0.6F);
+            renderer(event, ModEnemies.PEAKS_BANNER.get(), "peaks_banner", PeaksBannerGeometry.NAMES, PeaksBannerGeometry.GLOW,
+                    PeaksBannerGeometry::parts, PeaksPoses::banner, 0.3F);
+            renderer(event, ModEnemies.PEAKS_CHAMPION.get(), "peaks_champion", PeaksChampionGeometry.NAMES, PeaksChampionGeometry.GLOW,
+                    PeaksChampionGeometry::parts, PeaksBossPoses::champion, 1.2F);
+            event.registerEntityRenderer(ModEnemies.PEAKS_ROCK.get(), PeaksRockRenderer::new);
             event.registerEntityRenderer(ModEnemies.HAZARD.get(), Nothing::new);
             event.registerEntityRenderer(ModEnemies.BOLT.get(), Nothing::new);
         });

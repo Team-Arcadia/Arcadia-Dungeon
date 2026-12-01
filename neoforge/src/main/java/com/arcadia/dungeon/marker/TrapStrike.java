@@ -50,6 +50,9 @@ public final class TrapStrike {
     private double aimZ;
     private boolean aimed;
     private int hitsDealt;
+    /** Éboulement ({@link TrapKind#ROCKFALL}) : impacts de la salve en cours. */
+    private final RockVolley volley = new RockVolley();
+    private int volleys;
 
     TrapStrike(ArcaneTrap trap) {
         this.trap = trap;
@@ -75,6 +78,7 @@ public final class TrapStrike {
             case CRYSTAL_TURRET -> sound(context, ModSounds.TURRET_DEPLOY.get(), 1f, 0.8f);
             case PENDULUM, SAW_RAIL, GEAR_GRINDER -> sound(context, SoundEvents.GRINDSTONE_USE, 0.6f, 0.7f);
             case COLLAPSE_RIFT -> sound(context, SoundEvents.DEEPSLATE_BREAK, 1f, 0.5f);
+            case ROCKFALL -> rockfall(context);
             default -> {
             }
         }
@@ -87,6 +91,8 @@ public final class TrapStrike {
             sound(context, SoundEvents.FIRE_EXTINGUISH, 0.35f, 1.4f);
         } else if (trap.kind == TrapKind.PENDULUM && age % 6 == 0) {
             sound(context, SoundEvents.CHAIN_STEP, 0.6f, 0.6f);
+        } else if (trap.kind == TrapKind.ROCKFALL && age % 12 == 6) {
+            sound(context, ModSounds.PEAKS_DUST_FALL.get(), 0.6f, 0.8f + 0.02f * (age % 5));
         }
     }
 
@@ -104,6 +110,8 @@ public final class TrapStrike {
             case BOLT_RAIN -> sound(context, ModSounds.BOSS_SLAM.get(), 0.7f, 1.4f);
             case CRYSTAL_TURRET -> sound(context, SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 0.8f);
             case SAW_RAIL -> sound(context, SoundEvents.GRINDSTONE_USE, 1f, 1.4f);
+            case ROCKFALL -> {
+            }
         }
     }
 
@@ -170,6 +178,16 @@ public final class TrapStrike {
                 }
             }
             case CRYSTAL_TURRET -> turret(context, players, age);
+            case ROCKFALL -> {
+                List<ServerPlayer> struck = volley.strike(context, age);
+                for (int i = 0; i < struck.size(); i++) {
+                    ServerPlayer p = struck.get(i);
+                    double dx = p.getX() - g.coreX;
+                    double dz = p.getZ() - g.coreZ;
+                    double len = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
+                    damage(context, p, dx / len * 0.35, 0.2, dz / len * 0.35);
+                }
+            }
             case SAW_RAIL -> {
                 double s = g.saw(age);
                 int pass = g.sawPass(age);
@@ -197,6 +215,7 @@ public final class TrapStrike {
 
     /** Fin du coup (ou désarmement, fin de partie) : immobilisations levées, mémoires vidées. */
     void end(MarkerContext context) {
+        volley.reset();
         held.clear();
         last.clear();
         aimed = false;
@@ -212,6 +231,23 @@ public final class TrapStrike {
     }
 
     // ---------------------------------------------------------------- pièges
+
+    /** Rochers impacts tirés (seed de la partie, piège, salve), annoncés pour le premier tick du coup et après. */
+    private void rockfall(MarkerContext context) {
+        long seed = context.seed() * 0x9E3779B97F4A7C15L + trap.placed().id().hashCode() * 31L + trap.room * 7919L
+                + volleys++;
+        int wanted = Math.max(2, Math.min(8, g.sizeX * g.sizeZ / 3));
+        volley.plan(context.level(), seed, trap.minX, trap.minY, trap.minZ, trap.maxX, trap.maxZ, wanted,
+                TrapKind.ROCKFALL.activeTicks(1) / 2, 1.1f);
+        volley.announce(context.level(), trap.telegraphTicks() + 1, 1.1f);
+        sound(context, ModSounds.PEAKS_ROCK_CRACK.get(), 1f, 0.8f);
+        sound(context, ModSounds.PEAKS_DUST_FALL.get(), 0.8f, 0.9f);
+    }
+
+    /** Salve en cours (tests). */
+    public RockVolley volley() {
+        return volley;
+    }
 
     private void snare(MarkerContext context, List<ServerPlayer> players, int age) {
         if (age == SNARE_AT) {

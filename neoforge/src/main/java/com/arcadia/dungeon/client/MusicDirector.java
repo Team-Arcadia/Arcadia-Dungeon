@@ -37,6 +37,7 @@ public final class MusicDirector {
     private MusicDirector() {}
 
     static void register() {
+        ActMusic.register();
         NeoForge.EVENT_BUS.addListener((SelectMusicEvent event) -> {
             if (current != null || jingle != null) {
                 event.setMusic(null);
@@ -81,6 +82,7 @@ public final class MusicDirector {
         }
         wanted = null;
         nearHub = false;
+        ActMusic.clear();
     }
 
     private static void fadeCurrent() {
@@ -101,6 +103,10 @@ public final class MusicDirector {
         }
         RunHud hud = ClientState.INSTANCE.hud();
         if (hud != null) {
+            Holder<SoundEvent> act = ActMusic.track(player, hud.hasBoss());
+            if (act != null) {
+                return act;
+            }
             if (hud.hasBoss()) {
                 return hud.bossPhaseTwo() ? ModSounds.MUSIC_BOSS2 : ModSounds.MUSIC_BOSS1;
             }

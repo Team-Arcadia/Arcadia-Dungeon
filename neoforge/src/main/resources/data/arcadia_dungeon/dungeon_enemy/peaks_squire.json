@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "health": 24,
+  "damage": 5,
+  "armor": 5,
+  "speed": 0.27,
+  "knockback_resistance": 0.2,
+  "follow_range": 24,
+  "xp": 4,
+  "loot_chance": 1,
+  "attacks": [
+    {
+      "id": "slash",
+      "windup_ticks": 11,
+      "recover_ticks": 12,
+      "cooldown_ticks": 14,
+      "range": 2.8,
+      "radius": 0.9,
+      "damage": 1
+    },
+    {
+      "id": "cleave",
+      "windup_ticks": 17,
+      "recover_ticks": 16,
+      "cooldown_ticks": 50,
+      "range": 2.8,
+      "radius": 2,
+      "damage": 1.3
+    },
+    {
+      "id": "lunge",
+      "windup_ticks": 14,
+      "recover_ticks": 18,
+      "cooldown_ticks": 120,
+      "range": 7,
+      "radius": 0.8,
+      "damage": 1.1
+    }
+  ]
+}

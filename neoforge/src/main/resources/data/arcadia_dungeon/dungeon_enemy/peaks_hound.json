@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "health": 16,
+  "damage": 4,
+  "armor": 2,
+  "speed": 0.36,
+  "knockback_resistance": 0,
+  "follow_range": 28,
+  "xp": 3,
+  "loot_chance": 0.6,
+  "attacks": [
+    {
+      "id": "bite",
+      "windup_ticks": 8,
+      "recover_ticks": 10,
+      "cooldown_ticks": 14,
+      "range": 2.2,
+      "radius": 0.8,
+      "damage": 1
+    },
+    {
+      "id": "pounce",
+      "windup_ticks": 12,
+      "recover_ticks": 18,
+      "cooldown_ticks": 100,
+      "range": 9,
+      "radius": 1.8,
+      "damage": 1.3
+    },
+    {
+      "id": "dart",
+      "windup_ticks": 9,
+      "recover_ticks": 14,
+      "cooldown_ticks": 70,
+      "range": 4,
+      "radius": 0.7,
+      "damage": 0.7
+    }
+  ]
+}

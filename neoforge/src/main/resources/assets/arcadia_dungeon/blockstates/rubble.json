@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      { "model": "arcadia_dungeon:block/rubble" },
+      { "model": "arcadia_dungeon:block/rubble", "y": 90 },
+      { "model": "arcadia_dungeon:block/rubble_alt", "y": 180 },
+      { "model": "arcadia_dungeon:block/rubble_alt", "x": 90 },
+      { "model": "arcadia_dungeon:block/rubble", "x": 180, "y": 270 },
+      { "model": "arcadia_dungeon:block/rubble_alt" }
+    ]
+  }
+}

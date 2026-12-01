@@ -18,13 +18,14 @@ import java.util.Locale;
  * @param difficulty      multiplicateurs du donjon (vie, dégâts, butin)
  * @param rooms           nombre de salles et profondeur du boss, ou {@link RoomLimits#KIT}
  * @param enabled         faux : le donjon n'est ni proposé ni lancé
+ * @param atmosphere      ciel, brouillard et ambiance propres au donjon, {@link Atmosphere#NONE} : rendu habituel
  */
 public record DungeonDefinition(String id, String nameKey, String descriptionKey, String kit,
                                 PlayerRange players, int lives, int respawnDelayTicks, int maxDurationTicks,
                                 List<String> blockedCommands, List<MobGroup> mobGroups,
                                 Scaling perExtraPlayer, Scaling perDepth,
                                 BossDefinition boss, RewardDefinition rewards, Difficulty difficulty,
-                                RoomLimits rooms, boolean enabled) {
+                                RoomLimits rooms, boolean enabled, Atmosphere atmosphere) {
 
     /** Maximum de l'attribut de vie dans Minecraft. */
     static final double MAX_HEALTH = 1024;
@@ -36,9 +37,24 @@ public record DungeonDefinition(String id, String nameKey, String descriptionKey
                 respawnDelayTicks, maxDurationTicks, blockedCommands, mobGroups, perExtraPlayer, perDepth,
                 boss, rewards);
         problems.addAll(DungeonValidator.extras(difficulty, rooms));
+        if (atmosphere == null) {
+            atmosphere = Atmosphere.NONE;
+        }
+        problems.addAll(DungeonValidator.atmosphere(atmosphere));
         if (!problems.isEmpty()) {
             throw new DataException(String.join(" ; ", problems));
         }
+    }
+
+    /** Donjon sans bloc {@code atmosphere}. */
+    public DungeonDefinition(String id, String nameKey, String descriptionKey, String kit,
+                             PlayerRange players, int lives, int respawnDelayTicks, int maxDurationTicks,
+                             List<String> blockedCommands, List<MobGroup> mobGroups,
+                             Scaling perExtraPlayer, Scaling perDepth,
+                             BossDefinition boss, RewardDefinition rewards, Difficulty difficulty,
+                             RoomLimits rooms, boolean enabled) {
+        this(id, nameKey, descriptionKey, kit, players, lives, respawnDelayTicks, maxDurationTicks, blockedCommands,
+                mobGroups, perExtraPlayer, perDepth, boss, rewards, difficulty, rooms, enabled, Atmosphere.NONE);
     }
 
     /** Groupe de mobs d'une salle : toujours le même pour une seed et une salle données. */

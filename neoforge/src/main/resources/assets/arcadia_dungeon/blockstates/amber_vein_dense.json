@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense"
+      },
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense_alt",
+        "y": 90
+      },
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense",
+        "y": 180
+      },
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense_alt",
+        "x": 90
+      },
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "arcadia_dungeon:block/amber_vein_dense_alt",
+        "x": 270,
+        "y": 90
+      }
+    ]
+  }
+}

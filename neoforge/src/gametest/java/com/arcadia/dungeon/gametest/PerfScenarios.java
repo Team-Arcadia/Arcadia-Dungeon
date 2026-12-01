@@ -22,6 +22,7 @@ import java.util.Optional;
 final class PerfScenarios {
 
     static final String DUNGEON = "arcadia_dungeon:sanctum";
+    static final String PEAKS = "arcadia_dungeon:peaks";
     /** Classes d'un groupe : deux Chasseurs (deux familiers), un Mage, un Gardien. */
     static final String[] CLASSES = {"arcadia_dungeon:hunter", "arcadia_dungeon:hunter", "arcadia_dungeon:mage",
             "arcadia_dungeon:guardian"};
@@ -69,6 +70,8 @@ final class PerfScenarios {
         measure("b. lieu central : 20 joueurs", MEASURE);
         // d1 puis c : 5 parties de 4 joueurs dans le sanctum.
         new PerfLoad(this).plan();
+        // Même charge dans les Cimes (kit à actes, éboulements, décors, boss à piliers).
+        new PerfLoad(this, PEAKS, "cimes ", " dans les Cimes").plan();
         // d3, d4 : salle de brume et reconstruction du lieu central.
         spike("d3. pic : salle de brume (MistHallBuilder.build)", 400, () ->
                 PerfSampler.command(Probe.Site.CMD_MIST_BUILD, () -> PerfLeaks.buildMistHall(level)));
@@ -173,9 +176,13 @@ final class PerfScenarios {
 
     /** Groupe de 4 : l'hôte crée, les autres rejoignent et se disent prêts, l'hôte lance. */
     RunInstance startGroup(List<ServerPlayer> group, long seed) {
+        return startGroup(group, DUNGEON, seed);
+    }
+
+    RunInstance startGroup(List<ServerPlayer> group, String dungeon, long seed) {
         ServerPlayer host = group.getFirst();
         return PerfSampler.command(Probe.Site.CMD_RUN, () -> {
-            if (!runs.create(host, DUNGEON, seed).ok()) {
+            if (!runs.create(host, dungeon, seed).ok()) {
                 throw new IllegalStateException("création refusée");
             }
             for (int i = 1; i < group.size(); i++) {

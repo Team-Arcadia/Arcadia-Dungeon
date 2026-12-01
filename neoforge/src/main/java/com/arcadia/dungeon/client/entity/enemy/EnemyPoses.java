@@ -26,14 +26,14 @@ final class EnemyPoses {
     }
 
     /** Poids d'anticipation, de coup et tremblement de l'attaque en cours (champs réutilisés, fil de rendu). */
-    private static float a;
-    private static float k;
-    private static float tremble;
+    static float a;
+    static float k;
+    static float tremble;
 
     /** Claquement du coup, en ticks. */
-    private static final float SNAP = 3F;
+    static final float SNAP = 3F;
 
-    private static int phase(EnemyEntity e, float partial, float age) {
+    static int phase(EnemyEntity e, float partial, float age) {
         a = 0;
         k = 0;
         tremble = 0;
@@ -64,7 +64,7 @@ final class EnemyPoses {
      * le coup en cours (claquement, puis ré-armement pendant les {@code warn} ticks qui précèdent le suivant ; reprise
      * amortie après le dernier) et renvoie son rang, -1 pendant l'anticipation.
      */
-    private static int combo(EnemyEntity e, float partial, float age, int step, int warn, int hits) {
+    static int combo(EnemyEntity e, float partial, float age, int step, int warn, int hits) {
         float since = e.moveAge(partial) - Math.max(1, e.moveWindup());
         if (since < 0) {
             return -1;
@@ -90,13 +90,13 @@ final class EnemyPoses {
     }
 
     /** Ticks écoulés depuis le coup (négatif pendant l'anticipation). */
-    private static float sinceStrike(EnemyEntity e, float partial) {
+    static float sinceStrike(EnemyEntity e, float partial) {
         return e.moveAge(partial) - Math.max(1, e.moveWindup());
     }
 
     // ---------------------------------------------------------------- communs
 
-    private static void walk(EnemyModel<?> m, float swing, float amount, float stride, float bob) {
+    static void walk(EnemyModel<?> m, float swing, float amount, float stride, float bob) {
         float c = Mth.cos(swing * 0.6662F);
         m.rot(m.legR, c * stride * amount, 0, 0);
         m.rot(m.legL, -c * stride * amount, 0, 0);
@@ -105,30 +105,30 @@ final class EnemyPoses {
         m.move(m.body, 0, Math.abs(Mth.sin(swing * 0.6662F)) * bob * amount, 0);
     }
 
-    private static void idle(EnemyModel<?> m, float age, float breath) {
+    static void idle(EnemyModel<?> m, float age, float breath) {
         float b = Mth.sin(age * 0.08F);
         m.move(m.body, 0, b * breath, 0);
         m.rot(m.armR, 0, 0, 0.04F + b * 0.03F);
         m.rot(m.armL, 0, 0, -0.04F - b * 0.03F);
     }
 
-    private static void look(EnemyModel<?> m, float headYaw, float headPitch) {
+    static void look(EnemyModel<?> m, float headYaw, float headPitch) {
         m.rot(m.head, headPitch * Mth.DEG_TO_RAD * 0.8F, headYaw * Mth.DEG_TO_RAD * 0.8F, 0);
     }
 
     /** Lueur : respiration lente, montée pendant l'anticipation, éclat au coup, extinction à la mort. */
-    private static void glow(EnemyModel<?> m, EnemyEntity e, float age, float partial) {
+    static void glow(EnemyModel<?> m, EnemyEntity e, float age, float partial) {
         float level = 0.6F + 0.12F * Mth.sin(age * 0.12F) + 0.4F * a + 0.5F * k;
         level += tremble * 4;
         m.glowLevel = Mth.clamp(level * (1 - dying(e, partial)), 0, 1);
     }
 
-    private static float dying(EnemyEntity e, float partial) {
+    static float dying(EnemyEntity e, float partial) {
         return e.deathTime <= 0 ? 0 : Mth.clamp((e.deathTime + partial) / e.deathLength(), 0, 1);
     }
 
     /** Effondrement mécanique : le buste plonge, les bras tombent, le corps s'affaisse. */
-    private static void death(EnemyModel<?> m, EnemyEntity e, float partial, float sink) {
+    static void death(EnemyModel<?> m, EnemyEntity e, float partial, float sink) {
         float d = dying(e, partial);
         if (d <= 0) {
             return;

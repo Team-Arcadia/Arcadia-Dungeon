@@ -383,5 +383,277 @@
         "stream": true
       }
     ]
+  },
+  "peaks.step": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.step",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/step",
+        "volume": 0.6
+      }
+    ]
+  },
+  "peaks.rock_crack": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.rock_crack",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/rock_crack"
+      }
+    ]
+  },
+  "peaks.rock_impact": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.rock_impact",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/rock_impact"
+      }
+    ]
+  },
+  "peaks.rock_throw": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.rock_throw",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/rock_throw"
+      }
+    ]
+  },
+  "peaks.hound_growl": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.hound_growl",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/hound_growl"
+      }
+    ]
+  },
+  "peaks.hound_bite": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.hound_bite",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/hound_bite"
+      }
+    ]
+  },
+  "peaks.shield_ward": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.shield_ward",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/shield_ward"
+      }
+    ]
+  },
+  "peaks.banner_plant": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.banner_plant",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/banner_plant"
+      }
+    ]
+  },
+  "peaks.banner_pulse": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.banner_pulse",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/banner_pulse",
+        "volume": 0.7
+      }
+    ]
+  },
+  "peaks.banner_break": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.banner_break",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/banner_break"
+      }
+    ]
+  },
+  "peaks.captain_rally": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.captain_rally",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/captain_rally"
+      }
+    ]
+  },
+  "peaks.champion_roar": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.champion_roar",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/champion_roar"
+      }
+    ]
+  },
+  "peaks.champion_sword": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.champion_sword",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/champion_sword"
+      }
+    ]
+  },
+  "peaks.pillar_rise": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.pillar_rise",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/pillar_rise"
+      }
+    ]
+  },
+  "peaks.pillar_break": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.pillar_break",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/pillar_break"
+      }
+    ]
+  },
+  "peaks.shockwave": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.shockwave",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/shockwave"
+      }
+    ]
+  },
+  "peaks.collapse": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.collapse",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/collapse"
+      }
+    ]
+  },
+  "peaks.dust_fall": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.dust_fall",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/dust_fall",
+        "volume": 0.7
+      }
+    ]
+  },
+  "peaks.rubble_hit": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.rubble_hit",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/rubble_hit"
+      }
+    ]
+  },
+  "peaks.rubble_clear": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.rubble_clear",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/rubble_clear"
+      }
+    ]
+  },
+  "peaks.champion_death": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.champion_death",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/champion_death"
+      }
+    ]
+  },
+  "fragment.read": {
+    "subtitle": "subtitles.arcadia_dungeon.fragment.read",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/fragment_read"
+      }
+    ]
+  },
+  "peaks.ambient_wind": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.ambient_wind",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/ambient_wind",
+        "volume": 0.5
+      }
+    ]
+  },
+  "peaks.ambient_forge": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.ambient_forge",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/ambient_forge",
+        "volume": 0.4
+      }
+    ]
+  },
+  "peaks.ambient_mine": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.ambient_mine",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/ambient_mine",
+        "volume": 0.35
+      }
+    ]
+  },
+  "peaks.chain_creak": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.chain_creak",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/chain_creak",
+        "volume": 0.4
+      }
+    ]
+  },
+  "peaks.banner_flap": {
+    "subtitle": "subtitles.arcadia_dungeon.peaks.banner_flap",
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:peaks/banner_flap",
+        "volume": 0.35
+      }
+    ]
+  },
+  "peaks.music.threshold": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_threshold",
+        "stream": true
+      }
+    ]
+  },
+  "peaks.music.galleries": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_galleries",
+        "stream": true
+      }
+    ]
+  },
+  "peaks.music.heart": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_heart",
+        "stream": true
+      }
+    ]
+  },
+  "peaks.music.ascent": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_ascent",
+        "stream": true
+      }
+    ]
+  },
+  "peaks.music.summit": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_summit",
+        "stream": true
+      }
+    ]
+  },
+  "peaks.music.boss": {
+    "sounds": [
+      {
+        "name": "arcadia_dungeon:music/peaks_boss",
+        "stream": true
+      }
+    ]
   }
 }

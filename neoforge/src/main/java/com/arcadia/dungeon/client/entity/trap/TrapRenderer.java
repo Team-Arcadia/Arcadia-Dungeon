@@ -48,6 +48,7 @@ public final class TrapRenderer extends EntityRenderer<TrapCoreEntity> {
         spec(TrapKind.CRYSTAL_TURRET, CrystalTurretGeometry.NAMES, CrystalTurretGeometry.GLOW,
                 CrystalTurretGeometry::createBodyLayer);
         spec(TrapKind.SAW_RAIL, SawRailGeometry.NAMES, SawRailGeometry.GLOW, SawRailGeometry::createBodyLayer);
+        spec(TrapKind.ROCKFALL, RockfallGeometry.NAMES, RockfallGeometry.GLOW, RockfallGeometry::createBodyLayer);
     }
 
     private static void spec(TrapKind kind, String[] names, boolean[] glow, Supplier<LayerDefinition> layer) {

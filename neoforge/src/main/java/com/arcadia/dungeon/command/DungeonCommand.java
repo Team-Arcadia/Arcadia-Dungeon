@@ -179,6 +179,7 @@ public final class DungeonCommand {
                             ? null : source.getServer().getPlayerList().getPlayer(playerId);
                     if (current != null) {
                         enter(current, level, dungeon.playerSpawn(origin));
+                        com.arcadia.dungeon.marker.DecorSync.sendGenerated(current, origin, dungeon.markers(origin));
                     }
                     source.sendSuccess(() -> message("ready", seedText,
                             origin.getX(), origin.getY(), origin.getZ()), false);

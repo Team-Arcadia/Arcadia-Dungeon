@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "arcadia_dungeon:block/amber_vein_dense_alt"
+  }
+}

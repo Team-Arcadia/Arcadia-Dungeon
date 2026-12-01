@@ -1,7 +1,9 @@
 # Ennemis et boss du sanctuaire
 
 Ennemis propres au mod, utilisés par le donjon `arcadia_dungeon:sanctum` (vagues des salles, marqueurs `mob_spawn` et
-`wave_trigger` du kit, boss). Le donjon `test` garde ses mobs vanilla.
+`wave_trigger` du kit, boss). Le donjon `test` garde ses mobs vanilla. Les ennemis du donjon des Cimes (écuyer,
+porte-pavois, piquier, molosse, golem, capitaine à la bannière, champion en trois phases) suivent les mêmes règles et
+sont décrits dans [CIMES.md](CIMES.md).
 
 ![Anticipation : alertes au sol des quatre rôles](images/enemies/ennemis-anticipation.png)
 
@@ -65,7 +67,8 @@ fraction de la vie soignée). Facultatifs : `xp` (orbes lâchés à la mort sous
 (chance qu'un ennemi vaincu en partie fasse tirer son butin, 0 à 1, 1 par défaut) et, par attaque, `enabled` (faux :
 l'IA ne la lance jamais). Bornes vérifiées (`core.enemy.EnemyParser`) ; minimums de sécurité : anticipation d'au moins
 6 ticks (aucun coup sans alerte lisible), reprise d'au moins 26 ticks pour `combo`, 14 pour `wave` et `grab`, 16 pour
-`leap` et `cross` (leur suite tombe pendant la reprise). Sans fichier valide, les valeurs de la classe Java
+`leap` et `cross`, et aux Cimes 14 pour `barrage`, 12 pour `backstep`, 10 pour `pounce` et `shockwave` (leur suite
+tombe pendant la reprise). Sans fichier valide, les valeurs de la classe Java
 s'appliquent. Les vagues multiplient ensuite vie et dégâts ; le donjon fixe vie, dégâts et taille du boss, et sa
 difficulté (`difficulty`) multiplie vie et dégâts de tous.
 

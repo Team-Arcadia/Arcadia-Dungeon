@@ -5,6 +5,8 @@ import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.entity.enemy.BoltEntity;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
 import com.arcadia.dungeon.entity.enemy.HazardEntity;
+import com.arcadia.dungeon.entity.enemy.PeaksChampionEntity;
+import com.arcadia.dungeon.entity.enemy.PeaksEntity;
 import com.arcadia.dungeon.entity.enemy.RegentEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -103,6 +105,7 @@ public final class EnemyFx {
             case HazardEntity.SUMMON -> COPPER;
             case HazardEntity.AIM -> AIM;
             case HazardEntity.MEND -> FxColors.HEAL;
+            case HazardEntity.ROCK, HazardEntity.RISE, HazardEntity.WARD -> PeaksFx.color(style);
             default -> FxColors.DANGER;
         };
     }
@@ -143,6 +146,12 @@ public final class EnemyFx {
                 if (enemy.deathTime == 1) {
                     dying(enemy);
                 }
+                if (enemy instanceof PeaksChampionEntity champion) {
+                    PeaksFx.tickEnemy(champion, gameTime);
+                    if (champion.deathTime > 0) {
+                        PeaksFx.dyingTick(champion);
+                    }
+                }
             }
         }
 
@@ -158,12 +167,18 @@ public final class EnemyFx {
                 EnemyEntity enemy = ENEMIES.get(i);
                 if (enemy instanceof RegentEntity regent && regent.inPhaseTwo() && regent.isAlive()) {
                     aura(regent, gameTime, partial, draw);
+                } else if (enemy instanceof PeaksEntity) {
+                    PeaksFx.enemy(enemy, gameTime, partial, draw);
                 }
             }
         }
     }
 
     private static void tickHazard(HazardEntity hazard) {
+        if (PeaksFx.handles(hazard.style()) && hazard.shape() == HazardEntity.CIRCLE) {
+            PeaksFx.tickHazard(hazard);
+            return;
+        }
         int age = hazard.tickCount;
         int warn = hazard.warn();
         int color = color(hazard.style());
@@ -222,6 +237,10 @@ public final class EnemyFx {
     }
 
     private static void dying(EnemyEntity enemy) {
+        if (enemy instanceof PeaksEntity peaks) {
+            PeaksFx.dying(peaks);
+            return;
+        }
         long seed = enemy.getId() * 7919L;
         double y = enemy.getY() + enemy.getBbHeight() * 0.55;
         int color = enemy instanceof RegentEntity ? FLAME : COPPER;

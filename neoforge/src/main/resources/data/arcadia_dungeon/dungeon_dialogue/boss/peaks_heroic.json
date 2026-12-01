@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "speaker": "champion",
+  "name": "entity.arcadia_dungeon.peaks_champion",
+  "voice": {
+    "sound": "boss",
+    "pitch": 0.7
+  },
+  "start": [
+    {
+      "when": [
+        {
+          "type": "first_visit"
+        }
+      ],
+      "node": "first"
+    },
+    {
+      "node": "again"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "first",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.boss_peaks.first.0",
+          "expression": "serious"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_peaks.first.1"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_peaks.first.2",
+          "expression": "angry"
+        }
+      ]
+    },
+    {
+      "id": "again",
+      "lines": [
+        {
+          "text": "arcadia_dungeon.dialogue.boss_peaks.again.0",
+          "expression": "happy"
+        },
+        {
+          "text": "arcadia_dungeon.dialogue.boss_peaks.again.1",
+          "expression": "angry"
+        }
+      ]
+    }
+  ]
+}

@@ -39,7 +39,13 @@ public final class HazardEntity extends Entity {
     public static final int AIM = 4;
     /** Soin d'un allié (vert). */
     public static final int MEND = 5;
-    public static final int STYLES = 6;
+    /** Rocher qui tombe (ombre au sol, poussière ; le rocher lui-même est un {@link PeaksRockEntity}). */
+    public static final int ROCK = 6;
+    /** Roche qui va surgir du sol (fissures ambrées). */
+    public static final int RISE = 7;
+    /** Protection ou ralliement (bannière, pavois : ambre, sans danger pour les joueurs). */
+    public static final int WARD = 8;
+    public static final int STYLES = 9;
 
     /** Une zone qui brûle frappe tous les {@value} ticks. */
     public static final int PULSE = 10;

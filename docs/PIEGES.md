@@ -19,6 +19,7 @@ de tout ; le client dessine depuis l'état synchronisé du noyau. Les anciens ma
 | `bolt_rain` | Pluie de boulons | zone | 1,3 s : cercle et faille au plafond | 24 boulons chauffés au rouge qui se plantent | 1,5 / 0,25 s | 6 s |
 | `crystal_turret` | Tourelle de cristal | portée (`radius`) | 1,5 s : la tourelle sort du sol | quatre tirs : visée (trait rouge) 0,5 s avant chaque tir sur le point visé | 3 par tir | 7 s |
 | `saw_rail` | Scie sur rail | ligne | 1 s : le rail s'allume, la scie s'emballe | aller-retour de la scie, étincelles | 5 par passage | 3 s |
+| `rockfall` | Chute de rochers | zone | 1,7 s : craquement, poussière qui tombe du plafond, ombres au sol qui grandissent aux points d'impact (tirés par la seed de la partie) | 2 à 8 rochers sortent du plafond et s'écrasent l'un après l'autre, éclats, secousse ; pas de gravats (Cimes, docs/CIMES.md) | 5 sous un rocher, une fois par salve | 7 s |
 
 Repères : une zone est la boîte du marqueur (pieds au niveau du bas de la boîte) ; une ligne part du noyau dans la
 direction `facing` (nord par défaut) sur `length` blocs ; le noyau est au centre de la zone ou sur le bloc du

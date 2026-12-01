@@ -20,7 +20,8 @@ import java.util.Set;
  * le type est tiré parmi les pièges compatibles (poids de {@link TrapPool}) ; un emplacement facultatif
  * ({@code chance} sous 1) n'est gardé qu'avec une probabilité qui monte avec la profondeur de la pièce.
  * Rien n'est posé dans la pièce de départ, la salle de boss ou une pièce de repos (le validateur des kits
- * l'interdit déjà ; ce tirage est la seconde barrière). Un flux de hasard par pièce : changer une pièce
+ * l'interdit déjà ; ce tirage est la seconde barrière). Les éboulements {@code collapse} suivent la même règle de
+ * présence ({@code chance}), sur un flux à part. Un flux de hasard par pièce : changer une pièce
  * ne décale pas les tirages des autres. Voir docs/PIEGES.md.
  */
 public final class TrapDraw {
@@ -31,6 +32,8 @@ public final class TrapDraw {
     public static final int MAX_DEPTH_BONUS = 10;
 
     private static final String USAGE = "traps";
+    /** Flux à part pour les éboulements : en ajouter un ne décale aucun tirage de piège. */
+    private static final String COLLAPSE_USAGE = "collapses";
     private static final int CHANCE_STEPS = 10_000;
 
     private TrapDraw() {}
@@ -57,9 +60,23 @@ public final class TrapDraw {
      */
     public static List<Marker> draw(List<Marker> markers, long seed, int room, int depth, boolean free) {
         SeededRandom random = SeededRandom.stream(seed, USAGE, room);
+        SeededRandom collapses = null;
         Set<String> dropped = new HashSet<>();
         Map<String, Marker> drawn = new HashMap<>();
         for (Marker marker : markers) {
+            if (marker.type() == MarkerType.COLLAPSE) {
+                // Éboulement facultatif : même règle que les pièges (chance qui monte avec la profondeur), un tirage
+                // par éboulement dans l'ordre du manifeste, sur son propre flux.
+                if (collapses == null) {
+                    collapses = SeededRandom.stream(seed, COLLAPSE_USAGE, room);
+                }
+                int presence = collapses.nextInt(CHANCE_STEPS);
+                double chance = marker.params().has("chance") ? marker.params().number("chance") : 1;
+                if (free || chance < 1 && presence >= chanceAt(chance, depth) * CHANCE_STEPS) {
+                    dropped.add(marker.id());
+                }
+                continue;
+            }
             if (free && marker.type().isTrap()) {
                 dropped.add(marker.id());
                 continue;

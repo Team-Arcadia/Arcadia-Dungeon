@@ -24,10 +24,21 @@ final class PerfLoad {
     private static final int PHASE_TWO_AT = 400;
 
     private final PerfScenarios s;
+    private final String dungeon;
+    /** Préfixe des noms de scénario (vide pour le sanctum) et nom du lieu dans les libellés. */
+    private final String tag;
+    private final String place;
     private String during = "";
 
     PerfLoad(PerfScenarios scenarios) {
+        this(scenarios, PerfScenarios.DUNGEON, "", "");
+    }
+
+    PerfLoad(PerfScenarios scenarios, String dungeon, String tag, String place) {
         this.s = scenarios;
+        this.dungeon = dungeon;
+        this.tag = tag;
+        this.place = place;
     }
 
     List<ServerPlayer> group(int g) {
@@ -35,14 +46,15 @@ final class PerfLoad {
     }
 
     void plan() {
-        String creation = "d1. pic : création de 5 parties à la suite (génération, pose, entrée, premières vagues)";
+        String creation = tag + "d1. pic : création de 5 parties à la suite" + place
+                + " (génération, pose, entrée, premières vagues)";
         PerfWorld.Counts[] before = new PerfWorld.Counts[1];
         s.driver.run("début : " + creation, () -> {
             before[0] = PerfWorld.counts(s.level);
             s.resetPeaks();
             PerfSampler.begin(creation);
             for (int g = 0; g < PerfScenarios.GROUPS; g++) {
-                s.active.add(s.startGroup(group(g), 4200 + g));
+                s.active.add(s.startGroup(group(g), dungeon, 4200 + g));
             }
         });
         s.driver.until("entrée des 5 groupes", 2400, () -> {
@@ -57,11 +69,12 @@ final class PerfLoad {
         s.driver.idle("premières vagues", 100);
         s.driver.run("fin : " + creation, () -> s.close(before[0]));
 
-        s.measure("c. charge : 5 parties x 4 joueurs (ennemis, vagues, pièges, boss, familiers)", PerfScenarios.LOAD,
+        s.measure(tag + "c. charge : 5 parties x 4 joueurs" + place + " (ennemis, vagues, pièges, boss, familiers)",
+                PerfScenarios.LOAD,
                 this::loadTick);
         s.driver.run("constats de la charge", () -> s.done.getLast().notes.add(during));
 
-        String end = "d2. pic : fin et nettoyage des 5 parties (3 victoires, 2 arrêts)";
+        String end = tag + "d2. pic : fin et nettoyage des 5 parties" + place + " (3 victoires, 2 arrêts)";
         s.driver.run("début : " + end, () -> {
             before[0] = PerfWorld.counts(s.level);
             s.resetPeaks();

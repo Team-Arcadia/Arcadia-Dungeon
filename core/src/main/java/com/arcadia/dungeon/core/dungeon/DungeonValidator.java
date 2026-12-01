@@ -85,6 +85,11 @@ final class DungeonValidator {
         return problems;
     }
 
+    /** Bornes du bloc {@code atmosphere} (facultatif). */
+    static List<String> atmosphere(Atmosphere atmosphere) {
+        return atmosphere.problems();
+    }
+
     private static void checkBoss(BossDefinition boss, List<String> problems) {
         checkId("boss", boss.entity(), problems);
         if (boss.nameKey().isBlank()) {

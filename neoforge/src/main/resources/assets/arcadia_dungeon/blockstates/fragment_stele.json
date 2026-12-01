@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,lit=true,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele"
+    },
+    "facing=north,lit=false,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele_dim"
+    },
+    "facing=north,lit=true,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern"
+    },
+    "facing=north,lit=false,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern_dim"
+    },
+    "facing=east,lit=true,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele",
+      "y": 90
+    },
+    "facing=east,lit=false,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele_dim",
+      "y": 90
+    },
+    "facing=east,lit=true,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern",
+      "y": 90
+    },
+    "facing=east,lit=false,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern_dim",
+      "y": 90
+    },
+    "facing=south,lit=true,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele",
+      "y": 180
+    },
+    "facing=south,lit=false,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele_dim",
+      "y": 180
+    },
+    "facing=south,lit=true,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern",
+      "y": 180
+    },
+    "facing=south,lit=false,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern_dim",
+      "y": 180
+    },
+    "facing=west,lit=true,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele",
+      "y": 270
+    },
+    "facing=west,lit=false,style=stele": {
+      "model": "arcadia_dungeon:block/fragment_stele_dim",
+      "y": 270
+    },
+    "facing=west,lit=true,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern",
+      "y": 270
+    },
+    "facing=west,lit=false,style=lectern": {
+      "model": "arcadia_dungeon:block/fragment_lectern_dim",
+      "y": 270
+    }
+  }
+}

@@ -42,14 +42,18 @@ class MarkerParserTest {
                 "links": ["spikes", "flames", "wave", "door"] },
               { "id": "wave", "type": "wave_trigger", "pos": [8, 5, 2], "params": { "count": 4 }, "links": ["mobs", "mobs_b"] },
               { "id": "rift", "type": "trap", "box": { "min": [11, 5, 11], "max": [13, 5, 13] },
-                "params": { "kind": "collapse_rift", "trigger": "plate", "power": 1.5 } }
+                "params": { "kind": "collapse_rift", "trigger": "plate", "power": 1.5 } },
+              { "id": "stele", "type": "fragment", "pos": [2, 5, 12], "facing": "south",
+                "params": { "fragment": "arcadia_dungeon:peaks_fragment_1" } },
+              { "id": "chain", "type": "decor", "pos": [8, 12, 8], "params": { "kind": "chain", "length": 5 } },
+              { "id": "slide", "type": "collapse", "box": { "min": [1, 5, 8], "max": [3, 5, 9] }, "params": { "hits": 4 } }
             ]""";
 
     @Test
     void readsEveryTypeWithTypedParamsAndDefaults() {
         List<Marker> markers = parse(ALL);
         // Chaque type sauf boss_spawn (réservé aux salles de boss), mob_spawn deux fois.
-        assertEquals(13, markers.size());
+        assertEquals(16, markers.size());
         for (MarkerType type : MarkerType.values()) {
             assertEquals(type != MarkerType.BOSS_SPAWN, markers.stream().anyMatch(m -> m.type() == type), type.id());
         }

@@ -25,11 +25,13 @@ public record EnemyAttack(String id, int windupTicks, int recoverTicks, int cool
     public static final int COMBO_MIN_RECOVER = 26;
     /**
      * Reprises minimales des gestes dont la suite tombe pendant la reprise : enchaînement, onde du colosse (5 cercles à
-     * 3 ticks), saisie (tenue 12 ticks puis projection), bond et croix du régent (14 ticks). Plus courte, la suite
+     * 3 ticks), saisie (tenue 12 ticks puis projection), bond et croix du régent (14 ticks), et aux Cimes pluie de rochers du golem, riposte du piquier, bond du molosse,
+     * piliers brisés après l'onde du champion. Plus courte, la suite
      * serait coupée.
      */
     private static final Map<String, Integer> MIN_RECOVER = Map.of(
-            COMBO, COMBO_MIN_RECOVER, "wave", 14, "grab", 14, "leap", 16, "cross", 16);
+            COMBO, COMBO_MIN_RECOVER, "wave", 14, "grab", 14, "leap", 16, "cross", 16,
+            "barrage", 14, "backstep", 12, "pounce", 10, "shockwave", 10);
 
     /** Attaque active. */
     public EnemyAttack(String id, int windupTicks, int recoverTicks, int cooldownTicks, double range, double radius,

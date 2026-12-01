@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "dungeon_gear": true,
+  "marker_items": false,
+  "rolls": {
+    "min": 1,
+    "max": 3
+  },
+  "item_level_bonus": 1,
+  "rarity": {
+    "uncommon": 48,
+    "rare": 36,
+    "epic": 13,
+    "legendary": 3
+  },
+  "coins": {
+    "common": {
+      "min": 6,
+      "max": 12
+    },
+    "rare": {
+      "min": 12,
+      "max": 20
+    },
+    "epic": {
+      "min": 18,
+      "max": 30
+    },
+    "legendary": {
+      "min": 28,
+      "max": 44
+    },
+    "boss": {
+      "min": 60,
+      "max": 90
+    }
+  },
+  "xp": {
+    "common": 8,
+    "rare": 16,
+    "epic": 24,
+    "legendary": 36,
+    "boss": 70
+  },
+  "entries": [
+    {
+      "item": "minecraft:copper_ingot",
+      "weight": 6,
+      "count": {
+        "min": 2,
+        "max": 6
+      }
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "weight": 4,
+      "count": {
+        "min": 1,
+        "max": 3
+      }
+    },
+    {
+      "item": "minecraft:emerald",
+      "weight": 3,
+      "count": {
+        "min": 1,
+        "max": 2
+      }
+    },
+    {
+      "item": "minecraft:diamond",
+      "weight": 1,
+      "when": {
+        "depth": {
+          "min": 6,
+          "max": 64
+        }
+      }
+    },
+    {
+      "slot": "weapon",
+      "weight": 2,
+      "rarity": {
+        "min": "rare",
+        "max": "legendary"
+      },
+      "when": {
+        "styles": [
+          "rare",
+          "epic",
+          "legendary",
+          "boss"
+        ]
+      }
+    },
+    {
+      "slot": "armor",
+      "weight": 2,
+      "when": {
+        "depth": {
+          "min": 4,
+          "max": 64
+        }
+      }
+    },
+    {
+      "item": "minecraft:diamond",
+      "weight": 4,
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "when": {
+        "styles": [
+          "boss"
+        ]
+      }
+    },
+    {
+      "item": "minecraft:netherite_scrap",
+      "weight": 2,
+      "when": {
+        "styles": [
+          "boss",
+          "legendary"
+        ]
+      }
+    },
+    {
+      "gear": "arcadia_dungeon:class_weapon",
+      "weight": 3,
+      "rarity": {
+        "min": "epic",
+        "max": "legendary"
+      },
+      "when": {
+        "styles": [
+          "boss"
+        ]
+      }
+    }
+  ]
+}

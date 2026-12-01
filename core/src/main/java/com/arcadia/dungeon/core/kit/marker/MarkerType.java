@@ -97,6 +97,33 @@ public enum MarkerType {
             seconds("chain_seconds", 0, 10, 0.5),
             bool("disarmable", true),
             choice("pool", "none", TrapPool.ids()),
+            number("chance", 0.05, 1, 1)),
+    /**
+     * Fragment de récit à lire (stèle ou pupitre) : {@code fragment} nomme une entrée {@code dungeon_fragment} ; le
+     * texte vient des données du serveur et n'est envoyé qu'au joueur qui l'a découvert (docs/CIMES.md).
+     */
+    FRAGMENT(false, FacingRule.HORIZONTAL,
+            ParamSpec.id("fragment"), choice("style", "stele", "stele", "lectern")),
+    /**
+     * Décor rendu en volume par le client, sans bloc ni collision : grande chaîne et bannière pendues sous le point
+     * ({@code length} blocs), braises et brume dans la zone, filon qui pulse sur la zone.
+     */
+    DECOR(true, FacingRule.HORIZONTAL,
+            choice("kind", "chain", "chain", "banner", "embers", "mist", "vein"),
+            integer("length", 1, 48, 6), number("scale", 0.5, 4, 1), integer("variant", 0, 7, 0)),
+    /**
+     * Éboulement de salle : annoncé (poussière, craquement, ombre au sol), des rochers tombent dans la zone puis des
+     * gravats l'obstruent ; les joueurs les dégagent en les frappant et ils cèdent seuls après {@code clear_seconds}
+     * (jamais de blocage définitif).
+     */
+    COLLAPSE(true, FacingRule.NONE,
+            choice("trigger", "proximity", "proximity", "room", "linked", "cleared"),
+            number("radius", 1, 16, 5),
+            seconds("telegraph_seconds", 1.5, 10, 2.5),
+            number("power", 0.25, 4, 1),
+            integer("height", 1, 5, 3),
+            integer("hits", 1, 20, 6),
+            seconds("clear_seconds", 5, 120, 30),
             number("chance", 0.05, 1, 1));
 
     /** Ce que le champ {@code facing} accepte. */
@@ -147,14 +174,14 @@ public enum MarkerType {
 
     /** Ce marqueur fait bouger des blocs : son volume est borné. */
     public boolean movesBlocks() {
-        return this == HIDDEN_DOOR || this == PIT;
+        return this == HIDDEN_DOOR || this == PIT || this == COLLAPSE;
     }
 
     /** Les liens que ce type peut porter. */
     public boolean canLink(MarkerType target) {
         return switch (this) {
-            case LEVER -> target == HIDDEN_DOOR || target == TRAP || target == WAVE_TRIGGER;
-            case TRIGGER_ZONE -> target == HIDDEN_DOOR || target == WAVE_TRIGGER || target.isTrap();
+            case LEVER -> target == HIDDEN_DOOR || target == TRAP || target == WAVE_TRIGGER || target == COLLAPSE;
+            case TRIGGER_ZONE -> target == HIDDEN_DOOR || target == WAVE_TRIGGER || target == COLLAPSE || target.isTrap();
             // Chaînage : un piège qui part déclenche ses liens (autres pièges, porte, vague).
             case TRAP -> target == TRAP || target == HIDDEN_DOOR || target == WAVE_TRIGGER;
             // Points d'apparition ; une autre vague : lancée quand tous les mobs de celle-ci sont morts.
