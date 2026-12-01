@@ -55,6 +55,8 @@ Pièges magie et mécanique : marqueur `trap` (dix pièges : chaînes du portail
 
 Coffres de donjon (01/12/2026) : vrai bloc du mod `arcadia_dungeon:dungeon_chest` posé par le marqueur `chest` (anciens coffres vanilla marqués convertis), incassable en survie, sans objet ; cinq allures (commun, rare, épique, légendaire, boss ; paramètre `style`, `auto` par défaut) dans l'état du bloc ; état ouvert et butin par joueur (équipement, objets du marqueur, rouages et expérience) tirés à l'ouverture par le serveur et gardés au coffre ; animation de serrure et couvercle en vue libre, caméra un peu rapprochée, puis écran de butin JRPG (`client.chest.ChestLootScreen` : objets un par un, bannière « Légendaire ! », comparaison avec la pièce portée, rouages et XP qui défilent, Prendre / Tout prendre, clavier et souris) ; prise jugée par le serveur (portée, une fois par objet, sac ou inventaire plein : reste au coffre ; pièces non prises rangées d'office à la fin ou au départ) ; protocole réseau en version 15. Modèles `tools/models/generate_chest_models.py`, GameTests `ChestGameTests` (`-Pgametests=chests`), captures `-Pselftest=chests`, vitrine. Détail : [docs/BUTIN.md](docs/BUTIN.md). Vu en captures, pas encore joué.
 
+Tables de butin des coffres (01/12/2026) : table nommée choisie par le paramètre `loot` du marqueur `chest` (liste déroulante dans la fenêtre Marqueur ; défaut `arcadia_dungeon:default` = butin d'avant, exactement), `dungeon_chest_loot/<id>.json` (pièces du donjon, objets du marqueur, entrées objet/pièce/emplacement avec poids, quantité, raretés, conditions profondeur/allure/joueurs, rouages et XP par allure) ; configuration du monde `serverconfig/arcadia_dungeon-loot.json` prioritaire, appliquée sans rechargement ; section Butin du menu d'administration (tables, entrées avec recherche d'objet et objet en main, simulateur « ouvrir 100 fois ») ; protocole réseau en version 16 ; GameTests `ChestTableGameTests` (`-Pgametests=chests`), captures `-Pselftest=loot`. Détail : [docs/BUTIN.md](docs/BUTIN.md). Vu en captures, pas encore joué.
+
 Idées retenues et leçons : [docs/IDEES.md](docs/IDEES.md). Format des kits : [docs/KITS.md](docs/KITS.md). Recherche sur la génération : [docs/GENERATION.md](docs/GENERATION.md).
 
 ## Structure
@@ -90,6 +92,7 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=vitrine # vitrine des modèles (ennemis, personnages, pièges, armes) sur fond neutre, images dans docs/images/vitrine
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=chests # coffres de donjon : allures, ouverture, bloc et écran de butin
 ./gradlew :neoforge:runGameTestServer --offline -Pgametests=chests # GameTests des coffres de donjon seuls
+./gradlew :neoforge:runSelfTest --offline -Pselftest=loot # écran Butin du menu d'administration et simulateur
 python tools/models/generate_enemy_models.py # modèles, textures et géométries des ennemis
 python tools/models/generate_gear_icons.py # icônes des pièces d'équipement
 python tools/kit/generate_sanctum_kit.py # kit sanctum (contrôles compris)

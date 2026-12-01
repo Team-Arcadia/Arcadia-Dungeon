@@ -103,7 +103,7 @@ public final class AdminLootEntries {
         AdminLootDraft d = view.draft();
         List<AdminList.Row> rows = new ArrayList<>();
         for (AdminLootDraft.Entry e : d.entries) {
-            rows.add(new AdminList.Row(Component.literal(describe(e)), Component.literal("×" + e.weight),
+            rows.add(new AdminList.Row(Component.literal(describe(e)), Component.translatable("arcadia_dungeon.admin.loot.weight_tag", e.weight.strip()),
                     e.kind == ChestTable.Kind.ITEM ? Theme.COPPER : Theme.WARM));
         }
         list.set(rows);

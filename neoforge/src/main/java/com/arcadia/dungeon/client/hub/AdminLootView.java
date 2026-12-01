@@ -313,15 +313,15 @@ public final class AdminLootView extends AdminView {
         addLabel(Component.translatable("arcadia_dungeon.admin.loot.rolls"), cx, cy, lw, Theme.TEXT_DIM);
         box(cx + lw, cy, 30, d.rollsMin, 2, Component.literal("0"), value -> d.rollsMin = value);
         box(cx + lw + 34, cy, 30, d.rollsMax, 2, Component.literal("0"), value -> d.rollsMax = value);
-        addLabel(Component.translatable("arcadia_dungeon.admin.loot.bonus"), cx + lw + 76, cy, 80, Theme.TEXT_DIM);
-        box(cx + lw + 160, cy, 30, d.bonus, 2, Component.literal("0"), value -> d.bonus = value);
+        addLabel(Component.translatable("arcadia_dungeon.admin.loot.bonus"), cx + lw + 76, cy, 100, Theme.TEXT_DIM);
+        box(cx + lw + 180, cy, 30, d.bonus, 2, Component.literal("0"), value -> d.bonus = value);
         cy += LINE;
         addLabel(Component.translatable("arcadia_dungeon.admin.loot.rarity"), cx, cy, lw, Theme.TEXT_DIM);
         for (Rarity r : Rarity.values()) {
             int i = r.ordinal();
-            int bx = cx + lw + i * 40;
+            int bx = cx + lw + 10 + i * 42;
             addLabel(Component.literal(Component.translatable("arcadia_dungeon.gear.rarity." + r.id()).getString()
-                    .substring(0, 1)), bx - 8, cy, 8, 0xFF000000 | r.color());
+                    .substring(0, 1)), bx - 9, cy, 8, 0xFF000000 | r.color());
             box(bx, cy, 30, d.rarity[i], 6, Component.literal("0"), value -> d.rarity[i] = value);
         }
         cy += LINE;

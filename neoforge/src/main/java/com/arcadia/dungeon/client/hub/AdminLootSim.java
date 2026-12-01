@@ -140,7 +140,7 @@ public final class AdminLootSim {
                         + simStyle.id()), sim.depth(), sim.players());
         Draw.line(g, font, title, x, top, w, Theme.WARM);
         top += 13;
-        int barW = Math.max(80, w / 2 - 70);
+        int barW = Math.max(40, w / 2 - 64 - 70);
         int pieces = Math.max(1, sim.pieces());
         for (Rarity rarity : Rarity.values()) {
             int n = sim.rarities().get(rarity.ordinal());

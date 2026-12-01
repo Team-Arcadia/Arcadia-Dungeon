@@ -952,6 +952,7 @@
   "arcadia_dungeon.admin.loot.held": "In hand",
   "arcadia_dungeon.admin.loot.piece": "Model",
   "arcadia_dungeon.admin.loot.slot": "Slot",
+  "arcadia_dungeon.admin.loot.weight_tag": "w. %s",
   "arcadia_dungeon.admin.loot.weight": "Weight",
   "arcadia_dungeon.admin.loot.count": "Amount",
   "arcadia_dungeon.admin.loot.rarity_bounds": "Rarity",
