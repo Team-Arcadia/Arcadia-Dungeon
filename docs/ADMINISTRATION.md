@@ -22,6 +22,11 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
   - **Quêtes** : « Tout mener au but » (quêtes du jour acceptées, toutes les quêtes non réclamées au but, à réclamer comme d'habitude) ; « Oublier le journal » (second clic).
   - **Soin** : vie et faim pleines, feu éteint, énergie pleine et compétences rechargées en donjon.
   - Chaque triche est journalisée dans le log du serveur : `admin event=cheat kind=<n> by=<opérateur> target=<joueur> (<uuid>) detail=...` ; un refus : `admin event=cheat_refused`.
+- **Butin** (ajouté le 01/12/2026) : tables de butin des coffres ([BUTIN.md](BUTIN.md#tables-de-butin-des-coffres)). À gauche les tables (source : pack, monde, modifiée, retirée), Nouvelle (butin d'avant les tables), Dupliquer ; à droite la table choisie en trois onglets :
+  - **Table** : identifiant (`nom` seul devient `arcadia_dungeon:nom`), pièces du donjon et objets du marqueur (cases), tirages min/max, bonus de niveau, poids des raretés, rouages min/max et XP de classe par allure de coffre.
+  - **Entrées** : liste (ajouter, retirer ; 32 au plus) et fiche : genre (objet, pièce, emplacement), objet cherché par son identifiant ou son nom (4 résultats avec icône, clic pour choisir) ou « En main » (objet tenu), modèle de pièce (clic : le suivant), emplacement, poids, quantité, raretés min/max (clic : la suivante), profondeur de salle et joueurs min/max, allures admises (aucune : toutes).
+  - **Simulateur** : allure, profondeur, joueurs, ouvertures (1 à 500, 100 par défaut), donjon dont la source `chest` donne les pièces ; « Ouvrir 100 fois » simule le brouillon tel quel, même non enregistré : pièces par rareté (barres), objets les plus fréquents (24 au plus), rouages min/moyenne/max, XP moyenne, coffres sans objet. Rien n'est écrit ni donné.
+  - Enregistrer, Supprimer (second clic ; une table du pack est retirée, la table par défaut ne se supprime pas), Rendre le datapack, Relire (fichier du monde modifié à la main). Réponse du serveur en bas à droite.
 - **Dialogues** : personnage (flèches) et ses nœuds ; répliques du nœud, la choisie se réécrit dans le champ du bas, ou revient à son texte d'origine. Le texte réécrit vaut pour toutes les langues ; l'expression du portrait reste.
 - La réponse du serveur s'affiche en haut à droite cinq secondes : enregistré, appliqué (triche, avec le joueur et la valeur), refusé avec sa raison (celle de la lecture stricte), trop rapide, limite atteinte, écriture impossible.
 
@@ -38,6 +43,7 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 - **Effet immédiat** : les joueurs en ligne reçoivent leur journal à chaque changement. Une quête retirée disparaît du journal ; le tirage du jour en cours ne change qu'au prochain renouvellement. Une modification du nombre ou du poids vaut au prochain tirage.
 - **Renouvellement forcé** : la génération du tirage augmente (nouvelle graine, toujours déterministe jour × joueur × génération) ; tous les journaux gardés reçoivent de nouvelles quêtes du jour, à accepter de nouveau.
 - **Limites** : 128 quêtes écrites, 128 retraits, 256 répliques.
+- **Butin** : permission revérifiée (un non-opérateur n'obtient rien, pas même l'état), une demande tous les 4 ticks (« trop rapide » sinon) ; table lue par la même lecture stricte que le datapack (JSON de 6 000 caractères au plus), puis objets et modèles de pièces connus, emplacement pourvu ; identifiant de 64 caractères au plus ; simulation bornée (1 à 500 ouvertures, profondeur 0 à 64, joueurs 1 à 16, allure connue, donjon avec butin de coffre). Gardé dans un fichier à part, `serverconfig/arcadia_dungeon-loot.json` (même écriture sûre, même mise de côté d'un fichier illisible) ; journal `loot_admin event=save|delete|restore by=<opérateur> table=<id>`.
 
 ## Fichier
 
@@ -61,6 +67,13 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 | C → S | `CheatAction` | triche : genre, joueur visé (vide : soi), classe, pièce, valeur ; textes de 128 caractères au plus |
 | S → C | `AdminState` | réponse (dont « appliqué ») et raison, réglages, quêtes (160 au plus, JSON et source), joueurs, journal regardé, répliques du nœud regardé, joueur visé par la triche (classe, niveau, expérience, rouages, points en plus, niveaux par classe, modèles de pièces) ; aux seuls opérateurs |
 
+Butin (protocole en version 16) :
+
+| Sens | Message | Contenu |
+|---|---|---|
+| C → S | `LootAdminAction` | état, écrire (JSON de 6 000 caractères au plus), supprimer, rendre, simuler (table ou brouillon, donjon, allure, profondeur, joueurs, ouvertures), relire ; bornes au décodage |
+| S → C | `LootAdminState` | réponse et raison, tables (64 au plus : identifiant, source, JSON), modèles de pièces, donjons, dernière simulation ; aux seuls opérateurs |
+
 `TalentState` accepte désormais jusqu'à 120 points disponibles (niveaux et points donnés en plus).
 
 ## Code
@@ -71,7 +84,11 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 - Cœur : `PlayerProgress.withXp`, `QuestLog.finishAll`, `GearRoller.forge`, `Talents` (surcharges avec points en plus) ; `TalentStore.bonus`.
 - GameTests `AdminGameTests` (8) et `CheatGameTests` (8 : non-opérateur refusé, chaque triche appliquée, autre joueur visé, hors bornes refusés, fréquence, paquets) ; auto-test `-Pselftest=admin` (captures `admin-*`, dont `admin-triche`).
 
+- Butin : `admin.LootAdminService`, `gear.ChestTables` ; client `AdminLootView`, `AdminLootEntries`, `AdminLootSim`, `AdminLootDraft` ; GameTests `ChestTableGameTests` (`-Pgametests=chests` : non-opérateur refusé, données fausses refusées, table du monde gardée et appliquée, table par défaut = ancien butin, simulateur borné) ; auto-test `-Pselftest=loot`.
+
 ![Réplique réécrite](images/admin/admin-dialogues.png)
+
+![Écran Butin](images/loot/butin-table.png) ![Simulateur](images/loot/butin-simulateur.png)
 
 ## Non vérifié
 

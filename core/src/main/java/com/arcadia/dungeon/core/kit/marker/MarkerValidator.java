@@ -82,7 +82,9 @@ public final class MarkerValidator {
         MarkerParams params = marker.params();
         switch (marker.type()) {
             case CHEST -> {
-                if (params.has("loot_table") == params.has("items")) {
+                // Une table du mod (loot) suffit ; les objets vanilla restent facultatifs avec elle.
+                if (params.has("loot_table") && params.has("items")
+                        || !params.has("loot") && !params.has("loot_table") && !params.has("items")) {
                     problems.add(where + " : un coffre demande loot_table ou items, pas les deux ni aucun");
                 }
             }

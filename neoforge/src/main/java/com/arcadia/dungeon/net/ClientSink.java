@@ -37,6 +37,9 @@ public interface ClientSink {
     /** État de l'éditeur de salles (opérateurs). */
     default void editorState(EditorState state) {}
 
+    /** Écran Butin du menu d'administration (opérateurs). */
+    default void lootAdminState(LootAdminState state) {}
+
     /** Butin d'un coffre de donjon (ouverture, puis après chaque prise). */
     default void chestLoot(ChestLootState state) {}
 

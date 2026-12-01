@@ -21,10 +21,14 @@ public enum MarkerType {
             ParamSpec.id("group"), integer("weight", 1, 100, 1)),
     /** Point d'apparition du boss ; remplace {@code boss_spawns}. */
     BOSS_SPAWN(false, FacingRule.NONE),
-    /** Coffre rempli au début de la partie, par une table de butin ou une liste ; {@code style} : allure du coffre. */
+    /**
+     * Coffre de donjon : {@code loot} table de butin du mod ({@code dungeon_chest_loot}, défaut
+     * {@code arcadia_dungeon:default}), objets vanilla par une table vanilla ou une liste ; {@code style} : allure.
+     */
     CHEST(false, FacingRule.HORIZONTAL,
             ParamSpec.id("loot_table"), items("items"),
-            choice("style", "auto", "auto", "common", "rare", "epic", "legendary", "boss")),
+            choice("style", "auto", "auto", "common", "rare", "epic", "legendary", "boss"),
+            ParamSpec.id("loot")),
     /** Soigne les joueurs proches ; zone sûre : les mobs de partie en sont repoussés. */
     REST_POINT(false, FacingRule.NONE,
             number("radius", 1, 16, 4), number("heal", 0, 40, 2),

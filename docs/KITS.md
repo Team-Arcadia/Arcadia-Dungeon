@@ -113,7 +113,7 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 - un piège `trap` à famille `room` ou `hall` n'a pas de zone ; un piège facultatif (`chance` sous 1) porte ou reçoit un lien ;
 - un piège, quel qu'il soit, est dans la pièce de départ, la salle de boss ou une pièce de repos ;
 - un paramètre est écrit sans servir (`interval_seconds` d'un piège `linked`, `cooldown_seconds` d'une zone `once`) ;
-- un coffre n'a ni `loot_table` ni `items`, ou a les deux ;
+- un coffre n'a ni `loot`, ni `loot_table`, ni `items`, ou a à la fois `loot_table` et `items` ;
 - une pièce a à la fois des points `wave_spawns` et des `mob_spawn`, ou `boss_spawns` et `boss_spawn` ; un `boss_spawn` est hors d'une salle de boss.
 
 ### Apparitions, coffres, repos
@@ -122,7 +122,7 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 |---|---|---|---|
 | `mob_spawn` | point | - | `group` : type de mob imposé à ce point (celui tiré pour la salle) ; `weight` 1 à 100 (1) |
 | `boss_spawn` | point | - | aucun |
-| `chest` | point | horizontal, facultatif | `loot_table` : table de butin, ou `items` : `[{ "item", "count" }]` (27 au plus, 1 à 64) ; `style` (facultatif) : allure du coffre, `auto` (défaut), `common`, `rare`, `epic`, `legendary`, `boss` (voir BUTIN.md) |
+| `chest` | point | horizontal, facultatif | `loot` (facultatif) : table de butin du mod (`dungeon_chest_loot`, défaut `arcadia_dungeon:default`, voir BUTIN.md) ; `loot_table` : table vanilla, ou `items` : `[{ "item", "count" }]` (27 au plus, 1 à 64), facultatifs avec `loot` ; `style` (facultatif) : allure du coffre, `auto` (défaut), `common`, `rare`, `epic`, `legendary`, `boss` (voir BUTIN.md) |
 | `rest_point` | point | - | `radius` 1 à 16 (4), `heal` 0 à 40 PV (2), `interval_seconds` (2), `safe` (true) |
 
 - `mob_spawn` remplace les points `wave_spawns` : une pièce qui en a est une salle de combat. Le poids répète le point : le i-ème mob va au i-ème point de la liste ainsi répétée (avec `a` de poids 1 et `b` de poids 2 : `a`, `b`, `b`, `a`…).

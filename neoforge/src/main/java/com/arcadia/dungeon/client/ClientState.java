@@ -30,6 +30,7 @@ public final class ClientState implements ClientSink {
     private com.arcadia.dungeon.net.ShopState shop;
     private com.arcadia.dungeon.net.QuestState quests;
     private com.arcadia.dungeon.net.AdminState admin;
+    private volatile com.arcadia.dungeon.net.LootAdminState lootAdmin;
 
     private ClientState() {}
 
@@ -105,6 +106,19 @@ public final class ClientState implements ClientSink {
         if (Minecraft.getInstance().screen instanceof HubScreen screen) {
             screen.refreshAdmin();
         }
+    }
+
+    @Override
+    public void lootAdminState(com.arcadia.dungeon.net.LootAdminState state) {
+        lootAdmin = state;
+        if (Minecraft.getInstance().screen instanceof HubScreen screen) {
+            screen.refreshAdmin();
+        }
+    }
+
+    /** L'état de l'écran Butin reçu (tables, simulation), ou {@code null} avant la première réponse. */
+    public com.arcadia.dungeon.net.LootAdminState lootAdmin() {
+        return lootAdmin;
     }
 
     /** L'état du menu d'administration reçu, ou {@code null} avant la première réponse. */
@@ -204,5 +218,6 @@ public final class ClientState implements ClientSink {
         talents = null;
         shop = null;
         quests = null;
+        lootAdmin = null;
     }
 }

@@ -89,6 +89,14 @@ public final class Network {
                             com.arcadia.dungeon.ArcadiaDungeon.chestLoot().onAction(player, message);
                         }
                     });
+            registrar.playToServer(LootAdminAction.TYPE, LootAdminAction.CODEC,
+                    (LootAdminAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.lootAdmin().onAction(player, message);
+                        }
+                    });
+            registrar.playToClient(LootAdminState.TYPE, LootAdminState.CODEC,
+                    (message, context) -> ClientSink.get().lootAdminState(message));
             registrar.playToClient(ChestLootState.TYPE, ChestLootState.CODEC,
                     (message, context) -> ClientSink.get().chestLoot(message));
             registrar.playToServer(AbandonRun.TYPE, AbandonRun.CODEC,
