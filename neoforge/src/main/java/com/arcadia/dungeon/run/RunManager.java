@@ -145,9 +145,14 @@ public final class RunManager {
     public RunAnswer create(ServerPlayer host, String dungeonId, long seed) {
         server = host.server;
         Optional<DungeonDefinition> dungeon = dungeons.get(dungeonId);
-        if (dungeon.isEmpty()) {
-            return RunAnswer.UNKNOWN_DUNGEON;
-        }
+        return dungeon.isEmpty() ? RunAnswer.UNKNOWN_DUNGEON : create(host, dungeon.get(), seed);
+    }
+
+    /** Partie sur une définition hors du registre (partie test du Créateur). */
+    public RunAnswer create(ServerPlayer host, DungeonDefinition definition, long seed) {
+        server = host.server;
+        String dungeonId = definition.id();
+        Optional<DungeonDefinition> dungeon = Optional.of(definition);
         RunAnswer ready = readyToJoin(host);
         if (!ready.ok()) {
             return ready;

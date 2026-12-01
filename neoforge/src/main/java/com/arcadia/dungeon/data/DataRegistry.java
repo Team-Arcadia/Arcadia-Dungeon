@@ -37,6 +37,8 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
     /** Après la surcouche (réglages du monde, prioritaires). */
     private volatile Map<ResourceLocation, T> entries = Map.of();
     private UnaryOperator<Map<ResourceLocation, T>> overlay = UnaryOperator.identity();
+    /** Couches ajoutées après la surcouche (donjons du Créateur…), dans l'ordre d'ajout. */
+    private final List<UnaryOperator<Map<ResourceLocation, T>>> layers = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public DataRegistry(String folder, Parser<T> parser, Function<T, List<String>> check) {
         super(new Gson(), folder);
@@ -76,8 +78,17 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
     }
 
     /** Refait les définitions effectives (surcouche changée) : effet immédiat, sans recharger les datapacks. */
+    /** Couche appliquée après la surcouche, à chaque {@link #merge()} ; ne remplace pas celle de {@link #useOverlay}. */
+    public void addLayer(UnaryOperator<Map<ResourceLocation, T>> layer) {
+        layers.add(layer);
+        merge();
+    }
+
     public void merge() {
         Map<ResourceLocation, T> merged = overlay.apply(new TreeMap<>(base));
+        for (UnaryOperator<Map<ResourceLocation, T>> layer : layers) {
+            merged = layer.apply(merged instanceof TreeMap<ResourceLocation, T> ? merged : new TreeMap<>(merged));
+        }
         entries = merged instanceof TreeMap<ResourceLocation, T> sorted ? sorted : new TreeMap<>(merged);
     }
 
