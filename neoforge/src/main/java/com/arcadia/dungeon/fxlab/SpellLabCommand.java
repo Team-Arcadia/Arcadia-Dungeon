@@ -30,7 +30,8 @@ public final class SpellLabCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("spelltest")
-                        .requires(source -> source.hasPermission(PERMISSION))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.SPELLTEST))
                         .executes(context -> list(context.getSource()))
                         .then(Commands.literal("list").executes(context -> list(context.getSource())))
                         .then(Commands.literal("dummy").executes(context -> {

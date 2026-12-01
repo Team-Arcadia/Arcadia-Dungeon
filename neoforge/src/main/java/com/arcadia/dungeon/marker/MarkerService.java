@@ -175,6 +175,10 @@ public final class MarkerService implements RunListener {
 
     /** Vrai si le joueur est dans une partie dont un levier marqué est à cette position. */
     public boolean allowsLever(ServerPlayer player, BlockPos pos) {
+        if (entries.isEmpty()) {
+            // Aucune partie : sortie immédiate (chaque clic droit du serveur passe ici).
+            return false;
+        }
         for (Entry entry : entries.values()) {
             if (entry.runtime != null && entry.players.contains(player) && entry.runtime.hasLeverAt(pos)) {
                 return true;

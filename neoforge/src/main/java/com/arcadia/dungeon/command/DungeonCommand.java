@@ -13,6 +13,7 @@ import com.arcadia.dungeon.net.HubStates;
 import com.arcadia.dungeon.run.RunAnswer;
 import com.arcadia.dungeon.run.RunManager;
 import com.arcadia.dungeon.sanctuary.SanctuaryService;
+import com.arcadia.dungeon.server.ModPermissions;
 import com.arcadia.dungeon.world.DungeonBuilder;
 import com.arcadia.dungeon.world.DungeonDimension;
 import com.arcadia.dungeon.world.InstanceSlots;
@@ -84,7 +85,7 @@ public final class DungeonCommand {
                         .then(Commands.literal("start")
                                 .executes(context -> answer(context.getSource(), runs::start, null))))
                 .then(Commands.literal("admin")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(ModPermissions.command(ModPermissions.ADMIN))
                         .then(Commands.literal("stop")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(context -> {
@@ -96,7 +97,7 @@ public final class DungeonCommand {
                                             return 0;
                                         }))))
                 .then(Commands.literal("generate")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(ModPermissions.command(ModPermissions.GENERATE))
                         .executes(context -> generate(context.getSource(), kits, builder,
                                 ThreadLocalRandom.current().nextLong(), DEFAULT_KIT))
                         .then(Commands.argument("seed", StringArgumentType.string())
@@ -109,7 +110,7 @@ public final class DungeonCommand {
                                                 Seeds.parse(StringArgumentType.getString(context, "seed")),
                                                 id(context, "kit"))))))
                 .then(Commands.literal("editor")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(ModPermissions.command(ModPermissions.EDITOR))
                         .then(Commands.literal("open")
                                 .then(Commands.argument("kit", ResourceLocationArgument.id())
                                         .suggests((context, suggestions) ->
@@ -128,16 +129,17 @@ public final class DungeonCommand {
                                 .executes(context -> editor(context.getSource(), editor, editor::close))))
                 .then(Commands.literal("sanctuary")
                         .then(Commands.literal("place")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(ModPermissions.command(ModPermissions.SANCTUARY_PLACE))
                                 .executes(context -> placeHere(context.getSource(), sanctuary))
                                 .then(Commands.literal("dungeon")
                                         .executes(context -> placed(context.getSource(),
                                                 sanctuary.placeInDungeonDimension(context.getSource().getServer())))))
                         .then(Commands.literal("rebuild")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(ModPermissions.command(ModPermissions.SANCTUARY_PLACE))
                                 .executes(context -> placed(context.getSource(),
                                         sanctuary.rebuild(context.getSource().getServer()))))
                         .then(Commands.literal("go")
+                                .requires(ModPermissions.command(ModPermissions.SANCTUARY_GO))
                                 .executes(context -> goToSanctuary(context.getSource(), runs, sanctuary))))
                 // Accessible à tous : sort d'un donjon.
                 .then(Commands.literal("leave")

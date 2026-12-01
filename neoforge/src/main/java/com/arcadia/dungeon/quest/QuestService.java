@@ -309,9 +309,34 @@ public final class QuestService implements RunListener, DialogueQuests {
         }
     }
 
-    /** Envois groupés et changement de jour. */
+    /**
+     * Préchargement hors du chemin des morts : journal des quêtes, fuseau et tirage du jour de chaque joueur entré. Sans
+     * lui, le premier ennemi vaincu d'une partie lisait le fichier du journal et les règles du fuseau (pic mesuré de
+     * 12,7 ms sur le thread serveur).
+     */
+    @Override
+    public void started(RunInstance run) {
+        MinecraftServer server = run.level().map(level -> level.getServer()).orElse(null);
+        if (server == null) {
+            return;
+        }
+        for (RunPlayer member : run.run().players()) {
+            log(server, member.id());
+        }
+    }
+
+    /** Démarrage du serveur : journal des quêtes et règles du fuseau chargés avant la première partie. */
+    public void warm(MinecraftServer server) {
+        QuestStore.get(server);
+        checkedDay = today();
+    }
+
+    /** Envois groupés et changement de jour ; sort tout de suite sans envoi en attente ni joueur connecté. */
     public void tick(MinecraftServer server) {
         int tick = server.getTickCount();
+        if (pending.isEmpty() && (tick % DAY_CHECK_TICKS != 0 || server.getPlayerCount() == 0)) {
+            return;
+        }
         if (tick % FLUSH_TICKS == 0 && !pending.isEmpty()) {
             for (UUID id : List.copyOf(pending)) {
                 ServerPlayer player = runs.player(id);

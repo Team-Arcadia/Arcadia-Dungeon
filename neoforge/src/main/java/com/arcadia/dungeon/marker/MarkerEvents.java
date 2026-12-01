@@ -20,6 +20,11 @@ public final class MarkerEvents {
                     || !service.allowsLever(player, event.getPos())) {
                 return;
             }
+            if (event.isCanceled()) {
+                // Seul cas où le mod lève l'annulation d'un autre (levier marqué de la partie du joueur).
+                com.arcadia.dungeon.ArcadiaDungeon.LOGGER.debug("Levier de donjon actionné malgré une annulation : {}",
+                        event.getPos());
+            }
             event.setCanceled(false);
             event.setUseBlock(TriState.TRUE);
             event.setUseItem(TriState.FALSE);

@@ -106,7 +106,8 @@ public final class SkillEvents {
     static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher, SkillService skills) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("admin")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(Commands.literal("skill")
                                 .then(Commands.argument("slot", IntegerArgumentType.integer(0, 1))
                                         .executes(context -> {
