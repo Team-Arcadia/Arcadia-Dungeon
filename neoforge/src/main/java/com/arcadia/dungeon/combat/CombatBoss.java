@@ -86,6 +86,11 @@ final class CombatBoss {
         }
         Mob boss = state.boss.mob();
         Entity live = level.getEntity(state.boss.id());
+        if (live == null && !boss.isRemoved()) {
+            // Ajouté au monde mais pas encore visible (section de chunk pas encore chargée pour les entités) : attendre,
+            // ce n'est pas un boss retiré.
+            return;
+        }
         if (live == null || live.isRemoved()) {
             Entity.RemovalReason reason = boss.getRemovalReason();
             if (reason == Entity.RemovalReason.KILLED || boss.isDeadOrDying()) {

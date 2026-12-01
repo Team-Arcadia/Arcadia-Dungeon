@@ -5,8 +5,11 @@ import com.arcadia.dungeon.client.ClientState;
 import com.arcadia.dungeon.client.hub.AdminPage;
 import com.arcadia.dungeon.client.hub.HubScreen;
 import com.arcadia.dungeon.core.admin.ContentOverrides.Kind;
+import com.arcadia.dungeon.integration.arcadiabuild.DungeonEditorMode;
 import com.arcadia.dungeon.net.AdminState;
 import com.arcadia.dungeon.net.ContentState;
+import fr.arcadia.build.api.EditorModes;
+import net.minecraft.world.level.Level;
 
 import java.util.function.Consumer;
 
@@ -24,7 +27,20 @@ final class ConfiguratorScenario {
 
     static Scenario build() {
         Scenario s = new Scenario("configurator");
-        s.act("commande /arcadia_dungeon admin", () -> {
+        // état laissé par un scénario précédent (mode Éditeur de donjon, atelier, écran ouvert) : quitté d'abord, l'ennemi
+        // d'essai se pose devant le joueur, dans le monde de départ
+        s.act("mode Éditeur de donjon quitté s'il est actif", () -> {
+                    Scenarios.mc().setScreen(null);
+                    if (Scenarios.inMode() || Scenarios.sessionOpen()) {
+                        EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuExit();
+                        DungeonEditorMode.resolve(DungeonEditorMode.Choice.DISCARD);
+                    }
+                })
+                .until("mode quitté, joueur dans le monde de départ", 400, () -> !Scenarios.inMode()
+                        && !Scenarios.sessionOpen() && Scenarios.mc().level != null
+                        && Scenarios.mc().level.dimension() == Level.OVERWORLD)
+                .waitTicks(20)
+                .act("commande /arcadia_dungeon admin", () -> {
                     Scenarios.mc().setScreen(null);
                     Scenarios.mc().player.connection.sendCommand("arcadia_dungeon admin");
                 })
@@ -64,10 +80,12 @@ final class ConfiguratorScenario {
                 .waitTicks(30)
                 .act("vue vers l'ennemi d'essai", () -> Scenarios.mc().setScreen(null))
                 .waitTicks(10)
-                .check("ennemi d'essai vivant", () -> Scenarios.server(srv -> srv.overworld().getEntities(
-                        (net.minecraft.world.entity.Entity) null, srv.getPlayerList().getPlayers().getFirst()
-                                .getBoundingBox().inflate(12), e -> e.isAlive() && e.getPersistentData()
-                                .getBoolean(com.arcadia.dungeon.entity.enemy.EnemyBook.TEST_TAG)).size()) == 1
+                .check("ennemi d'essai vivant", () -> Scenarios.server(srv -> {
+                    var player = srv.getPlayerList().getPlayers().getFirst();
+                    return player.serverLevel().getEntities((net.minecraft.world.entity.Entity) null,
+                            player.getBoundingBox().inflate(12), e -> e.isAlive() && e.getPersistentData()
+                                .getBoolean(com.arcadia.dungeon.entity.enemy.EnemyBook.TEST_TAG)).size();
+                }) == 1
                         ? null : "ennemi d'essai absent")
                 .shot("config-ennemi-essai")
                 .act("ennemis d'essai retirés", () -> Scenarios.server(srv -> {

@@ -45,6 +45,8 @@ public final class EnemyGameTests {
 
     private static final BlockPos BASE = new BlockPos(4_000_000, 100, 4_000_000);
     private static final AtomicInteger BENCHES = new AtomicInteger();
+    /** Bordure de sol autour d'un banc (demi-côté de l'arène du régent hors partie). */
+    private static final int MARGIN = 12;
 
     /** Chaque ennemi apparaît, avec la vie de son fichier de données ; zones et traits ne sont pas sauvegardés. */
     @GameTest(template = "empty", batch = "enemies")
@@ -251,15 +253,20 @@ public final class EnemyGameTests {
         final ServerLevel level;
         final BlockPos origin;
         final BoundingBox box;
+        /** Le banc et sa bordure de sol : l'arène du régent hors partie (12 blocs autour de lui) y tient toujours. */
+        final BoundingBox floor;
         final List<Entity> spawned = new ArrayList<>();
 
         Bench(GameTestHelper helper) {
             this.helper = helper;
             this.level = helper.getLevel();
-            this.origin = BASE.offset(48 * BENCHES.getAndIncrement(), 0, 0);
+            this.origin = BASE.offset(96 * BENCHES.getAndIncrement(), 0, 0);
             this.box = BoundingBox.fromCorners(origin, origin.offset(23, 10, 23));
-            InstanceChunks.force(level, box);
-            for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(23, 10, 23))) {
+            this.floor = BoundingBox.fromCorners(origin.offset(-MARGIN, 0, -MARGIN),
+                    origin.offset(23 + MARGIN, 10, 23 + MARGIN));
+            InstanceChunks.force(level, floor);
+            for (BlockPos pos : BlockPos.betweenClosed(floor.minX(), floor.minY(), floor.minZ(),
+                    floor.maxX(), floor.maxY(), floor.maxZ())) {
                 level.setBlock(pos, pos.getY() == origin.getY() ? Blocks.STONE.defaultBlockState()
                         : Blocks.AIR.defaultBlockState(), 2);
             }
@@ -269,12 +276,17 @@ public final class EnemyGameTests {
             return origin.offset(x, y, z);
         }
 
-        /** Attend que les entités des chunks du banc soient chargées (chargement asynchrone). */
+        /**
+         * Attend que les chunks du banc soient chargés et animés (chargement asynchrone) : un ennemi posé dans un
+         * chunk pas encore animé ne bougerait ni ne frapperait au rythme attendu.
+         */
         GameTestSequence ready() {
             return helper.startSequence().thenWaitUntil(() -> {
-                for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
-                    for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
-                        helper.assertTrue(level.areEntitiesLoaded(ChunkPos.asLong(x, z)), "chunks du banc en chargement");
+                for (int x = floor.minX() >> 4; x <= floor.maxX() >> 4; x++) {
+                    for (int z = floor.minZ() >> 4; z <= floor.maxZ() >> 4; z++) {
+                        helper.assertTrue(level.areEntitiesLoaded(ChunkPos.asLong(x, z))
+                                && level.isPositionEntityTicking(new BlockPos(x << 4, origin.getY(), z << 4)),
+                                "chunks du banc en chargement");
                     }
                 }
             });

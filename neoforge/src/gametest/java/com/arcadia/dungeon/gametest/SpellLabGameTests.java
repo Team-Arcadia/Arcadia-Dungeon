@@ -42,8 +42,9 @@ public final class SpellLabGameTests {
         Area area = area(helper);
         Husk husk = area.dummy(0, 0);
         Vec3 anchor = husk.position();
-        SpellLab.cast(area.level, null, LabSpell.CHAIN_PORTAL, area.at(0, -6), 0, anchor, husk);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.CHAIN_PORTAL, area.at(0, -6), 0, anchor, husk))
                 .thenIdle(LabSpell.CHAIN_PORTAL.hitTick + 2)
                 .thenExecute(() -> {
                     helper.assertTrue(husk.getHealth() < SpellLab.DUMMY_HEALTH, "pas de coup : " + husk.getHealth());
@@ -66,9 +67,10 @@ public final class SpellLabGameTests {
         Husk onLine = area.dummy(0, d);
         Husk aside = area.dummy(4, d);
         double startY = onLine.getY();
-        SpellLab.cast(area.level, null, LabSpell.PISTON_RIFT, area.at(0, 0), 0, area.at(0, 0), null);
         AtomicInteger peak = new AtomicInteger();
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.PISTON_RIFT, area.at(0, 0), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.PISTON_RIFT.hitTick + 2 * LabSpell.PISTON_STEP + 1)
                 .thenExecuteFor(6, () -> peak.set(Math.max(peak.get(), (int) ((onLine.getY() - startY) * 100))))
                 .thenExecute(() -> {
@@ -114,8 +116,9 @@ public final class SpellLabGameTests {
         Husk husk = area.dummy(0, 9);
         Vec3 origin = area.at(0, 0);
         double before = husk.position().distanceTo(origin);
-        SpellLab.cast(area.level, null, LabSpell.GRAPPLE, origin, 0, husk.position(), husk);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.GRAPPLE, origin, 0, husk.position(), husk))
                 .thenIdle(LabSpell.GRAPPLE.hitTick + 6)
                 .thenExecute(() -> helper.assertTrue(husk.position().distanceTo(origin) < before - 1.5,
                         "pas ramenée : " + before + " -> " + husk.position().distanceTo(origin)))
@@ -129,8 +132,9 @@ public final class SpellLabGameTests {
         Area area = area(helper);
         Husk inside = area.dummy(1, 1);
         Husk outside = area.dummy(LabSpell.ZONE_RADIUS + 3, 0);
-        SpellLab.cast(area.level, null, LabSpell.GEAR_GRINDER, area.at(0, -5), 0, area.at(0, 0), null);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.GEAR_GRINDER, area.at(0, -5), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.GEAR_GRINDER.hitTick + 22)
                 .thenExecute(() -> {
                     helper.assertTrue(inside.getHealth() <= SpellLab.DUMMY_HEALTH - 2, "zone : " + inside.getHealth());
@@ -199,6 +203,18 @@ public final class SpellLabGameTests {
             Husk husk = SpellLab.spawnDummy(level, at(x, z), 0);
             husks.add(husk);
             return husk;
+        }
+
+        /**
+         * Lève une erreur tant qu'un mannequin n'est pas visible du niveau ou que son chunk n'est pas encore animé : le
+         * chargement des chunks forcés est asynchrone, un sort lancé trop tôt pousserait un mannequin immobile.
+         */
+        void ready() {
+            for (Husk husk : husks) {
+                if (level.getEntity(husk.getUUID()) != husk || !level.isPositionEntityTicking(husk.blockPosition())) {
+                    throw new net.minecraft.gametest.framework.GameTestAssertException("mannequins pas encore animés");
+                }
+            }
         }
 
         void close() {

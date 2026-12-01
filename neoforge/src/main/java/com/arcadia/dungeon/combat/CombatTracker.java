@@ -270,11 +270,12 @@ public final class CombatTracker implements RunListener {
 
     /**
      * Un mob est fini dès qu'il n'est plus dans le monde, quelle qu'en soit la raison : {@code isAlive()}
-     * faux ne veut pas dire mort, et un mob retiré sans mourir ne doit pas bloquer la salle.
+     * faux ne veut pas dire mort, et un mob retiré sans mourir ne doit pas bloquer la salle. Un mob ajouté mais pas
+     * encore visible (section de chunk pas encore chargée pour les entités) n'est pas fini : la salle l'attend.
      */
     private static boolean isGone(ServerLevel level, CombatState.Tracked tracked) {
         Entity live = level.getEntity(tracked.id());
-        return live == null || live.isRemoved();
+        return live == null ? tracked.mob().isRemoved() : live.isRemoved();
     }
 
     // ---------------------------------------------------------------- boss

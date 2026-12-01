@@ -27,8 +27,9 @@ public final class SpellLabGrandGameTests {
         SpellLabGameTests.Area area = SpellLabGameTests.area(helper);
         Husk inside = area.dummy(3, 1);
         Husk outside = area.dummy(LabSpell.GATE_RADIUS + 3, 0);
-        SpellLab.cast(area.level, null, LabSpell.CHAIN_GATE, area.at(0, -6), 0, area.at(0, 0), null);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.CHAIN_GATE, area.at(0, -6), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.CHAIN_GATE.hitTick + 2)
                 .thenExecute(() -> {
                     helper.assertTrue(inside.getHealth() < SpellLab.DUMMY_HEALTH, "zone : pas de dégâts");
@@ -48,9 +49,10 @@ public final class SpellLabGrandGameTests {
         Husk husk = area.dummy(6, 0);
         Vec3 center = area.at(0, 0);
         double start = husk.position().distanceTo(center);
-        SpellLab.cast(area.level, null, LabSpell.ENGINE_HEART, area.at(0, -6), 0, center, null);
         int mid = LabSpell.ENGINE_HEART.at(16);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.ENGINE_HEART, area.at(0, -6), 0, center, null))
                 .thenIdle(mid)
                 .thenExecute(() -> helper.assertTrue(husk.position().distanceTo(center) < start - 1,
                         "pas aspirée : " + husk.position().distanceTo(center)))
@@ -66,8 +68,9 @@ public final class SpellLabGrandGameTests {
         SpellLabGameTests.Area area = SpellLabGameTests.area(helper);
         Husk inside = area.dummy(1, 2);
         Husk outside = area.dummy(LabSpell.ARCH_RADIUS + 3, 0);
-        SpellLab.cast(area.level, null, LabSpell.GEAR_ARCH, area.at(0, -6), 0, area.at(0, 0), null);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.GEAR_ARCH, area.at(0, -6), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.GEAR_ARCH.at(LabSpell.ARCH_LAST) + 2)
                 .thenExecute(() -> {
                     helper.assertTrue(inside.getHealth() <= SpellLab.DUMMY_HEALTH - 6, "zone : " + inside.getHealth());
@@ -83,8 +86,9 @@ public final class SpellLabGrandGameTests {
         Husk a = area.dummy(4, 0);
         Husk b = area.dummy(-3, 5);
         Husk far = area.dummy(LabSpell.SPIRE_RANGE + 2, 0);
-        SpellLab.cast(area.level, null, LabSpell.CRYSTAL_SPIRE, area.at(0, -6), 0, area.at(0, 0), null);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.CRYSTAL_SPIRE, area.at(0, -6), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.CRYSTAL_SPIRE.hitTick + LabSpell.SPIRE_SHOTS * LabSpell.SPIRE_STEP + 2)
                 .thenExecute(() -> {
                     helper.assertTrue(a.getHealth() <= SpellLab.DUMMY_HEALTH - 5, "a : " + a.getHealth());
@@ -100,8 +104,9 @@ public final class SpellLabGrandGameTests {
         SpellLabGameTests.Area area = SpellLabGameTests.area(helper);
         Husk center = area.dummy(0.5, 0);
         Husk edge = area.dummy(4, 0);
-        SpellLab.cast(area.level, null, LabSpell.SKY_HAMMER, area.at(0, -6), 0, area.at(0, 0), null);
         helper.startSequence()
+                .thenWaitUntil(area::ready)
+                .thenExecute(() -> SpellLab.cast(area.level, null, LabSpell.SKY_HAMMER, area.at(0, -6), 0, area.at(0, 0), null))
                 .thenIdle(LabSpell.SKY_HAMMER.hitTick + 2)
                 .thenExecute(() -> {
                     helper.assertTrue(center.getHealth() <= SpellLab.DUMMY_HEALTH - 11, "centre : "
