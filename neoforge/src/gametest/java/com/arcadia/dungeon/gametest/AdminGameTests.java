@@ -70,7 +70,11 @@ public final class AdminGameTests {
         String id = "arcadia_dungeon:admin_denied_" + NAMES.incrementAndGet();
         helper.assertTrue(admin.onAction(player, new AdminAction(AdminAction.SAVE_QUEST, id, "", 0, quest(3)))
                 == Answer.DENIED, "non-opérateur accepté");
+        // Limiteur d'abord : la demande suivante dans le même tick est limitée, sans réponse ni log.
+        helper.assertTrue(admin.onAction(player, AdminAction.of(AdminAction.RENEW)) == Answer.LIMITED, "limiteur");
+        admin.forget(player.getUUID());
         helper.assertTrue(admin.onAction(player, AdminAction.of(AdminAction.RENEW)) == Answer.DENIED, "renouvellement");
+        admin.forget(player.getUUID());
         helper.assertTrue(admin.onAction(player, AdminAction.of(AdminAction.REQUEST)) == Answer.DENIED, "état");
         helper.assertTrue(!admin.open(player), "menu ouvert");
         helper.assertTrue(ArcadiaDungeon.quests().definition(id).isEmpty(), "quête écrite");
@@ -223,6 +227,7 @@ public final class AdminGameTests {
         java.nio.file.Path file = AdminStore.path(server);
         String bad = "arcadia_dungeon:admin_kept_" + NAMES.incrementAndGet();
         try {
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             String original = Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
             Files.createDirectories(file.getParent());
             try {
@@ -268,6 +273,7 @@ public final class AdminGameTests {
 
     private static String text(java.nio.file.Path file) {
         try {
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             return Files.readString(file, StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
@@ -281,7 +287,7 @@ public final class AdminGameTests {
         ServerPlayer op = player(helper, true);
         helper.assertTrue(admin.onAction(op, AdminAction.of(AdminAction.REQUEST)) == Answer.OK, "première demande");
         helper.assertTrue(admin.onAction(op, AdminAction.of(AdminAction.REQUEST)) == Answer.LIMITED, "pas limitée");
-        helper.assertTrue(last(op).answer() == AdminState.LIMITED, "réponse");
+        helper.assertTrue(last(op).answer() == AdminState.NONE, "une demande limitée ne renvoie rien");
         helper.succeed();
     }
 
@@ -435,6 +441,7 @@ public final class AdminGameTests {
 
     private static WorldOverrides read(GameTestHelper helper, MinecraftServer server) {
         try {
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             WorldOverrides.Loaded loaded = WorldOverrides.parse(Files.readString(AdminStore.path(server),
                     StandardCharsets.UTF_8));
             helper.assertTrue(loaded.problems().isEmpty(), "fichier : " + loaded.problems());

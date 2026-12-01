@@ -6,7 +6,6 @@ import com.arcadia.dungeon.core.archive.HistoryEntry;
 import com.arcadia.dungeon.core.archive.HistoryLog;
 import com.arcadia.dungeon.net.ArchiveAction;
 import com.arcadia.dungeon.net.ArchiveState;
-import com.arcadia.dungeon.net.RateLimiter;
 import com.arcadia.dungeon.net.Wire;
 import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
@@ -41,7 +40,9 @@ public final class ArchiveService {
         static final View ALL = new View("", "", 0);
     }
 
-    private final RateLimiter limiter = new RateLimiter(INTERVAL);
+    private final com.arcadia.dungeon.net.PacketGuard guard = new com.arcadia.dungeon.net.PacketGuard("archive", INTERVAL);
+    private volatile List<String> importable;
+    private volatile long importableAt;
     private final AtomicBoolean busy = new AtomicBoolean();
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
     private volatile HistoryLog log;
@@ -69,16 +70,19 @@ public final class ArchiveService {
     }
 
     public void stop() {
+        // Écritures différées (historique, surcouches) vidées avant d'oublier quoi que ce soit.
+        DeferredFiles.flush();
         ChangeLog.use(null);
         log = null;
         views.clear();
-        limiter.clear();
+        guard.clear();
+        importable = null;
         busy.set(false);
     }
 
     public void forget(UUID player) {
         views.remove(player);
-        limiter.forget(player);
+        guard.forget(player);
     }
 
     public HistoryLog history() {
@@ -91,17 +95,17 @@ public final class ArchiveService {
 
     // ---------------------------------------------------------------- réseau
 
-    /** État renvoyé à l'opérateur ; {@code null} pour un non-opérateur (rien n'est fait ni envoyé). */
+    /**
+     * Fréquence, permission, puis action ; l'état (paginé, petit) revient à l'opérateur. {@code null} si limitée ou
+     * refusée : rien n'est fait, envoyé ni journalisé par paquet.
+     */
     public ArchiveState onAction(ServerPlayer player, ArchiveAction action) {
-        if (!ArcadiaDungeon.admin().mayAdmin(player)) {
-            ArcadiaDungeon.LOGGER.warn("archive event=denied player={} op={}", player.getUUID(), action.op());
+        if (guard.check(player, ArcadiaDungeon.admin()::mayAdmin) != com.arcadia.dungeon.net.PacketGuard.Verdict.PASS) {
             return null;
         }
         String by = player.getGameProfile().getName();
         ArchiveState state;
-        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
-            state = state(player.server, player.getUUID(), ArchiveState.LIMITED, "");
-        } else {
+        {
             state = switch (action.op()) {
                 case ArchiveAction.EXPORT -> {
                     String refused = export(player.server, by, action.name(), action.namespace(),
@@ -182,6 +186,7 @@ public final class ArchiveService {
             }
         }, Util.ioPool()).whenComplete((written, error) -> server.execute(() -> {
             busy.set(false);
+            importable = null;
             if (error != null) {
                 Throwable cause = error.getCause() != null ? error.getCause() : error;
                 ArcadiaDungeon.LOGGER.error("export event=failed name={} : {}", name, cause.getMessage());
@@ -222,17 +227,20 @@ public final class ArchiveService {
                 throw new java.io.UncheckedIOException(e);
             }
         }, Util.ioPool()).whenComplete((files, error) -> server.execute(() -> {
-            busy.set(false);
             if (error != null) {
+                busy.set(false);
                 Throwable cause = error.getCause() != null ? error.getCause() : error;
                 done.accept(new Done(false, "import refusé : " + cause.getMessage()));
                 return;
             }
-            DatapackImport.Result result = DatapackImport.apply(server, files, by);
-            ChangeLog.note(ChangeLog.IMPORT, name, "import", by, "", result.summary());
-            ArcadiaDungeon.LOGGER.info("import event=applied name={} applied={} refused={} by={}", name,
-                    result.applied(), result.refused(), by);
-            done.accept(new Done(result.refused() == 0, name + " : " + result.summary()));
+            // Étalé sur plusieurs ticks ; une seule écriture par surcouche et une seule entrée d'historique.
+            DatapackImport.applySpread(server, files, by, name, result -> {
+                busy.set(false);
+                importable = null;
+                ArcadiaDungeon.LOGGER.info("import event=applied name={} applied={} refused={} by={}", name,
+                        result.applied(), result.refused(), by);
+                done.accept(new Done(result.refused() == 0, name + " : " + result.summary()));
+            });
         }));
         return null;
     }
@@ -286,8 +294,20 @@ public final class ArchiveService {
         List<String> kinds = current == null ? List.of() : limit(current.kinds(), 32);
         List<String> authors = current == null ? List.of() : limit(current.authors(), 128);
         return new ArchiveState(answer, clip(message, ArchiveState.MAX_MESSAGE - 1), busy.get(),
-                DatapackExport.importable(server), rows, page.page(), page.pages(), page.total(), kinds, authors,
+                importable(server), rows, page.page(), page.pages(), page.total(), kinds, authors,
                 view.kind(), view.author());
+    }
+
+    /** Packs importables : liste des dossiers gardée {@value #IMPORTABLE_TTL} ticks, refaite après un export ou un import. */
+    public static final int IMPORTABLE_TTL = 600;
+
+    private List<String> importable(MinecraftServer server) {
+        long now = server.getTickCount();
+        if (importable == null || now - importableAt >= IMPORTABLE_TTL || now < importableAt) {
+            importable = DatapackExport.importable(server);
+            importableAt = now;
+        }
+        return importable;
     }
 
     private static List<String> limit(List<String> values, int max) {

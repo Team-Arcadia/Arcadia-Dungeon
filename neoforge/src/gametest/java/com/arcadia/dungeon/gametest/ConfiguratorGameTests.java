@@ -77,7 +77,9 @@ public final class ConfiguratorGameTests {
         String json = enemy(SOLDIER, o -> o.addProperty("health", 77));
         helper.assertTrue(content.onAction(player, new ContentAction(ContentAction.SAVE_ENEMY, SOLDIER, json))
                 == Answer.DENIED, "non-opérateur accepté");
+        content.forget(player.server, player.getUUID());
         helper.assertTrue(content.onAction(player, ContentAction.of(ContentAction.REQUEST)) == Answer.DENIED, "état");
+        content.forget(player.server, player.getUUID());
         helper.assertTrue(content.onAction(player, ContentAction.on(ContentAction.SPAWN_TEST, SOLDIER))
                 == Answer.DENIED, "ennemi d'essai posé");
         helper.assertTrue(!content.store().current().has(Kind.ENEMY, SOLDIER), "réglage gardé");
@@ -389,6 +391,7 @@ public final class ConfiguratorGameTests {
 
     private static ContentOverrides read(GameTestHelper helper, MinecraftServer server) {
         try {
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             ContentOverrides.Loaded loaded = ContentOverrides.parse(Files.readString(ContentStore.path(server),
                     StandardCharsets.UTF_8));
             helper.assertTrue(loaded.problems().isEmpty(), "fichier : " + loaded.problems());

@@ -4,11 +4,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Un message entrant par joueur et par type au plus tous les {@code interval} ticks. */
+/**
+ * Un message entrant par joueur et par type au plus tous les {@code interval} ticks. Coût constant ; aucune allocation
+ * après le premier message d'un joueur (le compteur de chaque joueur est réutilisé).
+ */
 public final class RateLimiter {
 
     private final int interval;
-    private final Map<UUID, Long> last = new HashMap<>();
+    private final Map<UUID, long[]> last = new HashMap<>();
 
     public RateLimiter(int interval) {
         this.interval = interval;
@@ -16,11 +19,15 @@ public final class RateLimiter {
 
     /** Vrai si le message est accepté ; un message refusé ne repousse pas la fenêtre. */
     public boolean tryAcquire(UUID player, long now) {
-        Long previous = last.get(player);
-        if (previous != null && now - previous < interval && now >= previous) {
+        long[] previous = last.get(player);
+        if (previous == null) {
+            last.put(player, new long[] {now});
+            return true;
+        }
+        if (now - previous[0] < interval && now >= previous[0]) {
             return false;
         }
-        last.put(player, now);
+        previous[0] = now;
         return true;
     }
 

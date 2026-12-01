@@ -244,10 +244,6 @@ public record AdminState(int answer, String message, Settings settings, List<Que
     }
 
     private static <T> void list(FriendlyByteBuf buf, List<T> values, int max, BiConsumer<FriendlyByteBuf, T> writer) {
-        if (values.size() > max) {
-            throw new IllegalArgumentException("Liste trop longue : " + values.size());
-        }
-        buf.writeVarInt(values.size());
-        values.forEach(value -> writer.accept(buf, value));
+        Wire.list(buf, values, max, writer);
     }
 }

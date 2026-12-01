@@ -32,7 +32,39 @@ final class CreatorPlans {
 
     private CreatorPlans() {}
 
+    /** Derniers plans calculés : un aperçu identique (même kit, mêmes réglages, même porte) n'est pas regénéré. */
+    private record Key(Kit kit, CreatorSpec spec, int door) {}
+
+    private static final int CACHE = 16;
+    private static final Map<Key, Plan> PLANS = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Key, Plan> eldest) {
+            return size() > CACHE;
+        }
+    };
+
     static Plan plan(Kit kit, CreatorSpec spec, int door) {
+        Key key = new Key(kit, spec, door);
+        synchronized (PLANS) {
+            Plan known = PLANS.get(key);
+            if (known != null) {
+                return known;
+            }
+        }
+        Plan plan = compute(kit, spec, door);
+        synchronized (PLANS) {
+            PLANS.put(key, plan);
+        }
+        return plan;
+    }
+
+    static void clearCache() {
+        synchronized (PLANS) {
+            PLANS.clear();
+        }
+    }
+
+    private static Plan compute(Kit kit, CreatorSpec spec, int door) {
         List<CreatorPlan.PieceInfo> pieces = new ArrayList<>();
         Map<String, Integer> index = new HashMap<>();
         for (PieceDefinition piece : kit.pieces()) {
@@ -59,6 +91,9 @@ final class CreatorPlans {
         ManualAssembler.State state = ManualAssembler.replay(kit, spec);
         List<CreatorPlan.Door> doors = new ArrayList<>();
         for (ManualAssembler.Door d : state.doors()) {
+            if (doors.size() >= CreatorPlan.MAX_ROOMS) {
+                break;
+            }
             Cell t = d.target();
             doors.add(new CreatorPlan.Door(d.piece(), d.exit(), t.x(), t.y(), t.z(), d.side().ordinal()));
         }
@@ -84,6 +119,9 @@ final class CreatorPlans {
     private static List<CreatorPlan.Room> rooms(List<PlacedPiece> placed, Map<String, Integer> index) {
         List<CreatorPlan.Room> rooms = new ArrayList<>();
         for (PlacedPiece p : placed) {
+            if (rooms.size() >= CreatorPlan.MAX_ROOMS) {
+                break;
+            }
             Cell size = Grid.rotateSize(p.definition().size(), p.rotation());
             rooms.add(new CreatorPlan.Room(index.getOrDefault(p.definition().id(), -1), p.rotation(), p.origin().x(),
                     p.origin().y(), p.origin().z(), size.x(), size.y(), size.z(), p.depth(), p.parent()));

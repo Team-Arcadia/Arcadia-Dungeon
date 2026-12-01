@@ -16,7 +16,10 @@ import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.gear.ChestTables;
 import com.arcadia.dungeon.net.LootAdminAction;
 import com.arcadia.dungeon.net.LootAdminState;
+import com.arcadia.dungeon.net.AdminReply;
+import com.arcadia.dungeon.net.PacketGuard;
 import com.arcadia.dungeon.net.RateLimiter;
+import com.arcadia.dungeon.net.StatePart;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -45,9 +48,14 @@ public final class LootAdminService {
     /** Longueur d'un identifiant de table au plus. */
     public static final int MAX_ID = 64;
 
+    /** Une simulation au plus toutes les {@value} ticks par opérateur. */
+    public static final int SIMULATE_INTERVAL = 20;
+
     private final ChestTables tables;
     private final DataRegistry<DungeonLoot> dungeonLoot;
-    private final RateLimiter limiter = new RateLimiter(INTERVAL);
+    private final PacketGuard guard = new PacketGuard("loot_admin", INTERVAL);
+    private final RateLimiter simulations = new RateLimiter(SIMULATE_INTERVAL);
+    private final LootSimulator simulator = new LootSimulator();
     private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
     private Predicate<ServerPlayer> mayAdmin = player -> player.hasPermissions(AdminService.PERMISSION);
 
@@ -66,28 +74,53 @@ public final class LootAdminService {
     }
 
     public void forget(UUID player) {
-        limiter.forget(player);
+        guard.forget(player);
+        simulations.forget(player);
     }
 
     public void clear() {
-        limiter.clear();
+        guard.clear();
+        simulations.clear();
+        simulator.clear();
     }
 
-    /** Réponse et état renvoyés à l'opérateur ; {@code null} si refusé sans réponse (non-opérateur). */
+    public LootSimulator simulator() {
+        return simulator;
+    }
+
+    /**
+     * Fréquence, permission, puis action. Renvoie ce qui est parti vers l'opérateur : l'état complet après une
+     * réussite, une réponse courte (listes vides ici, gardées par le client) pour un refus ou une simulation ;
+     * {@code null} si rien n'est parti (non-opérateur, aucun log par paquet). Limitée : rien n'est envoyé.
+     */
     public LootAdminState onAction(ServerPlayer player, LootAdminAction action) {
-        if (!mayAdmin.test(player)) {
-            ArcadiaDungeon.LOGGER.warn("loot_admin event=denied player={} action={}", player.getUUID(),
-                    action.action());
+        switch (guard.check(player, mayAdmin)) {
+            case DENIED -> {
+                return null;
+            }
+            case LIMITED -> {
+                return light(LootAdminState.LIMITED, "", null);
+            }
+            case PASS -> { }
+        }
+        LootAdminState state = dispatch(player, action);
+        if (state == null) {
             return null;
         }
-        LootAdminState state;
-        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
-            state = state(LootAdminState.LIMITED, "", null);
+        if (state.tables() == NO_TABLES) {
+            send.accept(player, new AdminReply(StatePart.LOOT, state.answer(), state.message(), state.simulation()));
         } else {
-            state = dispatch(player, action);
+            send.accept(player, state);
         }
-        send.accept(player, state);
         return state;
+    }
+
+    /** Marque des réponses courtes (comparée par identité). */
+    private static final List<LootAdminState.TableRef> NO_TABLES = java.util.Collections.unmodifiableList(
+            new ArrayList<>());
+
+    private static LootAdminState light(int answer, String message, LootAdminState.Simulation simulation) {
+        return new LootAdminState(answer, clip(message), NO_TABLES, List.of(), List.of(), simulation);
     }
 
     private LootAdminState dispatch(ServerPlayer player, LootAdminAction action) {
@@ -104,18 +137,20 @@ public final class LootAdminService {
                 });
                 case LootAdminAction.RESTORE -> change(server, player, "restore", id(action.id()),
                         (next, id) -> next.restore(id));
-                case LootAdminAction.SIMULATE -> simulate(action);
+                case LootAdminAction.SIMULATE -> simulate(player, action);
                 case LootAdminAction.RELOAD -> {
+                    // Une écriture encore en attente passe d'abord : le fichier relu est le dernier enregistré.
+                    com.arcadia.dungeon.archive.DeferredFiles.flush();
                     List<String> problems = tables.load(server);
                     yield state(problems.isEmpty() ? LootAdminState.SAVED : LootAdminState.REFUSED,
                             String.join(" ; ", problems), null);
                 }
-                default -> state(LootAdminState.REFUSED, "demande inconnue", null);
+                default -> light(LootAdminState.REFUSED, "demande inconnue", null);
             };
         } catch (DataException e) {
-            ArcadiaDungeon.LOGGER.info("loot_admin event=refused player={} action={} reason={}", player.getUUID(),
+            ArcadiaDungeon.LOGGER.debug("loot_admin event=refused player={} action={} reason={}", player.getUUID(),
                     action.action(), e.getMessage());
-            return state(LootAdminState.REFUSED, clip(e.getMessage()), null);
+            return light(LootAdminState.REFUSED, clip(e.getMessage()), null);
         }
     }
 
@@ -147,7 +182,7 @@ public final class LootAdminService {
 
     private LootAdminState change(MinecraftServer server, ServerPlayer player, String what, String id, Change change) {
         String failed = write(server, player.getGameProfile().getName(), what, id, change);
-        return failed == null ? state(LootAdminState.SAVED, "", null) : state(LootAdminState.FAILED, clip(failed), null);
+        return failed == null ? state(LootAdminState.SAVED, "", null) : light(LootAdminState.FAILED, failed, null);
     }
 
     /** Écrit puis applique ; {@code null} si fait, sinon l'erreur d'écriture. Gardé dans l'historique. */
@@ -202,8 +237,37 @@ public final class LootAdminService {
         }
     }
 
-    private LootAdminState simulate(LootAdminAction action) {
+    /**
+     * Simulation : limiteur propre ({@value #SIMULATE_INTERVAL} ticks), résultat en cache rendu tout de suite, sinon
+     * calcul hors du thread serveur ; la réponse part quand il est fini. Renvoie la réponse immédiate.
+     */
+    private LootAdminState simulate(ServerPlayer player, LootAdminAction action) {
         String id = id(action.id());
+        LootSimulator.Key key = new LootSimulator.Key(id, action.json(), action.style(), action.depth(),
+                action.players(), action.dungeon(), action.count(), tables.registry().revision(),
+                tables.bases().revision(), dungeonLoot.revision());
+        LootAdminState.Simulation known = simulator.cached(key);
+        if (known != null) {
+            return light(LootAdminState.SIMULATED, "", known);
+        }
+        if (simulator.busy(player.getUUID())
+                || !simulations.tryAcquire(player.getUUID(), player.server.getTickCount())) {
+            return light(LootAdminState.LIMITED, "", null);
+        }
+        Prepared prepared = prepare(id, action);
+        simulator.start(player.server, player.getUUID(), key, prepared.table(), prepared.dungeon(), prepared.context(),
+                tables.bases().all(), simulation -> {
+                    if (!player.hasDisconnected()) {
+                        send.accept(player, new AdminReply(StatePart.LOOT, LootAdminState.SIMULATED, "", simulation));
+                    }
+                });
+        // Rien à renvoyer tout de suite : le résultat suit.
+        return null;
+    }
+
+    private record Prepared(ChestTable table, LootTable dungeon, ChestTable.Context context) {}
+
+    private Prepared prepare(String id, LootAdminAction action) {
         ChestTable table = action.json().isBlank() ? tables.registry().get(id)
                 .orElseThrow(() -> new DataException("table inconnue « " + id + " »"))
                 : ChestTableJson.parse(id, action.json());
@@ -223,15 +287,31 @@ public final class LootAdminService {
                     .orElseThrow(() -> new DataException("donjon sans butin de coffre « " + clip(action.dungeon())
                             + " »"));
         }
-        ChestTable.Context context = new ChestTable.Context(action.depth(), style, action.players());
-        ChestTableRoller.Distribution d = ChestTableRoller.simulate(table, dungeon, context, action.count(),
-                System.nanoTime(), tables.bases()::get, tables::slotBases, "arcadia_dungeon:guardian", 10);
-        return state(LootAdminState.SIMULATED, "", LootAdminState.Simulation.of(id, style.ordinal(), action.depth(),
-                action.players(), action.dungeon(), d));
+        return new Prepared(table, dungeon, new ChestTable.Context(action.depth(), style, action.players()));
     }
+
+    /** Listes de l'état, gardées tant que tables, configuration du monde, modèles et donjons ne changent pas. */
+    private record Lists(Object tables, ChestTableOverrides world, Object bases, Object dungeons,
+                         List<LootAdminState.TableRef> refs, List<LootAdminState.GearRef> gear,
+                         List<String> dungeonIds) {}
+
+    private Lists lists;
 
     /** État pour un opérateur : tables effectives et retirées (64 au plus), pièces, donjons. */
     public LootAdminState state(int answer, String message, LootAdminState.Simulation simulation) {
+        Lists last = lists;
+        if (last == null || last.tables() != tables.registry().revision() || last.world() != tables.current()
+                || last.bases() != tables.bases().revision() || last.dungeons() != dungeonLoot.revision()) {
+            last = buildLists();
+            lists = last;
+        }
+        return new LootAdminState(answer, clip(message), last.refs(), last.gear(), last.dungeonIds(), simulation);
+    }
+
+    private Lists buildLists() {
+        Object tablesRev = tables.registry().revision();
+        Object basesRev = tables.bases().revision();
+        Object dungeonsRev = dungeonLoot.revision();
         List<LootAdminState.TableRef> refs = new ArrayList<>();
         ChestTableOverrides world = tables.current();
         Set<String> ids = new TreeSet<>();
@@ -267,7 +347,8 @@ public final class LootAdminService {
                 dungeons.add(id.toString());
             }
         }
-        return new LootAdminState(answer, clip(message), refs, gear, dungeons, simulation);
+        return new Lists(tablesRev, world, basesRev, dungeonsRev, List.copyOf(refs), List.copyOf(gear),
+                List.copyOf(dungeons));
     }
 
     private static String clip(String text) {
