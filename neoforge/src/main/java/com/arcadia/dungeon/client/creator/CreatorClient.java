@@ -20,7 +20,11 @@ import java.util.List;
  */
 public final class CreatorClient {
 
-    static final int PREVIEW_TICKS = 3;
+    /**
+     * Le serveur refuse sans réponse un aperçu venu moins de {@link com.arcadia.dungeon.creator.CreatorService#PREVIEW_INTERVAL}
+     * ticks après le précédent : le client attend un tick de plus (horloges du client et du serveur décalées).
+     */
+    static final int PREVIEW_TICKS = com.arcadia.dungeon.creator.CreatorService.PREVIEW_INTERVAL + 1;
 
     /** Brouillon des réglages. */
     public static String kit = "";

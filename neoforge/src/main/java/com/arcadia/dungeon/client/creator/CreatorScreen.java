@@ -300,7 +300,7 @@ public final class CreatorScreen extends Screen {
             if (door >= 0) {
                 CreatorClient.door = door;
                 UiSounds.click(1.1f);
-                CreatorClient.send(CreatorAction.PREVIEW);
+                CreatorClient.changed();
                 return true;
             }
         }
@@ -339,7 +339,8 @@ public final class CreatorScreen extends Screen {
     /** Choisit une porte du plan (assemblage manuel). */
     public void pickDoor(int door) {
         CreatorClient.door = door;
-        CreatorClient.send(CreatorAction.PREVIEW);
+        // Par la file des aperçus : envoyé dès que le serveur l'accepte (un clic juste après un aperçu serait perdu).
+        CreatorClient.changed();
     }
 
     /** Pose le candidat {@code index} à la porte choisie. */
