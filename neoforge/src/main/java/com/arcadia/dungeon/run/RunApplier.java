@@ -100,7 +100,10 @@ final class RunApplier {
         PreparedDungeon dungeon = null;
         if (kit != null && level != null) {
             try {
-                Layout layout = DungeonAssembler.assemble(kit, run.run().seed());
+                // Nombre de salles propre au donjon (réglage du monde), sinon celui du kit.
+                Kit sized = definition.rooms().isKit() ? kit
+                        : new Kit(kit.version(), definition.rooms().apply(kit.settings()), kit.pieces());
+                Layout layout = DungeonAssembler.assemble(sized, run.run().seed());
                 dungeon = PreparedDungeon.prepare(runs.server.getStructureManager(), layout);
             } catch (GenerationException | IllegalStateException e) {
                 ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",

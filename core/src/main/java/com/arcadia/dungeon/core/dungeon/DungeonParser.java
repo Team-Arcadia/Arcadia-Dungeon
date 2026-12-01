@@ -3,7 +3,10 @@ package com.arcadia.dungeon.core.dungeon;
 import com.arcadia.dungeon.core.json.JsonFields;
 import com.arcadia.dungeon.core.json.Ticks;
 
-/** Lit le JSON d'un donjon. Toute erreur devient une {@code DataException} explicite. */
+/**
+ * Lit le JSON d'un donjon. Toute erreur devient une {@code DataException} explicite. Facultatifs : {@code difficulty}
+ * (1, 1, 1), {@code rooms} (ceux du kit) et {@code enabled} (vrai).
+ */
 public final class DungeonParser {
 
     private static final int SCHEMA_VERSION = 1;
@@ -27,7 +30,12 @@ public final class DungeonParser {
                 root.object("per_extra_player", DungeonParser::scaling),
                 root.object("per_depth", DungeonParser::scaling),
                 root.object("boss", DungeonParser::boss),
-                root.object("rewards", DungeonParser::rewards)));
+                root.object("rewards", DungeonParser::rewards),
+                root.has("difficulty") ? root.object("difficulty", o -> new Difficulty(
+                        o.number("health"), o.number("damage"), o.number("loot"))) : Difficulty.NORMAL,
+                root.has("rooms") ? root.object("rooms", o -> new RoomLimits(
+                        o.integer("min"), o.integer("max"), o.integer("boss_depth"))) : RoomLimits.KIT,
+                !root.has("enabled") || root.bool("enabled")));
     }
 
     private static Scaling scaling(JsonFields o) {

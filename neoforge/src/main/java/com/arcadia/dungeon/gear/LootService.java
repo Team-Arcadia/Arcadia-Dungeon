@@ -176,11 +176,30 @@ public final class LootService implements RunListener {
         }
         int index = state.kills++;
         Vec3 at = dead.position();
+        int rolls = rolls(run, dead, index);
         for (RunPlayer member : run.run().players()) {
             if (run.hasEntered(member.id())) {
-                grant(killer.server, run, state, member.id(), LootSource.ENEMY, index, at);
+                for (int r = 0; r < rolls; r++) {
+                    grant(killer.server, run, state, member.id(), LootSource.ENEMY, index + ((long) r << 32), at);
+                }
             }
         }
+    }
+
+    /**
+     * Tirages de butin pour cet ennemi : chance de l'ennemi ({@code loot_chance}) fois la part de butin du donjon ;
+     * la partie décimale est une chance d'un tirage de plus, tirée selon la seed. 1 par défaut.
+     */
+    static int rolls(RunInstance run, LivingEntity dead, int index) {
+        double chance = dead instanceof com.arcadia.dungeon.entity.enemy.EnemyEntity enemy
+                ? enemy.definition().lootChance() : 1;
+        double expected = chance * run.definition().difficulty().loot();
+        int whole = (int) Math.floor(expected);
+        double rest = expected - whole;
+        if (rest > 0 && new java.util.SplittableRandom(run.run().seed() * 31 + index).nextDouble() < rest) {
+            whole++;
+        }
+        return whole;
     }
 
     /**

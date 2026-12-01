@@ -13,9 +13,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Onglet Administration (opérateurs) : quatre sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
+ * Onglet Administration (opérateurs) : six sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
  * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage), Triche (niveau, rouages, talents,
- * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne). L'onglet n'est montré qu'aux
+ * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne), Ennemis et Donjons (réglages des définitions du
+ * datapack, gardés avec le monde). L'onglet n'est montré qu'aux
  * opérateurs ; le serveur revérifie la permission à chaque demande et renvoie l'état, avec sa réponse, affichée en
  * haut à droite quelques secondes.
  */
@@ -25,18 +26,24 @@ public final class AdminPage extends HubPage {
     public static final int PLAYERS = 1;
     public static final int DIALOGUES = 2;
     public static final int CHEATS = 3;
+    public static final int ENEMIES = 4;
+    public static final int DUNGEONS = 5;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
     private static final String[] SECTIONS = {"arcadia_dungeon.admin.section.quests",
             "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues",
-            "arcadia_dungeon.admin.section.cheats"};
+            "arcadia_dungeon.admin.section.cheats", "arcadia_dungeon.admin.section.enemies",
+            "arcadia_dungeon.admin.section.dungeons"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
-            new AdminDialoguesView(this), new AdminCheatView(this)};
+            new AdminDialoguesView(this), new AdminCheatView(this), new AdminEnemiesView(this),
+            new AdminDungeonsView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
+    private boolean contentRequested;
+    private com.arcadia.dungeon.net.ContentState contentAnswered;
     private long answeredAt;
     private Component answer = Component.empty();
     private int answerColor = Theme.TEXT_DIM;
@@ -80,16 +87,38 @@ public final class AdminPage extends HubPage {
         view.init(admin);
     }
 
+    /** Sections Ennemis et Donjons : leur état est demandé une fois par ouverture du hub. */
+    void requestContent() {
+        if (!contentRequested) {
+            contentRequested = true;
+            // Réponse d'une ouverture précédente : pas remontrée.
+            contentAnswered = ClientState.INSTANCE.content();
+            HubScreen.send(com.arcadia.dungeon.net.ContentAction.of(com.arcadia.dungeon.net.ContentAction.REQUEST));
+        }
+    }
+
     private void noteAnswer(AdminState admin) {
         if (admin == answered) {
             return;
         }
         answered = admin;
-        if (admin.answer() == AdminState.NONE) {
+        note(admin.answer(), admin.message());
+    }
+
+    private void noteContent(com.arcadia.dungeon.net.ContentState content) {
+        if (content == null || content == contentAnswered || !contentRequested) {
+            return;
+        }
+        contentAnswered = content;
+        note(content.answer(), content.message());
+    }
+
+    private void note(int code, String message) {
+        if (code == AdminState.NONE) {
             return;
         }
         answeredAt = System.currentTimeMillis();
-        String key = switch (admin.answer()) {
+        String key = switch (code) {
             case AdminState.SAVED -> "arcadia_dungeon.admin.answer.saved";
             case AdminState.APPLIED -> "arcadia_dungeon.admin.answer.applied";
             case AdminState.LIMITED -> "arcadia_dungeon.admin.answer.limited";
@@ -97,11 +126,11 @@ public final class AdminPage extends HubPage {
             case AdminState.FAILED -> "arcadia_dungeon.admin.answer.failed";
             default -> "arcadia_dungeon.admin.answer.refused";
         };
-        answer = admin.message().isEmpty() ? Component.translatable(key)
-                : Component.translatable(key).append(" : ").append(Component.literal(admin.message()));
-        boolean good = admin.answer() == AdminState.SAVED || admin.answer() == AdminState.APPLIED;
+        answer = message.isEmpty() ? Component.translatable(key)
+                : Component.translatable(key).append(" : ").append(Component.literal(message));
+        boolean good = code == AdminState.SAVED || code == AdminState.APPLIED;
         answerColor = good ? Theme.HEAL
-                : admin.answer() == AdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
+                : code == AdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
         UiSounds.click(good ? 1.4f : 0.7f);
     }
 
@@ -133,6 +162,14 @@ public final class AdminPage extends HubPage {
         return (AdminCheatView) views[CHEATS];
     }
 
+    public AdminEnemiesView enemiesView() {
+        return (AdminEnemiesView) views[ENEMIES];
+    }
+
+    public AdminDungeonsView dungeonsView() {
+        return (AdminDungeonsView) views[DUNGEONS];
+    }
+
     public AdminDialoguesView dialoguesView() {
         return (AdminDialoguesView) views[DIALOGUES];
     }
@@ -154,6 +191,7 @@ public final class AdminPage extends HubPage {
         if (admin != answered) {
             noteAnswer(admin);
         }
+        noteContent(ClientState.INSTANCE.content());
         long age = System.currentTimeMillis() - answeredAt;
         if (answeredAt > 0 && age < ANSWER_MS) {
             float alpha = age > ANSWER_MS - 800 ? (ANSWER_MS - age) / 800f : 1;
@@ -198,5 +236,6 @@ public final class AdminPage extends HubPage {
     @Override
     void closed() {
         requested = false;
+        contentRequested = false;
     }
 }

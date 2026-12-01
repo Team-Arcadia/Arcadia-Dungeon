@@ -92,6 +92,9 @@ public final class ArcadiaDungeon {
             new com.arcadia.dungeon.quest.QuestService(RUNS, GameContent.quests());
     private static final com.arcadia.dungeon.admin.AdminService ADMIN =
             new com.arcadia.dungeon.admin.AdminService(QUESTS, DIALOGUES.trees(), DUNGEONS);
+    /** Sections Ennemis et Donjons du menu d'administration (réglages du monde prioritaires sur le datapack). */
+    private static final com.arcadia.dungeon.admin.ContentService CONTENT =
+            new com.arcadia.dungeon.admin.ContentService(ADMIN, ENEMIES, DUNGEONS, KITS);
     /** Classe d'intégration, chargée seulement si ArcadiaBuild est présent (absente du jar sans lui à la compilation). */
     private static final String ARCADIA_BUILD = "com.arcadia.dungeon.integration.arcadiabuild.ArcadiaBuildIntegration";
 
@@ -127,8 +130,10 @@ public final class ArcadiaDungeon {
         DIALOGUES.useQuests(QUESTS);
         ADMIN.use(NET::send, player -> NET.send(player, com.arcadia.dungeon.net.HubStates.build(RUNS, player,
                 com.arcadia.dungeon.net.HubState.OPEN_ADMIN)));
+        CONTENT.use(NET::send);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
             ADMIN.start(event.getServer());
+            CONTENT.start(event.getServer());
             if (com.arcadia.dungeon.sanctuary.SanctuaryService.outdated(event.getServer())) {
                 LOGGER.warn("Lieu central d'une version précédente : /arcadia_dungeon sanctuary rebuild le met à jour"
                         + " à sa place (blocs remplacés, personnages reposés).");
@@ -169,6 +174,7 @@ public final class ArcadiaDungeon {
             RUNS.tick(event.getServer());
             CLEANER.tick();
             QUESTS.tick(event.getServer());
+            CONTENT.tick(event.getServer());
             com.arcadia.dungeon.marker.TrapPreviews.tick();
         });
         com.arcadia.dungeon.fxlab.SpellLab.register(NeoForge.EVENT_BUS);
@@ -219,8 +225,12 @@ public final class ArcadiaDungeon {
             DIALOGUES.forget(event.getEntity().getUUID());
             QUESTS.forget(event.getEntity().getUUID());
             ADMIN.forget(event.getEntity().getUUID());
+            CONTENT.forget(event.getEntity().getServer(), event.getEntity().getUUID());
             com.arcadia.dungeon.marker.TrapPreviews.stop(event.getEntity().getUUID());
         });
+        // Ennemis d'essai retirés avant la sauvegarde des mondes.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
+                CONTENT.stop(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             SANCTUARY.clear();
             DIALOGUES.clear();
@@ -334,6 +344,10 @@ public final class ArcadiaDungeon {
     /** Quêtes du jour et permanentes, journal des joueurs. */
     public static com.arcadia.dungeon.admin.AdminService admin() {
         return ADMIN;
+    }
+
+    public static com.arcadia.dungeon.admin.ContentService content() {
+        return CONTENT;
     }
 
     public static com.arcadia.dungeon.quest.QuestService quests() {

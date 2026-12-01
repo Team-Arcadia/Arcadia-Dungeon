@@ -34,6 +34,9 @@ public interface ClientSink {
     /** Menu d'administration des quêtes et dialogues (opérateurs). */
     default void adminState(AdminState state) {}
 
+    /** Sections Ennemis et Donjons du menu d'administration (opérateurs). */
+    default void contentState(ContentState state) {}
+
     /** État de l'éditeur de salles (opérateurs). */
     default void editorState(EditorState state) {}
 

@@ -113,7 +113,7 @@ public final class GameContent {
     }
 
     /** L'identifiant du fichier est celui de l'entité : elle doit exister et être un ennemi du mod. */
-    static List<String> enemyProblems(EnemyDefinition definition) {
+    public static List<String> enemyProblems(EnemyDefinition definition) {
         List<String> problems = new ArrayList<>();
         ResourceLocation id = ResourceLocation.tryParse(definition.id());
         if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)
@@ -131,7 +131,7 @@ public final class GameContent {
         return problems;
     }
 
-    static List<String> dungeonProblems(DungeonDefinition definition) {
+    public static List<String> dungeonProblems(DungeonDefinition definition) {
         List<String> problems = new ArrayList<>();
         for (MobGroup group : definition.mobGroups()) {
             requireMob(group.entity(), problems);

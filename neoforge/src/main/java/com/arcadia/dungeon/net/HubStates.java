@@ -39,7 +39,7 @@ public final class HubStates {
                 .forEach(definition -> classes.add(classEntry(definition, progress.xp(definition.id()),
                         ArcadiaDungeon.talents().loadout(player, definition))));
         List<HubState.DungeonEntry> dungeons = new ArrayList<>();
-        runs.dungeons().all().stream().sorted(Comparator.comparing(DungeonDefinition::id)).limit(Wire.MAX_LIST)
+        runs.dungeons().all().stream().filter(DungeonDefinition::enabled).sorted(Comparator.comparing(DungeonDefinition::id)).limit(Wire.MAX_LIST)
                 .forEach(definition -> dungeons.add(new HubState.DungeonEntry(definition.id(),
                         definition.nameKey(), definition.descriptionKey(), definition.players().min(),
                         definition.players().max(), progress.record(definition.id()).orElse(-1))));

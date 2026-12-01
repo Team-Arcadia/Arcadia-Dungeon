@@ -64,6 +64,27 @@ final class DungeonValidator {
         return problems;
     }
 
+    /** Difficulté et nombre de salles. */
+    static List<String> extras(Difficulty difficulty, RoomLimits rooms) {
+        List<String> problems = new ArrayList<>();
+        for (double value : new double[] {difficulty.health(), difficulty.damage(), difficulty.loot()}) {
+            if (!(value >= Difficulty.MIN && value <= Difficulty.MAX)) {
+                problems.add("difficulty : les multiplicateurs doivent être entre 0,1 et 10");
+                break;
+            }
+        }
+        if (!rooms.isKit()) {
+            if (rooms.minPieces() < 3 || rooms.maxPieces() < rooms.minPieces()
+                    || rooms.maxPieces() > RoomLimits.MAX_PIECES) {
+                problems.add("rooms : il faut 3 <= min <= max <= " + RoomLimits.MAX_PIECES);
+            }
+            if (rooms.minBossDepth() < 2 || rooms.minBossDepth() >= rooms.maxPieces()) {
+                problems.add("rooms : il faut 2 <= boss_depth < max");
+            }
+        }
+        return problems;
+    }
+
     private static void checkBoss(BossDefinition boss, List<String> problems) {
         checkId("boss", boss.entity(), problems);
         if (boss.nameKey().isBlank()) {
