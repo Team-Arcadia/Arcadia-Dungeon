@@ -104,3 +104,67 @@ Droits : il faut être opérateur (niveau 2), vérifié par le serveur à chaque
 - La structure enregistrée remplace le gabarit en cache. Un donjon en cours de construction au même moment peut mêler l'ancienne et la nouvelle version de la pièce.
 - Après un arrêt brutal, les blocs et les chunks forcés de l'atelier restent en place. La prochaine ouverture du même emplacement les nettoie.
 - Une pièce est éditée sans rotation. Les marqueurs tournent avec elle à la génération ([KITS.md](KITS.md#marqueurs)).
+
+## Créateur
+
+Le Créateur assemble un donjon entier à partir d'un kit, montre son plan, le fait jouer en partie test et l'enregistre comme donjon jouable. Opérateurs seuls (niveau 2), vérifié par le serveur à chaque action.
+
+### Ouvrir
+
+- Dans l'éditeur d'ArcadiaBuild : fenêtre **Créateur** (menu Fenêtre > Outils) : Ouvrir le Créateur, Partie test, Retour à l'éditeur.
+- Sans ArcadiaBuild : `/arcadia_dungeon creator`.
+
+### Écran
+
+| Zone | Contenu |
+|---|---|
+| Gauche | Kit ; mode **Seed** (fixée), **Au hasard** (seed de chaque partie), **Manuel** ; seed (texte ou nombre, comme au hub) et dé ; pièces min et max, profondeur minimale du boss (`kit` = valeur du kit) ; départ et boss imposés ; donjon **modèle** (ennemis, boss, vies, récompenses, butin) ; nom, Enregistrer, Supprimer ; donjons créés, Charger |
+| Centre | **Plan** vu de dessus : pièces à la couleur de leur type, profondeur, liens d'entrée, icônes (départ vert, ennemis rouge, coffres or, pièges orange, boss rose, repos turquoise), étage montré (bouton en haut à droite), info-bulle par pièce |
+| Droite (mode Manuel) | Pièces du kit qui entrent à la porte choisie, avec leur rotation ; Annuler, Effacer |
+| Haut | Partie test, Avec les proches, Retour à l'éditeur |
+
+- Le plan est calculé par le serveur avec le vrai assembleur (`CreatorAssembly`) : c'est exactement le donjon que donnera la partie. Changer un réglage redemande le plan au tick suivant (au plus un toutes les 3 ticks côté client, 2 côté serveur).
+- Sans réglage, le plan d'une seed est celui de `/arcadia_dungeon generate` et des parties du hub. Limites, départ et boss imposés passent par un kit dérivé (même ordre des pièces).
+- **Manuel** : cliquer une porte ouverte (cadre cuivré clignotant), puis une pièce à droite. Mêmes règles que l'assembleur : place libre et dans les limites du kit, chaque autre sortie donne sur une cellule libre, `max_count`, une seule antichambre, boss seulement derrière elle, pas deux repos de suite. Les portes laissées ouvertes sont fermées par le premier cul-de-sac du kit. Le plan est jouable une fois le boss posé.
+
+### Partie test
+
+- **Partie test** : vraie partie (ennemis, pièges, boss, vies) sur les réglages, sans récompense, compte à rebours compris. Sans classe choisie, la première classe est prise. Refusée en Paisible ou si l'on est déjà dans une partie.
+- **Avec les proches** : les joueurs à moins de 24 blocs qui ont une classe rejoignent le lobby avant le lancement.
+- **Retour à l'éditeur** (bouton, fenêtre ou `/arcadia_dungeon creator back`) : la partie est arrêtée pour tous (abandon) si l'opérateur l'a lancée, l'inventaire est rendu, l'instance est nettoyée par le nettoyage des parties, et l'opérateur revient à la position exacte (dimension, place, regard) d'où il a lancé la partie, l'atelier compris.
+
+### Donjons créés
+
+- **Enregistrer** : nom de 1 à 32 caractères (texte libre, montré tel quel), identifiant `arcadia_dungeon:created/<nom>` ; refusé si le plan ne se fait pas ou si une structure manque. Un même nom remplace le donjon. 48 donjons créés au plus par monde.
+- Gardés dans `serverconfig/arcadia_dungeon-creator.json` du monde (kit, mode, seed, limites, pièces imposées, pas manuels, modèle). Fichier absent : rien ne change (mondes d'avant le Créateur).
+- Ajoutés aux donjons par une couche de `DataRegistry` (`addLayer`, appliquée après la surcouche d'administration, sans la remplacer) : le maître des donjons les propose, `lobby create` les accepte. Le butin est celui du modèle (même couche sur `dungeon_loot`).
+- À la construction de l'instance, `CreatorLayouts` donne le plan des réglages (seed fixée, seed de la partie en mode Au hasard, ou assemblage manuel).
+
+### Réseau et contrôles
+
+- `CreatorAction` (C → S) : ouvrir, plan, partie test, retour, enregistrer, supprimer, charger ; réglages bornés au décodage (128 caractères par identifiant, 96 pièces posées, nom de 32) puis relus par le serveur (`CreatorSpec.problems`).
+- `CreatorPlan` (S → C) : kits, modèles, donjons créés, pièces du kit, réglages relus, plan (256 pièces, 2 048 icônes au plus), portes et candidats.
+- Fréquence : 2 ticks pour le plan, 10 pour les autres actions. Un non-opérateur ne reçoit rien.
+- Protocole du mod en version 16.
+
+### Code
+
+| Où | Quoi |
+|---|---|
+| `core/.../creator` | `CreatorSpec` (réglages), `CreatorAssembly` (plan par seed ou manuel), `ManualAssembler` (portes, candidats, fermeture), `CreatedDungeon` (nom, identifiant, JSON) |
+| `neoforge/.../creator` | `CreatorService` (actions, enregistrement, couches), `CreatorTests` (parties test), `CreatorPlans` (plan envoyé), `CreatorStore` (fichier du monde), `CreatorLayouts` (plan d'une partie), `CreatorSetup` (payloads, commandes), payloads |
+| `neoforge/.../client/creator` | `CreatorClient` (brouillon, envoi), `CreatorScreen`, `PlanView` (carte) |
+| `integration/arcadiabuild/CreatorWindow` | fenêtre de l'éditeur |
+
+### Tests
+
+- `./gradlew :core:test --tests '*CreatorAssemblyTest*'` : plan d'une seed identique à l'assembleur, mode Au hasard, limites et boss imposés, assemblage manuel jusqu'au boss et refus, JSON.
+- `./gradlew :neoforge:runGameTestServer --offline -Pgametests=creator` : `CreatorGameTests` (plan = génération pour une seed et changement de seed, manuel valide et refusé, partie test aller et retour avec nettoyage, donjon créé enregistré, listé et joué puis supprimé, non-opérateur refusé).
+- `./gradlew :neoforge:runSelfTest --offline -Pselftest=creator` : captures `creator-plan`, `creator-plan-seed`, `creator-manuel`, `creator-partie-test`, `creator-retour`.
+
+### Limites
+
+- Pas de maquette 3D dans le monde : seulement le plan 2D.
+- Le plan vu de dessus superpose les étages (le bouton d'étage atténue les autres).
+- Une partie test compte comme une partie pour les quêtes et les rouages (récompenses du donjon à zéro seulement).
+- Un donjon créé dont le kit ou le modèle disparaît n'est plus proposé (le fichier le garde).
