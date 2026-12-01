@@ -109,7 +109,7 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 - la position sort de la pièce, ou une porte ou une fosse dépasse 1 024 blocs ;
 - `facing` manque alors qu'il est obligatoire, ou est donné à un type qui n'en a pas l'usage ;
 - deux marqueurs ont le même `id` ; un lien vise un `id` absent, le marqueur lui-même ou un type non accepté ;
-- un levier ou une zone n'a aucun lien ; un piège `linked` ou une vague n'est visé par aucune `trigger_zone` ; une zone vise un piège qui n'est pas `linked` ;
+- un levier ou une zone n'a aucun lien ; un piège `linked` n'est visé par aucune `trigger_zone` ; une vague `trigger: linked` n'est visée par aucun lien, ou `trigger: lever` par aucun levier (autres règles des vagues : EDITEUR.md) ; une zone vise un piège qui n'est pas `linked` ;
 - un piège `trap` à famille `room` ou `hall` n'a pas de zone ; un piège facultatif (`chance` sous 1) porte ou reçoit un lien ;
 - un piège, quel qu'il soit, est dans la pièce de départ, la salle de boss ou une pièce de repos ;
 - un paramètre est écrit sans servir (`interval_seconds` d'un piège `linked`, `cooldown_seconds` d'une zone `once`) ;
@@ -158,14 +158,14 @@ Effets :
 | Type | Forme | `facing` | Paramètres (défaut) | `links` |
 |---|---|---|---|---|
 | `hidden_door` | point ou zone | - | `layer_seconds` 0,05 à 5 (0,25), `close_after_seconds` (0 : reste ouverte), `sound` : identifiant de son (`minecraft:block.piston.contract`) | - |
-| `lever` | point | facultatif | aucun | `hidden_door`, au moins un |
+| `lever` | point | facultatif | aucun | `hidden_door`, `trap`, `wave_trigger` ; au moins un |
 | `trigger_zone` | point ou zone | - | `once` (true), `cooldown_seconds` (2, avec `once: false`) | `hidden_door`, pièges `linked`, `wave_trigger` ; au moins un |
-| `wave_trigger` | point | - | `group` : type de mob (celui tiré pour la salle), `count` 1 à 20 (3) | `mob_spawn` (sinon son propre point) |
+| `wave_trigger` | point ou zone | - | `group` : type de mob (celui tiré pour la salle), `count` 1 à 20 (3) ; facultatifs : `entries`, `mode`, `trigger`, vagues, flux continu, `radius`, `per_player`, `depth_scaling` (voir [EDITEUR.md](EDITEUR.md#apparition-des-ennemis)) | `mob_spawn` (sinon sa zone ou son point) ; autre `wave_trigger` (lancé quand tous ses mobs sont morts) |
 
 - `hidden_door` : les blocs de la zone, mémorisés au début, disparaissent couche par couche depuis le haut avec le son à chaque couche, puis réapparaissent depuis le bas. Une couche ne se referme jamais sur un joueur : elle attend. Les blocs ne préviennent pas leurs voisins : rien ne se casse autour.
 - `lever` : un levier vanilla réel, à poser dans la structure ; sinon il est posé, orienté par `facing` (horizontal : sur un mur, `up` : au sol, `down` : au plafond). En mode aventure, le clic sur un levier marqué est autorisé explicitement. Abaissé, il ouvre ses portes ; relevé, il les referme. Tout ce qui le bascule compte (son état est lu dans le monde).
 - `trigger_zone` : un joueur qui a les pieds dans la zone déclenche ses liens : ouvre les portes, arme les pièges, lance les vagues.
-- `wave_trigger` : une seule vague par partie. Ses mobs sont suivis et retirés en fin de partie comme les renforts du boss, sans compter dans la salle.
+- `wave_trigger` : se déclenche une fois par partie. Sans paramètre nouveau : une seule vague, comme avant. Avec : entrées (ennemi, nombre, niveau), plusieurs vagues ou flux continu, déclencheur propre (`room`, `lever`, `cleared`), zone au sol et mise à l'échelle (EDITEUR.md, « Apparition des ennemis »). Ses mobs sont suivis et retirés en fin de partie comme les renforts du boss, sans compter dans la salle.
 
 ### Exemple : le caveau du kit de test
 

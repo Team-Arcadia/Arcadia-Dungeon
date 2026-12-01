@@ -114,7 +114,7 @@ Champs tous facultatifs (valeur par défaut : celle d'avant les tables) ; lectur
 | S → C | `ChestLootState` | coffre, allure, première ouverture, rouages, expérience, avertissement, objets restants (40 au plus : pièce ou pile) |
 | C → S | `ChestLootAction` | coffre, prendre (numéro), tout prendre, fermer ; au plus tous les 2 ticks |
 
-Coffres de donjon : protocole en version 15. Tables de butin : version 16 (`LootAdminAction`, `LootAdminState`, voir ADMINISTRATION.md).
+Coffres de donjon : protocole en version 15. Tables de butin : version 16, 17 avec le configurateur et le Créateur (`LootAdminAction`, `LootAdminState`, voir ADMINISTRATION.md).
 
 ## Code
 

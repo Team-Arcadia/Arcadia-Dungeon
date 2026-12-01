@@ -62,6 +62,9 @@ final class MarkerWindow implements EditorWindow {
             draft.facing = ui.comboRaw("arcadia_dungeon.editor.opt.facing", draft.facing, MarkerDraft.FACINGS);
         }
         for (ParamSpec spec : type.params()) {
+            if (!draft.relevant(spec)) {
+                continue;
+            }
             String key = "arcadia_dungeon.editor.param." + spec.name();
             Object value = draft.value(spec);
             switch (spec.kind()) {
@@ -73,6 +76,7 @@ final class MarkerWindow implements EditorWindow {
                 case ID, ITEMS -> draft.set(spec, spec.name().equals("loot") ? LootTableChoice.combo(ui, key,
                         (String) value) : ui.inputText(key, (String) value, 512));
                 case CHOICE -> draft.set(spec, ui.comboRaw(key, (Integer) value, spec.choices()));
+                case SPAWNS -> SpawnEditor.render(ui, draft, spec);
             }
         }
         // Validation en direct, à la place du marqueur s'il existe déjà, sinon au centre de la pièce.
@@ -113,6 +117,7 @@ final class MarkerWindow implements EditorWindow {
                     trapTest(target.id());
                 }
             }
+            SpawnEditor.testButton(ui, target);
         }
         ui.endSection();
     }

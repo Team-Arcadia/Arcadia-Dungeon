@@ -73,15 +73,39 @@ final class MarkerDraft {
             case BOOLEAN -> fallback != null && (Boolean) fallback;
             case ID, ITEMS -> "";
             case CHOICE -> Math.max(0, spec.choices().indexOf((String) fallback));
+            case SPAWNS -> List.of();
         };
     }
 
-    /** Paramètres à écrire : ceux qui diffèrent de leur défaut. */
+    /** Lignes d'entrées d'apparition, modifiables sur place par la fenêtre. */
+    @SuppressWarnings("unchecked")
+    List<SpawnEditor.Row> rows(ParamSpec spec) {
+        return (List<SpawnEditor.Row>) values.computeIfAbsent(spec.name(), name -> new ArrayList<SpawnEditor.Row>());
+    }
+
+    /** Choix affiché d'un paramètre {@code choice}, par son identifiant. */
+    String choice(String name) {
+        ParamSpec spec = type().param(name);
+        if (spec == null || spec.kind() != ParamSpec.Kind.CHOICE) {
+            return "";
+        }
+        return spec.choices().get(Math.max(0, Math.min(spec.choices().size() - 1, (Integer) value(spec))));
+    }
+
+    /**
+     * Vrai si le paramètre sert avec les autres valeurs du brouillon (vague : selon le mode et les entrées) ; un
+     * paramètre qui ne sert pas n'est ni montré ni envoyé.
+     */
+    boolean relevant(ParamSpec spec) {
+        return type() != MarkerType.WAVE_TRIGGER || SpawnEditor.relevant(this, spec);
+    }
+
+    /** Paramètres à écrire : ceux qui servent et diffèrent de leur défaut. */
     JsonObject params() {
         JsonObject o = new JsonObject();
         for (ParamSpec spec : type().params()) {
             Object v = value(spec);
-            if (v.equals(uiDefault(spec))) {
+            if (v.equals(uiDefault(spec)) || !relevant(spec)) {
                 continue;
             }
             switch (spec.kind()) {
@@ -91,6 +115,7 @@ final class MarkerDraft {
                 case ID -> o.addProperty(spec.name(), ((String) v).trim());
                 case CHOICE -> o.addProperty(spec.name(), spec.choices().get((Integer) v));
                 case ITEMS -> o.add(spec.name(), items((String) v));
+                case SPAWNS -> o.add(spec.name(), SpawnEditor.json(rows(spec)));
             }
         }
         return o;
@@ -177,6 +202,7 @@ final class MarkerDraft {
                     }
                     values.put(spec.name(), String.join(", ", parts));
                 }
+                case SPAWNS -> values.put(spec.name(), SpawnEditor.rows(marker.params().spawns(spec.name())));
             }
         }
     }

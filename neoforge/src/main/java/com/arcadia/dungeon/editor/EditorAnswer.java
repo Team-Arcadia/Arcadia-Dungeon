@@ -11,6 +11,9 @@ public enum EditorAnswer {
     UPDATED,
     SAVED,
     TRAP_TESTED,
+    SPAWN_TESTED,
+    /** Essai de vague en difficulté paisible : les monstres disparaîtraient aussitôt. */
+    PEACEFUL,
     NOT_ALLOWED,
     RATE_LIMITED,
     NO_SESSION,
@@ -32,7 +35,8 @@ public enum EditorAnswer {
     UNSAVED;
 
     public boolean ok() {
-        return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED || this == TRAP_TESTED;
+        return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED || this == TRAP_TESTED
+                || this == SPAWN_TESTED;
     }
 
     public String key() {

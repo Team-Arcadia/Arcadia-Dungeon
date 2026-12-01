@@ -77,6 +77,8 @@ public final class EditorService {
     public static final String OP_REMOVE = "remove";
     public static final String OP_MOVE = "move";
     public static final String OP_TRAP_TEST = "trap_test";
+    /** Essai d'une vague {@code wave_trigger} sur place (sans dégâts) : {@code id}. */
+    public static final String OP_SPAWN_TEST = "spawn_test";
     /** Change de pièce sans quitter l'atelier : {@code kit}, {@code piece}, {@code discard} pour abandonner les modifications. */
     public static final String OP_SWITCH = "switch";
     /** Kit ouvert quand le client n'en nomme aucun (entrée dans le mode sans pièce). */
@@ -153,7 +155,8 @@ public final class EditorService {
         if (!mayEdit.test(player)) {
             return Result.of(EditorAnswer.NOT_ALLOWED);
         }
-        boolean heavyOp = OP_OPEN.equals(op) || OP_CLOSE.equals(op) || OP_SAVE.equals(op) || OP_SWITCH.equals(op);
+        boolean heavyOp = OP_OPEN.equals(op) || OP_CLOSE.equals(op) || OP_SAVE.equals(op) || OP_SWITCH.equals(op)
+                || OP_SPAWN_TEST.equals(op);
         RateLimiter limiter = heavyOp ? heavy : actions;
         if (!limiter.tryAcquire(player.getUUID(), player.serverLevel().getGameTime())) {
             return reply(player, Result.of(EditorAnswer.RATE_LIMITED));
@@ -172,6 +175,9 @@ public final class EditorService {
             case OP_MOVE -> move(player, EditorMarkers.text(params, "id", 32), pos);
             case OP_TRAP_TEST -> sessions.containsKey(player.getUUID())
                     ? EditorMarkers.trapTest(sessions.get(player.getUUID()), player, EditorMarkers.text(params, "id", 32))
+                    : Result.of(EditorAnswer.NO_SESSION);
+            case OP_SPAWN_TEST -> sessions.containsKey(player.getUUID())
+                    ? EditorMarkers.spawnTest(sessions.get(player.getUUID()), player, EditorMarkers.text(params, "id", 32))
                     : Result.of(EditorAnswer.NO_SESSION);
             default -> Result.of(EditorAnswer.BAD_REQUEST);
         };
@@ -359,6 +365,7 @@ public final class EditorService {
     }
 
     private void clearWorkshop(EditorSession session) {
+        com.arcadia.dungeon.marker.SpawnPreviews.stop(session.player());
         fill(session.level(), margin(session), Blocks.AIR.defaultBlockState());
         InstanceChunks.release(session.level(), margin(session));
     }

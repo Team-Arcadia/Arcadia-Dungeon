@@ -54,6 +54,13 @@ public record MarkerParams(Map<String, Object> values, Set<String> explicit) {
         return value == null ? List.of() : (List<ParamSpec.ItemSpec>) value;
     }
 
+    /** Entrées d'apparition ; vide si absentes. */
+    @SuppressWarnings("unchecked")
+    public List<ParamSpec.SpawnEntry> spawns(String name) {
+        Object value = values.get(name);
+        return value == null ? List.of() : (List<ParamSpec.SpawnEntry>) value;
+    }
+
     private Object require(String name) {
         Object value = values.get(name);
         if (value == null) {

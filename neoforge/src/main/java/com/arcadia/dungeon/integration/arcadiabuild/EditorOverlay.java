@@ -83,7 +83,9 @@ final class EditorOverlay {
             shapes.add(PreviewShape.label(door.getCenter(), exit.side().name().toLowerCase(Locale.ROOT), DOOR));
         }
         List<Marker> markers = EditorClientState.markers();
+        int[] cells = {SpawnEditor.CELLS_TOTAL};
         for (Marker m : markers) {
+            SpawnEditor.shapes(m, shapes, cells);
             int argb = color(m.type());
             AABB box = AABB.encapsulatingFullBlocks(EditorClient.world(m.min()), EditorClient.world(m.max()))
                     .deflate(0.04);

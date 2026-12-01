@@ -67,13 +67,33 @@ public final class MarkerService implements RunListener {
         }
         Entry entry = entries.computeIfAbsent(run, key -> new Entry());
         long seed = run.run().seed();
-        MarkerContext context = new MarkerContext(level, entry.players, seed, (room, entity, at, count) ->
-                combat.spawnWave(run, entity != null ? entity : run.definition().mobGroup(seed, room).entity(), at, count),
-                rooms(run), false);
+        MarkerContext context = new MarkerContext(level, entry.players, seed, sink(run, seed), rooms(run), false);
         entry.runtime = new MarkerRuntime(context, run.markers().all());
         entry.runtime.start();
         ArcadiaDungeon.LOGGER.info("marker event=started dungeon={} seed={} markers={} mechanisms={}",
                 run.definition().id(), seed, run.markers().all().size(), entry.runtime.size());
+    }
+
+    /** Vagues des marqueurs : mobs suivis par le combat de la partie ; type nul : celui tiré pour la salle. */
+    private MarkerContext.WaveSink sink(RunInstance run, long seed) {
+        return new MarkerContext.WaveSink() {
+            @Override
+            public int spawn(int room, String entity, List<BlockPos> at, int count) {
+                return combat.spawnWave(run, entity != null ? entity : run.definition().mobGroup(seed, room).entity(),
+                        at, count);
+            }
+
+            @Override
+            public net.minecraft.world.entity.Mob spawnOne(int room, String entity, BlockPos at, int level, boolean depth) {
+                return combat.spawnMarkerMob(run, entity != null ? entity : run.definition().mobGroup(seed, room).entity(),
+                        at, room, level, depth);
+            }
+
+            @Override
+            public int players() {
+                return run.run().playerCount();
+            }
+        };
     }
 
     /** Bornes des salles et dégâts selon leur profondeur (pièges {@code trap}), calculés une fois au départ. */

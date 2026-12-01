@@ -68,6 +68,71 @@ Droits : il faut être opérateur (niveau 2), vérifié par le serveur à chaque
    - Il faut donc reporter les changements dans le script, sinon le test témoin et les tests du kit dérivent.
 8. **Fermer** (bouton, ou `/arcadia_dungeon editor close`) : la pièce est retirée de l'atelier, les chunks sont libérés et le joueur revient à son point de retour. Ce qui n'est pas enregistré est perdu. Une déconnexion ferme aussi la session.
 
+## Apparition des ennemis
+
+Le marqueur `wave_trigger` se règle entièrement depuis la fenêtre « Marqueur », sans JSON. Tous les champs sont
+facultatifs : un ancien marqueur (`group`, `count`, lié par une `trigger_zone`) garde exactement son comportement (une
+vague, tout de suite, aux `mob_spawn` liés ou à son point). Règles pures dans `core.spawn.WavePlan`, contrôles dans
+`core.kit.marker.WaveRules`, mécanisme `marker.WaveTrigger`.
+
+| Champ | Valeurs (défaut) | Rôle |
+|---|---|---|
+| `entries` | 1 à 8 entrées `{ entity, count 1 à 20, level 1 à 5 }` | ennemis de la vague, dans l'ordre ; remplacent `group` et `count` |
+| `group`, `count` | identifiant, 1 à 20 (3) | ancien réglage, montré seulement sans entrée ; `group` vide : le type tiré pour la salle |
+| `mode` | `immediate`, `waves`, `continuous` (`immediate`) | tout d'un coup ; vagues successives ; un mob à la cadence |
+| `waves` | 1 à 10 (1) | mode `waves` : nombre de vagues |
+| `next_at_percent` | 0 à 100 (100) | mode `waves` : la suivante quand ce pourcentage de la précédente est mort (0 : délai seul) |
+| `wave_delay_seconds` | 0 à 600 s (0) | mode `waves` : la suivante au bout de ce délai, même sans mort (0 : morts seules) |
+| `interval_seconds` | 0,5 à 60 s (3) | mode `continuous` : cadence (le premier mob part tout de suite) |
+| `max_alive` | 1 à 30 (6) | mode `continuous` : plafond de vivants simultanés |
+| `duration_seconds`, `total` | 0 à 3 600 s, 0 à 200 (0, 0) | mode `continuous` : arrêt à la durée ou au total (0 : jamais, la partie l'arrête) |
+| `trigger` | `linked`, `room`, `lever`, `cleared` (`linked`) | lien (zone, piège, levier, autre vague) ; joueur dans la salle ; levier lié ; ennemis de la salle tous morts. Tous acceptent aussi un lien |
+| `box` / `radius` | zone, 0 à 16 (0) | zone d'apparition : la boîte du marqueur, ou un disque autour du point. Sans zone : les `mob_spawn` liés à tour de rôle, sinon le point |
+| `per_player` | 0 à 1 (0) | nombre (et plafond) × `1 + per_player × (joueurs - 1)` |
+| `depth_scaling` | booléen (faux) | vie et dégâts selon la profondeur de la salle (sinon comme une salle de départ, l'ancien calcul) |
+
+- **Niveau** d'une entrée : + 25 % de vie et + 15 % de dégâts par niveau au-dessus de 1, après le multiplicateur du donjon.
+- **Au sol** : dans une zone, un mob apparaît sur un bloc porteur, pieds et tête hors des blocs pleins et des fluides
+  (une marche au-dessus de la zone, trois blocs en dessous) ; douze essais au hasard, sinon le point du marqueur.
+- **Liens** : un levier peut viser une vague (`trigger: lever`) ; une vague peut viser une autre vague, lancée quand
+  tous ses mobs sont morts (« mort d'un groupe »).
+- **Limites** : 40 mobs par vague (échelle comprise), 60 vivants par marqueur. Les mobs sont suivis par la partie
+  comme ceux de l'ancienne vague (retirés à la fin, ne comptent pas dans la salle).
+- **Ennemis autorisés** (`marker.SpawnCatalog`) : monstres du mod et de Minecraft, hors boss (`wither`, `ender_dragon`,
+  `warden`, `elder_guardian`, `giant`, `illusioner`, `sanctum_regent`). Le serveur refuse les autres à la pose et à
+  l'apparition.
+- **Contrôles** (refus à l'enregistrement, raisons dans la fenêtre) : déclencheur `linked` sans lien, `lever` sans
+  levier, paramètre écrit qui ne sert pas au mode choisi, `group`/`count` avec `entries`, `radius` sur une zone ou avec
+  des `mob_spawn` liés, plus de 40 mobs par vague, mode `waves` sans condition pour passer à la suivante.
+
+![Fenêtre Marqueur d'une vague](images/vagues/vagues-editeur-fenetre.png)
+
+Fenêtre « Marqueur » (type `wave_trigger`) : lignes d'entrées (ennemi choisi dans la liste des autorisés, nombre,
+niveau, Retirer ; Ajouter un ennemi ; taille d'une vague), puis seulement les paramètres du mode choisi. Un paramètre
+caché n'est pas envoyé. Bouton **Tester les vagues** sur la vague choisie.
+
+Aperçu dans le monde : cercle du rayon et places au sol où les mobs peuvent apparaître (cases violettes, 64 par vague,
+256 en tout), recalculés à chaque nouvel état de la pièce (les chunks pas encore chargés au premier état n'en montrent
+aucune jusqu'au suivant).
+
+![Aperçu : places au sol de la zone](images/vagues/vagues-editeur-apercu.png)
+
+Essai (`spawn_test`, `marker.SpawnPreviews`) : la vague choisie part tout de suite, quel que soit son déclencheur, avec
+les vagues qu'elle enchaîne ; les autres restent au repos. Mobs marqués : leurs coups, explosions, dégradations, butin
+et expérience sont annulés. Fin et nettoyage : vagues finies et mobs morts (+ 2 s), 2 minutes au plus, nouvel essai,
+fermeture de la session, déconnexion, arrêt du serveur ; un mob marqué dont l'essai n'existe plus est retiré à son
+retour dans le monde. Opération lourde (20 ticks entre deux), 8 essais au plus sur le serveur ; refusée en difficulté
+paisible (réponse `peaceful` : les monstres disparaîtraient aussitôt). Protocole inchangé (opération de session
+d'ArcadiaBuild, réponse `spawn_tested`).
+
+![Essai sur place : les soldats de la première vague dans la zone](images/vagues/vagues-editeur-essai.png)
+
+Preuves : `./gradlew :neoforge:runGameTestServer --offline -Pgametests=spawnwaves` (`SpawnWaveGameTests` : ancien
+marqueur inchangé, vagues aux morts puis vague enchaînée, vagues au délai, flux continu cadence / plafond / total,
+levier et salle vidée, échelle et zone au sol, ennemis autorisés, essai sans dégâts et nettoyé, tick sans allocation),
+`core` `WavePlanTest`, captures `./gradlew :neoforge:runSelfTest --offline -Pselftest=spawnwaves` (fenêtre, aperçu,
+essai).
+
 ## Réseau et contrôles
 
 - Le serveur fait foi. Le client vise et envoie ; le serveur applique, valide, puis renvoie l'état (`EditorState`).
