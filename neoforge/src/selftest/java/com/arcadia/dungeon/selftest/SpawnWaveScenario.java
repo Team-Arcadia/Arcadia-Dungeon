@@ -36,6 +36,8 @@ final class SpawnWaveScenario {
                     Scenarios.mc().setScreen(null);
                     if ((Scenarios.inMode() || Scenarios.sessionOpen()) && !atelier()) {
                         EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuExit();
+                        // pièce modifiée laissée par un scénario précédent : la question est tranchée (abandon)
+                        DungeonEditorMode.resolve(DungeonEditorMode.Choice.DISCARD);
                     }
                 })
                 .until("mode quitté ou atelier en place", 400, () -> atelier() || !Scenarios.inMode() && !Scenarios.sessionOpen())
