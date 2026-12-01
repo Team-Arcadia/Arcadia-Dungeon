@@ -61,8 +61,18 @@ souvent, la partie s'arrête sans victoire.
 `data/<ns>/dungeon_enemy/<entité>.json` (`schema_version` 1), identifiant du fichier = celui de l'entité, remplaçable
 par datapack. Vie, dégâts, armure, vitesse, résistance au recul, portée de suivi, et par attaque : `windup_ticks`,
 `recover_ticks`, `cooldown_ticks`, `range`, `radius`, `damage` (multiplicateur des dégâts d'attaque ; pour `mend`,
-fraction de la vie soignée). Bornes vérifiées (`core.enemy.EnemyParser`). Sans fichier valide, les valeurs de la classe
-Java s'appliquent. Les vagues multiplient ensuite vie et dégâts ; le donjon fixe vie, dégâts et taille du boss.
+fraction de la vie soignée). Facultatifs : `xp` (orbes lâchés à la mort sous les coups d'un joueur, 0 à 1 000, 0 par défaut), `loot_chance`
+(chance qu'un ennemi vaincu en partie fasse tirer son butin, 0 à 1, 1 par défaut) et, par attaque, `enabled` (faux :
+l'IA ne la lance jamais). Bornes vérifiées (`core.enemy.EnemyParser`) ; minimums de sécurité : anticipation d'au moins
+6 ticks (aucun coup sans alerte lisible), reprise d'au moins 26 ticks pour `combo`, 14 pour `wave` et `grab`, 16 pour
+`leap` et `cross` (leur suite tombe pendant la reprise). Sans fichier valide, les valeurs de la classe Java
+s'appliquent. Les vagues multiplient ensuite vie et dégâts ; le donjon fixe vie, dégâts et taille du boss, et sa
+difficulté (`difficulty`) multiplie vie et dégâts de tous.
+
+Réglables en jeu par les opérateurs (menu d'administration, section Ennemis, voir
+[ADMINISTRATION.md](ADMINISTRATION.md)) : réglages gardés avec le monde, prioritaires sur le datapack. Les ennemis
+d'une partie lisent les réglages figés au début de son combat (`EnemyBook`) : un réglage vaut pour les parties
+suivantes. Les vagues multiplient ensuite vie et dégâts ; le donjon fixe vie, dégâts et taille du boss.
 
 ## Modèles et rendu
 

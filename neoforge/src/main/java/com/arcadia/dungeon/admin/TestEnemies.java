@@ -53,6 +53,9 @@ final class TestEnemies {
             return "au plus " + MAX_PER_OPERATOR + " ennemis d'essai";
         }
         ServerLevel level = op.serverLevel();
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+            return "monde en paisible : les monstres y disparaissent";
+        }
         Entity entity = type.create(level);
         if (!(entity instanceof Mob mob)) {
             if (entity != null) {
