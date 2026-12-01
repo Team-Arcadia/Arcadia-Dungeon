@@ -220,6 +220,9 @@ final class EditorMarkers {
 
     /** Essai d'une vague {@code wave_trigger} de la pièce, sur place : mobs sans dégâts, retirés à la fin. */
     static EditorService.Result spawnTest(EditorSession session, ServerPlayer player, String id) {
+        if (session.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+            return new EditorService.Result(EditorAnswer.PEACEFUL, id);
+        }
         BlockPos o = session.origin();
         BlockPoint offset = new BlockPoint(o.getX(), o.getY(), o.getZ());
         List<InstanceMarkers.Placed> placed = new ArrayList<>();

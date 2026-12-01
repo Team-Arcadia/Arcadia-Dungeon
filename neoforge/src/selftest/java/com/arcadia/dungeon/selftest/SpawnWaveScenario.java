@@ -72,14 +72,18 @@ final class SpawnWaveScenario {
                 })
                 .act("outil Marqueur (la fenêtre s'ouvre au changement)", Scenarios::pickMarker)
                 .until("fenêtre Marqueur ouverte", 60, () -> WindowRegistry.isOpen(MARKER_WINDOW))
-                .act("vue plongeante sur les deux zones", () -> view(9, 50))
+                .act("vue plongeante sur les deux zones", () -> view(4.5, 30))
                 .waitTicks(30)
                 .shot("vagues-editeur-fenetre")
-                .act("vue de haut : zone, cercle et places au sol", () -> view(13, 80))
+                .act("vue de haut : zone, cercle et places au sol", () -> view(6, 65))
                 .waitTicks(20)
                 .shot("vagues-editeur-apercu")
-                .act("essai des vagues depuis l'éditeur", () -> {
-                    view(9, 45);
+                .act("essai des vagues depuis l'éditeur (difficulté normale : en paisible, l'essai est refusé)", () -> {
+                    Scenarios.server(srv -> {
+                        srv.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+                        return null;
+                    });
+                    view(4.5, 30);
                     CompoundTag tag = new CompoundTag();
                     tag.putString("id", ZONE);
                     onPlayer(p -> ArcadiaDungeon.editor().onToolUse(p, EditorService.OP_SPAWN_TEST, p.blockPosition(), tag));
@@ -87,6 +91,17 @@ final class SpawnWaveScenario {
                 .until("mobs d'essai apparus", 80, () -> Scenarios.server(srv -> SpawnPreviews.active() > 0
                         && SpawnPreviews.mobs(Scenarios.mc().player.getUUID()) >= 3))
                 .waitTicks(30)
+                .act("état des mobs d'essai (note)", () -> {
+                    var id = Scenarios.mc().player.getUUID();
+                    String server = Scenarios.server(srv -> SpawnPreviews.mobList(id).stream()
+                            .map(m -> m.getType().toShortString() + "@" + m.blockPosition().toShortString()
+                                    + (m.isRemoved() ? " retiré " + m.getRemovalReason() : " vivant"))
+                            .toList().toString());
+                    long client = java.util.stream.StreamSupport.stream(Scenarios.mc().level.entitiesForRendering()
+                            .spliterator(), false).filter(e -> e instanceof net.minecraft.world.entity.Mob).count();
+                    SelfTest.note("mobs d'essai serveur " + server + " ; mobs vus du client " + client
+                            + " ; zone " + Scenarios.floor().above().toShortString());
+                })
                 .shot("vagues-editeur-essai")
                 .act("fin de l'essai : mobs retirés", () -> onPlayer(p -> SpawnPreviews.stop(p.getUUID())))
                 .until("plus aucun mob d'essai", 60, () -> Scenarios.server(srv -> SpawnPreviews.active() == 0))
@@ -96,7 +111,13 @@ final class SpawnWaveScenario {
                 .until("vagues retirées", 100,
                         () -> EditorClientState.marker(ZONE) == null && EditorClientState.marker(DISC) == null)
                 .waitTicks(5);
-        s.act("nettoyage : essai arrêté", () -> onPlayer(p -> SpawnPreviews.stop(p.getUUID()))).always();
+        s.act("nettoyage : essai arrêté, retour en paisible", () -> {
+            onPlayer(p -> SpawnPreviews.stop(p.getUUID()));
+            Scenarios.server(srv -> {
+                srv.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+                return null;
+            });
+        }).always();
         return s;
     }
 
@@ -116,9 +137,12 @@ final class SpawnWaveScenario {
 
     /** Caméra de l'éditeur au-dessus du milieu de la pièce, reculée vers le nord, inclinée de {@code pitch} degrés. */
     private static void view(double height, float pitch) {
+        // Regard vers +z : l'écran va de +x (à gauche) à -x ; la caméra passe côté -x pour laisser la zone à gauche de
+        // la fenêtre Marqueur, collée au bord droit.
+        // Sous le plafond de la pièce (vue de trop haut, on verrait le toit et pas les mobs).
         Vec3 at = Vec3.atCenterOf(Scenarios.floor());
-        double back = pitch >= 80 ? 0.5 : height;
-        fr.arcadia.build.client.input.EditorCamera.setView(at.add(-1, height, -back), 0, pitch);
+        double back = pitch >= 60 ? 2.5 : 7;
+        fr.arcadia.build.client.input.EditorCamera.setView(at.add(-3.5, height, -back), 0, pitch);
     }
 
     /** Mode actif, session ouverte et joueur dans la dimension de l'éditeur. */

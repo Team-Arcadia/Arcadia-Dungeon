@@ -868,6 +868,7 @@
   "arcadia_dungeon.editor.param.disarmable": "Disarmable (hit the core)",
   "arcadia_dungeon.editor.action.trap_test": "Test trap",
   "arcadia_dungeon.editor.answer.trap_tested": "Trap test started (no damage)",
+  "arcadia_dungeon.editor.answer.peaceful": "Cannot test on peaceful difficulty: monsters would vanish at once",
   "arcadia_dungeon.editor.answer.spawn_tested": "Wave test started (harmless, mobs removed at the end)",
   "arcadia_dungeon.editor.action.spawn_test": "Test the waves",
   "arcadia_dungeon.editor.action.spawn_test.tip": "Plays the waves in place: the mobs hurt no one, break nothing and vanish when the test ends.",

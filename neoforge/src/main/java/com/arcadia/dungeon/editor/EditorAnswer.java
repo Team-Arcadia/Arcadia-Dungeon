@@ -12,6 +12,8 @@ public enum EditorAnswer {
     SAVED,
     TRAP_TESTED,
     SPAWN_TESTED,
+    /** Essai de vague en difficulté paisible : les monstres disparaîtraient aussitôt. */
+    PEACEFUL,
     NOT_ALLOWED,
     RATE_LIMITED,
     NO_SESSION,

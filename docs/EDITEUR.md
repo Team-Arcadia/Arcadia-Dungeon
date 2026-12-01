@@ -105,19 +105,27 @@ vague, tout de suite, aux `mob_spawn` liés ou à son point). Règles pures dans
   levier, paramètre écrit qui ne sert pas au mode choisi, `group`/`count` avec `entries`, `radius` sur une zone ou avec
   des `mob_spawn` liés, plus de 40 mobs par vague, mode `waves` sans condition pour passer à la suivante.
 
+![Fenêtre Marqueur d'une vague](images/vagues/vagues-editeur-fenetre.png)
+
 Fenêtre « Marqueur » (type `wave_trigger`) : lignes d'entrées (ennemi choisi dans la liste des autorisés, nombre,
 niveau, Retirer ; Ajouter un ennemi ; taille d'une vague), puis seulement les paramètres du mode choisi. Un paramètre
 caché n'est pas envoyé. Bouton **Tester les vagues** sur la vague choisie.
 
 Aperçu dans le monde : cercle du rayon et places au sol où les mobs peuvent apparaître (cases violettes, 64 par vague,
-256 en tout), recalculés à chaque nouvel état de la pièce.
+256 en tout), recalculés à chaque nouvel état de la pièce (les chunks pas encore chargés au premier état n'en montrent
+aucune jusqu'au suivant).
+
+![Aperçu : places au sol de la zone](images/vagues/vagues-editeur-apercu.png)
 
 Essai (`spawn_test`, `marker.SpawnPreviews`) : la vague choisie part tout de suite, quel que soit son déclencheur, avec
 les vagues qu'elle enchaîne ; les autres restent au repos. Mobs marqués : leurs coups, explosions, dégradations, butin
 et expérience sont annulés. Fin et nettoyage : vagues finies et mobs morts (+ 2 s), 2 minutes au plus, nouvel essai,
 fermeture de la session, déconnexion, arrêt du serveur ; un mob marqué dont l'essai n'existe plus est retiré à son
-retour dans le monde. Opération lourde (20 ticks entre deux), 8 essais au plus sur le serveur. Protocole inchangé
-(opération de session d'ArcadiaBuild, réponse `spawn_tested`).
+retour dans le monde. Opération lourde (20 ticks entre deux), 8 essais au plus sur le serveur ; refusée en difficulté
+paisible (réponse `peaceful` : les monstres disparaîtraient aussitôt). Protocole inchangé (opération de session
+d'ArcadiaBuild, réponse `spawn_tested`).
+
+![Essai sur place : les soldats de la première vague dans la zone](images/vagues/vagues-editeur-essai.png)
 
 Preuves : `./gradlew :neoforge:runGameTestServer --offline -Pgametests=spawnwaves` (`SpawnWaveGameTests` : ancien
 marqueur inchangé, vagues aux morts puis vague enchaînée, vagues au délai, flux continu cadence / plafond / total,

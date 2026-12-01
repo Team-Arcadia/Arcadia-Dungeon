@@ -868,6 +868,7 @@
   "arcadia_dungeon.editor.param.disarmable": "Désarmable (frapper le noyau)",
   "arcadia_dungeon.editor.action.trap_test": "Tester le piège",
   "arcadia_dungeon.editor.answer.trap_tested": "Essai du piège lancé (sans dégâts)",
+  "arcadia_dungeon.editor.answer.peaceful": "Essai impossible en difficulté paisible : les monstres disparaîtraient aussitôt",
   "arcadia_dungeon.editor.answer.spawn_tested": "Essai de la vague lancé (sans dégâts, mobs retirés à la fin)",
   "arcadia_dungeon.editor.action.spawn_test": "Tester les vagues",
   "arcadia_dungeon.editor.action.spawn_test.tip": "Joue les vagues sur place : les mobs ne blessent personne, ne cassent rien et disparaissent à la fin de l'essai.",
