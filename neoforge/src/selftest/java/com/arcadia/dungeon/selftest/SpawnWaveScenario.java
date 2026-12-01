@@ -32,7 +32,9 @@ final class SpawnWaveScenario {
     static Scenario build() {
         Scenario s = new Scenario("spawnwaves");
         s.act("mode hérité hors de l'atelier : sortie du mode", () -> {
-                    if (Scenarios.inMode() && !atelier()) {
+                    // écran laissé ouvert par un scénario précédent (hub, Créateur) : fermé d'abord
+                    Scenarios.mc().setScreen(null);
+                    if ((Scenarios.inMode() || Scenarios.sessionOpen()) && !atelier()) {
                         EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuExit();
                     }
                 })
