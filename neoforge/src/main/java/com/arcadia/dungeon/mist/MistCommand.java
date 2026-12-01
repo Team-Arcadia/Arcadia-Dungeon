@@ -26,7 +26,7 @@ public final class MistCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         List<String> tints = Arrays.stream(OrbTint.values()).map(OrbTint::id).toList();
         dispatcher.register(Commands.literal("arcadia_dungeon").then(Commands.literal("mist")
-                .requires(source -> source.hasPermission(2))
+                .requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.MIST))
                 .then(Commands.literal("give")
                         .executes(ctx -> give(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException())))
                         .then(Commands.argument("targets", EntityArgument.players())

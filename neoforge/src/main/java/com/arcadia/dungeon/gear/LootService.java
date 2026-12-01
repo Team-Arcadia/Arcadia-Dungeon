@@ -109,6 +109,23 @@ public final class LootService implements RunListener {
     @Override
     public void started(RunInstance run) {
         byRun.put(run, new RunLoot());
+        run.level().ifPresent(level -> warm(level.getServer(), run));
+    }
+
+    /**
+     * Préchargement hors du chemin des morts : sacs d'équipement, profils, table de butin et classes du tirage. Sans
+     * lui, le premier ennemi vaincu d'une partie lisait ces fichiers et chargeait ces classes (pic mesuré de 7,6 ms).
+     * Le tirage d'essai n'a aucun effet (graine fixe, rien n'est rangé ni compté).
+     */
+    public void warm(MinecraftServer server, RunInstance run) {
+        GearStore.get(server);
+        ProfileStore.get(server);
+        if (run == null) {
+            return;
+        }
+        String classId = run.run().players().isEmpty() ? "" : run.run().players().getFirst().classId();
+        loot.get(run.definition().id()).flatMap(dungeon -> dungeon.table(LootSource.ENEMY))
+                .ifPresent(table -> GearRoller.roll(table, bases::get, 0L, classId, 1));
     }
 
     @Override

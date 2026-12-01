@@ -26,7 +26,8 @@ public final class TrapTestCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("traptest")
-                        .requires(source -> source.hasPermission(PERMISSION))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.TRAPTEST))
                         .then(Commands.literal("clear").executes(context -> {
                             TrapPreviews.stop(context.getSource().getPlayerOrException().getUUID());
                             return 1;

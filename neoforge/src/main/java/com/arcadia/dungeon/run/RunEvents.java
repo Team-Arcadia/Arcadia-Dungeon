@@ -10,6 +10,8 @@ import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -31,6 +33,19 @@ public final class RunEvents {
                 event.setCanceled(true);
             }
         }));
+        // Filet face aux mods de tombe ou de réanimation passés avant nous sur la mort : un joueur en partie ne lâche
+        // ni objet (kit de classe, pièces de donjon) ni expérience hors de l'instance.
+        bus.addListener(EventPriority.HIGHEST, (LivingDropsEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && manager.isInside(player)) {
+                event.getDrops().clear();
+                event.setCanceled(true);
+            }
+        });
+        bus.addListener(EventPriority.HIGHEST, (LivingExperienceDropEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && manager.isInside(player)) {
+                event.setCanceled(true);
+            }
+        });
         bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 manager.onLogin(player);
@@ -72,7 +87,9 @@ public final class RunEvents {
                 return;
             }
             String command = event.getParseResults().getReader().getString();
-            if (manager.runOf(player.getUUID()).map(run -> run.definition().blocksCommand(command)).orElse(false)) {
+            RunInstance run = manager.runOf(player.getUUID()).orElse(null);
+            if (run != null && com.arcadia.dungeon.server.CommandPolicy.refused(run.definition(), command,
+                    event.getParseResults().getContext().getSource())) {
                 event.setCanceled(true);
                 player.sendSystemMessage(RunManager.message("command_blocked"));
             }

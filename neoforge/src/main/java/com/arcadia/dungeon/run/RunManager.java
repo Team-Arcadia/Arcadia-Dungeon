@@ -68,6 +68,8 @@ public final class RunManager {
     private RunInstance flushing;
     /** Vrai pendant un déplacement voulu par le mod : la protection le laisse passer. */
     private boolean travelling;
+    /** Plafond des parties simultanées et file d'attente des lobbies. */
+    private final RunQueue queue = new RunQueue();
 
     public RunManager(DataRegistry<ClassDefinition> classes, DataRegistry<DungeonDefinition> dungeons,
                       KitRegistry kits, DungeonBuilder builder, InstanceCleaner cleaner) {
@@ -200,6 +202,16 @@ public final class RunManager {
         if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
             return RunAnswer.PEACEFUL;
         }
+        // Toutes les parties sont prises : le lobby prêt à partir attend son tour (RunQueue).
+        if (run.phase() == RunPhase.LOBBY && player.getUUID().equals(run.run().host())
+                && run.run().playerCount() >= run.definition().players().min() && queue.full(runs, player.server)) {
+            RunAnswer queued = queue.enqueue(run);
+            if (queued == RunAnswer.QUEUED) {
+                broadcast(run, message("queued", queue.position(run)));
+            }
+            return queued;
+        }
+        queue.remove(run);
         RunAnswer answer = RunAnswer.of(run.run().start(player.getUUID()));
         flush(run);
         return answer;
@@ -327,6 +339,7 @@ public final class RunManager {
 
     private void tickRuns(MinecraftServer server) {
         this.server = server;
+        queue.tick(this, runs, server);
         ticking.clear();
         ticking.addAll(runs);
         for (int r = 0; r < ticking.size(); r++) {
@@ -374,6 +387,7 @@ public final class RunManager {
                     run.definition().id(), run.run().seed(), run.run().playerCount());
         }
         runs.clear();
+        queue.clear();
         byPlayer.clear();
         extraPlayers.clear();
         flushing = null;

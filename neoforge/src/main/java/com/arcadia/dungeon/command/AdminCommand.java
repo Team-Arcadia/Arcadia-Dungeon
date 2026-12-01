@@ -31,7 +31,8 @@ public final class AdminCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, AdminService admin) {
         dispatcher.register(Commands.literal("arcadia_dungeon")
                 .then(Commands.literal("admin")
-                        .requires(source -> source.hasPermission(AdminService.PERMISSION))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             if (!admin.open(player)) {
@@ -58,7 +59,8 @@ public final class AdminCommand {
                                                         context.getSource().getTextName()),
                                                         "arcadia_dungeon.command.admin.reset"))))))
                 .then(Commands.literal("cheat")
-                        .requires(source -> source.hasPermission(AdminService.PERMISSION))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.literal("level").then(amount(admin, CheatAction.LEVEL_SET, 1,
                                         Levels.MAX_LEVEL, true)))

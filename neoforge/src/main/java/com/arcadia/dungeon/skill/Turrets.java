@@ -184,7 +184,13 @@ public final class Turrets {
         return list;
     }
 
+    /**
+     * Vrai pour une tourelle. L'ancienne marque (porte-armure, données persistantes) n'est lue que sur un porte-armure
+     * d'une dimension du mod : jamais de table créée sur les autres entités du serveur.
+     */
     public static boolean isTurret(Entity entity) {
-        return entity instanceof TurretEntity || entity.getPersistentData().getBoolean(TAG);
+        return entity instanceof TurretEntity || entity instanceof net.minecraft.world.entity.decoration.ArmorStand
+                && com.arcadia.dungeon.server.DimensionGuard.isOurDimension(entity.level().dimension())
+                && entity.getPersistentData().getBoolean(TAG);
     }
 }

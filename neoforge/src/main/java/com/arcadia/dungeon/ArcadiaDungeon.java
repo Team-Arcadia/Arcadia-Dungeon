@@ -111,6 +111,7 @@ public final class ArcadiaDungeon {
                 com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) ->
                 com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
+        com.arcadia.dungeon.server.ServerSetup.install(modBus, NeoForge.EVENT_BUS, ADMIN, EDITOR, QUESTS, LOOT);
         ModItems.register(modBus);
         com.arcadia.dungeon.block.ModBlocks.register(modBus);
         ModEntities.register(modBus);
@@ -247,13 +248,16 @@ public final class ArcadiaDungeon {
         RUNS.addListener(HUD);
         RUNS.addListener(NET);
         // Pose et casse à la main dans l'atelier : la pièce a des modifications non enregistrées.
+        // Premier test sans allocation : un éditeur en session ou la dimension des ateliers ; la boîte vient ensuite.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
-            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level
+                    && mayBeWorkshop(level, event.getPlayer())) {
                 EDITOR.onBlocksChanged(level, new BoundingBox(event.getPos()));
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.EntityPlaceEvent event) -> {
-            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level
+                    && mayBeWorkshop(level, event.getEntity())) {
                 EDITOR.onBlocksChanged(level, new BoundingBox(event.getPos()));
             }
         });
@@ -292,6 +296,13 @@ public final class ArcadiaDungeon {
         } catch (ReflectiveOperationException | LinkageError e) {
             LOGGER.error("Intégration ArcadiaBuild indisponible", e);
         }
+    }
+
+    /** Une modification de blocs qui peut toucher un atelier : dimension des ateliers, ou joueur en session. */
+    private static boolean mayBeWorkshop(ServerLevel level, net.minecraft.world.entity.Entity actor) {
+        return level.dimension() == com.arcadia.dungeon.world.DungeonDimension.KEY
+                || actor instanceof net.minecraft.server.level.ServerPlayer player
+                && EDITOR.session(player.getUUID()).isPresent();
     }
 
     public static EditorService editor() {

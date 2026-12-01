@@ -345,7 +345,7 @@ public final class ConfiguratorGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         enemy.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         if (run != null) {
-            enemy.getPersistentData().putUUID(MobSpawner.TAG, run);
+            com.arcadia.dungeon.server.EntityMarks.markRun(enemy, run);
         }
         EventHooks.finalizeMobSpawn(enemy, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         enemy.setNoAi(false);
