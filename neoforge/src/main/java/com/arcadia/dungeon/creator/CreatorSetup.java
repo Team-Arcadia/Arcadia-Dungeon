@@ -31,6 +31,39 @@ import java.util.function.Consumer;
 public final class CreatorSetup {
 
     private static CreatorService service;
+    /** Donjons créés portés par les datapacks ({@code dungeon_created/<nom>.json}, écrits par l'export). */
+    private static final DataRegistry<com.arcadia.dungeon.core.creator.CreatedDungeon> PACK_CREATED =
+            new DataRegistry<>("dungeon_created", CreatorSetup::parseCreated, created -> java.util.List.of());
+
+    /** Donjons créés des datapacks. */
+    public static DataRegistry<com.arcadia.dungeon.core.creator.CreatedDungeon> packCreated() {
+        return PACK_CREATED;
+    }
+
+    /**
+     * Fichier {@code data/<ns>/dungeon_created/<nom>.json} : le donjon s'appelle {@code <ns>:created/<nom>} ; lecture
+     * tolérante du Créateur, nom et modèle exigés.
+     */
+    public static com.arcadia.dungeon.core.creator.CreatedDungeon parseCreated(String fileId, String json) {
+        net.minecraft.resources.ResourceLocation file = net.minecraft.resources.ResourceLocation.tryParse(fileId);
+        if (file == null || file.getPath().contains("/")) {
+            throw new com.arcadia.dungeon.core.json.DataException("nom de fichier attendu sans dossier");
+        }
+        try {
+            com.google.gson.JsonObject object = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+            object.addProperty("id", file.getNamespace() + ":created/" + file.getPath());
+            var created = com.arcadia.dungeon.core.creator.CreatedDungeon.fromJson(object);
+            String problem = com.arcadia.dungeon.core.creator.CreatedDungeon.nameProblem(created.name());
+            if (problem != null || !com.arcadia.dungeon.core.json.Identifiers.isNamespaced(created.template())) {
+                throw new com.arcadia.dungeon.core.json.DataException(problem != null ? problem : "modèle invalide");
+            }
+            return created;
+        } catch (com.arcadia.dungeon.core.json.DataException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new com.arcadia.dungeon.core.json.DataException("donjon créé illisible : " + e.getMessage());
+        }
+    }
     /** Branché par le client ; rien côté serveur dédié. */
     private static volatile Consumer<CreatorPlan> clientSink = plan -> {};
 
@@ -46,7 +79,7 @@ public final class CreatorSetup {
 
     public static void install(IEventBus modBus, RunManager runs, KitRegistry kits,
                                DataRegistry<DungeonDefinition> dungeons, DataRegistry<DungeonLoot> loot) {
-        service = new CreatorService(runs, kits, dungeons, loot);
+        service = new CreatorService(runs, kits, dungeons, loot, PACK_CREATED);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar(Network.VERSION);
             registrar.playToServer(CreatorAction.TYPE, CreatorAction.CODEC,
@@ -59,6 +92,7 @@ public final class CreatorSetup {
                     (message, context) -> clientSink.accept(message));
         });
         IEventBus game = NeoForge.EVENT_BUS;
+        game.addListener((net.neoforged.neoforge.event.AddReloadListenerEvent event) -> event.addListener(PACK_CREATED));
         game.addListener((ServerStartedEvent event) -> service.start(event.getServer()));
         game.addListener((ServerStoppedEvent event) -> service.stop());
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> service.onLogout(event.getEntity().getUUID()));

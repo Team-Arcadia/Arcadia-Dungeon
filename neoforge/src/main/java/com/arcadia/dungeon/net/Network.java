@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "17";
+    public static final String VERSION = "18";
 
     private Network() {}
 

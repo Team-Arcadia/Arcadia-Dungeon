@@ -368,6 +368,8 @@ public final class AdminService {
             return Result.invalid("joueur inconnu");
         }
         quests.resetLog(server, player);
+        com.arcadia.dungeon.archive.ChangeLog.note(com.arcadia.dungeon.archive.ChangeLog.PLAYER, player.toString(),
+                "reset_progress", by, "", "");
         ArcadiaDungeon.LOGGER.info("admin event=reset_player by={} player={}", by, player);
         return Result.OK;
     }
@@ -432,6 +434,14 @@ public final class AdminService {
         if (!result.ok()) {
             return result;
         }
+        String kind = switch (event) {
+            case "save", "delete", "restore" -> com.arcadia.dungeon.archive.ChangeLog.QUEST;
+            case "line" -> com.arcadia.dungeon.archive.ChangeLog.LINE;
+            default -> com.arcadia.dungeon.archive.ChangeLog.SETTING;
+        };
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(kind,
+                kind.equals(com.arcadia.dungeon.archive.ChangeLog.SETTING)
+                        ? (event.equals("renew") ? "generation" : event) : target);
         try {
             store.save(server, next);
         } catch (IOException e) {
@@ -439,6 +449,7 @@ public final class AdminService {
             return new Result(Answer.FAILED, e.getMessage() == null ? "écriture impossible" : e.getMessage());
         }
         apply(server);
+        pending.done(server, by, event);
         ArcadiaDungeon.LOGGER.info("admin event={} by={} target={}", event, by, target);
         return result;
     }

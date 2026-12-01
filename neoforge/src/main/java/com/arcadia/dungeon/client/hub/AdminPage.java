@@ -13,10 +13,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Onglet Administration (opérateurs) : sept sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
+ * Onglet Administration (opérateurs) : neuf sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
  * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage), Triche (niveau, rouages, talents,
  * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne), Butin (tables de butin des coffres, simulateur),
- * Ennemis et Donjons (réglages des définitions du datapack, gardés avec le monde). L'onglet n'est montré qu'aux
+ * Ennemis et Donjons (réglages des définitions du datapack, gardés avec le monde), Export (datapack, import) et
+ * Historique (modifications, annulation). L'onglet n'est montré qu'aux
  * opérateurs ; le serveur revérifie la permission à chaque demande et renvoie l'état, avec sa réponse, affichée en
  * haut à droite quelques secondes.
  */
@@ -29,23 +30,29 @@ public final class AdminPage extends HubPage {
     public static final int LOOT = 4;
     public static final int ENEMIES = 5;
     public static final int DUNGEONS = 6;
+    public static final int EXPORT = 7;
+    public static final int HISTORY = 8;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
     private static final String[] SECTIONS = {"arcadia_dungeon.admin.section.quests",
             "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues",
             "arcadia_dungeon.admin.section.cheats", "arcadia_dungeon.admin.section.loot",
-            "arcadia_dungeon.admin.section.enemies", "arcadia_dungeon.admin.section.dungeons"};
+            "arcadia_dungeon.admin.section.enemies", "arcadia_dungeon.admin.section.dungeons",
+            "arcadia_dungeon.admin.section.export", "arcadia_dungeon.admin.section.history"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
             new AdminDialoguesView(this), new AdminCheatView(this), new AdminLootView(this),
-            new AdminEnemiesView(this), new AdminDungeonsView(this)};
+            new AdminEnemiesView(this), new AdminDungeonsView(this), new AdminExportView(this),
+            new AdminHistoryView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
     private boolean contentRequested;
     private com.arcadia.dungeon.net.ContentState contentAnswered;
     private long answeredAt;
+    /** Fin des boutons de section : le libellé de droite ne les recouvre pas (la réponse, brève, peut). */
+    private int barEnd;
     private Component answer = Component.empty();
     private int answerColor = Theme.TEXT_DIM;
 
@@ -78,6 +85,7 @@ public final class AdminPage extends HubPage {
                     .accent(Theme.WARM));
             bx += bw + 3;
         }
+        barEnd = bx;
         AdminState admin = ClientState.INSTANCE.admin();
         if (admin == null) {
             return;
@@ -175,6 +183,14 @@ public final class AdminPage extends HubPage {
         return (AdminDungeonsView) views[DUNGEONS];
     }
 
+    public AdminExportView exportView() {
+        return (AdminExportView) views[EXPORT];
+    }
+
+    public AdminHistoryView historyView() {
+        return (AdminHistoryView) views[HISTORY];
+    }
+
     public AdminDialoguesView dialoguesView() {
         return (AdminDialoguesView) views[DIALOGUES];
     }
@@ -198,6 +214,7 @@ public final class AdminPage extends HubPage {
         }
         noteContent(ClientState.INSTANCE.content());
         long age = System.currentTimeMillis() - answeredAt;
+        int room = x + w - barEnd - 10;
         if (answeredAt > 0 && age < ANSWER_MS) {
             float alpha = age > ANSWER_MS - 800 ? (ANSWER_MS - age) / 800f : 1;
             int maxW = w / 2;
@@ -207,7 +224,7 @@ public final class AdminPage extends HubPage {
             g.fill(tx - 6, y, x + w, y + BAR, Theme.alpha(Theme.GLASS, alpha));
             g.fill(tx - 6, y + BAR - 1, x + w, y + BAR, Theme.alpha(answerColor, alpha * 0.8f));
             Draw.line(g, font, text, tx, y + 4, maxW, Theme.alpha(answerColor, Math.max(0.1f, alpha)));
-        } else {
+        } else if (font.width(Component.translatable("arcadia_dungeon.admin.operator")) < room) {
             Draw.right(g, font, Component.translatable("arcadia_dungeon.admin.operator"), x + w - 2, y + 4,
                     Theme.TEXT_FAINT);
         }
@@ -242,5 +259,7 @@ public final class AdminPage extends HubPage {
     void closed() {
         requested = false;
         contentRequested = false;
+        exportView().closed();
+        historyView().closed();
     }
 }

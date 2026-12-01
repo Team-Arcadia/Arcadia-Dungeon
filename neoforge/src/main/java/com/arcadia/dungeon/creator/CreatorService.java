@@ -43,6 +43,7 @@ public final class CreatorService {
     private final KitRegistry kits;
     private final DataRegistry<DungeonDefinition> dungeons;
     private final DataRegistry<DungeonLoot> loot;
+    private final DataRegistry<CreatedDungeon> packCreated;
     private final CreatorStore store = new CreatorStore();
     private final CreatorTests tests;
     private final RateLimiter previews = new RateLimiter(2);
@@ -51,11 +52,16 @@ public final class CreatorService {
     private BiConsumer<ServerPlayer, CustomPacketPayload> sender = PacketDistributor::sendToPlayer;
 
     public CreatorService(RunManager runs, KitRegistry kits, DataRegistry<DungeonDefinition> dungeons,
-                          DataRegistry<DungeonLoot> loot) {
+                          DataRegistry<DungeonLoot> loot, DataRegistry<CreatedDungeon> packCreated) {
         this.runs = runs;
         this.kits = kits;
         this.dungeons = dungeons;
         this.loot = loot;
+        this.packCreated = packCreated;
+        packCreated.onLoad(() -> {
+            dungeons.merge();
+            loot.merge();
+        });
         this.tests = new CreatorTests(runs, loot::merge);
         dungeons.addLayer(this::withCreated);
         loot.addLayer(this::withCreatedLoot);
@@ -175,6 +181,8 @@ public final class CreatorService {
         if (problem == null) {
             problem = playable(player.server, spec);
         }
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(
+                com.arcadia.dungeon.archive.ChangeLog.CREATED, id);
         if (problem == null && !store.put(player.server, new CreatedDungeon(id, name.strip(), template, spec))) {
             problem = "arcadia_dungeon.creator.write_failed";
         }
@@ -184,18 +192,22 @@ public final class CreatorService {
         CreatorLayouts.put(id, spec);
         dungeons.merge();
         loot.merge();
+        pending.done(player.server, player.getGameProfile().getName(), "save");
         ArcadiaDungeon.LOGGER.info("Créateur : donjon {} enregistré par {}", id, player.getGameProfile().getName());
         return reply(player, CreatorPlan.SAVED, "arcadia_dungeon.creator.saved", spec, name, template, false, -1);
     }
 
     private int delete(ServerPlayer player, CreatorSpec spec, String name, String template) {
         String id = CreatedDungeon.idFor(name);
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(
+                com.arcadia.dungeon.archive.ChangeLog.CREATED, id);
         if (id.isEmpty() || !store.remove(player.server, id)) {
             return reply(player, CreatorPlan.REFUSED, "arcadia_dungeon.creator.unknown", spec, name, template, false, -1);
         }
         CreatorLayouts.remove(id);
         dungeons.merge();
         loot.merge();
+        pending.done(player.server, player.getGameProfile().getName(), "delete");
         return reply(player, CreatorPlan.DELETED, "arcadia_dungeon.creator.deleted", spec, "", template, false, -1);
     }
 
@@ -205,6 +217,54 @@ public final class CreatorService {
             return reply(player, CreatorPlan.REFUSED, "arcadia_dungeon.creator.unknown", spec, name, template, false, -1);
         }
         return reply(player, CreatorPlan.OK, "", normalize(dungeon.spec()), dungeon.name(), dungeon.template(), true, -1);
+    }
+
+    /**
+     * Met un donjon créé dans l'état voulu (import, annulation) : {@code dungeon} null le retire. Mêmes contrôles que
+     * l'enregistrement (nom, modèle, limite, plan jouable). {@code null} si fait, sinon la raison.
+     */
+    public String setCreated(MinecraftServer server, String id, CreatedDungeon dungeon, String by, String action) {
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(
+                com.arcadia.dungeon.archive.ChangeLog.CREATED, id);
+        if (dungeon == null) {
+            if (!store.all().containsKey(id)) {
+                return null;
+            }
+            if (!store.remove(server, id)) {
+                return "arcadia_dungeon.creator.write_failed";
+            }
+            CreatorLayouts.remove(id);
+        } else {
+            String problem = CreatedDungeon.nameProblem(dungeon.name());
+            if (problem == null && (!id.equals(dungeon.id()) || !id.startsWith(CreatedDungeon.PREFIX))) {
+                problem = "identifiant de donjon créé invalide « " + id + " »";
+            }
+            if (problem == null && dungeons.get(dungeon.template()).isEmpty()) {
+                problem = "arcadia_dungeon.creator.no_template";
+            }
+            if (problem == null && !store.all().containsKey(id) && store.all().size() >= CreatorStore.MAX_DUNGEONS) {
+                problem = "arcadia_dungeon.creator.too_many";
+            }
+            if (problem == null && dungeons.baseIds().contains(ResourceLocation.parse(id))) {
+                problem = "arcadia_dungeon.creator.taken";
+            }
+            CreatorSpec spec = problem == null ? normalize(dungeon.spec()) : null;
+            if (problem == null) {
+                problem = playable(server, spec);
+            }
+            if (problem == null && !store.put(server, new CreatedDungeon(id, dungeon.name().strip(),
+                    dungeon.template(), spec))) {
+                problem = "arcadia_dungeon.creator.write_failed";
+            }
+            if (problem != null) {
+                return problem;
+            }
+            CreatorLayouts.put(id, spec);
+        }
+        dungeons.merge();
+        loot.merge();
+        pending.done(server, by, action);
+        return null;
     }
 
     /** Plan jouable : réglages relus, plan obtenu, structures présentes. {@code null} si oui, sinon la raison. */
@@ -281,8 +341,20 @@ public final class CreatorService {
 
     // ---------------------------------------------------------------- couches des registres
 
+    /** Donjons créés du monde, puis ceux des datapacks (le monde passe devant). */
+    private List<CreatedDungeon> created() {
+        List<CreatedDungeon> all = new ArrayList<>(store.all().values());
+        for (CreatedDungeon d : packCreated.all()) {
+            if (!store.all().containsKey(d.id())) {
+                all.add(d);
+                CreatorLayouts.put(d.id(), d.spec());
+            }
+        }
+        return all;
+    }
+
     private Map<ResourceLocation, DungeonDefinition> withCreated(Map<ResourceLocation, DungeonDefinition> entries) {
-        for (CreatedDungeon d : store.all().values()) {
+        for (CreatedDungeon d : created()) {
             ResourceLocation id = ResourceLocation.tryParse(d.id());
             ResourceLocation template = ResourceLocation.tryParse(d.template());
             DungeonDefinition model = template == null ? null : entries.get(template);
@@ -300,7 +372,7 @@ public final class CreatorService {
 
     private Map<ResourceLocation, DungeonLoot> withCreatedLoot(Map<ResourceLocation, DungeonLoot> entries) {
         Map<String, String> templates = new java.util.HashMap<>(tests.templates());
-        store.all().values().forEach(d -> templates.put(d.id(), d.template()));
+        created().forEach(d -> templates.put(d.id(), d.template()));
         templates.forEach((id, template) -> {
             ResourceLocation key = ResourceLocation.tryParse(id);
             ResourceLocation from = ResourceLocation.tryParse(template);

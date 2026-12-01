@@ -170,6 +170,8 @@ final class CheatService {
             }
         }
         String who = target.getGameProfile().getName();
+        com.arcadia.dungeon.archive.ChangeLog.note(com.arcadia.dungeon.archive.ChangeLog.CHEAT, who,
+                String.valueOf(action.kind()), by, "", String.valueOf(detail));
         ArcadiaDungeon.LOGGER.info("admin event=cheat kind={} by={} target={} ({}) detail={}", action.kind(), by, who,
                 id, detail);
         refresh(target);

@@ -227,6 +227,11 @@ Le Créateur assemble un donjon entier à partir d'un kit, montre son plan, le f
 - `./gradlew :neoforge:runGameTestServer --offline -Pgametests=creator` : `CreatorGameTests` (plan = génération pour une seed et changement de seed, manuel valide et refusé, partie test aller et retour avec nettoyage, donjon créé enregistré, listé et joué puis supprimé, non-opérateur refusé).
 - `./gradlew :neoforge:runSelfTest --offline -Pselftest=creator` : captures `creator-plan`, `creator-plan-seed`, `creator-manuel`, `creator-partie-test`, `creator-retour`.
 
+### Export et historique
+
+- Chaque pièce enregistrée par l'éditeur, chaque donjon créé enregistré ou supprimé est gardé dans l'historique du monde (section Historique du menu d'administration, [ADMINISTRATION.md](ADMINISTRATION.md#historique)) ; un donjon créé s'annule depuis l'historique (même contrôles que l'enregistrement), une pièce non (structure).
+- `/arcadia_dungeon export <nom> créés|kits` : donjons créés en `data/<ns>/dungeon_created/<nom>.json` (relus par le mod depuis n'importe quel datapack, nom `<ns>:created/<nom>`, le monde passe devant) ; kits modifiés copiés depuis `datapacks/arcadia_dungeon_kits`. L'import ramène les donjons créés dans le monde ; les kits restent dans le pack.
+
 ### Limites
 
 - Pas de maquette 3D dans le monde : seulement le plan 2D.

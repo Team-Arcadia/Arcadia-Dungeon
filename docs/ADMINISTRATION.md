@@ -45,6 +45,39 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 
 ![Onglet Triche](images/admin/admin-triche.png)
 
+- **Export** (ajoutée le 01/12/2026) : à gauche, export des réglages du monde en datapack : nom du pack (lettres, chiffres, `_` et `-`, 48 au plus), espace de noms (`arcadia_dungeon` par défaut), contenu (Tout, Butin, Ennemis, Donjons, Quêtes, Donjons créés, Kits), Exporter. À droite, les exports trouvés (dossiers `datapacks/<nom>` du monde marqués comme exports, archives `arcadia_dungeon_exports/<nom>.zip` du serveur) ; « Importer comme surcouche du monde » (second clic). Réponse en bas : lancé, puis terminé avec le nombre de fichiers et ce qui a été écrit, ou la raison du refus.
+- **Historique** (ajoutée le 01/12/2026) : toutes les modifications du monde, la plus récente d'abord, 12 par page (◀ ▶), filtres Genre et Auteur (clic : la valeur suivante). Ligne : date, auteur, action, élément, genre. La modification choisie montre son état avant et après (JSON résumé, « celui du datapack » quand rien n'était réglé, « retiré ») et, si elle s'annule, « Annuler cette modification » (second clic).
+
+![Section Export](images/admin/export-datapack.png)
+
+![Section Historique](images/admin/historique.png) ![Modification annulée](images/admin/historique-annule.png)
+
+## Export en datapack
+
+`/arcadia_dungeon export <nom> [tout|butin|ennemis|donjons|quêtes|créés|kits] [namespace]` (opérateurs ; `quetes`, `crees` sans accents acceptés ; par défaut `tout` et `arcadia_dungeon`), ou la section Export.
+
+- **Écrit** : `<monde>/datapacks/<nom>/` (pack.mcmeta au `pack_format` de la version, 48 pour 1.21.1 ; `arcadia_dungeon_export.json` qui le marque comme export) et `arcadia_dungeon_exports/<nom>.zip` à la racine du serveur. Un dossier `datapacks/<nom>` qui n'est pas un export du mod n'est jamais remplacé ; un export du même nom l'est (préparé à côté puis déplacé).
+- **Contenu**, au format des dossiers que le mod lit :
+  - quêtes du monde : `data/<ns>/dungeon_quest/<nom>.json` ; répliques réécrites : l'arbre du datapack avec la clé `arcadia_dungeon_admin.line` et le texte en `fallback` (`dungeon_dialogue`) ;
+  - tables de butin des coffres : `dungeon_chest_loot` ; ennemis : `dungeon_enemy` ; donjons : `dungeon` ;
+  - quêtes et tables retirées : `data/<ns>/dungeon_removed/<nom du pack>.json` (`{"schema_version": 1, "quests": [...], "chest_loot": [...]}`), nouveau dossier lu par le mod : ce qu'il nomme est ôté des autres packs ;
+  - donjons créés : `data/<ns>/dungeon_created/<nom>.json` (réglages du Créateur, sans identifiant : le donjon s'appelle `<ns>:created/<nom>`), nouveau dossier lu par le mod, à côté de ceux du monde (le monde passe devant) ;
+  - kits modifiés par l'éditeur : les fichiers de `datapacks/arcadia_dungeon_kits/data` copiés tels quels.
+- **Rechargé seul**, surcouches vidées, le pack redonne exactement le même contenu (vérifié par les GameTests). Les réglages de renouvellement (heure, nombre, génération) ne sont pas du contenu : non exportés.
+- **Autre espace de noms** (partager sans écraser) : quêtes, tables, donjons et donjons créés sont renommés `<ns>:<chemin>` (un donjon emporte son `dungeon_loot`, un donjon créé suit son modèle renommé) ; ennemis (identifiant de l'entité), répliques, retraits et kits ne peuvent pas être renommés : laissés de côté, chacun avec une note dans la réponse.
+- **Sans bloquer le serveur** : le contenu est préparé sur le thread serveur (quelques centaines de petits JSON), les fichiers et l'archive sont écrits ailleurs ; la réponse arrive en jeu à la fin (chat pour la commande, section Export). Un seul export ou import à la fois.
+
+## Import
+
+`/arcadia_dungeon import <nom>` ou « Importer » : le pack `datapacks/<nom>` s'il est un export, sinon `arcadia_dungeon_exports/<nom>.zip`. Lecture hors du thread serveur, bornée : 512 fichiers, 64 Kio par fichier, 4 Mio en tout ; un chemin d'archive avec `..`, une racine, une majuscule ou un caractère hors `a-z 0-9 _ . / -` refuse l'archive entière. Chaque élément passe ensuite par le service habituel (mêmes contrôles que le menu : lecture stricte, registres, limites), est écrit dans la configuration du monde et gardé dans l'historique (action `import`). Ennemis et donjons : seulement ceux que le datapack connaît ; donjons créés : ramenés à `arcadia_dungeon:created/<nom>`. Les kits et structures restent dans le pack (pas de surcouche possible). Réponse : appliqués, refusés et les trois premières raisons.
+
+## Historique
+
+- **Gardé** : chaque modification qui change un élément : quête (écrite, supprimée, rendue), réplique, réglage (heure, nombre, renouvellement forcé), table de butin, ennemi, donjon, donjon créé (enregistré, supprimé), import ; pour mémoire seulement : pièce enregistrée par l'éditeur, triche, progression d'un joueur oubliée, export. Entrée : numéro, date, auteur (opérateur, source de la commande), genre, élément, action, état avant et après (texte canonique : `{"set": …}` au format du datapack, `{"removed": true}`, vide : rien de réglé).
+- **Fichier** : `serverconfig/arcadia_dungeon-history.jsonl` du monde, une ligne JSON par modification, ajoutée à la fin. **Rotation** : à 500 lignes, le fichier devient `arcadia_dungeon-history.1.jsonl` (l'ancien `.1` est oublié) ; 1 000 modifications consultables au plus. Un état de plus de 8 192 caractères est tronqué et la modification ne s'annule plus. Une ligne illisible est écartée au démarrage (signalée dans le journal).
+- **Annuler** : remet l'état d'avant par le service habituel (mêmes contrôles), seulement si l'élément est encore dans l'état d'après : sinon « l'élément a été modifié depuis : annulation refusée ». L'annulation est elle-même gardée (action `undo`, numéro annulé) et s'annule à son tour. Ne s'annulent pas : triches, pièces de l'éditeur, renouvellement forcé, exports.
+- Journal du serveur : `history event=recorded|undo`, `export event=written|failed`, `import event=applied`, `archive event=denied`.
+
 ## Règles
 
 - **Validation** : la quête part en JSON au format de `dungeon_quest` et passe par la même lecture stricte que le datapack (champs inconnus, bornes, types), puis par les registres : entité visée existante et créature, objets existants, donjon connu, effet de compétence connu. Heure 0 à 23, quêtes du jour 1 à 6, réplique de 1 à 320 caractères sans code de couleur. Un refus ne change rien.
@@ -55,6 +88,8 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 - **Renouvellement forcé** : la génération du tirage augmente (nouvelle graine, toujours déterministe jour × joueur × génération) ; tous les journaux gardés reçoivent de nouvelles quêtes du jour, à accepter de nouveau.
 - **Limites** : 128 quêtes écrites, 128 retraits, 256 répliques.
 - **Butin** : permission revérifiée (un non-opérateur n'obtient rien, pas même l'état), une demande tous les 4 ticks (« trop rapide » sinon) ; table lue par la même lecture stricte que le datapack (JSON de 6 000 caractères au plus), puis objets et modèles de pièces connus, emplacement pourvu ; identifiant de 64 caractères au plus ; simulation bornée (1 à 500 ouvertures, profondeur 0 à 64, joueurs 1 à 16, allure connue, donjon avec butin de coffre). Gardé dans un fichier à part, `serverconfig/arcadia_dungeon-loot.json` (même écriture sûre, même mise de côté d'un fichier illisible) ; journal `loot_admin event=save|delete|restore by=<opérateur> table=<id>`.
+
+- **Export, import et historique** : permission revérifiée à chaque demande (un non-opérateur n'obtient rien, pas même l'état), une demande tous les 4 ticks ; nom de pack `[a-z0-9][a-z0-9_-]{0,47}` hors noms réservés (`arcadia_dungeon_kits`, noms de périphériques de Windows…), espace de noms `[a-z0-9_.-]{1,32}` sans `..` ni `minecraft` ; refusés entiers, jamais « réparés » ; chaque chemin écrit est vérifié dans le dossier prévu.
 
 ### Ennemis et donjons
 
@@ -86,7 +121,7 @@ Ennemis et donjons : `serverconfig/arcadia_dungeon-content.json` du monde, même
   "dungeons": { "arcadia_dungeon:sanctum": { "schema_version": 1, "difficulty": { "health": 1.5, "damage": 1, "loot": 2 }, "...": "..." } } }
 ```
 
-## Réseau (version 13)
+## Réseau (version 13, puis 17 et 18)
 
 | Sens | Message | Contenu |
 |---|---|---|
@@ -107,6 +142,13 @@ Ennemis et donjons (protocole en version 17, 01/12/2026) :
 | C → S | `ContentAction` | état, régler / rendre un ennemi ou un donjon (JSON de 4 096 caractères au plus), poser / retirer les ennemis d'essai ; bornes au décodage |
 | S → C | `ContentState` | réponse et raison, ennemis et donjons en vigueur (JSON et source : pack, monde, écarté ; 64 au plus), kits, boss possibles, ennemis d'essai vivants (8 au plus) ; aux seuls opérateurs |
 
+Export et historique (protocole en version 18, 01/12/2026) :
+
+| Sens | Message | Contenu |
+|---|---|---|
+| C → S | `ArchiveAction` | état, exporter (nom et espace de noms de 64 caractères au plus, catégorie 0 à 6), importer, page de l'historique (genre, auteur, page 0 à 10 000), annuler (numéro) ; bornes au décodage |
+| S → C | `ArchiveState` | réponse et raison, export ou import en cours, packs importables (64 au plus), page de 12 modifications (avant et après résumés à 160 caractères), pages, total, genres et auteurs ; aux seuls opérateurs |
+
 `TalentState` accepte désormais jusqu'à 120 points disponibles (niveaux et points donnés en plus).
 
 ## Code
@@ -121,11 +163,15 @@ Ennemis et donjons (protocole en version 17, 01/12/2026) :
 
 - Butin : `admin.LootAdminService`, `gear.ChestTables` ; client `AdminLootView`, `AdminLootEntries`, `AdminLootSim`, `AdminLootDraft` ; GameTests `ChestTableGameTests` (`-Pgametests=chests` : non-opérateur refusé, données fausses refusées, table du monde gardée et appliquée, table par défaut = ancien butin, simulateur borné) ; auto-test `-Pselftest=loot`.
 
+- Export et historique : `core.archive` (`HistoryLog` : fichier, rotation, pages ; `HistoryEntry` ; `ArchiveNames` : noms sûrs ; `PackRemovals` : retraits portés par un pack ; JUnit `ArchiveTest`) ; `archive` : `ArchiveSetup` (payloads, commandes, dossier `dungeon_removed`), `ArchiveService` (permission, fréquence, export et import hors du thread serveur, annulation), `DatapackExport`, `DatapackImport`, `ChangeLog` (avant / après autour de chaque écriture des services), `Elements` (état d'un élément, remise d'un état) ; `DataRegistry` : `useRemovals`, `onLoad`, `fresh`, `load`, `scan` ; `CreatorSetup.packCreated` (dossier `dungeon_created`) ; client `AdminExportView`, `AdminHistoryView`, `AdminArchiveAnswer`. GameTests `ExportGameTests` (`-Pgametests=export` : aller-retour export → rechargement seul = même contenu, puis import = même contenu, autre espace de noms, noms et archive malveillants refusés, pack étranger jamais remplacé, non-opérateur refusé, export hors du thread avec réponse, historique gardé, annulation sûre et refusée si modifié depuis, rotation, paquets) ; auto-test `-Pselftest=export` (captures `export-datapack`, `historique`, `historique-confirmer`, `historique-annule`).
+
 ![Réplique réécrite](images/admin/admin-dialogues.png)
 
 ![Écran Butin](images/loot/butin-table.png) ![Simulateur](images/loot/butin-simulateur.png)
 
 ## Non vérifié
+
+Export et historique : pack exporté chargé par un vrai `/reload` ou un autre serveur (le test relit les dossiers comme le fait le rechargement, sans le lancer), gros export (des centaines de tables) chronométré, clics et saisie réels dans les sections, import d'une archive écrite à la main, plusieurs opérateurs qui exportent en même temps (le second est refusé : « déjà en cours »).
 
 Ennemis et donjons : jamais joués ; clics et saisie réels dans les fiches, nom libre d'un donjon vu dans le hub et la barre du boss, partie lancée avec un nombre de salles réglé, ennemi d'essai sur un serveur dédié, fiche à 7 attaques (régent) sur un écran étroit.
 

@@ -312,6 +312,9 @@ public final class ContentService {
         if (!result.ok()) {
             return result;
         }
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(
+                event.startsWith("enemy") ? com.arcadia.dungeon.archive.ChangeLog.ENEMY
+                        : com.arcadia.dungeon.archive.ChangeLog.DUNGEON, target);
         try {
             store.save(server, next);
         } catch (IOException e) {
@@ -320,6 +323,7 @@ public final class ContentService {
             return new Result(Answer.FAILED, e.getMessage() == null ? "écriture impossible" : e.getMessage());
         }
         apply();
+        pending.done(server, by, event.substring(event.indexOf('_') + 1));
         ArcadiaDungeon.LOGGER.info("admin event={} by={} target={}", event, by, target);
         return result;
     }

@@ -136,6 +136,9 @@ final class EditorSave {
         kits.replace(session.kit(), kit, manifest);
         session.saved(kit.piece(piece.id()), kit.version());
         session.clean();
+        com.arcadia.dungeon.archive.ChangeLog.note(com.arcadia.dungeon.archive.ChangeLog.PIECE,
+                session.kit() + " " + piece.id(), "save", player.getScoreboardName(), "",
+                "version " + kit.version());
         ArcadiaDungeon.LOGGER.info("Éditeur : {} enregistre {} {} (version {}) dans {}", player.getScoreboardName(),
                 session.kit(), piece.id(), kit.version(), pack);
         return new EditorService.Result(EditorAnswer.SAVED, "version " + kit.version());

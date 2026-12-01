@@ -146,17 +146,60 @@ public final class LootAdminService {
     }
 
     private LootAdminState change(MinecraftServer server, ServerPlayer player, String what, String id, Change change) {
+        String failed = write(server, player.getGameProfile().getName(), what, id, change);
+        return failed == null ? state(LootAdminState.SAVED, "", null) : state(LootAdminState.FAILED, clip(failed), null);
+    }
+
+    /** Écrit puis applique ; {@code null} si fait, sinon l'erreur d'écriture. Gardé dans l'historique. */
+    private String write(MinecraftServer server, String by, String what, String id, Change change) {
         ChestTableOverrides next = tables.current().copy();
         change.apply(next, id);
+        com.arcadia.dungeon.archive.ChangeLog.Pending pending = com.arcadia.dungeon.archive.ChangeLog.begin(
+                com.arcadia.dungeon.archive.ChangeLog.LOOT, id);
         try {
             tables.save(server, next);
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("loot_admin event=write_failed file={} : {}", ChestTables.path(server),
                     e.getMessage());
-            return state(LootAdminState.FAILED, clip(e.getMessage()), null);
+            return e.getMessage() == null ? "écriture impossible" : e.getMessage();
         }
-        ArcadiaDungeon.LOGGER.info("loot_admin event={} by={} table={}", what, player.getGameProfile().getName(), id);
-        return state(LootAdminState.SAVED, "", null);
+        pending.done(server, by, what);
+        ArcadiaDungeon.LOGGER.info("loot_admin event={} by={} table={}", what, by, id);
+        return null;
+    }
+
+    /**
+     * Met une table dans l'état voulu (import, annulation) : {@code json} écrit la table (mêmes contrôles que le menu),
+     * {@code removed} la retire, ni l'un ni l'autre rend celle du datapack. {@code null} si fait, sinon la raison.
+     */
+    public String setTable(MinecraftServer server, String rawId, String json, boolean removed, String by) {
+        try {
+            String id = id(rawId);
+            if (json != null) {
+                if (json.length() > ChestTableJson.MAX_JSON) {
+                    return "table trop longue";
+                }
+                ChestTable table = ChestTableJson.parse(id, json);
+                List<String> problems = tables.problems(table);
+                if (!problems.isEmpty()) {
+                    return String.join(" ; ", problems);
+                }
+                return write(server, by, "save", id, (next, key) -> next.put(table));
+            }
+            if (removed) {
+                if (tables.registry().base(id).isEmpty() && !tables.current().tables().containsKey(id)) {
+                    return "table inconnue « " + id + " »";
+                }
+                if (id.equals(ChestTable.DEFAULT_ID)) {
+                    return "la table par défaut ne se supprime pas";
+                }
+                return write(server, by, "delete", id, (next, key) -> next.remove(key,
+                        tables.registry().base(key).isPresent()));
+            }
+            return write(server, by, "restore", id, (next, key) -> next.restore(key));
+        } catch (DataException e) {
+            return e.getMessage();
+        }
     }
 
     private LootAdminState simulate(LootAdminAction action) {

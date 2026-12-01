@@ -57,6 +57,8 @@ Coffres de donjon (01/12/2026) : vrai bloc du mod `arcadia_dungeon:dungeon_chest
 
 Tables de butin des coffres (01/12/2026) : table nommée choisie par le paramètre `loot` du marqueur `chest` (liste déroulante dans la fenêtre Marqueur ; défaut `arcadia_dungeon:default` = butin d'avant, exactement), `dungeon_chest_loot/<id>.json` (pièces du donjon, objets du marqueur, entrées objet/pièce/emplacement avec poids, quantité, raretés, conditions profondeur/allure/joueurs, rouages et XP par allure) ; configuration du monde `serverconfig/arcadia_dungeon-loot.json` prioritaire, appliquée sans rechargement ; section Butin du menu d'administration (tables, entrées avec recherche d'objet et objet en main, simulateur « ouvrir 100 fois ») ; protocole réseau en version 16 ; GameTests `ChestTableGameTests` (`-Pgametests=chests`), captures `-Pselftest=loot`. Détail : [docs/BUTIN.md](docs/BUTIN.md). Vu en captures, pas encore joué.
 
+Export en datapack et historique (01/12/2026) : sections Export et Historique du menu d'administration, `/arcadia_dungeon export <nom> [tout|butin|ennemis|donjons|quêtes|créés|kits] [namespace]` et `import <nom>` (opérateurs) ; surcouches du monde, donjons créés et kits écrits au format chargé par le mod dans `<monde>/datapacks/<nom>` et `arcadia_dungeon_exports/<nom>.zip`, hors du thread serveur ; nouveaux dossiers lus `dungeon_removed` (retraits) et `dungeon_created` ; pack rechargé seul = même contenu ; import comme surcouche ; journal `serverconfig/arcadia_dungeon-history.jsonl` (rotation à 500 lignes, deux fichiers), filtres, pages, annulation refusée si l'élément a changé depuis ; protocole réseau en version 18 ; GameTests `ExportGameTests` (`-Pgametests=export`), JUnit `ArchiveTest`, captures `-Pselftest=export`. Détail : [docs/ADMINISTRATION.md](docs/ADMINISTRATION.md). Vu en captures, pas encore joué.
+
 Idées retenues et leçons : [docs/IDEES.md](docs/IDEES.md). Format des kits : [docs/KITS.md](docs/KITS.md). Recherche sur la génération : [docs/GENERATION.md](docs/GENERATION.md).
 
 ## Structure
@@ -95,6 +97,10 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=loot # écran Butin du menu d'administration et simulateur
 ./gradlew :neoforge:runGameTestServer --offline -Pgametests=spawnwaves # apparition des ennemis configurée (vagues, flux, déclencheurs, essai)
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=spawnwaves # fenêtre Marqueur des vagues, aperçu de la zone, essai sur place
+./gradlew :neoforge:runGameTestServer --offline -Pgametests=export # export en datapack (aller-retour), import, historique, annulation
+./gradlew :neoforge:runSelfTest --offline -Pselftest=export # sections Export et Historique du menu d'administration
+/arcadia_dungeon export <nom> [tout|butin|ennemis|donjons|quêtes|créés|kits] [namespace] # en jeu, opérateurs
+/arcadia_dungeon import <nom>            # en jeu : un export comme surcouche du monde
 python tools/models/generate_enemy_models.py # modèles, textures et géométries des ennemis
 python tools/models/generate_gear_icons.py # icônes des pièces d'équipement
 python tools/kit/generate_sanctum_kit.py # kit sanctum (contrôles compris)
