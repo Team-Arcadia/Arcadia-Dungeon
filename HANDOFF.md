@@ -27,6 +27,11 @@ sur le même commit (le banc fait partie de `client`).
   une construction étalée y dure 1200 ticks en médiane, 2200 au pire (≈ 1,2 à 2,4 s réelles, surtout le chargement
   asynchrone des chunks) et `eachClassKitGivesItsItem` en enchaîne 4.
 
+- Créateur (défaut venu de F2, présent aussi sur `client`) : le serveur refuse sans réponse un aperçu à moins de
+  10 ticks du précédent, le client en envoyait toutes les 3 et le clic sur une porte tout de suite : plan jamais reçu.
+  Client aligné (`CreatorClient.PREVIEW_TICKS` = intervalle serveur + 1, clic par la file des aperçus).
+- Preuve : suite complète 265/265 deux fois de suite, `-Pselftest=mist` 107/0, `-Pselftest=creator` 39/0, banc.
+
 ## Reste
 - `MarkerService.started` : 47 ms seulement à la première partie après démarrage (chargement des classes, premier
   tirage de butin de `ChestMarker` 20 ms) ; ensuite 0,2 à 1,2 ms. Non étalé (rien à gagner à chaud).
