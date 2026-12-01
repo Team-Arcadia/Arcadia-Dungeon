@@ -114,6 +114,24 @@ public final class EditorSession {
                 origin.getZ() + piece.depthBlocks() - 1);
     }
 
+    /** La pièce et un bloc autour : chunks tenus, vidée à l'ouverture et à la fermeture. */
+    BoundingBox margin() {
+        return box().inflatedBy(1);
+    }
+
+    /** Dans l'ouverture de la première porte, au sol : toujours libre dans une pièce valide. */
+    BlockPos entrance() {
+        List<com.arcadia.dungeon.core.kit.Exit> exits = piece.exits();
+        if (exits.isEmpty()) {
+            return origin.offset(piece.widthBlocks() / 2, com.arcadia.dungeon.core.kit.Doors.FLOOR + 1,
+                    piece.depthBlocks() / 2);
+        }
+        List<BlockPoint> opening = com.arcadia.dungeon.core.kit.Doors.opening(exits.getFirst());
+        // Colonne du milieu, bloc du bas (l'ordre est : le long du mur, puis la hauteur).
+        return world(opening.get((com.arcadia.dungeon.core.kit.Doors.LAST - com.arcadia.dungeon.core.kit.Doors.FIRST + 1)
+                / 2 * com.arcadia.dungeon.core.kit.Doors.HEIGHT));
+    }
+
     public BlockPoint local(BlockPos world) {
         return new BlockPoint(world.getX() - origin.getX(), world.getY() - origin.getY(), world.getZ() - origin.getZ());
     }

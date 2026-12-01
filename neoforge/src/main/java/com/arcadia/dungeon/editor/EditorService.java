@@ -1,12 +1,8 @@
 package com.arcadia.dungeon.editor;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
-import com.arcadia.dungeon.core.grid.BlockPoint;
-import com.arcadia.dungeon.core.kit.Doors;
-import com.arcadia.dungeon.core.kit.Exit;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
-import com.arcadia.dungeon.core.kit.marker.MarkerWriter;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.EditorState;
 import com.arcadia.dungeon.net.RateLimiter;
@@ -23,7 +19,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -32,11 +27,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -97,6 +90,8 @@ public final class EditorService {
     private final KitRegistry kits;
     private final BiConsumer<ServerPlayer, CustomPacketPayload> sink;
     private final Map<UUID, EditorSession> sessions = new HashMap<>();
+    /** Pièces de l'atelier en préparation (chunks puis pose étalés), avant l'ouverture de leur session. */
+    private final EditorPreparation preparing = new EditorPreparation();
     private final RateLimiter actions = new RateLimiter(ACTION_INTERVAL);
     private final RateLimiter heavy = new RateLimiter(HEAVY_INTERVAL);
     private final RateLimiter requests = new RateLimiter(REQUEST_INTERVAL);
@@ -198,6 +193,7 @@ public final class EditorService {
         if (session != null) {
             clearWorkshop(session);
         }
+        preparing.cancel(player);
         actions.forget(player);
         heavy.forget(player);
         requests.forget(player);
@@ -206,6 +202,7 @@ public final class EditorService {
     /** Arrêt du serveur : les blocs restent, la prochaine ouverture nettoie l'emplacement. */
     public void clear() {
         sessions.clear();
+        preparing.clear();
         actions.clear();
         heavy.clear();
         requests.clear();
@@ -213,10 +210,17 @@ public final class EditorService {
 
     // ---------------------------------------------------------------- sessions
 
-    /** Ouvre la pièce dans l'atelier de la dimension des donjons et y mène le joueur. */
+    /**
+     * Ouvre la pièce dans l'atelier de la dimension des donjons et y mène le joueur, sans bloquer le serveur : la
+     * réponse est {@link EditorAnswer#PREPARING} ; chunks et pose avancent dans le budget commun, puis la session
+     * s'ouvre, le joueur y est mené et reçoit l'état {@link EditorAnswer#OPENED}.
+     */
     public Result openWorkshop(ServerPlayer player, ResourceLocation kitId, String pieceId) {
         if (!mayEdit.test(player)) {
             return Result.of(EditorAnswer.NOT_ALLOWED);
+        }
+        if (preparing.preparing(player.getUUID())) {
+            return Result.of(EditorAnswer.PREPARING);
         }
         ServerLevel level = player.server.getLevel(DungeonDimension.KEY);
         if (level == null) {
@@ -224,6 +228,7 @@ public final class EditorService {
         }
         Set<Integer> used = new HashSet<>();
         sessions.values().forEach(s -> used.add(s.slot()));
+        preparing.sessions().forEach(s -> used.add(s.slot()));
         int slot = 0;
         while (used.contains(slot)) {
             slot++;
@@ -231,65 +236,104 @@ public final class EditorService {
         if (slot >= MAX_SESSIONS) {
             return Result.of(EditorAnswer.WORKSHOP_FULL);
         }
-        Result result = open(player, level, new BlockPos(slot * WORKSHOP_SPACING, WORKSHOP_Y, WORKSHOP_Z),
+        Opening opening = check(player, level, new BlockPos(slot * WORKSHOP_SPACING, WORKSHOP_Y, WORKSHOP_Z),
                 kitId, pieceId, slot);
-        if (result.ok()) {
-            EditorSession session = sessions.get(player.getUUID());
-            ReturnPoint.remember(player);
-            BlockPos at = entrance(session);
-            player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(), player.getXRot());
+        if (opening.refused() != null) {
+            return opening.refused();
         }
-        return result;
+        preparing.start(opening.session(), opening.session().margin(), opening.template(), this::prepared,
+                (session, error) -> {
+                    ServerPlayer owner = players.apply(session.level().getServer(), session.player());
+                    if (owner != null) {
+                        reply(owner, new Result(EditorAnswer.PREPARE_FAILED, error));
+                    }
+                });
+        return Result.of(EditorAnswer.PREPARING);
+    }
+
+    /** Pièce posée dans l'atelier : la session s'ouvre et le joueur y est mené. */
+    private void prepared(EditorSession session) {
+        ServerPlayer player = players.apply(session.level().getServer(), session.player());
+        if (player == null) {
+            clearWorkshop(session);
+            return;
+        }
+        sessions.put(session.player(), session);
+        ArcadiaDungeon.LOGGER.info("Éditeur : {} ouvre {} {} en {}", player.getScoreboardName(), session.kit(),
+                session.piece().id(), session.origin().toShortString());
+        ReturnPoint.remember(player);
+        BlockPos at = session.entrance();
+        player.teleportTo(session.level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(),
+                player.getXRot());
+        reply(player, Result.of(EditorAnswer.OPENED));
     }
 
     /**
-     * Pose la pièce en {@code origin} et ouvre la session. Les GameTests l'appellent directement,
-     * dans leur propre monde.
+     * Pose la pièce en {@code origin} et ouvre la session dans l'appel. Les GameTests l'appellent directement, dans
+     * leur propre monde (chunks déjà chargés) ; les joueurs passent par {@link #openWorkshop}.
      *
      * @param slot emplacement de l'atelier, -1 hors atelier
      */
     public Result open(ServerPlayer player, ServerLevel level, BlockPos origin, ResourceLocation kitId,
                        String pieceId, int slot) {
-        if (!mayEdit.test(player)) {
-            return Result.of(EditorAnswer.NOT_ALLOWED);
+        Opening opening = check(player, level, origin, kitId, pieceId, slot);
+        if (opening.refused() != null) {
+            return opening.refused();
         }
-        if (sessions.containsKey(player.getUUID())) {
-            return Result.of(EditorAnswer.ALREADY_EDITING);
-        }
-        Kit kit = kitId == null ? null : kits.get(kitId).orElse(null);
-        if (kit == null) {
-            return new Result(EditorAnswer.UNKNOWN_KIT, String.valueOf(kitId));
-        }
-        PieceDefinition piece = pieceId == null || pieceId.isEmpty()
-                ? kit.pieces().stream().findFirst().orElse(null)
-                : kit.pieces().stream().filter(p -> p.id().equals(pieceId)).findFirst().orElse(null);
-        if (piece == null) {
-            return new Result(EditorAnswer.UNKNOWN_PIECE, String.valueOf(pieceId));
-        }
-        String key = EditorSession.key(kitId, piece.id());
-        if (sessions.values().stream().anyMatch(s -> s.key().equals(key))) {
-            return Result.of(EditorAnswer.PIECE_BUSY);
-        }
-        ResourceLocation structure = ResourceLocation.tryParse(piece.structure());
-        StructureTemplate template = structure == null
-                ? null : level.getServer().getStructureManager().get(structure).orElse(null);
-        if (template == null) {
-            return new Result(EditorAnswer.NO_STRUCTURE, piece.structure());
-        }
-        Vec3i size = new Vec3i(piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks());
-        if (!template.getSize().equals(size)) {
-            return new Result(EditorAnswer.NO_STRUCTURE, piece.structure() + " mesure "
-                    + template.getSize().toShortString() + " au lieu de " + size.toShortString());
-        }
-        EditorSession session = new EditorSession(player.getUUID(), kitId, kit.version(), piece, level, origin, slot);
-        InstanceChunks.force(level, margin(session));
-        fill(level, margin(session), Blocks.AIR.defaultBlockState());
-        com.arcadia.dungeon.world.TemplateWork.placeNow(level, template, origin, new StructurePlaceSettings(),
+        EditorSession session = opening.session();
+        InstanceChunks.force(level, session.margin());
+        fill(level, session.margin(), Blocks.AIR.defaultBlockState());
+        com.arcadia.dungeon.world.TemplateWork.placeNow(level, opening.template(), origin, new StructurePlaceSettings(),
                 RandomSource.create(0));
         sessions.put(player.getUUID(), session);
         ArcadiaDungeon.LOGGER.info("Éditeur : {} ouvre {} {} en {}", player.getScoreboardName(), kitId, pieceId,
                 origin.toShortString());
         return Result.of(EditorAnswer.OPENED);
+    }
+
+    /** Une ouverture vérifiée (session à ouvrir et gabarit), ou son refus. */
+    private record Opening(Result refused, EditorSession session, StructureTemplate template) {
+        static Opening refuse(Result result) {
+            return new Opening(result, null, null);
+        }
+    }
+
+    private Opening check(ServerPlayer player, ServerLevel level, BlockPos origin, ResourceLocation kitId,
+                          String pieceId, int slot) {
+        if (!mayEdit.test(player)) {
+            return Opening.refuse(Result.of(EditorAnswer.NOT_ALLOWED));
+        }
+        if (sessions.containsKey(player.getUUID()) || preparing.preparing(player.getUUID())) {
+            return Opening.refuse(Result.of(EditorAnswer.ALREADY_EDITING));
+        }
+        Kit kit = kitId == null ? null : kits.get(kitId).orElse(null);
+        if (kit == null) {
+            return Opening.refuse(new Result(EditorAnswer.UNKNOWN_KIT, String.valueOf(kitId)));
+        }
+        PieceDefinition piece = pieceId == null || pieceId.isEmpty()
+                ? kit.pieces().stream().findFirst().orElse(null)
+                : kit.pieces().stream().filter(p -> p.id().equals(pieceId)).findFirst().orElse(null);
+        if (piece == null) {
+            return Opening.refuse(new Result(EditorAnswer.UNKNOWN_PIECE, String.valueOf(pieceId)));
+        }
+        String key = EditorSession.key(kitId, piece.id());
+        if (sessions.values().stream().anyMatch(s -> s.key().equals(key))
+                || preparing.sessions().stream().anyMatch(s -> s.key().equals(key))) {
+            return Opening.refuse(Result.of(EditorAnswer.PIECE_BUSY));
+        }
+        ResourceLocation structure = ResourceLocation.tryParse(piece.structure());
+        StructureTemplate template = structure == null
+                ? null : level.getServer().getStructureManager().get(structure).orElse(null);
+        if (template == null) {
+            return Opening.refuse(new Result(EditorAnswer.NO_STRUCTURE, piece.structure()));
+        }
+        Vec3i size = new Vec3i(piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks());
+        if (!template.getSize().equals(size)) {
+            return Opening.refuse(new Result(EditorAnswer.NO_STRUCTURE, piece.structure() + " mesure "
+                    + template.getSize().toShortString() + " au lieu de " + size.toShortString()));
+        }
+        return new Opening(null,
+                new EditorSession(player.getUUID(), kitId, kit.version(), piece, level, origin, slot), template);
     }
 
     /**
@@ -355,7 +399,7 @@ public final class EditorService {
     public Result close(ServerPlayer player) {
         EditorSession session = sessions.remove(player.getUUID());
         if (session == null) {
-            return Result.of(EditorAnswer.NO_SESSION);
+            return Result.of(preparing.cancel(player.getUUID()) ? EditorAnswer.CLOSED : EditorAnswer.NO_SESSION);
         }
         clearWorkshop(session);
         if (session.slot() >= 0 && player.level() == session.level()) {
@@ -366,8 +410,8 @@ public final class EditorService {
 
     private void clearWorkshop(EditorSession session) {
         com.arcadia.dungeon.marker.SpawnPreviews.stop(session.player());
-        fill(session.level(), margin(session), Blocks.AIR.defaultBlockState());
-        InstanceChunks.release(session.level(), margin(session));
+        fill(session.level(), session.margin(), Blocks.AIR.defaultBlockState());
+        InstanceChunks.release(session.level(), session.margin());
     }
 
     // ---------------------------------------------------------------- marqueurs (voir EditorMarkers)
@@ -437,53 +481,15 @@ public final class EditorService {
     }
 
     public EditorState state(ServerPlayer player, Result result, boolean withCatalog) {
-        List<String> catalog = withCatalog ? catalog() : List.of();
-        EditorSession session = sessions.get(player.getUUID());
-        if (session == null) {
-            return EditorState.inactive(result.answer().key(), result.detail(), catalog);
-        }
-        PieceDefinition piece = session.piece();
-        List<Integer> exits = new ArrayList<>();
-        for (Exit exit : piece.exits()) {
-            exits.add(exit.side().ordinal());
-            exits.add(exit.cell().x());
-            exits.add(exit.cell().y());
-            exits.add(exit.cell().z());
-        }
-        return new EditorState(true, session.dirty(), session.kit().toString(), piece.id(),
-                piece.kind().name().toLowerCase(Locale.ROOT), session.kitVersion(), session.origin(),
-                piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks(), exits,
-                MarkerWriter.write(session.markers()).toString(), problems(session),
-                result.answer().key(), result.detail(), catalog);
+        return EditorStates.of(kits, sessions.get(player.getUUID()), result, withCatalog);
     }
 
     /** Pièces de tous les kits chargés : {@code kit|pièce|kind}. */
     public List<String> catalog() {
-        List<String> entries = new ArrayList<>();
-        for (ResourceLocation id : kits.ids()) {
-            kits.get(id).ifPresent(kit -> kit.pieces().forEach(piece -> entries.add(id + "|" + piece.id() + "|"
-                    + piece.kind().name().toLowerCase(Locale.ROOT))));
-        }
-        return entries;
+        return EditorStates.catalog(kits);
     }
 
     // ---------------------------------------------------------------- outils
-
-    /** Dans l'ouverture de la première porte, au sol : toujours libre dans une pièce valide. */
-    private static BlockPos entrance(EditorSession session) {
-        List<Exit> exits = session.piece().exits();
-        if (exits.isEmpty()) {
-            return session.origin().offset(session.piece().widthBlocks() / 2, Doors.FLOOR + 1,
-                    session.piece().depthBlocks() / 2);
-        }
-        List<BlockPoint> opening = Doors.opening(exits.getFirst());
-        // Colonne du milieu, bloc du bas (l'ordre est : le long du mur, puis la hauteur).
-        return session.world(opening.get((Doors.LAST - Doors.FIRST + 1) / 2 * Doors.HEIGHT));
-    }
-
-    private static BoundingBox margin(EditorSession session) {
-        return session.box().inflatedBy(1);
-    }
 
     private static void fill(ServerLevel level, BoundingBox box, BlockState state) {
         // Seul l'air est posé ici : vidage par sections, les sections vides sont sautées.

@@ -38,7 +38,7 @@ final class PerfSampler {
 
     /** Un tick relevé. */
     record Tick(long wallNanos, long modNanos, long[] partNanos, long modBytes, long threadBytes, long blockNanos,
-                Probe.Site blockSite, boolean gc) {}
+                Probe.Site blockSite, boolean gc, int unloads, int held, long gcMillis) {}
 
     /** Relevés d'un scénario. */
     static final class Recorder {
@@ -62,6 +62,9 @@ final class PerfSampler {
     private static long tickStart;
     private static long threadBytesStart;
     private static long gcStart;
+    private static long gcTimeStart;
+    /** Chunks déchargés par le jeu pendant le tick (fin d'un pic : chunks rendus, joueurs partis). */
+    private static int unloads;
     private static final com.sun.management.ThreadMXBean MX =
             (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
 
@@ -74,10 +77,17 @@ final class PerfSampler {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ServerTickEvent.Pre.class, event -> {
             // Thread serveur compté ; une pile restée ouverte par une exception est vidée à chaque tick.
             Probe.arm(Thread.currentThread());
+            PerfStacks.start(Thread.currentThread());
             OPEN.clear();
             tickStart = System.nanoTime();
             threadBytesStart = MX.getCurrentThreadAllocatedBytes();
             gcStart = collections();
+            gcTimeStart = collectionMillis();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> {
+            if (!event.getLevel().isClientSide()) {
+                unloads++;
+            }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerTickEvent.Post.class, event -> endTick());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, EntityTickEvent.Pre.class, event -> {
@@ -125,17 +135,22 @@ final class PerfSampler {
         long[] bytes = new long[PARTS];
         Probe.Site blockSite = Probe.drainTick(nanos, bytes);
         boolean gc = collections() != gcStart;
+        int unloaded = unloads;
+        unloads = 0;
         Recorder recorder = current;
         if (recorder == null || tickStart == 0) {
+            PerfStacks.endTick("", 0, 0, 0);
             return;
         }
+        PerfStacks.endTick(recorder.name, recorder.ticks.size(), Probe.lastTickBlock() / 1e6, wall / 1e6);
         long mod = 0;
         long modBytes = 0;
         for (int i = 0; i < PARTS; i++) {
             mod += nanos[i];
             modBytes += bytes[i];
         }
-        recorder.ticks.add(new Tick(wall, mod, nanos, modBytes, threadBytes, Probe.lastTickBlock(), blockSite, gc));
+        recorder.ticks.add(new Tick(wall, mod, nanos, modBytes, threadBytes, Probe.lastTickBlock(), blockSite, gc,
+                unloaded, com.arcadia.dungeon.world.InstanceChunks.heldChunks(), collectionMillis() - gcTimeStart));
     }
 
     /** Collections du ramasse-miettes depuis le lancement (toutes générations). */
@@ -145,6 +160,15 @@ final class PerfSampler {
             count += Math.max(0, bean.getCollectionCount());
         }
         return count;
+    }
+
+    /** Temps passé par le ramasse-miettes depuis le lancement, en ms (toutes générations). */
+    private static long collectionMillis() {
+        long millis = 0;
+        for (var bean : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            millis += Math.max(0, bean.getCollectionTime());
+        }
+        return millis;
     }
 
     /** Commence un scénario : les relevés suivants lui reviennent. */

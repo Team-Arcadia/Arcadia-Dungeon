@@ -1,8 +1,99 @@
 # Banc de charge (serveur)
 
-Mesure reproductible du coût du mod sur le thread serveur, pour un serveur public moddé de 20 joueurs ou plus. Ce
-document donne les chiffres de départ (01/12/2026, commit de base `15264f2`) ; les corrections viendront des audits.
-Rien n'a été corrigé ici.
+Mesure reproductible du coût du mod sur le thread serveur, pour un serveur public moddé de 20 joueurs ou plus. Cible :
+aucun blocage du thread serveur par le mod au-dessus de 50 ms, et si possible sous 15 ms. Les chiffres de départ
+(commit `15264f2`) sont plus bas (« Résultats (passage de référence) ») ; la passe F1 (file commune `WorldWork`,
+tickets asynchrones) est dans [perf/bench-2026-12-01-f1-summary.md](perf/bench-2026-12-01-f1-summary.md) ; l'état
+actuel (passe F2) suit.
+
+## État actuel (passe F2, 01/12/2026)
+
+Trois passages avant (commit `dc9ee15`) et trois après, même machine (chargée par d'autres travaux : les maxima
+bougent de quelques ms d'un passage à l'autre). Plus long blocage continu du thread serveur par le mod, en ms, médiane
+des trois passages / pire des trois ; tick entier : temps maximal d'un tick, médiane / pire. Copie d'un passage après :
+[perf/bench-2026-12-01-f2-summary.md](perf/bench-2026-12-01-f2-summary.md).
+
+| Scénario | Blocage avant | Blocage après | Tick entier avant | Tick entier après |
+|---|---|---|---|---|
+| a. repos | 0,13 / 0,19 | 0,22 / 0,23 | 12,9 / 15,5 | 15,2 / 17,6 |
+| d0. pose du lieu central | 33,8 / 37,0 | 14,8 / 15,5 | 41,0 / 44,1 | 17,7 / 18,2 |
+| b. lieu central | 1,06 / 1,53 | 1,00 / 1,29 | 1,6 / 2,7 | 2,3 / 2,4 |
+| d1. création de 5 parties | 122 / 141 | 55 / 57 | 132 / 154 | 67 / 69 |
+| c. charge 5 x 4 | 9,5 / 15,0 | 8,4 / 8,8 | 13,9 / 18,5 | 14,2 / 15,1 |
+| d2. fin et nettoyage | 18,0 / 19,4 | 10,8 / 12,4 | 37,0 / 67,3 | 36,6 / 40,7 |
+| d3. salle de brume | 34,6 / 36,5 | 3,2 / 5,9 | 37,5 / 39,6 | 6,4 / 9,8 |
+| d4. reconstruction du lieu | 3,0 / 3,3 | 3,0 / 3,0 | 4,0 / 5,0 | 4,0 / 4,8 |
+| e. 30 cycles création → fin | 7,4 / 7,6 | 7,6 / 8,2 | 77,9 / 95,1 | 81,5 / 94,8 |
+
+### Causes trouvées et corrections
+
+1. **Création de 5 parties (122 à 141 ms)** : les cinq donjons finissaient leur pose dans le même tick et leurs suites
+   (entrée des joueurs, départ des écouteurs, dont `MarkerService.started` 44 à 63 ms) tournaient toutes dans ce tick
+   (`DungeonBuilder.tick`). Les suites passent maintenant par une file, **une par tick**
+   (`world/DungeonBuilder.java`, champ `completed` et `tick()`) : avant, un tick à 119-124 ms ; après, le premier départ
+   seul (42 à 55 ms, voir « Ce qui reste ») puis un départ par tick à 3-15 ms. La sonde mesure désormais chaque étape du
+   départ et de la fin (`Probe.Site.RUN_ENTER`, `RUN_FINISH` dans `run/RunApplier.java`).
+2. **Première partie après le démarrage** : chargement de classes et de gabarits sur le chemin du joueur
+   (`PreparedDungeon.prepare` 41 ms la première fois, `MarkerService.started` 47 ms dont 20 ms pour le premier tirage de
+   butin). Préchauffage `server/Warmup.java` après « Done » : hors du thread serveur (fil `Planner`), les 637 classes du
+   mod sont chargées sans être initialisées (400 à 570 ms sur ce fil) et les 35 gabarits des kits et du lieu central
+   chargés (100 à 140 ms, comme le jeu depuis ses fils de génération) ; puis sur le thread serveur, un pas par tick :
+   initialisation des classes (2 ms par tick), un tirage de butin jeté (`chests/simple_dungeon`, sans carte), une entité
+   du mod de chaque type créée et jamais ajoutée (52 à 87 ms en tout, pire pas 18 à 35 ms, une fois au démarrage).
+   Gabarits rechargés hors du thread après `/reload`. Après : `PreparedDungeon.prepare` 0,2 à 1,4 ms,
+   `MarkerService.started` 8 à 14 ms au premier départ.
+3. **Fin et nettoyage** : le blocage du mod (18 ms) venait du premier `forceVictory` : restauration et récompenses à
+   froid ; 10 à 12 ms après le préchauffage. Le tick entier à 37-67 ms (et 187 ms sur un ancien passage) **n'est pas du
+   mod** : relevé par tick du nombre de chunks déchargés (`ChunkEvent.Unload`), des tickets tenus et du temps du
+   ramasse-miettes (colonnes `unloads`, `held`, `gc_ms` du relevé brut) : ces ticks déchargent 180 à 345 chunks d'un
+   coup, allouent 70 à 200 Mo (enregistrement des chunks) pour 0,1 ms de mod, et le ramasse-miettes n'y prend que 0 à
+   8 ms. Le jeu vide sa file de déchargement tant qu'il lui reste du temps dans le tick (`ChunkMap.processUnloads`,
+   borné par la fin du tick), par paquets. La part du mod : chaque ticket tient une bordure de deux chunks (147 tickets
+   pour 939 chunks) ; les tickets sont maintenant rendus à **4 par tick toutes prises confondues** (avant 16 par
+   prise et par tick : 80 par tick pour 5 instances), `world/InstanceChunks.java` (`RELEASE_PER_TICK`,
+   `releaseBudget`). Le jeu regroupe quand même ses déchargements (paquets de 180 à 205 chunks), voir « Ce qui reste ».
+4. **Charge (8,5 à 12,7 ms au pire)** : `Familiars.tick` parcourt bien tous les familiers pour chaque partie (10
+   familiers x 5 parties : 50 comparaisons par tick, moins de 2 µs) ; ses pics viennent de la morsure qui tue (mort
+   vanilla, butin) et de la recherche de chemin à froid. Les vrais pics réguliers : apparitions quand les joueurs
+   entrent dans des salles et renforts du boss en phase 2, cinq parties dans le même tick (0,4 à 0,5 ms par mob, jusqu'à
+   15 mobs d'un coup). Budget d'apparitions **partagé entre toutes les parties** : 6 mobs et 2 ms par tick au plus, le
+   reste attend dans la file de sa partie (`combat/SpawnQueue.java`, `take`; `combat/CombatTracker.java`
+   `roomDiscovered` ; renforts dans `combat/CombatBoss.java` `phaseTwo` ; réglage interne
+   `BuildBudget.mobsPerServerTick`). Pire tick de la charge 8,4 / 8,8 ms au lieu de 9,5 / 15,0.
+5. **Atelier de l'éditeur** : l'ouverture d'une pièce forçait le chargement des chunks (bloquant) puis posait la pièce
+   dans l'appel. `openWorkshop` (joueurs, commande, mode Éditeur) répond maintenant « Atelier en préparation… »
+   (`EditorAnswer.PREPARING`, affiché dans la barre du mode) et `editor/EditorPreparation.java` prend les chunks par
+   tickets asynchrones (`InstanceChunks.holdBox`), vide l'emplacement puis pose la pièce dans le budget commun, avant
+   d'ouvrir la session, d'y mener le joueur et d'envoyer `OPENED` ; fermeture ou déconnexion pendant la préparation :
+   ce qui est posé est retiré, les chunks rendus. Même pose bloc pour bloc (`TemplatePlacement`, même graine).
+   L'ouverture directe `EditorService.open` (GameTests, mondes déjà chargés) reste immédiate.
+6. **Salle de brume (35 ms)** : le banc calculait le plan de la salle sur le thread serveur, ce que le jeu ne fait pas
+   (`MistTravel.ensureBuilt` passe par `Planner`). Le banc suit maintenant le chemin du jeu (`PerfLeaks.buildMistHall`) :
+   3,2 / 5,9 ms. **Lieu central (34 ms)** : lecture du fichier de structure à la première pose ; gabarit préchargé hors du
+   thread au démarrage : 14,8 / 15,5 ms (reste : premier retrait des personnages et prise des chunks, à froid).
+
+### Ce qui reste au-dessus de 15 ms
+
+- **d1, premier départ et premières actions après le démarrage (42 à 57 ms)** : exécutions à froid du JVM. Les piles
+  relevées pendant ces ticks (`run/gametest/perf/bench-stacks.md`) montrent surtout `ClassLoader.defineClass` et
+  `MethodHandleNatives.linkCallSite` : classes du jeu jamais servies dans ce serveur de test neuf (dégâts et mort d'un
+  mob à la première morsure d'un familier, paquets, changement de mode de jeu, recherche de chemin) et liaison des
+  lambdas et `switch` du mod à leur premier passage, que le préchauffage ne peut pas faire sans exécuter le code avec
+  de vrais joueurs. Sur un serveur en service, ces classes du jeu sont déjà chaudes (mobs, joueurs). Le même travail à
+  chaud coûte 3 à 8 ms : scénario e (30 cycles création → fin), pire blocage 7,6 / 8,2 ms.
+- **Tick entier pendant le nettoyage et les fins (37 à 95 ms)** : déchargement et enregistrement des chunks par le jeu
+  (voir 3), hors du mod ; il ne se fait que dans le temps restant du tick, sauf file de plus de 2 000 chunks.
+- **Préchauffage** : un pas de 18 à 35 ms au démarrage (premier tirage de butin, première création d'un familier),
+  une fois, avant l'arrivée des joueurs.
+- **Charge** : cinq boss en phase 2 dans le même tick coûtent encore environ 1 ms chacun hors renforts (le banc les y
+  met tous ensemble) ; la première apparition d'un type de mob vanilla (zombie, noyé) est à froid.
+
+### Outils ajoutés au banc
+
+- Colonnes `unloads` (chunks déchargés par le jeu dans le tick), `held` (tickets du mod tenus), `gc_ms` (temps du
+  ramasse-miettes dans le tick) dans `bench-raw.csv` ; journal du ramasse-miettes `run/gametest/gc-bench.log`.
+- `run/gametest/perf/bench-stacks.md` : piles du thread serveur relevées toutes les ~1 ms pendant les ticks où le mod
+  bloque plus de 8 ms (`PerfStacks`), regroupées par dernier cadre du mod → cadre appelé … cadre en cours.
 
 ## Relancer
 
@@ -15,7 +106,8 @@ Rien n'a été corrigé ici.
 - Durée : environ 40 s (le serveur de GameTest enchaîne les ticks sans attendre les 50 ms).
 - Sorties : `run/gametest/perf/bench-summary.md` (tableaux par scénario et par point d'entrée) et
   `run/gametest/perf/bench-raw.csv` (une ligne par tick : temps du tick entier, temps du mod par sous-système,
-  allocations, plus long blocage du tick et sa cause, ramasse-miettes). Copie de la mesure de référence :
+  allocations, plus long blocage du tick et sa cause, ramasse-miettes, chunks déchargés, tickets tenus, temps du
+  ramasse-miettes), et `run/gametest/perf/bench-stacks.md` (piles des ticks lourds). Copie de la mesure de référence :
   [perf/bench-2026-12-01-summary.md](perf/bench-2026-12-01-summary.md) et
   [perf/bench-2026-12-01-raw.csv](perf/bench-2026-12-01-raw.csv).
 
@@ -64,7 +156,7 @@ les secondes. Ils ne tiquent pas : ni déplacement, ni attaque de leur part, ni 
 | d4 | pic : reconstruction | `sanctuary rebuild` puis 60 ticks |
 | e | fuite | 30 cycles création → entrée → 60 ticks de combat → fin (victoire un cycle sur deux, arrêt sinon) → nettoyage ; comparaison avant/après des entités, chunks, tickets forcés, niveaux, emplacements d'instance et de toutes les tables (`Map`, `Collection`) des services du mod, trouvées par réflexion |
 
-## Résultats (passage de référence)
+## Résultats (passage de référence, commit `15264f2`)
 
 Temps du mod par tick en microsecondes ; plus long blocage continu du thread serveur par le mod en millisecondes.
 
@@ -100,6 +192,8 @@ et `:218`, `CompletableFuture.supplyAsync`) ; le banc ne les joue pas. Tout le r
 forcés, nettoyage, quêtes, sauvegardes des `SavedData` par Minecraft) tourne sur le thread serveur.
 
 ## Budget
+
+Verdicts du passage de référence (`15264f2`) ; pour l'état actuel, voir « État actuel (passe F2) » plus haut.
 
 | Cible | Mesure | Verdict |
 |---|---|---|

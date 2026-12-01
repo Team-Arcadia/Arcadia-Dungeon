@@ -32,11 +32,14 @@ public enum EditorAnswer {
     LINK_REFUSED,
     SAVE_REFUSED,
     SAVE_FAILED,
-    UNSAVED;
+    UNSAVED,
+    /** Pièce de l'atelier en préparation (chunks chargés puis pose étalés) : la session s'ouvre ensuite. */
+    PREPARING,
+    PREPARE_FAILED;
 
     public boolean ok() {
         return this == OPENED || this == CLOSED || this == UPDATED || this == SAVED || this == TRAP_TESTED
-                || this == SPAWN_TESTED;
+                || this == SPAWN_TESTED || this == PREPARING;
     }
 
     public String key() {

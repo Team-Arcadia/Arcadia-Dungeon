@@ -197,16 +197,21 @@ final class RunApplier {
                 run.run().leave(member.id(), LeaveReason.QUIT);
                 continue;
             }
-            // Un ancien état non rendu passe avant tout : jamais d'écrasement.
-            if (InventoryIsolation.hasPending(player) && !InventoryIsolation.restore(player, runs::teleport)
-                    || !InventoryIsolation.isolate(player)) {
-                player.sendSystemMessage(RunAnswer.PENDING_RESTORE.message());
-                run.run().leave(member.id(), LeaveReason.QUIT);
-                continue;
+            int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.RUN_ENTER);
+            try {
+                // Un ancien état non rendu passe avant tout : jamais d'écrasement.
+                if (InventoryIsolation.hasPending(player) && !InventoryIsolation.restore(player, runs::teleport)
+                        || !InventoryIsolation.isolate(player)) {
+                    player.sendSystemMessage(RunAnswer.PENDING_RESTORE.message());
+                    run.run().leave(member.id(), LeaveReason.QUIT);
+                    continue;
+                }
+                run.markEntered(member.id());
+                player.setGameMode(GameType.ADVENTURE);
+                runs.toSpawn(run, player);
+            } finally {
+                com.arcadia.dungeon.perf.Probe.exit(probe);
             }
-            run.markEntered(member.id());
-            player.setGameMode(GameType.ADVENTURE);
-            runs.toSpawn(run, player);
             runs.each(listener -> listener.playerEntered(run, player));
         }
         if (run.phase() == RunPhase.ACTIVE) {
@@ -246,8 +251,14 @@ final class RunApplier {
                 runs.each(listener -> listener.playerLeaving(run, player));
             }
             // Restauration d'abord, récompenses ensuite.
-            boolean restored = player != null && runs.restoreNow(player);
-            RewardSummary summary = RunRewards.give(runs.server, id, restored ? player : null, result, entry.getValue());
+            int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.RUN_FINISH);
+            RewardSummary summary;
+            try {
+                boolean restored = player != null && runs.restoreNow(player);
+                summary = RunRewards.give(runs.server, id, restored ? player : null, result, entry.getValue());
+            } finally {
+                com.arcadia.dungeon.perf.Probe.exit(probe);
+            }
             if (player != null) {
                 player.sendSystemMessage(resultMessage(result, summary));
                 runs.each(listener -> listener.rewarded(run, player, result, summary));

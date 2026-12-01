@@ -70,6 +70,8 @@ final class PerfReport {
             Files.createDirectories(dir);
             Files.writeString(dir.resolve("bench-summary.md"), summary(recorders, machine), StandardCharsets.UTF_8);
             Files.writeString(dir.resolve("bench-raw.csv"), raw(recorders), StandardCharsets.UTF_8);
+            PerfStacks.stop();
+            Files.writeString(dir.resolve("bench-stacks.md"), PerfStacks.report(), StandardCharsets.UTF_8);
             ArcadiaDungeon.LOGGER.info("Banc de charge : rapport écrit dans {}", dir.toAbsolutePath());
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("Banc de charge : rapport non écrit", e);
@@ -143,7 +145,7 @@ final class PerfReport {
         for (Probe.Part part : Probe.Part.values()) {
             out.append(',').append(part.name().toLowerCase(Locale.ROOT)).append("_us");
         }
-        out.append(",mod_bytes,thread_bytes,block_us,block_site,gc\n");
+        out.append(",mod_bytes,thread_bytes,block_us,block_site,gc,unloads,held,gc_ms\n");
         for (PerfSampler.Recorder r : recorders) {
             for (int t = 0; t < r.ticks.size(); t++) {
                 PerfSampler.Tick tick = r.ticks.get(t);
@@ -155,7 +157,8 @@ final class PerfReport {
                 out.append(',').append(tick.modBytes()).append(',').append(tick.threadBytes()).append(',')
                         .append(tick.blockNanos() / 1000).append(',')
                         .append(tick.blockSite() == null ? "" : tick.blockSite().name()).append(',')
-                        .append(tick.gc() ? 1 : 0).append('\n');
+                        .append(tick.gc() ? 1 : 0).append(',').append(tick.unloads()).append(',')
+                        .append(tick.held()).append(',').append(tick.gcMillis()).append('\n');
             }
         }
         return out.toString();

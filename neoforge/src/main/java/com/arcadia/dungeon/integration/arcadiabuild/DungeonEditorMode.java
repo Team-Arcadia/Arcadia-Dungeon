@@ -137,6 +137,10 @@ public final class DungeonEditorMode implements EditorMode {
         EditorState s = EditorClientState.state();
         if (s == null || !s.active()) {
             ui.label("arcadia_dungeon.editor.bar.opening");
+            if (s != null && !s.answer().isEmpty()) {
+                // « Atelier en préparation… » pendant que le serveur charge et pose la pièce, ou la raison d'un refus.
+                ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + s.detail()));
+            }
             if (ui.smallButton("arcadia_dungeon.editor.bar.leave")) {
                 EditorModes.exit();
             }

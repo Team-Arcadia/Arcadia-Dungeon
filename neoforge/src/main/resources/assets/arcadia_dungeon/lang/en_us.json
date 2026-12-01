@@ -351,6 +351,8 @@
   "arcadia_dungeon.editor.param.cooldown_seconds": "Cooldown (s)",
   "arcadia_dungeon.editor.param.count": "Count",
   "arcadia_dungeon.editor.answer.unsaved": "Unsaved changes: save or discard them first",
+  "arcadia_dungeon.editor.answer.preparing": "Preparing the workshop: loading and placing the piece…",
+  "arcadia_dungeon.editor.answer.prepare_failed": "Could not prepare the workshop",
   "arcadia_dungeon.editor.toolbar.profile": "Dungeon editor",
   "arcadia_dungeon.editor.toolbar.dungeon": "Dungeon",
   "arcadia_dungeon.editor.toolbar.select": "Select",

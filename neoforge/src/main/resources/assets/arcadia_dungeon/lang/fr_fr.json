@@ -351,6 +351,8 @@
   "arcadia_dungeon.editor.param.cooldown_seconds": "Recharge (s)",
   "arcadia_dungeon.editor.param.count": "Nombre",
   "arcadia_dungeon.editor.answer.unsaved": "Modifications non enregistrées : enregistrer ou abandonner d'abord",
+  "arcadia_dungeon.editor.answer.preparing": "Atelier en préparation : chargement et pose de la pièce…",
+  "arcadia_dungeon.editor.answer.prepare_failed": "Préparation de l'atelier impossible",
   "arcadia_dungeon.editor.toolbar.profile": "Éditeur de donjon",
   "arcadia_dungeon.editor.toolbar.dungeon": "Donjon",
   "arcadia_dungeon.editor.toolbar.select": "Sélection",

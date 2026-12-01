@@ -183,6 +183,13 @@ public final class ArcadiaDungeon {
             com.arcadia.dungeon.marker.TrapTestCommand.register(event.getDispatcher());
             com.arcadia.dungeon.mist.MistCommand.register(event.getDispatcher());
         });
+        // Classes, gabarits et premier tirage préchauffés après le démarrage, hors du chemin des joueurs.
+        com.arcadia.dungeon.server.Warmup.register(NeoForge.EVENT_BUS, () -> {
+            java.util.List<String> structures = new java.util.ArrayList<>();
+            KITS.ids().forEach(id -> KITS.get(id).ifPresent(kit -> kit.pieces().forEach(p -> structures.add(p.structure()))));
+            SANCTUARIES.ids().forEach(id -> SANCTUARIES.get(id).ifPresent(layout -> structures.add(layout.structure())));
+            return structures;
+        });
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
         com.arcadia.dungeon.marker.SpawnPreviews.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {

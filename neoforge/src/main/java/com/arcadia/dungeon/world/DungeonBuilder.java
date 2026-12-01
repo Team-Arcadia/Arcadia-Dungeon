@@ -17,7 +17,11 @@ import java.util.function.IntConsumer;
 public final class DungeonBuilder {
 
     private final List<Job> jobs = new ArrayList<>();
-    private final List<Runnable> completed = new ArrayList<>();
+    /**
+     * Suites des poses finies (entrée des joueurs, départ de la partie), une par tick au plus : cinq donjons finis dans
+     * le même tick démarrent sur cinq ticks au lieu d'additionner leurs départs.
+     */
+    private final java.util.ArrayDeque<Runnable> completed = new java.util.ArrayDeque<>();
 
     /** Une construction en cours. */
     public final class Job implements WorldWork.Task {
@@ -172,7 +176,7 @@ public final class DungeonBuilder {
     }
 
     public boolean idle() {
-        return jobs.isEmpty();
+        return jobs.isEmpty() && completed.isEmpty();
     }
 
     public int running() {
@@ -183,10 +187,9 @@ public final class DungeonBuilder {
     public void tick() {
         InstanceChunks.keepAwake();
         WorldWork.tick();
-        if (!completed.isEmpty()) {
-            List<Runnable> ready = new ArrayList<>(completed);
-            completed.clear();
-            ready.forEach(Runnable::run);
+        Runnable next = completed.poll();
+        if (next != null) {
+            next.run();
         }
     }
 

@@ -65,9 +65,15 @@ final class CombatBoss {
             int count = run.definition().mobCount(reinforcement.count(), players, 0);
             for (int i = 0; level != null && state.bossSpawn != null && i < count; i++) {
                 BlockPos at = state.bossSpawn.offset(i % 3 - 1, 0, i / 3 % 3 - 1);
-                if (tracker.spawn(state, level, reinforcement.entity(), at, CombatState.REINFORCEMENT,
-                        run.definition().healthMultiplier(players, 0),
-                        run.definition().damageMultiplier(players, 0)) != null) {
+                double health = run.definition().healthMultiplier(players, 0);
+                double damage = run.definition().damageMultiplier(players, 0);
+                // Au-delà du budget d'apparitions du tick, les renforts suivent dans la file de la partie.
+                if (!SpawnQueue.take(level)) {
+                    state.queue.add(new SpawnQueue.Pending(reinforcement.entity(), at, CombatState.REINFORCEMENT,
+                            health, damage));
+                    spawned++;
+                } else if (tracker.spawn(state, level, reinforcement.entity(), at, CombatState.REINFORCEMENT,
+                        health, damage) != null) {
                     spawned++;
                 }
             }

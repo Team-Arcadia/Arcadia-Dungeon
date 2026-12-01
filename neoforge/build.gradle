@@ -98,6 +98,8 @@ neoForge {
             // Banc de charge (docs/PERF.md) : -Pgametests=bench, hors de la suite normale ; seul lui allume la sonde.
             if (project.findProperty('gametests')?.toString()?.split(',')?.collect { it.trim() }?.contains('bench')) {
                 systemProperty 'arcadia_dungeon.probe', 'true'
+                // Journal du ramasse-miettes (pauses par tick du banc : run/gametest/gc-bench.log).
+                jvmArgument '-Xlog:gc:file=gc-bench.log:uptime,level,tags'
             }
         }
         // ./gradlew :neoforge:runSelfTest : vrai client (dossier run/selftest) avec ArcadiaBuild, joue les scénarios de

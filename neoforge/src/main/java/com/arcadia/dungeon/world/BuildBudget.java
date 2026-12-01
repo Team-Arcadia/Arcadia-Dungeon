@@ -16,6 +16,7 @@ public final class BuildBudget {
     private static volatile int maxBuildTicks = 20 * 180;
     private static volatile int mistWaitTicks = 180;
     private static volatile int mobsPerTick = 5;
+    private static volatile int mobsPerServerTick = 6;
     private static volatile int repathTicks = 10;
 
     private BuildBudget() {}
@@ -84,6 +85,18 @@ public final class BuildBudget {
 
     public static void mobsPerTick(int mobs) {
         mobsPerTick = Math.clamp(mobs, 1, 64);
+    }
+
+    /**
+     * Mobs posés par tick toutes parties confondues (salles découvertes, renforts du boss) : au-delà, ils attendent le
+     * tick suivant dans la file de leur partie.
+     */
+    public static int mobsPerServerTick() {
+        return mobsPerServerTick;
+    }
+
+    public static void mobsPerServerTick(int mobs) {
+        mobsPerServerTick = Math.clamp(mobs, 1, 256);
     }
 
     /** Intervalle de recherche de chemin d'un ennemi (décalé par entité). */

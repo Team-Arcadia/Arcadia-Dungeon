@@ -249,7 +249,7 @@ public final class CombatTracker implements RunListener {
             InstanceMarkers.SpawnPoint point = markers.get(i % markers.size());
             String entity = point.entity() != null ? point.entity() : group.entity();
             // Les premiers tout de suite, les suivants quelques par tick (apparitions et premiers chemins étalés).
-            if (i >= BuildBudget.mobsPerTick()) {
+            if (i >= BuildBudget.mobsPerTick() || !SpawnQueue.take(level)) {
                 state.queue.add(new SpawnQueue.Pending(entity, point.pos(), room, health, damage));
                 queued++;
             } else if (spawn(state, level, entity, point.pos(), room, health, damage) != null) {

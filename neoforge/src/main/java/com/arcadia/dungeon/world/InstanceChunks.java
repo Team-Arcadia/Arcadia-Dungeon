@@ -152,8 +152,25 @@ public final class InstanceChunks {
         }
     }
 
-    /** Retrait des tickets d'une prise rendue, au plus {@link #RELEASE_PER_TICK} par tick. */
-    private static final int RELEASE_PER_TICK = 16;
+    /**
+     * Tickets rendus par tick, toutes prises confondues. Chaque ticket tient aussi une bordure de deux chunks : rendre
+     * un ticket libère six chunks en moyenne (banc : 147 tickets, 939 chunks), que le jeu enregistre et décharge sur le
+     * thread serveur (jusqu'à 200 par tick sans temps libre, 40 à 90 ms). À 4 tickets par tick, il en décharge une
+     * vingtaine par tick ; cinq instances finies ensemble se rendent en 4 s environ.
+     */
+    private static final int RELEASE_PER_TICK = 4;
+    private static int releaseTick = -1;
+    private static int releasedThisTick;
+
+    /** Encore un ticket à rendre dans ce tick ? */
+    private static boolean releaseBudget(ServerLevel level) {
+        int tick = level.getServer().getTickCount();
+        if (tick != releaseTick) {
+            releaseTick = tick;
+            releasedThisTick = 0;
+        }
+        return releasedThisTick < RELEASE_PER_TICK;
+    }
 
     private static final class Releaser implements WorldWork.Task {
 
@@ -170,9 +187,9 @@ public final class InstanceChunks {
 
         @Override
         public boolean step(WorldWork.Budget budget) {
-            int end = Math.min(hold.chunks.length, next + RELEASE_PER_TICK);
-            while (next < end && budget.more()) {
+            while (next < hold.chunks.length && releaseBudget(hold.level) && budget.more()) {
                 removeTicket(hold, hold.chunks[next++]);
+                releasedThisTick++;
             }
             return next >= hold.chunks.length;
         }
@@ -262,8 +279,9 @@ public final class InstanceChunks {
     // ---------------------------------------------------------------- prise par boîte (atelier, bancs d'essai)
 
     /**
-     * Prise par boîte, chargée tout de suite (chargement bloquant) : réservée à l'atelier de l'éditeur (une pièce,
-     * quelques chunks, opérateurs seulement) et aux bancs d'essai, qui posent dans le même appel.
+     * Prise par boîte, chargée tout de suite (chargement bloquant) : réservée aux ouvertures directes de l'éditeur
+     * (GameTests, dans leur propre monde déjà chargé) et aux bancs d'essai, qui posent dans le même appel. L'atelier
+     * des joueurs passe par {@link #holdBox}.
      */
     public static void force(ServerLevel level, BoundingBox box) {
         Key key = new Key(level.dimension(), box);
@@ -280,14 +298,35 @@ public final class InstanceChunks {
         }
     }
 
+    /**
+     * Prise par boîte sans chargement bloquant (atelier de l'éditeur) : tickets asynchrones, prête quand
+     * {@link Hold#ready(WorldWork.Budget)} le dit ; rendue par {@link #release(ServerLevel, BoundingBox)}.
+     */
+    public static Hold holdBox(ServerLevel level, BoundingBox box) {
+        Key key = new Key(level.dimension(), box);
+        Hold held = BY_BOX.get(key);
+        if (held != null) {
+            return held;
+        }
+        Hold hold = hold(level, chunksOf(box));
+        BY_BOX.put(key, hold);
+        return hold;
+    }
+
     public static void release(ServerLevel level, BoundingBox box) {
         Hold hold = BY_BOX.remove(new Key(level.dimension(), box));
-        if (hold != null) {
-            for (long chunk : hold.chunks) {
-                level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
-            }
-            hold.released = true;
+        if (hold == null) {
+            return;
         }
+        if (hold.id != 0) {
+            // Prise par tickets (holdBox) : rendue progressivement.
+            hold.release();
+            return;
+        }
+        for (long chunk : hold.chunks) {
+            level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+        }
+        hold.released = true;
     }
 
     /** Vrai si une prise en cours tient un chunk de cette boîte. */

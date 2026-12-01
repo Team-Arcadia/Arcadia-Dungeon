@@ -62,7 +62,10 @@ public final class Probe {
         CMD_SANCTUARY_REBUILD(Part.COMMAND, "commande : sanctuary rebuild"),
         CMD_MIST_BUILD(Part.COMMAND, "MistHallBuilder.build"),
         BUILD_PREPARE(Part.BUILD, "RunApplier.planned : PreparedDungeon.prepare (gabarits ; plan calculé hors thread par Planner)"),
-        BUILD_FORCE(Part.BUILD, "RunApplier.planned : InstanceChunks.hold (tickets asynchrones des chunks des pièces)");
+        BUILD_FORCE(Part.BUILD, "RunApplier.planned : InstanceChunks.hold (tickets asynchrones des chunks des pièces)"),
+        RUN_ENTER(Part.RUNS, "démarrage de partie : isolation et téléportation d'un joueur (RunApplier.enterAll)"),
+        RUN_FINISH(Part.RUNS, "fin de partie : restauration et récompenses d'un joueur (RunApplier.finish)"),
+        WARMUP(Part.OTHER, "préchauffage après le démarrage (Warmup, un pas par tick)");
 
         public final Part part;
         public final String label;
