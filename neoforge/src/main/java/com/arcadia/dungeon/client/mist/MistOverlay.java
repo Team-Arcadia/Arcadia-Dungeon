@@ -31,6 +31,11 @@ final class MistOverlay {
         if (charge > 0 && !MistCinematic.active()) {
             vignette(g, w, h, charge);
         }
+        // Brume de la porte de la clé quand la caméra en traverse le fond (KeyDoor).
+        if (KeyDoor.fog > 0.004f && !loading) {
+            g.fill(0, 0, w, h, alpha(KeyDoor.fog) | 0x182246);
+        }
+        KeyDoor.fog = 0;
         float flash = loading ? 0 : flash(partial);
         if (flash > 0.004f) {
             g.fill(0, 0, w, h, alpha(flash) | 0xF4F6FF);

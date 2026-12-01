@@ -88,6 +88,10 @@ public final class MistTravel {
         bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 onLogin(player);
+                if (testTarget == null) {
+                    // Couleur du sceptre (teinte de la boule) connue dès la connexion, sans mise en scène.
+                    sink.accept(player, new MistScene(MistScene.SYNC, tint(player.server).ordinal()));
+                }
             }
         });
         bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.MIST_EVENT, event -> {
@@ -187,6 +191,13 @@ public final class MistTravel {
         if (hall != null) {
             for (ServerPlayer p : hall.players()) {
                 sink.accept(p, new MistScene(MistScene.TINT, tint.ordinal()));
+            }
+        }
+        if (testTarget == null) {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                if (hall == null || p.serverLevel() != hall) {
+                    sink.accept(p, new MistScene(MistScene.SYNC, tint.ordinal()));
+                }
             }
         }
     }

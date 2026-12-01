@@ -211,6 +211,9 @@ public final class EnemyFx {
         }
         draw.halo(x, y, z, size * 1.8F, FxColors.withAlpha(color, 0.55F));
         draw.flare(x, y, z, size, bolt.tickCount * 0.3F, FxColors.WHITE);
+        // Projectile en volume : sphère fresnel au cœur du halo.
+        FxVolume.sphere(draw, x, y, z, size * 0.4F, FxColors.withAlpha(color, 0.85F),
+                FxColors.withAlpha(FxColors.WHITE, 0.35F));
         draw.streak(x - m.x * 3, y - m.y * 3, z - m.z * 3, x, y, z, size * 0.5F, FxColors.withAlpha(color, 0.9F), 0.6F);
         if (flame) {
             draw.band(x - m.x * 2, y - m.y * 2, z - m.z * 2, x, y, z, size, FxDraw.FLAME, (int) (bolt.getId() & 63),

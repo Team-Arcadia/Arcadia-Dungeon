@@ -2,6 +2,7 @@ package com.arcadia.dungeon.client.fx.mesh;
 
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
+import com.arcadia.dungeon.client.fx.FxVolume;
 
 /**
  * Géométrie lumineuse en maillage pour les sorts d'essai (additive, dans le lot du moteur {@code client.fx}) :
@@ -152,9 +153,11 @@ public final class FxMesh {
                 spin * 0.5f, 0, 1, argb, core);
     }
 
-    /** Sphère d'énergie : halos empilés, gyroscope et éclat central. */
+    /** Sphère d'énergie : coque en volume (fresnel), halos empilés, gyroscope et éclat central. */
     public static void orb(FxDraw d, double x, double y, double z, float radius, float spin, int argb, int rim) {
         d.halo(x, y, z, radius * 3.2f, FxEmit.alpha(argb, 0.35f * (argb >>> 24) / 255f));
+        FxVolume.sphere(d, x, y, z, radius * 0.8f, FxEmit.alpha(rim, 0.75f * (argb >>> 24) / 255f),
+                FxEmit.alpha(argb, 0.08f * (argb >>> 24) / 255f));
         d.halo(x, y, z, radius * 1.9f, argb);
         d.sprite(x, y, z, radius * 1.2f, spin, FxAtlas.DOT, 0xFFFFFFFF, 1);
         gyro(d, x, y, z, radius * 1.15f, radius * 0.12f, spin, rim, 0.6f);
@@ -184,18 +187,37 @@ public final class FxMesh {
         }
     }
 
-    /** Pointe lumineuse (deux triangles croisés) de la base vers la pointe. */
+    /**
+     * Pointe lumineuse (deux triangles croisés, perpendiculaires à l'axe quelle que soit sa direction, verticale
+     * comprise) de la base vers la pointe.
+     */
     public static void spike(FxDraw d, double bx, double by, double bz, double tx, double ty, double tz, float width,
                       int argb) {
         float dx = (float) (tx - bx);
+        float dy = (float) (ty - by);
         float dz = (float) (tz - bz);
-        float h = (float) Math.sqrt(dx * dx + dz * dz);
-        float px = h > 1e-4f ? -dz / h : 1;
-        float pz = h > 1e-4f ? dx / h : 0;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-5f) {
+            return;
+        }
+        dx /= len;
+        dy /= len;
+        dz /= len;
+        boolean steep = Math.abs(dy) >= 0.9f;
+        float px = steep ? 1 : -dz;
+        float py = 0;
+        float pz = steep ? 0 : dx;
+        float pl = (float) Math.sqrt(px * px + pz * pz);
+        px /= pl;
+        pz /= pl;
+        float qx = dy * pz - dz * py;
+        float qy = dz * px - dx * pz;
+        float qz = dx * py - dy * px;
         float w = width / 2;
-        d.quad(bx - px * w, by, bz - pz * w, bx + px * w, by, bz + pz * w, tx, ty, tz, tx, ty, tz, FxAtlas.HALO, 0, 1,
-                0.5f, 0.5f, argb, 0.5f);
-        d.quad(bx, by - w, bz, bx, by + w, bz, tx, ty, tz, tx, ty, tz, FxAtlas.HALO, 0, 1, 0.5f, 0.5f, argb, 0.5f);
+        d.quad(bx - px * w, by - py * w, bz - pz * w, bx + px * w, by + py * w, bz + pz * w, tx, ty, tz, tx, ty, tz,
+                FxAtlas.HALO, 0, 1, 0.5f, 0.5f, argb, 0.5f);
+        d.quad(bx - qx * w, by - qy * w, bz - qz * w, bx + qx * w, by + qy * w, bz + qz * w, tx, ty, tz, tx, ty, tz,
+                FxAtlas.HALO, 0, 1, 0.5f, 0.5f, argb, 0.5f);
     }
 
     /**
@@ -233,6 +255,9 @@ public final class FxMesh {
             d.quad(x - s * w, y0, z + c * w, x + s * w, y0, z - c * w, x + c * len + s * w * 0.2f, y0,
                     z + s * len - c * w * 0.2f, x + c * len - s * w * 0.2f, y0, z + s * len + c * w * 0.2f,
                     FxAtlas.HALO, 0, 1, 0.5f, 0.5f, argb, 0.5f);
+            // Section croisée : le même rayon debout, lisible de profil.
+            d.quad(x, y0 - w * 0.6f, z, x, y0 + w * 0.6f, z, x + c * len, y0 + w * 0.12f, z + s * len,
+                    x + c * len, y0 - w * 0.12f, z + s * len, FxAtlas.HALO, 0, 1, 0.5f, 0.5f, argb, 0.5f);
         }
     }
 }

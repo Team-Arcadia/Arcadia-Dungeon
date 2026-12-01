@@ -49,6 +49,19 @@ final class MistScenario {
                         .is(ModItems.MIST_SCEPTER.get()))
                 .waitTicks(10)
                 .act("discussion effacée", () -> Scenarios.mc().gui.getChat().clearMessages(false));
+        // Les deux nouvelles allures (lanterne, clé), puis l'ancien sceptre comme avant.
+        ScepterScenario.variants(s);
+        s.act("ancien sceptre en main", () -> {
+                    Scenarios.mc().options.setCameraType(CameraType.FIRST_PERSON);
+                    onPlayer(p -> {
+                        p.getInventory().setItem(0, new ItemStack(ModItems.MIST_SCEPTER.get()));
+                        p.setXRot(-8);
+                    });
+                })
+                .until("ancien sceptre", 100, () -> com.arcadia.dungeon.item.ScepterStyle.of(
+                        Scenarios.mc().player.getMainHandItem()) == com.arcadia.dungeon.item.ScepterStyle.CLASSIC)
+                .waitTicks(6)
+                .act("discussion effacée", () -> Scenarios.mc().gui.getChat().clearMessages(false));
         // Geste du sceptre : début, milieu et annulation en vue subjective puis de face ; enfin charge pleine (de
         // face, de dos, subjective), relâche (sceptre planté) qui part en voyage. Au retour, le geste dans la salle.
         cancelRun(s, "1p", CameraType.FIRST_PERSON);
@@ -65,6 +78,8 @@ final class MistScenario {
                 .act("vue de dos", () -> Scenarios.mc().options.setCameraType(CameraType.THIRD_PERSON_BACK))
                 .waitTicks(3)
                 .shot("geste-3p-plein-dos")
+                .then(part -> Angles.pitch(part, "geste-3p-rasant", CameraType.THIRD_PERSON_BACK, -24))
+                .then(part -> Angles.pitch(part, "geste-3p-dessus", CameraType.THIRD_PERSON_BACK, 75))
                 .act("première personne", () -> Scenarios.mc().options.setCameraType(CameraType.FIRST_PERSON))
                 .waitTicks(3)
                 .shot("geste-1p-plein")

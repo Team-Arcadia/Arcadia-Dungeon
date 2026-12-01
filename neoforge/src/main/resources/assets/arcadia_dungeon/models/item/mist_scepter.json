@@ -2613,6 +2613,25 @@
         "arcadia_dungeon:gesture": 1
       },
       "model": "arcadia_dungeon:item/mist_scepter_hidden"
+    },
+    {
+      "predicate": {
+        "arcadia_dungeon:style": 0.5
+      },
+      "model": "arcadia_dungeon:item/mist_scepter_lantern"
+    },
+    {
+      "predicate": {
+        "arcadia_dungeon:style": 1.0
+      },
+      "model": "arcadia_dungeon:item/mist_scepter_key"
+    },
+    {
+      "predicate": {
+        "arcadia_dungeon:style": 0.5,
+        "arcadia_dungeon:gesture": 1
+      },
+      "model": "arcadia_dungeon:item/mist_scepter_hidden"
     }
   ]
 }

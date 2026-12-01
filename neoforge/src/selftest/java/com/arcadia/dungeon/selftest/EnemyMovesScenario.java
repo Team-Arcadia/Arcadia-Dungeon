@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -118,7 +119,9 @@ final class EnemyMovesScenario {
         s.waitTicks(Math.max(2, w * 2 / 3 - 1))
                 .check(name + " : alerte au sol", () -> count() > 0 ? null : "aucune alerte")
                 .shot(name + "-anticipation")
-                .waitTicks(Math.max(1, w - w * 2 / 3 + after))
+                .then(part -> Angles.around(part, name, () -> new Vec3(at(x) + 0.5, EnemyScenario.floorY + 1.3,
+                        z(z) + 0.5), 0.3, 8))
+                .waitTicks(Math.max(1, w - w * 2 / 3 + after - Angles.TICKS))
                 .shot(name + "-coup")
                 .waitTicks(50);
     }

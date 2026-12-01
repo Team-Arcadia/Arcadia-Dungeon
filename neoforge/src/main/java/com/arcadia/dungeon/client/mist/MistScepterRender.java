@@ -4,6 +4,7 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.item.ModItems;
+import com.arcadia.dungeon.item.ScepterStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
@@ -72,6 +73,8 @@ public final class MistScepterRender {
     private static final Quaternionf ORIENT = new Quaternionf();
     private static final Vector3f AXIS = new Vector3f();
     private static float lift;
+    /** La clé en 3e personne : l'arc tourné face à la marche (le voile vu de face par le lanceur). */
+    private static final float KEY_FACE = Mth.HALF_PI;
 
     /** Par case de geste : cristal, couronne, engrenage, pied (x, y, z, monde). */
     static final double[] POINTS = new double[MistGesture.SLOTS * 12];
@@ -121,6 +124,15 @@ public final class MistScepterRender {
         });
     }
 
+    /** Joueur en cours de rendu (3e personne), -1 hors du rendu d'un joueur. */
+    static int renderingId() {
+        return rendering;
+    }
+
+    static float renderingPartial() {
+        return renderingPartial;
+    }
+
     /** Propriété {@code arcadia_dungeon:gesture} : 1 quand le joueur dessiné tient le sceptre dessiné par le geste. */
     public static float gestureProperty(ItemStack stack, LivingEntity entity) {
         if (entity == null || entity.getId() != rendering || entity.getMainHandItem() != stack) {
@@ -131,6 +143,10 @@ public final class MistScepterRender {
     }
 
     private static BakedModel model(Player player, int slot, float partial) {
+        BakedModel styled = ScepterItemRenderer.whole(MistGesture.style(slot));
+        if (styled != null) {
+            return styled;
+        }
         var manager = Minecraft.getInstance().getModelManager();
         if (MistGesture.detach(slot, partial) > 0.02f) {
             return manager.getModel(BARE);
@@ -172,7 +188,8 @@ public final class MistScepterRender {
             pose.translate((right ? 1 : -1) / 16f, 0.125f, -0.625f);
             orient(slot, partial, arm, model.getTransforms().getTransform(context), !right, w);
             float slide = 0;
-            if (MistGesture.phase(slot) == MistGesture.RELEASE && inLevel) {
+            if (MistGesture.phase(slot) == MistGesture.RELEASE && inLevel
+                    && MistGesture.style(slot) != ScepterStyle.KEY) {
                 // Planté : le sceptre glisse dans la main jusqu'à ce que son pied touche le sol.
                 double ground = Mth.lerp(partial, player.yo, player.getY());
                 double foot = footY(pose, model, context, !right) + camera().getPosition().y;
@@ -185,7 +202,7 @@ public final class MistScepterRender {
             }
             Minecraft.getInstance().getItemRenderer().render(stack, context, !right, pose, buffers, light,
                     OverlayTexture.NO_OVERLAY, model);
-            if (inLevel) {
+            if (inLevel && MistGesture.style(slot) == ScepterStyle.CLASSIC) {
                 Camera camera = camera();
                 glow(slot, partial, pose, model, context, !right, buffers, camera.getLeftVector(),
                         camera.getUpVector(), 1);
@@ -210,6 +227,15 @@ public final class MistScepterRender {
         float spin = Mth.PI * MistGesture.smooth(p) + held * 0.035f;
         float hover = held > 0 ? 0.05f * Mth.sin(held * 0.1f) * Math.min(1, held / 4) : 0;
         lift = (release ? 0 : 0.14f * b + hover) * w;
+        if (MistGesture.style(slot) == ScepterStyle.KEY) {
+            // La clé : tendue droit devant, tête en avant, poussée dans la serrure à la relâche (le quart de tour
+            // est fait par le rendu de l'objet).
+            float k = MistGesture.smooth(p / 0.55f);
+            float age = release ? MistGesture.age(slot, partial) : 0;
+            tilt = 0.05f + 1.0f * k;
+            spin = KEY_FACE * k;
+            lift = (0.12f * k + (release ? 0.16f * MistGesture.smooth(age / 2.5f) : 0) + hover * 0.5f) * w;
+        }
         // Axe voulu dans le repère du modèle (y vers le bas, face vers -z), ramené dans le repère de la main.
         AXIS.set(0, -Mth.cos(tilt), -Mth.sin(tilt));
         HAND.rotationZYX(arm.zRot, arm.yRot, arm.xRot).rotateX(-Mth.HALF_PI).rotateY(Mth.PI);
@@ -294,9 +320,11 @@ public final class MistScepterRender {
         remember(slot, pose, model, context, !right, true);
         Minecraft.getInstance().getItemRenderer().render(stack, context, !right, pose, buffers, light,
                 OverlayTexture.NO_OVERLAY, model);
-        LEFT.set(1, 0, 0);
-        TOP.set(0, 1, 0);
-        glow(slot, partial, pose, model, context, !right, buffers, LEFT, TOP, 1.1f);
+        if (MistGesture.style(slot) == ScepterStyle.CLASSIC) {
+            LEFT.set(1, 0, 0);
+            TOP.set(0, 1, 0);
+            glow(slot, partial, pose, model, context, !right, buffers, LEFT, TOP, 1.1f);
+        }
     }
 
     // ---------------------------------------------------------------- lueur du cristal

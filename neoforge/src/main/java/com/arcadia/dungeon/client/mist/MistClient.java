@@ -36,6 +36,7 @@ public final class MistClient {
     public static void register(IEventBus modBus) {
         modBus.addListener(MistSky::register);
         MistScepterRender.register(modBus);
+        ScepterItemRenderer.register(modBus);
         NeoForge.EVENT_BUS.addListener(MistGestureSolids::render);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, MistGesturePose::renderHand);
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(LAYER, MistOverlay::render));

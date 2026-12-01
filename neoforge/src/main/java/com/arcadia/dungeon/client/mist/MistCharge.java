@@ -28,8 +28,10 @@ public final class MistCharge {
                 && player.hasPermissions(2) && !MistCinematic.active();
         previous = ticks;
         if (!charging) {
-            if (ticks >= MistTravel.CHARGE_TICKS && player != null) {
-                // Secousse et onde : au moment où le sceptre touche le sol (MistGesture).
+            if (ticks >= MistTravel.CHARGE_TICKS && player != null
+                    && com.arcadia.dungeon.item.ScepterStyle.of(player.getMainHandItem())
+                    != com.arcadia.dungeon.item.ScepterStyle.KEY) {
+                // Secousse et onde : au moment où le sceptre touche le sol (MistGesture). La clé sonne en tournant.
                 MistSounds.release();
             }
             ticks = 0;

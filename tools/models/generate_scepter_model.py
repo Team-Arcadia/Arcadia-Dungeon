@@ -16,6 +16,8 @@ NAME = "mist_scepter"
 ACCENT = (0xE4, 0xE6, 0xEE)
 FRAMES = 4
 GRIP = [8, 1.5, 8]
+# Variantes (valeur de la propriété arcadia_dungeon:style, nom) : modèles écrits par generate_scepter_variants.py.
+VARIANT_STYLES = [(0.5, "lantern"), (1.0, "key")]
 
 
 def ring(prefix, radius, y, teeth, phase, size, material):
@@ -72,6 +74,13 @@ def main():
     base.write_json(base.ASSETS / "models/item" / f"{NAME}_hidden.json",
                     {"textures": {"particle": f"{base.NAMESPACE}:item/{NAME}"}, "elements": []})
     overrides.append({"predicate": {f"{base.NAMESPACE}:gesture": 1},
+                      "model": f"{base.NAMESPACE}:item/{NAME}_hidden"})
+    # Variantes à comparer (generate_scepter_variants.py) : propriété arcadia_dungeon:style, 0,5 lanterne, 1 clé ;
+    # la dernière règle qui convient l'emporte, d'où le modèle vide du geste en dernier.
+    for value, variant in VARIANT_STYLES:
+        overrides.append({"predicate": {f"{base.NAMESPACE}:style": value},
+                          "model": f"{base.NAMESPACE}:item/{NAME}_{variant}"})
+    overrides.append({"predicate": {f"{base.NAMESPACE}:style": VARIANT_STYLES[0][0], f"{base.NAMESPACE}:gesture": 1},
                       "model": f"{base.NAMESPACE}:item/{NAME}_hidden"})
     base.write_json(base.ASSETS / "models/item" / f"{NAME}.json", base.model_json(NAME, first, display, overrides))
     base.write_json(base.ART / f"{NAME}.bbmodel", base.bbmodel(NAME, first, display, png_bytes))

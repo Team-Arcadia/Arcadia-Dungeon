@@ -27,6 +27,8 @@ final class MistCamera {
     };
     private static final double[] P = new double[3];
     private static final int THIRD_PERSON_HOLD = 28;
+    /** La clé, vue extérieure : on voit la porte s'ouvrir avant que la caméra ne parte vers elle. */
+    private static final int DOOR_HOLD = 12;
     private static final double[] L = new double[3];
 
     private MistCamera() {}
@@ -41,8 +43,10 @@ final class MistCamera {
             return false;
         }
         float t = MistCinematic.age(partial);
+        boolean door = MistCinematic.door();
         if ((MistCinematic.mode() == MistCinematic.Mode.COVER || MistCinematic.mode() == MistCinematic.Mode.LEAVE)
-                && t < THIRD_PERSON_HOLD && !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                && t < (door ? DOOR_HOLD : THIRD_PERSON_HOLD)
+                && !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             // Vue extérieure : on garde la caméra du joueur tant que le geste (sceptre planté) se voit, la bascule
             // vers l'œil se fait sous la brume.
             return false;
@@ -52,6 +56,10 @@ final class MistCamera {
         double ex = Mth.lerp(partial, player.xo, player.getX());
         double ey = Mth.lerp(partial, player.yo, player.getY()) + player.getEyeHeight();
         double ez = Mth.lerp(partial, player.zo, player.getZ());
+        if (door && MistCinematic.mode() != MistCinematic.Mode.FLIGHT) {
+            throughDoor(t, ex, ey, ez, yaw, pitch, out);
+            return true;
+        }
         switch (MistCinematic.mode()) {
             case COVER -> {
                 float s = MistCinematic.smooth(t / 40f);
@@ -79,6 +87,26 @@ final class MistCamera {
             }
         }
         return true;
+    }
+
+    /**
+     * La clé : la caméra avance par la porte de lumière ouverte devant le joueur (départ), ou sort de la porte de
+     * sortie derrière lui jusqu'à ses yeux (retour), regard à l'horizontale le temps du passage.
+     */
+    private static void throughDoor(float t, double ex, double ey, double ez, float yaw, float pitch, double[] out) {
+        float yawRad = yaw * Mth.DEG_TO_RAD;
+        if (MistCinematic.mode() == MistCinematic.Mode.REVEAL) {
+            float s = MistCinematic.smooth(t / 36f);
+            float back = (KeyGestureFx.EXIT_DIST + 3.2f) * (1 - s);
+            set(out, KeyGestureFx.doorX(ex, yawRad, -back), ey + 0.25 * (1 - s), KeyGestureFx.doorZ(ez, yawRad, -back),
+                    yaw, Mth.lerp(s, 4, pitch));
+            return;
+        }
+        float s = MistCinematic.smooth((t - 10) / 26f);
+        float level = MistCinematic.smooth((t - 4) / 12f);
+        float dist = (KeyGestureFx.DOOR_DIST + 1.6f) * s;
+        set(out, KeyGestureFx.doorX(ex, yawRad, dist), ey + 0.3 * s, KeyGestureFx.doorZ(ez, yawRad, dist), yaw,
+                Mth.lerp(level, pitch, 4));
     }
 
     private static void set(double[] out, double x, double y, double z, float yaw, float pitch) {

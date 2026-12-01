@@ -189,7 +189,9 @@ final class TrapScenario {
                 .waitTicks(Math.max(1, telegraph * 7 / 10))
                 .act("messages effacés", TrapScenario::quiet)
                 .shot("piege-" + name + "-1-telegraphe")
-                .waitTicks(Math.max(1, telegraph - telegraph * 7 / 10 + peak))
+                .then(part -> Angles.around(part, "piege-" + name, () -> new Vec3(TX + 0.5, floorY + 1.3, TZ + 0.5),
+                        0.3, 7))
+                .waitTicks(Math.max(1, telegraph - telegraph * 7 / 10 + peak - Angles.TICKS))
                 .shot("piege-" + name + "-2-coup")
                 .until("essai fini " + kind.id(), 400, () -> TrapClient.tracked() == 0)
                 .waitTicks(10);

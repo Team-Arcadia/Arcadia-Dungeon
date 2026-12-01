@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -78,6 +79,10 @@ final class ChestScenario {
                     .shot(name + "-3-ouverture")
                     .waitTicks(style.tier() >= ChestStyle.LEGENDARY.tier() ? 4 : 10)
                     .shot(name + "-4-effets")
+                    .then(part -> Angles.around(part, name, () -> {
+                        BlockPos at = chest(style);
+                        return new Vec3(at.getX() + 0.5, at.getY() + 0.9, at.getZ() + 0.5);
+                    }, 0.9, 4))
                     .waitTicks(60)
                     .shot(name + "-5-ouvert");
         }

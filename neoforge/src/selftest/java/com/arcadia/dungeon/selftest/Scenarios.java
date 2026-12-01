@@ -75,6 +75,7 @@ final class Scenarios {
                 TalentScenario.build(), SanctuaryScenario.build(), StaffScenario.build(),
                 DialogueScenario.build(), QuestScenario.build(), AdminScenario.build(), LootScenario.build(), HunterScenario.build(),
                 SpellScenario.build(), TrapScenario.build(), TrapDungeonScenario.build(), MistScenario.build(),
+                ScepterScenario.build(),
                 HallScenario.build(), ChestScenario.build(), VitrineScenario.build(), CreatorScenario.build(),
                 ConfiguratorScenario.build(), SpawnWaveScenario.build(), ExportScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
@@ -84,7 +85,7 @@ final class Scenarios {
         // le monde sert à tous ; l'entrée dans le mode, aux scénarios de l'éditeur (la visite du sanctum s'en passe)
         boolean editor = want.stream().anyMatch(w -> !w.equals("sanctum") && !w.equals("enemies") && !w.equals("enemymoves") && !w.equals("gear")
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
-                && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine")
+                && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("sceptre") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine")
                 && !w.equals("creator") && !w.equals("loot") && !w.equals("configurator") && !w.equals("spawnwaves")
                 && !w.equals("export"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));

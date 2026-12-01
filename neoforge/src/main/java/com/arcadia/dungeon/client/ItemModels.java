@@ -37,6 +37,9 @@ final class ItemModels {
                         int frame = charging ? entity.tickCount : entity.tickCount / 4;
                         return (frame & 3) / 4.0F;
                     });
+            // Allure du sceptre (0 ancien, 0,5 lanterne, 1 clé) : les deux nouvelles sont dessinées par le code.
+            ItemProperties.register(ModItems.MIST_SCEPTER.get(), ArcadiaDungeon.id("style"),
+                    (stack, level, entity, seed) -> com.arcadia.dungeon.item.ScepterStyle.of(stack).ordinal() / 2.0F);
             // Geste du sceptre en 3e personne : objet vanilla masqué, le sceptre est dessiné par le geste.
             ItemProperties.register(ModItems.MIST_SCEPTER.get(), ArcadiaDungeon.id("gesture"),
                     (stack, level, entity, seed) ->

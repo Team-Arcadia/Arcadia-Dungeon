@@ -8,6 +8,7 @@ import com.arcadia.dungeon.client.fx.FxHandler;
 import com.arcadia.dungeon.client.fx.FxInstance;
 import com.arcadia.dungeon.client.fx.FxParticles;
 import com.arcadia.dungeon.client.fx.FxSounds;
+import com.arcadia.dungeon.client.fx.FxVolume;
 import com.arcadia.dungeon.client.fx.mesh.FxEmit;
 import com.arcadia.dungeon.client.fx.mesh.FxMesh;
 import com.arcadia.dungeon.core.gear.ChestStyle;
@@ -304,6 +305,8 @@ final class ChestFx implements FxHandler {
                 }
                 draw.sprite(orbX(fx, i, n, t, fx0, fz0), orbY(fx, rank, t), orbZ(fx, i, n, t, fx0, fz0), 0.2F,
                         age * 0.2F, FxAtlas.STAR, color, 0.7F);
+                FxVolume.sphere(draw, orbX(fx, i, n, t, fx0, fz0), orbY(fx, rank, t), orbZ(fx, i, n, t, fx0, fz0),
+                        0.09F, FxColors.withAlpha(color, 0.9F), FxColors.withAlpha(FxColors.WHITE, 0.45F));
             } else {
                 float after = Math.min(1, (t - 1) * ORB_FLIGHT / 30F);
                 double gx = orbX(fx, i, n, 1, fx0, fz0);

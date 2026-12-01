@@ -2,6 +2,7 @@ package com.arcadia.dungeon.client.mist;
 
 import com.arcadia.dungeon.core.fx.PoseClip;
 import com.arcadia.dungeon.item.ModItems;
+import com.arcadia.dungeon.item.ScepterStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -49,6 +50,10 @@ public final class MistGesturePose {
         float time = player.tickCount + partial;
         int phase = MistGesture.phase(slot);
         java.util.Arrays.fill(out, 0);
+        if (MistGesture.style(slot) == ScepterStyle.KEY) {
+            keyPose(slot, partial, time, out);
+            return w;
+        }
         if (phase == MistGesture.RELEASE) {
             charge(1, 6, time, out);
             float age = MistGesture.age(slot, partial);
@@ -66,6 +71,33 @@ public final class MistGesturePose {
             charge(MistGesture.charge(slot, partial), MistGesture.held(slot, partial), time, out);
         }
         return w;
+    }
+
+    /**
+     * Clé : le sceptre est tendu droit devant à deux mains, comme une clé vers une serrure invisible ; à la relâche,
+     * poussée en avant puis quart de tour du poignet.
+     */
+    private static void keyPose(int slot, float partial, float time, float[] out) {
+        boolean release = MistGesture.phase(slot) == MistGesture.RELEASE;
+        float p = release ? 1 : MistGesture.charge(slot, partial);
+        float held = release ? 0 : MistGesture.held(slot, partial);
+        float a = MistGesture.smooth(p / 0.55f);
+        float tremble = (Mth.sin(time * 2.9f) + Mth.sin(time * 4.3f + 1)) * 0.01f * p * (held > 0 ? 0.3f : 1);
+        float lock = held > 0 ? Mth.sin(Math.min(1, held / MistGesture.LOCK) * Mth.PI) * 0.08f : 0;
+        float thrust = 0;
+        float twist = 0;
+        if (release) {
+            float age = MistGesture.age(slot, partial);
+            thrust = MistGesture.smooth(age / 2.5f);
+            twist = MistGesture.smooth((age - 2) / (ScepterHeadKey.TURNED - 2));
+        }
+        out[PoseClip.MAIN_X] = -1.95f * a - 0.15f * thrust + tremble - lock;
+        out[PoseClip.MAIN_Y] = -0.2f * a - 0.08f * thrust;
+        out[PoseClip.MAIN_Z] = 0.35f * twist + tremble;
+        out[PoseClip.OFF_X] = -1.75f * a - 0.15f * thrust - lock;
+        out[PoseClip.OFF_Y] = 0.55f * a;
+        out[PoseClip.OFF_Z] = -0.15f * a + 0.2f * twist;
+        out[PoseClip.BODY_Y] = 0;
     }
 
     /** Pose de charge : {@code p} 0 à 1, {@code held} ticks au plein. */
@@ -97,7 +129,8 @@ public final class MistGesturePose {
     /** Vrai si le geste du joueur local montre encore l'objet en main (début de la relâche pendant la brume). */
     public static boolean handVisible() {
         int slot = MistGesture.localSlot();
-        return slot >= 0 && MistGesture.phase(slot) == MistGesture.RELEASE && MistGesture.age(slot, 0) < 14;
+        int keep = MistGesture.style(slot < 0 ? 0 : slot) == ScepterStyle.KEY ? 22 : 14;
+        return slot >= 0 && MistGesture.phase(slot) == MistGesture.RELEASE && MistGesture.age(slot, 0) < keep;
     }
 
     /** Décalages de la 1re personne dans {@link #FP}. */
@@ -119,6 +152,19 @@ public final class MistGesturePose {
         FP[FPITCH] = 4 * a + 4 * b - 5 * lock;
         FP[FYAW] = -6 * a;
         FP[FROLL] = 5 * a + 2 * b + Mth.sin(time * 0.07f) * 2 * p;
+        if (MistGesture.style(slot) == ScepterStyle.KEY) {
+            // Clé tendue devant soi, tête vers l'horizon, puis poussée dans la serrure (le quart de tour est fait
+            // par le rendu de l'objet).
+            float k = MistGesture.smooth(p / 0.55f);
+            float thrust = phase == MistGesture.RELEASE ? MistGesture.smooth(MistGesture.age(slot, partial) / 2.5f) : 0;
+            FP[FX] = -0.34f * k + (Mth.sin(time * 3.1f) + Mth.sin(time * 5.7f + 2)) * shake * 0.6f;
+            FP[FY] = 0.16f * k + 0.02f * lock + (Mth.sin(time * 3.7f + 1) + Mth.sin(time * 6.3f)) * shake * 0.6f;
+            FP[FZ] = -0.12f * k - 0.3f * thrust;
+            FP[FPITCH] = -72 * k - 4 * lock;
+            FP[FYAW] = 8 * k;
+            FP[FROLL] = 0;
+            return;
+        }
         if (phase == MistGesture.RELEASE) {
             float age = MistGesture.age(slot, partial);
             float e = 1 - cube(1 - Mth.clamp(age / MistGesture.IMPACT, 0, 1));
@@ -145,7 +191,8 @@ public final class MistGesturePose {
             return;
         }
         event.setCanceled(true);
-        if (MistGesture.phase(slot) == MistGesture.RELEASE && MistGesture.age(slot, partial) > 12) {
+        if (MistGesture.phase(slot) == MistGesture.RELEASE && MistGesture.age(slot, partial)
+                > (MistGesture.style(slot) == ScepterStyle.KEY ? 22 : 12)) {
             return;
         }
         firstPerson(slot, partial, player.tickCount + partial);

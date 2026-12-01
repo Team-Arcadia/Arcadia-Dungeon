@@ -44,6 +44,12 @@ final class MistSounds {
         play(ModSounds.MIST_RELEASE, 1, 0.9f);
     }
 
+    /** Clé du sceptre tournée : déclic aigu, puis la porte de lumière s'ouvre. */
+    static void keyTurn() {
+        play(ModSounds.MIST_RELEASE, 1.35f, 0.75f);
+        play(ModSounds.MIST_DOOR, 1, 0.85f);
+    }
+
     static void onScene(int kind, OrbTint tint) {
         switch (kind) {
             case MistScene.DEPART, MistScene.LEAVE -> play(ModSounds.MIST_RISE, 1, 0.9f);

@@ -1,6 +1,6 @@
 package com.arcadia.dungeon.mist;
 
-import com.arcadia.dungeon.item.ModItems;
+import com.arcadia.dungeon.item.ScepterStyle;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,7 +16,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * {@code /arcadia_dungeon mist give [joueurs]} (le sceptre), {@code mist tint <green|red|blue|black>} (teinte de la
+ * {@code /arcadia_dungeon mist give [lantern|key|classic] [joueurs]} (le sceptre, lanterne par défaut), {@code mist tint <green|red|blue|black>} (teinte de la
  * boule), {@code mist leave} (retour immédiat depuis la salle). Opérateurs seulement.
  */
 public final class MistCommand {
@@ -27,10 +27,7 @@ public final class MistCommand {
         List<String> tints = Arrays.stream(OrbTint.values()).map(OrbTint::id).toList();
         dispatcher.register(Commands.literal("arcadia_dungeon").then(Commands.literal("mist")
                 .requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.MIST))
-                .then(Commands.literal("give")
-                        .executes(ctx -> give(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException())))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> give(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))))
+                .then(give())
                 .then(Commands.literal("tint").then(Commands.argument("tint", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(tints, builder))
                         .executes(ctx -> {
@@ -48,9 +45,29 @@ public final class MistCommand {
                         MistTravel.INSTANCE.leave(ctx.getSource().getPlayerOrException()) ? 1 : 0))));
     }
 
-    private static int give(CommandSourceStack source, Collection<ServerPlayer> players) {
+    /**
+     * {@code give [lantern|key|classic] [joueurs]} : la lanterne par défaut ; {@code give <joueurs>} reste accepté.
+     * Les deux nouvelles allures coexistent le temps du choix, l'ancien sceptre reste là jusqu'à la décision.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> give() {
+        var give = Commands.literal("give")
+                .executes(ctx -> give(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()),
+                        ScepterStyle.LANTERN))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(ctx -> give(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                ScepterStyle.LANTERN)));
+        for (ScepterStyle style : ScepterStyle.values()) {
+            give.then(Commands.literal(style.id())
+                    .executes(ctx -> give(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()), style))
+                    .then(Commands.argument("targets", EntityArgument.players())
+                            .executes(ctx -> give(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), style))));
+        }
+        return give;
+    }
+
+    private static int give(CommandSourceStack source, Collection<ServerPlayer> players, ScepterStyle style) {
         for (ServerPlayer player : players) {
-            ItemStack stack = new ItemStack(ModItems.MIST_SCEPTER.get());
+            ItemStack stack = ScepterStyle.stack(style);
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }

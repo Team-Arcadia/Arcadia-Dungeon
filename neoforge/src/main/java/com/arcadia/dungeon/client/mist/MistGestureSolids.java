@@ -42,7 +42,11 @@ final class MistGestureSolids {
     private MistGestureSolids() {}
 
     static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !MistGesture.any()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            return;
+        }
+        boolean exit = MistCinematic.mode() == MistCinematic.Mode.REVEAL && MistCinematic.door();
+        if (!MistGesture.any() && !exit && !KeyDoor.testing()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -53,13 +57,21 @@ final class MistGestureSolids {
             solids = new FxSolids();
         }
         solids.begin(event.getPoseStack(), minecraft.level, cam.x, cam.y, cam.z);
+        if (exit) {
+            KeyGestureFx.exitSolids(solids, partial);
+        }
+        KeyGestureFx.testSolids(solids);
         for (int s = 0; s < MistGesture.SLOTS; s++) {
             if (!MistGestureFx.frame(s, partial)) {
                 continue;
             }
             solids.lightAt(MistGestureFx.ax, MistGestureFx.ay, MistGestureFx.az);
+            if (MistGestureFx.style == com.arcadia.dungeon.item.ScepterStyle.KEY) {
+                KeyGestureFx.solids(solids);
+                continue;
+            }
             float detach = MistGestureFx.phase == MistGesture.RELEASE ? 1 : MistGesture.detach(s, partial);
-            if (detach > 0.02f) {
+            if (detach > 0.02f && MistGestureFx.style == com.arcadia.dungeon.item.ScepterStyle.CLASSIC) {
                 for (int k = 0; k < 3; k++) {
                     crown(s, k, detach, time);
                     solids.push(cx, cy, cz);

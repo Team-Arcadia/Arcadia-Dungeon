@@ -2,6 +2,7 @@ package com.arcadia.dungeon.client.mist;
 
 import com.arcadia.dungeon.client.fx.FxAtlas;
 import com.arcadia.dungeon.client.fx.FxDraw;
+import com.arcadia.dungeon.client.fx.FxVolume;
 import com.arcadia.dungeon.client.fx.FxEngine;
 import com.arcadia.dungeon.client.fx.mesh.FxEmit;
 import com.arcadia.dungeon.client.fx.mesh.FxMesh;
@@ -30,14 +31,18 @@ final class MistHallFx implements FxEngine.Ambient {
 
     @Override
     public boolean active() {
-        return MistSky.here() || MistGesture.any() || MistCinematic.mode() == MistCinematic.Mode.COVER;
+        return MistSky.here() || MistGesture.any() || KeyDoor.testing() || MistCinematic.mode() == MistCinematic.Mode.COVER
+                || MistCinematic.mode() == MistCinematic.Mode.REVEAL && MistCinematic.door();
     }
 
     @Override
     public void render(long gameTime, float partial, FxDraw d) {
         float time = gameTime + partial;
+        KeyGestureFx.test(d, time);
         if (MistGesture.any()) {
             MistGestureFx.render(d, gameTime, partial);
+        } else {
+            KeyGestureFx.exit(d, time, partial);
         }
         if (MistCinematic.mode() == MistCinematic.Mode.COVER || MistCinematic.mode() == MistCinematic.Mode.LEAVE) {
             rising(d, time, MistCinematic.cover(partial));
@@ -81,6 +86,9 @@ final class MistHallFx implements FxEngine.Ambient {
         int flame = dark ? 0xFF6A50A0 : tint.flame;
         float r = MistHall.ORB_RADIUS;
         d.shield(x, y, z, r, false, time * 0.02f, FxEmit.alpha(tint.rim, 0.22f + 0.2f * ignite));
+        // Verre de la boule en vrai volume : liseré fresnel lisible sous tous les angles.
+        FxVolume.sphere(d, x, y, z, r * 0.98f, FxEmit.alpha(tint.rim, 0.3f + 0.25f * ignite),
+                FxEmit.alpha(flame, 0.04f * ignite));
         d.halo(x, y, z, r * (2.5f + 7f * ignite), FxEmit.alpha(dark ? tint.rim : flame, (dark ? 0.16f : 0.45f) * ignite));
         d.halo(x, y, z, r * 2.6f, FxEmit.alpha(flame, (dark ? 0.35f : 0.9f) * ignite));
         d.halo(x, y, z, r * 1.5f, FxEmit.alpha(dark ? 0xFF000000 | 0x2A1A40 : 0xFFFFFFFF, (dark ? 0.2f : 0.5f) * ignite));

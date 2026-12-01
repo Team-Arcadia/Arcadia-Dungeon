@@ -3,6 +3,7 @@ package com.arcadia.dungeon.client.mist;
 import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.client.fx.ScreenFx;
 import com.arcadia.dungeon.item.ModItems;
+import com.arcadia.dungeon.item.ScepterStyle;
 import com.arcadia.dungeon.mist.MistTravel;
 import com.arcadia.dungeon.sound.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,10 @@ public final class MistGesture {
     private static final double[] Y = new double[SLOTS];
     private static final double[] Z = new double[SLOTS];
     private static final float[] YAW = new float[SLOTS];
+    /** Regard (lacet de la tête, degrés) gardé au dernier tick : la porte de la clé s'ouvre devant lui. */
+    private static final float[] LOOK = new float[SLOTS];
+    /** Allure du sceptre du geste ({@link ScepterStyle}). */
+    private static final ScepterStyle[] STYLE = new ScepterStyle[SLOTS];
     private static ClientLevel level;
     private static int localSlot = -1;
 
@@ -74,6 +79,7 @@ public final class MistGesture {
                     slot = slot < 0 ? allocate(player.getId()) : slot;
                     PHASE[slot] = CHARGE;
                     START[slot] = now;
+                    STYLE[slot] = ScepterStyle.of(player.getUseItem());
                 }
                 int previous = CHARGED[slot];
                 CHARGED[slot] = player.getTicksUsingItem();
@@ -89,7 +95,7 @@ public final class MistGesture {
                 PHASE[slot] = full ? RELEASE : CANCEL;
                 START[slot] = now;
                 anchor(slot, player);
-                if (full && !local) {
+                if (full && !local && STYLE[slot] != ScepterStyle.KEY) {
                     current.playLocalSound(player.getX(), player.getY(), player.getZ(), ModSounds.MIST_RELEASE.get(),
                             SoundSource.PLAYERS, 0.7f, 1, false);
                 }
@@ -108,6 +114,10 @@ public final class MistGesture {
             if (PHASE[s] == CHARGE && gone || PHASE[s] == RELEASE && age > RELEASE_TICKS
                     || PHASE[s] == CANCEL && age > CANCEL_TICKS) {
                 PHASE[s] = NONE;
+            } else if (STYLE[s] == ScepterStyle.KEY && PHASE[s] == RELEASE) {
+                if (age == KeyGestureFx.TURN_TICK) {
+                    keyTurn(s, s == localSlot);
+                }
             } else if (s == localSlot && PHASE[s] == RELEASE && age == 3) {
                 impact(s);
             }
@@ -121,6 +131,24 @@ public final class MistGesture {
         ScreenFx.kick(0, 2.5f * FxConfig.shakeIntensity(), 0);
         ScreenFx.kickFov(0.07f * cine);
         ScreenFx.shockwave(X[slot], Y[slot] + 0.2, Z[slot], 5, 14, 0.6f * Math.max(0.3f, cine));
+    }
+
+    /**
+     * Clé tournée : déclic (son de la relâche, aigu) puis porte qui s'ouvre (son de la porte) ; pour le porteur,
+     * petite secousse et coup de champ de vision, sans onde de choc (la porte s'ouvre devant lui).
+     */
+    private static void keyTurn(int slot, boolean local) {
+        double x = X[slot];
+        double y = Y[slot];
+        double z = Z[slot];
+        if (local) {
+            MistSounds.keyTurn();
+            ScreenFx.shake(0.2f * FxConfig.shakeIntensity(), 0);
+            ScreenFx.kickFov(0.05f * FxConfig.spellCinematics());
+        } else {
+            level.playLocalSound(x, y, z, ModSounds.MIST_RELEASE.get(), SoundSource.PLAYERS, 0.6f, 1.35f, false);
+            level.playLocalSound(x, y, z, ModSounds.MIST_DOOR.get(), SoundSource.PLAYERS, 0.7f, 1, false);
+        }
     }
 
     private static void remoteSounds(Player player, int previous, int ticks) {
@@ -153,6 +181,7 @@ public final class MistGesture {
         Y[slot] = player.getY();
         Z[slot] = player.getZ();
         YAW[slot] = player.yBodyRot;
+        LOOK[slot] = player.getYHeadRot();
     }
 
     private static int allocate(int id) {
@@ -241,6 +270,17 @@ public final class MistGesture {
 
     public static double z(int slot) {
         return Z[slot];
+    }
+
+    /** Regard (lacet de la tête, degrés) gardé au dernier tick. */
+    public static float look(int slot) {
+        return LOOK[slot];
+    }
+
+    /** Allure du sceptre du geste. */
+    public static ScepterStyle style(int slot) {
+        ScepterStyle style = STYLE[slot];
+        return style == null ? ScepterStyle.CLASSIC : style;
     }
 
     /** Orientation du corps (degrés) gardée au dernier tick. */

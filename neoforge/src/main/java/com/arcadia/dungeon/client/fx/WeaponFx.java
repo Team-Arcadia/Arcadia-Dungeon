@@ -324,6 +324,9 @@ final class WeaponFx {
             }
             if (!arrived) {
                 draw.flare(hx, hy, hz, 0.55f * k, age * 0.3f, ETHER);
+                // Tête en volume : sphère fresnel, lisible quel que soit l'angle de vue.
+                FxVolume.sphere(draw, hx, hy, hz, 0.11f * k, FxColors.withAlpha(ETHER, 0.9f),
+                        FxColors.withAlpha(FxColors.WHITE, 0.5f));
                 draw.halo(hx, hy, hz, 0.35f * k, FxColors.WHITE);
             }
             // Éclair de bouche à la pointe du bâton.

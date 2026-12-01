@@ -3,10 +3,53 @@
 Objet d'opérateur, purement visuel : un sort cinématique qui emmène le joueur dans une salle au-dessus d'une mer de
 brume, puis l'en ramène. Aucun effet de jeu.
 
+## Deux allures à comparer (01/12/2026)
+
+Le sceptre est refait pour coller au palais de brume ; deux versions coexistent le temps de choisir, l'ancien sceptre
+reste disponible. L'allure est gardée sur l'objet (composant `arcadia_dungeon:scepter_style`, sans composant =
+ancien sceptre) ; le serveur juge le voyage de la même façon pour les trois (opérateur seulement, retour exact,
+déconnexion).
+
+- `/arcadia_dungeon mist give [lantern|key|classic] [joueurs]` : lanterne par défaut ; `give <joueurs>` reste accepté.
+- Silhouette commune : long manche fin en laiton sombre, bagues gravées de runes, pommeau à étages, chaînette de
+  quatre maillons et petit engrenage qui se balance avec le mouvement du porteur (ressort amorti : marche, course,
+  saut, balayage du regard). La teinte suit la boule de la salle (`OrbTint`), connue dès la connexion (paquet
+  `mist_scene` de type `SYNC`, silencieux ; protocole en version 20).
+- **A, lanterne du palais** : coupole de laiton en huit pétales sur quatre colonnettes, anneau qui tourne dessous,
+  petite boule de cristal flottante à flamme vivante (jumelle de la grande boule), brume qui coule de la lanterne le
+  long du manche. Repos : flamme qui vacille, anneau qui tourne, lueur qui respire. Marche : la boule et la chaînette
+  traînent. Charge : colonnettes qui s'écartent, coupole qui se soulève et s'ouvre en fleur, boule qui monte et
+  grossit, brume qui coule vers le haut, cercle au sol (celui de l'ancien sceptre, à la teinte de la boule). Plein :
+  flamme et anneau figés net, éclat. Relâche : sceptre planté, coupole refermée d'un coup sec, onde de choc, brume qui
+  jaillit en gerbe, puis la cinématique existante.
+- **B, clé de la porte** : arc de laiton en plein cintre (la porte du fond de la salle), voile de lumière bleu-noir
+  tendu dedans, sphères lumineuses sur le pourtour. Repos : le voile ondule, rides de lumière. Charge : sceptre tendu
+  devant soi à deux mains, l'arc grandit, le voile s'illumine, six marches de lumière se dessinent au sol vers une
+  porte esquissée. Relâche : poussée puis quart de tour (déclic `mist.release` aigu, `mist.door`), une grande porte de
+  lumière s'ouvre au bout des marches (vantaux de voile qui pivotent, lumière derrière, brume qui en sort) ; la caméra
+  avance et passe la porte, la brume la couvre au passage (téléportation toujours à couvert), puis le vol habituel.
+  Retour : porte de sortie derrière le joueur, la caméra en sort jusqu'à ses yeux.
+- Retirer la version non retenue : la constante de `ScepterStyle`, ses classes (`ScepterHeadLantern` et
+  `LanternGestureFx`, ou `ScepterHeadKey` et `KeyGestureFx` avec les branches `KEY` de `MistGesture`,
+  `MistGesturePose`, `MistScepterRender`, `MistCinematic`, `MistCamera`), sa variante dans
+  `tools/models/generate_scepter_variants.py` et sa ligne `VARIANT_STYLES` dans `generate_scepter_model.py`, ses
+  fichiers générés, ses lignes de langue.
+- Code : `ScepterItemRenderer` (rendu de l'objet `builtin/entity` dans toutes les vues : corps du modèle généré, tête
+  en maillage `FxSolids` peint aux cases de la texture générée, lueurs `ScepterGlow`, chaînette), `ScepterSway`
+  (retard par porteur), `ScepterHeadLantern`, `ScepterHeadKey`, `LanternGestureFx`, `KeyGestureFx` ; modèles
+  `python tools/models/generate_scepter_variants.py` (sources `art/blockbench/mist_scepter_lantern.bbmodel`,
+  `mist_scepter_key.bbmodel`).
+- Captures : `-Pselftest=sceptre` (les deux seules) ou `-Pselftest=mist` (puis l'ancien) ; meilleures dans
+  `docs/images/sceptre/` (`lantern-*`, `key-*` : repos, mi-charge, plein, relâche en 1re et 3e personne ; `key-porte-3p`,
+  `key-passage`, `key-sortie-porte`) et vitrine `mist_scepter_lantern.png`, `mist_scepter_key.png`
+  (`-Pselftest=vitrine`).
+- Jamais vu : le geste d'un autre joueur, le retard en marche (aucune capture en mouvement), la teinte chez un
+  joueur arrivé avant un changement fait hors de la salle (paquet `SYNC` non couvert par les GameTests).
+
 ## Utilisation
 
-- `/arcadia_dungeon mist give [joueurs]` : donne le sceptre (`arcadia_dungeon:mist_scepter`, non fabriquable, hors de
-  l'onglet créatif).
+- `/arcadia_dungeon mist give [lantern|key|classic] [joueurs]` : donne le sceptre (`arcadia_dungeon:mist_scepter`,
+  non fabriquable, hors de l'onglet créatif).
 - Clic droit maintenu : charge (couleurs qui se retirent, voile, battement, geste ci-dessous). Relâché après 1,2 s :
   départ ; avant, annulation. Un non-opérateur est refusé par le serveur.
 - Dans la salle : clic en visant la boule de cristal = teinte suivante (vert, rouge, bleu, noir) ;
@@ -60,7 +103,8 @@ Interface masquée, bandes noires, entrées gelées pendant le voyage. Options c
   reconstruire) : île flottante, colonnade, coupole à oculus, table, sièges, alcôve, porte.
 - Mise en scène côté client (`client/mist`) : mer de nuages, lueurs, rayons, engrenages du ciel, boule (cœur de cristal,
   flamme, anneaux), poussière, brume entre les colonnes, porte de lumière, constellations des dossiers.
-- Réseau : paquet `mist_scene` (S → C, deux octets bornés), protocole en version 14. Le serveur décide et téléporte.
+- Réseau : paquet `mist_scene` (S → C, deux octets bornés ; `SYNC` : teinte seule, à la connexion et au changement),
+  protocole en version 20. Le serveur décide et téléporte.
 - Sûreté : point d'origine gardé dans les données du joueur jusqu'au retour (déconnexion pendant le voyage ou dans la
   salle : retour à la reconnexion), dégâts annulés en voyage et dans la salle, salle incassable sauf opérateur en
   créatif, sièges (présentoirs invisibles) retirés dès qu'ils sont vides.

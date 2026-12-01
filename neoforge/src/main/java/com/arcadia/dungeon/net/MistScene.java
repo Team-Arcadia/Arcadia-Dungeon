@@ -9,7 +9,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * S → C : étape du voyage dans la brume (cinématique purement visuelle, le serveur décide et téléporte seul).
  *
  * @param kind {@link #DEPART} (brume qui monte), {@link #ARRIVE} (arrivée, vol de caméra), {@link #LEAVE} (départ de
- *             la salle), {@link #BACK} (retour fait), {@link #TINT} (teinte de la boule), {@link #ABORT} (annulé)
+ *             la salle), {@link #BACK} (retour fait), {@link #TINT} (teinte de la boule), {@link #ABORT} (annulé),
+ *             {@link #SYNC} (teinte seule, silencieuse)
  * @param tint index de la teinte de la boule (0 à 3)
  */
 public record MistScene(int kind, int tint) implements CustomPacketPayload {
@@ -20,6 +21,8 @@ public record MistScene(int kind, int tint) implements CustomPacketPayload {
     public static final int BACK = 3;
     public static final int TINT = 4;
     public static final int ABORT = 5;
+    /** Teinte connue sans mise en scène ni son (connexion, changement vu hors de la salle) : couleur du sceptre. */
+    public static final int SYNC = 6;
     public static final int MAX_TINT = 3;
 
     public static final Type<MistScene> TYPE = new Type<>(ArcadiaDungeon.id("mist_scene"));
@@ -38,7 +41,7 @@ public record MistScene(int kind, int tint) implements CustomPacketPayload {
     private static MistScene read(FriendlyByteBuf buf) {
         int kind = buf.readUnsignedByte();
         int tint = buf.readUnsignedByte();
-        if (kind > ABORT || tint > MAX_TINT) {
+        if (kind > SYNC || tint > MAX_TINT) {
             throw new IllegalArgumentException("Étape de brume hors bornes : " + kind + "/" + tint);
         }
         return new MistScene(kind, tint);

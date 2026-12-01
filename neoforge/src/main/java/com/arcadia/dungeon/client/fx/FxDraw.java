@@ -170,19 +170,20 @@ public final class FxDraw {
     }
 
     public void groundCore(double x, double y, double z, float radius, float rotation, int cell, int argb, float core) {
-        basis(0, 1, 0, rotation);
-        float c = code(core);
-        orientedQuad(x, y, z, radius, FxAtlas.u0(cell), FxAtlas.v0(cell) + c, FxAtlas.u1(cell), FxAtlas.v1(cell) + c,
-                argb);
+        disc(x, y, z, 0, 1, 0, radius, rotation, cell, argb, core);
     }
 
-    /** Quad orienté de normale {@code (nx, ny, nz)} (une case de l'atlas). */
+    /** Quad orienté de normale {@code (nx, ny, nz)} (une case de l'atlas) ; vu de profil, tranche ({@link FxVolume}). */
     public void disc(double x, double y, double z, float nx, float ny, float nz, float radius, float rotation, int cell,
                      int argb, float core) {
         basis(nx, ny, nz, rotation);
         float c = code(core);
-        orientedQuad(x, y, z, radius, FxAtlas.u0(cell), FxAtlas.v0(cell) + c, FxAtlas.u1(cell), FxAtlas.v1(cell) + c,
-                argb);
+        float u0 = FxAtlas.u0(cell);
+        float v0 = FxAtlas.v0(cell) + c;
+        float u1 = FxAtlas.u1(cell);
+        float v1 = FxAtlas.v1(cell) + c;
+        orientedQuad(x, y, z, radius, u0, v0, u1, v1, argb);
+        FxVolume.edge(this, x, y, z, nx, ny, nz, radius, u0, v0, u1, v1, argb);
     }
 
     /**
@@ -200,6 +201,7 @@ public final class FxDraw {
         float u = 2f * style;
         float v = 2f * progressCode(variant, progress);
         orientedQuad(x, y, z, radius, u, v, u + 1, v + 1, argb);
+        FxVolume.edge(this, x, y, z, nx, ny, nz, radius, u, v, u + 1, v + 1, argb);
     }
 
     /** Cercle magique au sol. */
@@ -214,6 +216,8 @@ public final class FxDraw {
     }
 
     public void shockRing(double x, double y, double z, float radius, int argb, long seed) {
+        // Bande verticale : l'onde garde une hauteur vue à hauteur d'œil.
+        FxVolume.shockBand(this, x, y, z, radius, argb);
         if (!procedural) {
             ground(x, y + 0.02, z, radius, 0, FxAtlas.SHOCK, argb);
             return;
@@ -222,6 +226,7 @@ public final class FxDraw {
         float u = 2f * SHOCKWAVE;
         float v = 2f * seedCode(seed);
         orientedQuad(x, y + 0.02, z, radius, u, v, u + 1, v + 1, argb);
+        FxVolume.edge(this, x, y + 0.02, z, 0, 1, 0, radius, u, v, u + 1, v + 1, argb);
     }
 
     private void basis(float nx, float ny, float nz, float rotation) {
@@ -412,7 +417,6 @@ public final class FxDraw {
         shapes.ribbon(xyz, points, widthHead, widthTail, argbHead, argbTail, mode, seed);
     }
 
-
     /** Ancienne traînée : ruban qui s'affine et s'efface vers la queue. */
     public void trail(double[] xyz, int points, float width, int argb) {
         ribbon(xyz, points, width, width * 0.2f, argb, FxColors.withAlpha(argb, 0), 0, 0);
@@ -427,13 +431,11 @@ public final class FxDraw {
         shapes.lightning(x0, y0, z0, x1, y1, z1, seed, segments, jitter, width, argb, branches);
     }
 
-
     /** Ancienne signature : éclair sans ramification. */
     public void lightning(double x0, double y0, double z0, double x1, double y1, double z1, long seed, int segments,
                           float jitter, float width, int argb) {
         lightning(x0, y0, z0, x1, y1, z1, seed, segments, jitter, width, argb, 0);
     }
-
 
     // ---------------------------------------------------------------- outils
 

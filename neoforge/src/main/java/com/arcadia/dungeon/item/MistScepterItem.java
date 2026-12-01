@@ -80,5 +80,7 @@ public class MistScepterItem extends Item {
                                 net.minecraft.world.item.TooltipFlag flag) {
         lines.add(Component.translatable("item.arcadia_dungeon.mist_scepter.desc")
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.translatable("item.arcadia_dungeon.mist_scepter.style." + ScepterStyle.of(stack).id())
+                .withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
     }
 }

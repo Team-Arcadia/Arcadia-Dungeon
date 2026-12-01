@@ -5,6 +5,7 @@ import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.client.fx.FxDraw;
 import com.arcadia.dungeon.client.fx.mesh.FxEmit;
 import com.arcadia.dungeon.client.fx.mesh.FxMesh;
+import com.arcadia.dungeon.item.ScepterStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,10 @@ final class MistGestureFx {
     static float held;
     static float age;
     static boolean firstPerson;
+    /** Allure du sceptre du geste, couleur du cristal (teinte de la boule pour la lanterne et la clé). */
+    static ScepterStyle style = ScepterStyle.CLASSIC;
+    static int crystal = CRYSTAL;
+    static float lookRad;
 
     private MistGestureFx() {}
 
@@ -63,6 +68,10 @@ final class MistGestureFx {
             az = MistGesture.z(slot);
         }
         yawRad = MistGesture.yaw(slot) * Mth.DEG_TO_RAD;
+        lookRad = MistGesture.look(slot) * Mth.DEG_TO_RAD;
+        style = MistGesture.style(slot);
+        crystal = style == ScepterStyle.CLASSIC ? CRYSTAL
+                : 0xFF000000 | ScepterGlow.mix(MistCinematic.tint().flame, MistCinematic.tint().rim, 0.45f);
         p = phase == MistGesture.RELEASE ? 1 : MistGesture.charge(slot, partial);
         held = phase == MistGesture.RELEASE ? LOCKED : MistGesture.held(slot, partial);
         age = MistGesture.age(slot, partial);
@@ -120,13 +129,24 @@ final class MistGestureFx {
     static void render(FxDraw d, long gameTime, float partial) {
         float time = gameTime + partial;
         float flashes = FxConfig.reducedFlashes() ? 0.35f : 1;
+        KeyGestureFx.exit(d, time, partial);
         for (int s = 0; s < MistGesture.SLOTS; s++) {
             if (!frame(s, partial)) {
                 continue;
             }
             float fade = fade();
+            if (style == ScepterStyle.KEY) {
+                KeyGestureFx.render(d, time, fade, flashes);
+                continue;
+            }
             circle(d, time, fade, flashes);
-            creep(d, time, fade);
+            if (style != ScepterStyle.LANTERN || phase != MistGesture.RELEASE) {
+                creep(d, time, fade);
+            }
+            if (style == ScepterStyle.LANTERN) {
+                LanternGestureFx.render(d, time, fade, flashes);
+                continue;
+            }
             updraft(d, time, fade);
             crystal(d, time, fade, flashes);
             if (phase == MistGesture.RELEASE) {
@@ -137,7 +157,7 @@ final class MistGestureFx {
 
     // ---------------------------------------------------------------- cercle
 
-    private static void circle(FxDraw d, float time, float fade, float flashes) {
+    static void circle(FxDraw d, float time, float fade, float flashes) {
         float draw = draw();
         if (draw <= 0.001f || fade <= 0) {
             return;
@@ -153,9 +173,9 @@ final class MistGestureFx {
         FxMesh.ring(d, ax, y, az, 0, 1, 0, CIRCLE, 0.08f, rot, 0, draw, FxEmit.alpha(BRASS, 0.9f * glow), 0.35f);
         FxMesh.ring(d, ax, y, az, 0, 1, 0, CIRCLE - 0.16f, 0.03f, rot, 0, draw, FxEmit.alpha(BRASS, 0.7f * glow), 0.2f);
         FxMesh.ring(d, ax, y, az, 0, 1, 0, CIRCLE * 0.72f, 0.05f, -rot, 1 - draw, 1,
-                FxEmit.alpha(CRYSTAL, 0.85f * glow), 0.5f);
+                FxEmit.alpha(crystal, 0.85f * glow), 0.5f);
         FxMesh.ring(d, ax, y, az, 0, 1, 0, CIRCLE * 0.26f, 0.04f, rot * 3, 0, draw,
-                FxEmit.alpha(CRYSTAL, 0.7f * glow), 0.5f);
+                FxEmit.alpha(crystal, 0.7f * glow), 0.5f);
         // Graduations de laiton et six nœuds de cristal, posés à mesure que le tracé passe.
         for (int k = 0; k < 24; k++) {
             float f = k / 24f;
@@ -175,13 +195,13 @@ final class MistGestureFx {
             float a = -rot + f * Mth.TWO_PI;
             double nx = ax + Mth.cos(a) * CIRCLE * 0.72f;
             double nz = az + Mth.sin(a) * CIRCLE * 0.72f;
-            d.halo(nx, y + 0.25, nz, 0.7f + 0.5f * lock, FxEmit.alpha(CRYSTAL, 0.4f * on * glow));
-            radial(d, ax, y, az, a, CIRCLE * 0.26f, CIRCLE * 0.72f, 0.025f, FxEmit.alpha(CRYSTAL, 0.35f * on * glow));
+            d.halo(nx, y + 0.25, nz, 0.7f + 0.5f * lock, FxEmit.alpha(crystal, 0.4f * on * glow));
+            radial(d, ax, y, az, a, CIRCLE * 0.26f, CIRCLE * 0.72f, 0.025f, FxEmit.alpha(crystal, 0.35f * on * glow));
         }
     }
 
     /** Trait radial à plat au sol, de {@code r0} à {@code r1}, à l'angle {@code a}. */
-    private static void radial(FxDraw d, double x, double y, double z, float a, float r0, float r1, float w, int argb) {
+    static void radial(FxDraw d, double x, double y, double z, float a, float r0, float r1, float w, int argb) {
         float c = Mth.cos(a);
         float s = Mth.sin(a);
         d.quad(x + c * r0 - s * w, y, z + s * r0 + c * w, x + c * r0 + s * w, y, z + s * r0 - c * w,
@@ -192,7 +212,7 @@ final class MistGestureFx {
     // ---------------------------------------------------------------- brume et vent
 
     /** Brume basse qui rampe vers le lanceur pendant la charge, puis jaillit vers l'extérieur à la relâche. */
-    private static void creep(FxDraw d, float time, float fade) {
+    static void creep(FxDraw d, float time, float fade) {
         float burst = phase == MistGesture.RELEASE
                 ? FxEmit.easeOut(Mth.clamp((age - MistGesture.IMPACT) / 18f, 0, 1)) : 0;
         float strength = (phase == MistGesture.RELEASE ? 1 : p) * fade;

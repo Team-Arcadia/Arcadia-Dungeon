@@ -41,6 +41,14 @@ public final class FxSolids {
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
 
     private final MultiBufferSource.BufferSource buffers;
+    /** Tampons où dessiner : les nôtres, ou ceux d'un rendu d'objet ({@link #into}). */
+    private MultiBufferSource out;
+    /** Texture imposée ({@link #paint}) : case d'une texture de l'atlas des blocs, en fractions du sprite. */
+    private TextureAtlasSprite painted;
+    private float paintU0;
+    private float paintV0;
+    private float paintU1;
+    private float paintV1;
     private PoseStack pose;
     private ClientLevel level;
     private double camX;
@@ -53,9 +61,11 @@ public final class FxSolids {
         fixed.put(Sheets.solidBlockSheet(), new ByteBufferBuilder(1 << 16));
         fixed.put(Sheets.cutoutBlockSheet(), new ByteBufferBuilder(1 << 17));
         buffers = MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(1 << 14));
+        out = buffers;
     }
 
     public void begin(PoseStack pose, ClientLevel level, double camX, double camY, double camZ) {
+        this.out = buffers;
         this.pose = pose;
         this.level = level;
         this.camX = camX;
@@ -67,6 +77,38 @@ public final class FxSolids {
         buffers.endBatch();
         pose = null;
         level = null;
+    }
+
+    /**
+     * Dessin dans les tampons d'un autre rendu (objet en main, interface) et dans son repère : coordonnées locales,
+     * rien n'est vidé ici. À refermer par {@link #release}.
+     */
+    public void into(PoseStack pose, MultiBufferSource target, int packedLight) {
+        this.pose = pose;
+        this.out = target;
+        this.level = null;
+        this.camX = 0;
+        this.camY = 0;
+        this.camZ = 0;
+        this.light = packedLight;
+    }
+
+    public void release() {
+        pose = null;
+        out = buffers;
+        painted = null;
+    }
+
+    /**
+     * Dessins suivants dans la portion {@code (u0, v0)-(u1, v1)} (fractions) du sprite donné, quelle que soit la
+     * texture demandée ; {@code null} : retour aux textures demandées.
+     */
+    public void paint(TextureAtlasSprite sprite, float u0, float v0, float u1, float v1) {
+        painted = sprite;
+        paintU0 = u0;
+        paintV0 = v0;
+        paintU1 = u1;
+        paintV1 = v1;
     }
 
     public ClientLevel level() {
@@ -241,9 +283,9 @@ public final class FxSolids {
     /** Pavé centré en {@code (cx, cy, cz)} du repère, d'une texture de bloc vanilla teintée {@code argb}. */
     public void box(float cx, float cy, float cz, float sx, float sy, float sz, ResourceLocation texture, int argb,
                     int packedLight) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
-                .getSprite(texture);
-        VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        TextureAtlasSprite sprite = painted != null ? painted
+                : Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(texture);
+        VertexConsumer vc = out.getBuffer(Sheets.cutoutBlockSheet());
         PoseStack.Pose p = pose.last();
         float x0 = cx - sx / 2;
         float x1 = cx + sx / 2;
@@ -251,10 +293,10 @@ public final class FxSolids {
         float y1 = cy + sy / 2;
         float z0 = cz - sz / 2;
         float z1 = cz + sz / 2;
-        float u0 = sprite.getU0();
-        float u1 = sprite.getU1();
-        float v0 = sprite.getV0();
-        float v1 = sprite.getV1();
+        float u0 = painted != null ? sprite.getU(paintU0) : sprite.getU0();
+        float u1 = painted != null ? sprite.getU(paintU1) : sprite.getU1();
+        float v0 = painted != null ? sprite.getV(paintV0) : sprite.getV0();
+        float v1 = painted != null ? sprite.getV(paintV1) : sprite.getV1();
         int a = argb >>> 24;
         int r = argb >> 16 & 255;
         int g = argb >> 8 & 255;

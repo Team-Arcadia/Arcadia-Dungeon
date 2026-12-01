@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.client.mist;
 
 import com.arcadia.dungeon.client.fx.FxConfig;
+import com.arcadia.dungeon.item.ScepterStyle;
 import com.arcadia.dungeon.mist.MistTravel;
 import com.arcadia.dungeon.mist.OrbTint;
 import com.arcadia.dungeon.net.MistScene;
@@ -35,6 +36,10 @@ public final class MistCinematic {
     private static int previousAge;
     private static boolean shortCut;
     private static OrbTint tint = OrbTint.BLUE;
+    /** Allure du sceptre du voyage en cours (la clé passe par une porte de lumière). */
+    private static ScepterStyle style = ScepterStyle.CLASSIC;
+    /** Passage par une porte de lumière : départ après une clé tournée, retour de tout voyage fait à la clé. */
+    private static boolean doorPath;
     private static float savedYaw;
     private static float savedPitch;
     private static float frozenAge = -1;
@@ -72,6 +77,14 @@ public final class MistCinematic {
         previousAge = 0;
         savedYaw = player.getYRot();
         savedPitch = player.getXRot();
+        if (player.getMainHandItem().is(com.arcadia.dungeon.item.ModItems.MIST_SCEPTER.get())) {
+            style = ScepterStyle.of(player.getMainHandItem());
+        }
+        doorPath = switch (next) {
+            case COVER, LEAVE -> style == ScepterStyle.KEY && keyTurned();
+            case REVEAL -> style == ScepterStyle.KEY;
+            default -> false;
+        };
         if (next == Mode.REVEAL) {
             // Le joueur retrouve son regard d'origine : celui que le serveur vient de rendre.
             savedPitch = player.getXRot();
@@ -139,6 +152,22 @@ public final class MistCinematic {
         return tint;
     }
 
+    public static ScepterStyle style() {
+        return style;
+    }
+
+    /** La clé : départ et retour par une porte de lumière (sauf simple fondu). */
+    static boolean door() {
+        return doorPath && !shortCut;
+    }
+
+    /** Le joueur local vient de relâcher une clé chargée (la porte s'ouvre devant lui). */
+    private static boolean keyTurned() {
+        int slot = MistGesture.localSlot();
+        return slot >= 0 && MistGesture.style(slot) == ScepterStyle.KEY
+                && (MistGesture.phase(slot) == MistGesture.RELEASE || MistGesture.charge(slot, 0) >= 1);
+    }
+
     static void setTint(OrbTint value) {
         tint = value;
     }
@@ -169,9 +198,10 @@ public final class MistCinematic {
         float t = age(partial);
         return switch (mode) {
             // La brume laisse voir le sceptre planté quelques ticks avant de monter (couvert avant la téléportation).
-            case COVER, LEAVE -> smooth((t - 6) / (MistTravel.COVER_TICKS - 12f));
+            // La clé : la brume vient quand la caméra passe la porte.
+            case COVER, LEAVE -> door() ? smooth((t - 21) / 13f) : smooth((t - 6) / (MistTravel.COVER_TICKS - 12f));
             case FLIGHT -> shortCut ? 1 - smooth(t / SHORT_FLIGHT) : 1 - smooth(t / 24f);
-            case REVEAL -> 1 - smooth(t / 34f);
+            case REVEAL -> door() ? 1 - smooth(t / 10f) : 1 - smooth(t / 34f);
             default -> 0;
         };
     }

@@ -82,6 +82,7 @@ public final class ModItems {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         TABS.register(modBus);
+        ScepterStyle.register(modBus);
     }
 
     private static Item.Properties base() {

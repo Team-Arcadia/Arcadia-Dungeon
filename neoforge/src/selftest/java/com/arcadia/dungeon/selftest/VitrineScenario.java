@@ -96,6 +96,10 @@ final class VitrineScenario {
         item(list, "engineer_wrench", "Clé de l'Ingénieur", () -> ModItems.ENGINEER_WRENCH.get(), 1.4F);
         item(list, "hunter_bow", "Arc du Chasseur", () -> ModItems.HUNTER_BOW.get(), 1.6F);
         item(list, "mist_scepter", "Sceptre de la brume", () -> ModItems.MIST_SCEPTER.get(), 1.8F);
+        item(list, "mist_scepter_lantern", "Sceptre de la brume : lanterne du palais (A)",
+                () -> ModItems.MIST_SCEPTER.get(), 2.0F);
+        item(list, "mist_scepter_key", "Sceptre de la brume : clé de la porte (B)",
+                () -> ModItems.MIST_SCEPTER.get(), 2.0F);
         item(list, "gear_coat", "Équipement : armure", () -> ModItems.GEAR_COAT.get(), 1.2F);
         item(list, "gear_talisman", "Équipement : talisman", () -> ModItems.GEAR_TALISMAN.get(), 1.2F);
         item(list, "gear_ring", "Équipement : anneau", () -> ModItems.GEAR_RING.get(), 1.2F);
@@ -143,6 +147,12 @@ final class VitrineScenario {
             this.entry = e;
             this.entity = e.entity() != null ? e.entity().get() : null;
             this.stack = e.item() != null ? new ItemStack(e.item().get()) : ItemStack.EMPTY;
+            // Allures du sceptre de brume : suffixe de l'identifiant de l'entrée.
+            com.arcadia.dungeon.item.ScepterStyle style = e.id().startsWith("mist_scepter_")
+                    ? com.arcadia.dungeon.item.ScepterStyle.byId(e.id().substring("mist_scepter_".length())) : null;
+            if (style != null) {
+                this.stack = com.arcadia.dungeon.item.ScepterStyle.stack(style);
+            }
             if (this.entity != null) {
                 this.entity.setYRot(180F);
                 this.entity.yRotO = 180F;
