@@ -40,6 +40,8 @@ public final class MobSpawner {
             return null;
         }
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        // Marqué avant sa préparation : un ennemi du mod y lit les réglages figés de sa partie.
+        mark(mob, token);
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         // Pas de cavaliers ni de montures : ils ne seraient pas suivis.
         for (Entity passenger : List.copyOf(mob.getPassengers())) {

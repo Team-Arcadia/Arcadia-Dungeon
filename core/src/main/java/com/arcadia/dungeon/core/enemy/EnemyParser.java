@@ -6,7 +6,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Lit le JSON d'un ennemi. Toute valeur hors bornes devient une {@code DataException} explicite. */
+/**
+ * Lit le JSON d'un ennemi. Toute valeur hors bornes devient une {@code DataException} explicite. Facultatifs : {@code xp}
+ * (0), {@code loot_chance} (1) et, par attaque, {@code enabled} (vrai).
+ */
 public final class EnemyParser {
 
     private static final int SCHEMA_VERSION = 1;
@@ -30,26 +33,29 @@ public final class EnemyParser {
                     bounded(root, "speed", 0.05, 1),
                     bounded(root, "knockback_resistance", 0, 1),
                     bounded(root, "follow_range", 4, 64),
-                    attacks);
+                    attacks,
+                    root.has("xp") ? ticks(root, "xp", 0, EnemyDefinition.MAX_XP) : 0,
+                    root.has("loot_chance") ? bounded(root, "loot_chance", 0, 1) : 1);
         });
     }
 
     private static EnemyAttack attack(JsonFields o) {
         String id = o.string("id");
-        // la reprise du combo porte ses coups suivants : trop courte, elle les couperait
+        // la reprise de certains gestes porte leur suite (coups 2 et 3, onde, saisie, bond) : trop courte, elle la couperait
         return new EnemyAttack(id,
-                ticks(o, "windup_ticks", 1),
-                ticks(o, "recover_ticks", EnemyAttack.COMBO.equals(id) ? EnemyAttack.COMBO_MIN_RECOVER : 0),
-                ticks(o, "cooldown_ticks", 0),
+                ticks(o, "windup_ticks", EnemyAttack.MIN_WINDUP, EnemyAttack.MAX_TICKS),
+                ticks(o, "recover_ticks", EnemyAttack.minRecover(id), EnemyAttack.MAX_TICKS),
+                ticks(o, "cooldown_ticks", 0, EnemyAttack.MAX_TICKS),
                 bounded(o, "range", 0.5, EnemyAttack.MAX_RANGE),
                 bounded(o, "radius", 0.25, 16),
-                bounded(o, "damage", 0, 16));
+                bounded(o, "damage", 0, 16),
+                !o.has("enabled") || o.bool("enabled"));
     }
 
-    private static int ticks(JsonFields o, String name, int min) {
+    private static int ticks(JsonFields o, String name, int min, int max) {
         int value = o.integer(name);
-        if (value < min || value > EnemyAttack.MAX_TICKS) {
-            throw o.error(name, "attendu entre " + min + " et " + EnemyAttack.MAX_TICKS + ", reçu " + value);
+        if (value < min || value > max) {
+            throw o.error(name, "attendu entre " + min + " et " + max + ", reçu " + value);
         }
         return value;
     }

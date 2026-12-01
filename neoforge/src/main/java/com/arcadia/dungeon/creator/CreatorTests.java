@@ -161,7 +161,9 @@ final class CreatorTests implements RunListener {
     static DungeonDefinition copy(DungeonDefinition t, String id, String name, String kit, RewardDefinition rewards) {
         return new DungeonDefinition(id, name, t.descriptionKey(), kit, t.players(), t.lives(),
                 t.respawnDelayTicks(), t.maxDurationTicks(), t.blockedCommands(), t.mobGroups(), t.perExtraPlayer(),
-                t.perDepth(), t.boss(), rewards == null ? t.rewards() : rewards);
+                t.perDepth(), t.boss(), rewards == null ? t.rewards() : rewards, t.difficulty(),
+                // le plan vient du Créateur : nombre de salles du kit ; un donjon créé est toujours proposé
+                com.arcadia.dungeon.core.dungeon.RoomLimits.KIT, true);
     }
 
     private static String answerKey(RunAnswer answer) {

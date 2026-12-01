@@ -383,7 +383,7 @@ public final class Run {
         countdownLeft = 0;
         Map<UUID, PlayerReward> rewards = new LinkedHashMap<>();
         members.forEach((id, member) -> rewards.put(id, Rewards.compute(
-                dungeon.rewards(), member.classId, outcome, cleared.size(),
+                dungeon.scaledRewards(), member.classId, outcome, cleared.size(),
                 outcome == Outcome.VICTORY)));
         result = new RunResult(dungeon.id(), seed, outcome, reason, elapsed, cleared.size(), rooms.size(), rewards);
         events.add(new RunEvent.Ended(result));

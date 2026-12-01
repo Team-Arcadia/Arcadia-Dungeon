@@ -178,6 +178,7 @@ public final class CombatTracker implements RunListener {
             return;
         }
         byToken.remove(state.token);
+        com.arcadia.dungeon.entity.enemy.EnemyBook.close(state.token);
         int removed = 0;
         for (CombatState.Tracked tracked : state.mobs.values()) {
             removed += discard(tracked);
@@ -367,6 +368,8 @@ public final class CombatTracker implements RunListener {
         return states.computeIfAbsent(run, key -> {
             CombatState state = new CombatState(key);
             byToken.put(state.token, state);
+            // Ennemis de la partie : réglages figés à son début (un réglage fait en jeu vaut pour les suivantes).
+            com.arcadia.dungeon.entity.enemy.EnemyBook.open(state.token);
             return state;
         });
     }
@@ -412,6 +415,7 @@ public final class CombatTracker implements RunListener {
     void clear() {
         states.clear();
         byToken.clear();
+        com.arcadia.dungeon.entity.enemy.EnemyBook.clear();
         leftovers.clear();
     }
 

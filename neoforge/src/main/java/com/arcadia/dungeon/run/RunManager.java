@@ -144,7 +144,7 @@ public final class RunManager {
 
     public RunAnswer create(ServerPlayer host, String dungeonId, long seed) {
         server = host.server;
-        Optional<DungeonDefinition> dungeon = dungeons.get(dungeonId);
+        Optional<DungeonDefinition> dungeon = dungeons.get(dungeonId).filter(DungeonDefinition::enabled);
         return dungeon.isEmpty() ? RunAnswer.UNKNOWN_DUNGEON : create(host, dungeon.get(), seed);
     }
 

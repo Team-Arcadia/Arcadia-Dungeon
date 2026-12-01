@@ -57,6 +57,9 @@ public abstract class EnemyEntity extends Monster {
     private static final int GAP = 8;
 
     private final EnemyDefinition defaults;
+    /** Réglages de sa partie, figés à son début ; {@code null} hors partie (réglages en vigueur). */
+    private EnemyDefinition pinned;
+    private boolean resolved;
     private final String[] names;
     private final int[] cooldowns;
     private int gap;
@@ -108,9 +111,14 @@ public abstract class EnemyEntity extends Monster {
 
     // ---------------------------------------------------------------- caractéristiques
 
-    /** Définition des datapacks pour cette entité, sinon celle de la classe. */
+    /** Définition figée au début de sa partie ; hors partie, celle en vigueur, sinon celle de la classe. */
     public EnemyDefinition definition() {
-        return ArcadiaDungeon.enemies().get(EntityType.getKey(getType())).orElse(this.defaults);
+        if (!this.resolved) {
+            this.resolved = true;
+            this.pinned = EnemyBook.pinned(this);
+        }
+        return this.pinned != null ? this.pinned
+                : ArcadiaDungeon.enemies().get(EntityType.getKey(getType())).orElse(this.defaults);
     }
 
     @Override
@@ -125,6 +133,7 @@ public abstract class EnemyEntity extends Monster {
         base(Attributes.KNOCKBACK_RESISTANCE, d.knockback());
         base(Attributes.FOLLOW_RANGE, d.followRange());
         setHealth(getMaxHealth());
+        this.xpReward = d.xp();
         return result;
     }
 
@@ -156,12 +165,14 @@ public abstract class EnemyEntity extends Monster {
         return false;
     }
 
+    /** Prête, à portée et active (une attaque désactivée ne part jamais). */
     protected final boolean ready(int slot, double distance) {
-        return this.cooldowns[slot - 1] <= 0 && distance <= attack(slot).range();
+        EnemyAttack a = attack(slot);
+        return this.cooldowns[slot - 1] <= 0 && a.enabled() && distance <= a.range();
     }
 
     protected final boolean cooled(int slot) {
-        return this.cooldowns[slot - 1] <= 0;
+        return this.cooldowns[slot - 1] <= 0 && attack(slot).enabled();
     }
 
     /** Ticks avant que l'attaque {@code slot} soit de nouveau prête (tests). */
@@ -456,6 +467,16 @@ public abstract class EnemyEntity extends Monster {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    /** Ennemi d'essai du menu d'administration resté dans le monde (serveur relancé) : retiré. */
+    @Override
+    public void checkDespawn() {
+        if (EnemyBook.strayTest(this)) {
+            discard();
+        } else {
+            super.checkDespawn();
+        }
     }
 
     @Override

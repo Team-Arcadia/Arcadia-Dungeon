@@ -160,7 +160,7 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
         if (!inPhaseTwo() && MobSpawner.tokenOf(this) == null && getHealth() < getMaxHealth() * 0.5F) {
             enterPhaseTwo();
         }
-        if (inPhaseTwo() && getTarget() != null) {
+        if (inPhaseTwo() && getTarget() != null && attack(ERUPTION).enabled()) {
             this.arena.tick(attack(ERUPTION));
         }
     }
