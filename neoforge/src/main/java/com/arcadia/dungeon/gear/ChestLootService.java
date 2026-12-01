@@ -4,6 +4,9 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.block.DungeonChestBlock;
 import com.arcadia.dungeon.block.DungeonChestBlockEntity;
 import com.arcadia.dungeon.core.gear.ChestStyle;
+import com.arcadia.dungeon.core.gear.ChestTable;
+import com.arcadia.dungeon.core.gear.ChestTableRoller;
+import com.arcadia.dungeon.core.generation.PlacedPiece;
 import com.arcadia.dungeon.core.gear.GearPiece;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.core.run.RunPlayer;
@@ -22,6 +25,10 @@ import com.arcadia.dungeon.run.RunListener;
 import com.arcadia.dungeon.run.RunManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -59,9 +66,6 @@ public final class ChestLootService implements RunListener {
     static final int INTERVAL = 2;
     /** Marge ajoutée à la portée de clic du joueur (blocs). */
     static final double REACH = 1.5;
-    private static final int[] COINS_MIN = {3, 6, 10, 16, 24};
-    private static final int[] COINS_SPAN = {4, 5, 7, 10, 14};
-    private static final int[] XP = {6, 10, 16, 24, 36};
 
     private static final class Entry {
         final int id;
@@ -97,11 +101,14 @@ public final class ChestLootService implements RunListener {
     private final MarkerService markers;
     private final LootService loot;
     private final ChestReveal reveal;
+    private final ChestTables tables;
     private final Map<RunInstance, RunChests> byRun = new HashMap<>();
     private final RateLimiter limiter = new RateLimiter(INTERVAL);
     private BiConsumer<ServerPlayer, CustomPacketPayload> out = (player, payload) -> {};
 
-    public ChestLootService(RunManager runs, MarkerService markers, LootService loot, ChestReveal reveal) {
+    public ChestLootService(RunManager runs, MarkerService markers, LootService loot, ChestReveal reveal,
+                            ChestTables tables) {
+        this.tables = tables;
         this.runs = runs;
         this.markers = markers;
         this.loot = loot;
@@ -221,29 +228,63 @@ public final class ChestLootService implements RunListener {
         if (level.getBlockEntity(pos) instanceof DungeonChestBlockEntity chest) {
             chest.markOpened(id);
         }
-        for (GearPiece piece : loot.rollChest(player, run, pos)) {
+        ChestTable table = tables.table(marker.lootTable());
+        ChestTable.Context context = new ChestTable.Context(depth(run, marker), style, run.run().players().size());
+        ChestTableRoller.Roll rolled = loot.rollChest(player, run, pos, table, context, tables);
+        for (GearPiece piece : rolled.pieces()) {
             if (box.entries.size() < ChestLootState.MAX_ENTRIES) {
                 box.entries.add(new Entry(state.nextId++, piece, ItemStack.EMPTY));
             }
         }
-        for (ItemStack stack : marker.rollItems(level, run.run().seed(), player)) {
+        List<ItemStack> stacks = table.markerItems() ? new ArrayList<>(marker.rollItems(level, run.run().seed(), player))
+                : new ArrayList<>();
+        stacks.addAll(stacks(rolled.items()));
+        for (ItemStack stack : stacks) {
             if (box.entries.size() < ChestLootState.MAX_ENTRIES) {
                 box.entries.add(new Entry(state.nextId++, null, stack));
             }
         }
-        int k = style.ordinal();
         long h = mix(run.run().seed() ^ pos.asLong() * 31 ^ id.getMostSignificantBits() ^ id.getLeastSignificantBits());
-        box.coins = COINS_MIN[k] + (int) Math.floorMod(h, (long) COINS_SPAN[k] + 1);
-        box.xp = XP[k];
-        WalletStore.get(player.server).credit(id, box.coins);
+        box.coins = table.coins(style, h);
+        box.xp = table.xp(style);
+        if (box.coins > 0) {
+            WalletStore.get(player.server).credit(id, box.coins);
+        }
         String classId = run.run().player(id).map(RunPlayer::classId).orElse("");
-        if (!classId.isEmpty()) {
+        if (!classId.isEmpty() && box.xp > 0) {
             ProfileStore.get(player.server).update(id, progress -> progress.addXp(classId, box.xp));
         }
         reveal.opened(run, player, pos);
-        ArcadiaDungeon.LOGGER.info("chest event=loot player={} pos={} style={} entries={} coins={} xp={}", id,
-                pos.toShortString(), style.id(), box.entries.size(), box.coins, box.xp);
+        ArcadiaDungeon.LOGGER.info("chest event=loot player={} pos={} style={} table={} entries={} coins={} xp={}",
+                id, pos.toShortString(), style.id(), table.id(), box.entries.size(), box.coins, box.xp);
         return box;
+    }
+
+    /** Profondeur de la salle du coffre dans le plan de la partie (0 si inconnue). */
+    private static int depth(RunInstance run, ChestMarker marker) {
+        int room = marker.placed().room();
+        List<PlacedPiece> pieces = run.dungeon().map(dungeon -> dungeon.layout().pieces()).orElse(List.of());
+        return room >= 0 && room < pieces.size() ? pieces.get(room).depth() : 0;
+    }
+
+    /** Objets tirés par la table : piles pleines au plus ; objet inconnu écarté. */
+    private static List<ItemStack> stacks(List<ChestTableRoller.ItemDrop> drops) {
+        List<ItemStack> out = new ArrayList<>();
+        for (ChestTableRoller.ItemDrop drop : drops) {
+            ResourceLocation id = ResourceLocation.tryParse(drop.item());
+            Item item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            if (item == null || item == Items.AIR) {
+                ArcadiaDungeon.LOGGER.warn("chest event=unknown_item item={}", drop.item());
+                continue;
+            }
+            int left = drop.count();
+            while (left > 0 && out.size() < ChestMarker.MAX_ITEMS) {
+                int n = Math.min(left, item.getDefaultMaxStackSize());
+                out.add(new ItemStack(item, n));
+                left -= n;
+            }
+        }
+        return out;
     }
 
     private static long mix(long z) {

@@ -74,10 +74,15 @@ public final class ArcadiaDungeon {
     private static final GearService GEAR = new GearService(RUNS);
     private static final TalentService TALENTS = new TalentService(RUNS, TALENT_TREES);
     private static final LootService LOOT = new LootService(RUNS, MARKERS, GEAR_BASES, LOOT_TABLES);
+    /** Tables de butin des coffres (datapack et configuration du monde). */
+    private static final com.arcadia.dungeon.gear.ChestTables CHEST_TABLES =
+            new com.arcadia.dungeon.gear.ChestTables(GEAR_BASES);
+    private static final com.arcadia.dungeon.admin.LootAdminService LOOT_ADMIN =
+            new com.arcadia.dungeon.admin.LootAdminService(CHEST_TABLES, LOOT_TABLES);
     private static final com.arcadia.dungeon.marker.ChestReveal CHESTS =
             new com.arcadia.dungeon.marker.ChestReveal(RUNS, MARKERS);
     private static final com.arcadia.dungeon.gear.ChestLootService CHEST_LOOT =
-            new com.arcadia.dungeon.gear.ChestLootService(RUNS, MARKERS, LOOT, CHESTS);
+            new com.arcadia.dungeon.gear.ChestLootService(RUNS, MARKERS, LOOT, CHESTS, CHEST_TABLES);
     private static final EditorService EDITOR = new EditorService(KITS, NET::send);
     private static final DataRegistry<com.arcadia.dungeon.core.economy.Economy> ECONOMIES = GameContent.economies();
     private static final DataRegistry<com.arcadia.dungeon.core.sanctuary.SanctuaryLayout> SANCTUARIES =
@@ -124,11 +129,13 @@ public final class ArcadiaDungeon {
         DIALOGUES.use(NET::send, SANCTUARY::openScreen);
         COMBAT.useIntro(DIALOGUES::bossIntro);
         QUESTS.use(NET::send);
+        LOOT_ADMIN.use(NET::send, ADMIN::mayAdmin);
         DIALOGUES.useQuests(QUESTS);
         ADMIN.use(NET::send, player -> NET.send(player, com.arcadia.dungeon.net.HubStates.build(RUNS, player,
                 com.arcadia.dungeon.net.HubState.OPEN_ADMIN)));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
             ADMIN.start(event.getServer());
+            CHEST_TABLES.load(event.getServer());
             if (com.arcadia.dungeon.sanctuary.SanctuaryService.outdated(event.getServer())) {
                 LOGGER.warn("Lieu central d'une version précédente : /arcadia_dungeon sanctuary rebuild le met à jour"
                         + " à sa place (blocs remplacés, personnages reposés).");
@@ -149,6 +156,7 @@ public final class ArcadiaDungeon {
             event.addListener(ENEMIES);
             event.addListener(GEAR_BASES);
             event.addListener(LOOT_TABLES);
+            event.addListener(CHEST_TABLES.registry());
             event.addListener(TALENT_TREES);
             event.addListener(ECONOMIES);
             event.addListener(SANCTUARIES);
@@ -219,6 +227,7 @@ public final class ArcadiaDungeon {
             DIALOGUES.forget(event.getEntity().getUUID());
             QUESTS.forget(event.getEntity().getUUID());
             ADMIN.forget(event.getEntity().getUUID());
+            LOOT_ADMIN.forget(event.getEntity().getUUID());
             com.arcadia.dungeon.marker.TrapPreviews.stop(event.getEntity().getUUID());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
@@ -227,6 +236,8 @@ public final class ArcadiaDungeon {
             QUESTS.clear();
             QUESTS.useClock(null);
             ADMIN.stop();
+            CHEST_TABLES.clear();
+            LOOT_ADMIN.clear();
             BUILDER.clear();
             CLEANER.clear();
             MARKERS.clear();
@@ -334,6 +345,11 @@ public final class ArcadiaDungeon {
     /** Quêtes du jour et permanentes, journal des joueurs. */
     public static com.arcadia.dungeon.admin.AdminService admin() {
         return ADMIN;
+    }
+
+    /** Écran Butin du menu d'administration : tables de butin des coffres, simulateur. */
+    public static com.arcadia.dungeon.admin.LootAdminService lootAdmin() {
+        return LOOT_ADMIN;
     }
 
     public static com.arcadia.dungeon.quest.QuestService quests() {

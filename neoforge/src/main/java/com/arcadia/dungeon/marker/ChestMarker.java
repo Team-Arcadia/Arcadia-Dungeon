@@ -54,6 +54,12 @@ public final class ChestMarker extends Mechanism {
         return pos;
     }
 
+    /** Table de butin du coffre (paramètre {@code loot}), vide : table par défaut. */
+    public String lootTable() {
+        String id = placed.marker().params().text("loot");
+        return id == null ? "" : id;
+    }
+
     /** Vrai si le marqueur donne des objets vanilla (tirage d'essai au départ non vide). */
     public boolean isFilled() {
         return filled;

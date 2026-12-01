@@ -69,7 +69,9 @@ final class MarkerWindow implements EditorWindow {
                 case NUMBER, SECONDS -> draft.set(spec,
                         ui.inputFloat(key, (Float) value, (float) spec.min(), (float) spec.max()));
                 case BOOLEAN -> draft.set(spec, ui.checkbox(key, (Boolean) value));
-                case ID, ITEMS -> draft.set(spec, ui.inputText(key, (String) value, 512));
+                // Table de butin d'un coffre : liste déroulante des tables connues du serveur.
+                case ID, ITEMS -> draft.set(spec, spec.name().equals("loot") ? LootTableChoice.combo(ui, key,
+                        (String) value) : ui.inputText(key, (String) value, 512));
                 case CHOICE -> draft.set(spec, ui.comboRaw(key, (Integer) value, spec.choices()));
             }
         }

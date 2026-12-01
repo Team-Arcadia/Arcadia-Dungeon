@@ -2,6 +2,8 @@ package com.arcadia.dungeon.gear;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.combat.MobSpawner;
+import com.arcadia.dungeon.core.gear.ChestTable;
+import com.arcadia.dungeon.core.gear.ChestTableRoller;
 import com.arcadia.dungeon.core.gear.DungeonLoot;
 import com.arcadia.dungeon.core.gear.GearBase;
 import com.arcadia.dungeon.core.gear.GearPiece;
@@ -187,15 +189,38 @@ public final class LootService implements RunListener {
      * Première ouverture d'un coffre marqué par ce joueur : son butin d'équipement est tiré (une seule fois par coffre
      * et par joueur) mais pas rangé ; {@link ChestLootService} le garde dans le coffre jusqu'à ce qu'il le prenne.
      *
-     * @return les pièces tirées, vide si rien (ou déjà tiré)
+     * La table du coffre ajoute aux pièces du donjon (source {@code chest}, si elle les demande : tirage d'avant les
+     * tables, même graine) ses propres entrées, tirées d'une graine salée à part.
+     *
+     * @return les pièces et objets tirés, vides si rien (ou déjà tiré)
      */
-    public List<GearPiece> rollChest(ServerPlayer player, RunInstance run, BlockPos pos) {
+    public ChestTableRoller.Roll rollChest(ServerPlayer player, RunInstance run, BlockPos pos, ChestTable table,
+                                           ChestTable.Context context, ChestTables tables) {
         RunLoot state = byRun.get(run);
         if (state == null || !state.chests.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(pos.asLong())) {
-            return List.of();
+            return new ChestTableRoller.Roll(List.of(), List.of());
         }
-        return roll(player.server, run, state, player.getUUID(), LootSource.CHEST, pos.asLong());
+        UUID id = player.getUUID();
+        List<GearPiece> pieces = new ArrayList<>();
+        if (table.dungeonGear()) {
+            pieces.addAll(roll(player.server, run, state, id, LootSource.CHEST, pos.asLong()));
+        }
+        if (table.rollsMax() <= 0 || table.entries().isEmpty()) {
+            // Table sans entrée (table par défaut) : aucun tirage de plus, compteur de tirages inchangé.
+            return new ChestTableRoller.Roll(List.copyOf(pieces), List.of());
+        }
+        String classId = run.run().player(id).map(RunPlayer::classId).orElse("");
+        int level = ProfileStore.get(player.server).get(id).level(classId);
+        long draw = state.draws.computeIfAbsent(id, key -> GearStore.get(player.server).nextDraw(key));
+        long seed = GearRoller.seed(run.run().seed(), draw, LootSource.CHEST, pos.asLong(), id) ^ TABLE_SALT;
+        ChestTableRoller.Roll extra = ChestTableRoller.roll(table, context, seed, bases::get, tables::slotBases,
+                classId, level);
+        pieces.addAll(extra.pieces());
+        return new ChestTableRoller.Roll(List.copyOf(pieces), extra.items());
     }
+
+    /** Sel de la graine des entrées d'une table de coffre (distincte de celle des pièces du donjon). */
+    private static final long TABLE_SALT = 0x7A3C_51E9_D2B4_6F01L;
 
     /**
      * Range une pièce de coffre prise par le joueur (ou rendue d'office à la fin de la partie) : sac, butin de la

@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 /**
  * Onglet Administration (opérateurs) : quatre sections, Quêtes (liste, fiche, réglages du renouvellement), Joueurs
  * (journal d'un joueur, réinitialisation), Dialogues (répliques d'un personnage), Triche (niveau, rouages, talents,
- * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne). L'onglet n'est montré qu'aux
+ * équipement, quêtes, soin, classe, pour soi ou un joueur en ligne), Butin (tables de butin des coffres, simulateur). L'onglet n'est montré qu'aux
  * opérateurs ; le serveur revérifie la permission à chaque demande et renvoie l'état, avec sa réponse, affichée en
  * haut à droite quelques secondes.
  */
@@ -25,15 +25,16 @@ public final class AdminPage extends HubPage {
     public static final int PLAYERS = 1;
     public static final int DIALOGUES = 2;
     public static final int CHEATS = 3;
+    public static final int LOOT = 4;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
     private static final String[] SECTIONS = {"arcadia_dungeon.admin.section.quests",
             "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues",
-            "arcadia_dungeon.admin.section.cheats"};
+            "arcadia_dungeon.admin.section.cheats", "arcadia_dungeon.admin.section.loot"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
-            new AdminDialoguesView(this), new AdminCheatView(this)};
+            new AdminDialoguesView(this), new AdminCheatView(this), new AdminLootView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
@@ -131,6 +132,10 @@ public final class AdminPage extends HubPage {
 
     public AdminCheatView cheatView() {
         return (AdminCheatView) views[CHEATS];
+    }
+
+    public AdminLootView lootView() {
+        return (AdminLootView) views[LOOT];
     }
 
     public AdminDialoguesView dialoguesView() {
