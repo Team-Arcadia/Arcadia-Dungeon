@@ -375,13 +375,7 @@ public final class ConfiguratorGameTests {
     }
 
     private static ContentState last(ServerPlayer player) {
-        List<CustomPacketPayload> sent = SENT.getOrDefault(player.getUUID(), List.of());
-        for (int i = sent.size() - 1; i >= 0; i--) {
-            if (sent.get(i) instanceof ContentState state) {
-                return state;
-            }
-        }
-        return null;
+        return AdminReplies.content(SENT.getOrDefault(player.getUUID(), List.of()));
     }
 
     private static String lastMessage(ServerPlayer player) {

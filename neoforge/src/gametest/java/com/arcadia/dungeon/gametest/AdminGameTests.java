@@ -430,13 +430,7 @@ public final class AdminGameTests {
     }
 
     private static AdminState last(ServerPlayer player) {
-        List<CustomPacketPayload> sent = SENT.getOrDefault(player.getUUID(), List.of());
-        for (int i = sent.size() - 1; i >= 0; i--) {
-            if (sent.get(i) instanceof AdminState state) {
-                return state;
-            }
-        }
-        return null;
+        return AdminReplies.admin(SENT.getOrDefault(player.getUUID(), List.of()));
     }
 
     private static WorldOverrides read(GameTestHelper helper, MinecraftServer server) {
