@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "dungeon_gear": true,
+  "marker_items": true,
+  "rolls": { "min": 0, "max": 0 },
+  "item_level_bonus": 0,
+  "rarity": { "common": 58, "uncommon": 28, "rare": 10, "epic": 3.5, "legendary": 0.5 },
+  "coins": {
+    "common": { "min": 3, "max": 7 },
+    "rare": { "min": 6, "max": 11 },
+    "epic": { "min": 10, "max": 17 },
+    "legendary": { "min": 16, "max": 26 },
+    "boss": { "min": 24, "max": 38 }
+  },
+  "xp": { "common": 6, "rare": 10, "epic": 16, "legendary": 24, "boss": 36 },
+  "entries": []
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "dungeon_gear": true,
+  "marker_items": false,
+  "rolls": { "min": 1, "max": 3 },
+  "item_level_bonus": 1,
+  "rarity": { "uncommon": 50, "rare": 35, "epic": 12, "legendary": 3 },
+  "coins": {
+    "common": { "min": 8, "max": 14 },
+    "rare": { "min": 12, "max": 20 },
+    "epic": { "min": 18, "max": 30 },
+    "legendary": { "min": 28, "max": 44 },
+    "boss": { "min": 40, "max": 60 }
+  },
+  "xp": { "common": 10, "rare": 16, "epic": 24, "legendary": 36, "boss": 50 },
+  "entries": [
+    { "item": "minecraft:gold_ingot", "weight": 6, "count": { "min": 1, "max": 4 } },
+    { "item": "minecraft:emerald", "weight": 3, "count": { "min": 1, "max": 2 } },
+    { "item": "minecraft:diamond", "weight": 1, "when": { "depth": { "min": 4, "max": 64 } } },
+    { "slot": "ring", "weight": 2, "rarity": { "min": "rare", "max": "legendary" } },
+    { "slot": "charm", "weight": 2, "when": { "styles": ["epic", "legendary", "boss"] } },
+    { "gear": "arcadia_dungeon:class_weapon", "weight": 1, "rarity": { "min": "epic", "max": "legendary" },
+      "when": { "players": { "min": 2, "max": 16 } } }
+  ]
+}
