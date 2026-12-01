@@ -36,6 +36,7 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.entity.npc.NpcRenderer.register(modBus);
         com.arcadia.dungeon.client.fx.SanctuaryFx.register();
         com.arcadia.dungeon.client.dialogue.DialogueClient.register();
+        com.arcadia.dungeon.client.creator.CreatorClient.register();
         modBus.addListener(com.arcadia.dungeon.client.dialogue.DialogueOverlay::registerLayer);
         com.arcadia.dungeon.client.anim.PlayerPoses.register();
         com.arcadia.dungeon.client.fx.SkillFxHandlers.register(ClientState.INSTANCE::hud);

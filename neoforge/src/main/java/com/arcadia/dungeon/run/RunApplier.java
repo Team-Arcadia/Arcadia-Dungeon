@@ -2,7 +2,6 @@ package com.arcadia.dungeon.run;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
-import com.arcadia.dungeon.core.generation.DungeonAssembler;
 import com.arcadia.dungeon.core.generation.GenerationException;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.kit.Kit;
@@ -100,7 +99,7 @@ final class RunApplier {
         PreparedDungeon dungeon = null;
         if (kit != null && level != null) {
             try {
-                Layout layout = DungeonAssembler.assemble(kit, run.run().seed());
+                Layout layout = com.arcadia.dungeon.creator.CreatorLayouts.layout(definition, kit, run.run().seed());
                 dungeon = PreparedDungeon.prepare(runs.server.getStructureManager(), layout);
             } catch (GenerationException | IllegalStateException e) {
                 ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",

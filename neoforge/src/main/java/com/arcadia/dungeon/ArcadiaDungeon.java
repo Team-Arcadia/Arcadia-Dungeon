@@ -108,6 +108,7 @@ public final class ArcadiaDungeon {
         ModEnemies.register(modBus);
         com.arcadia.dungeon.sound.ModSounds.register(modBus);
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
+        com.arcadia.dungeon.creator.CreatorSetup.install(modBus, RUNS, KITS, DUNGEONS, LOOT_TABLES);
         if (ModList.get().isLoaded("arcadiabuild")) {
             registerArcadiaBuild();
         }
