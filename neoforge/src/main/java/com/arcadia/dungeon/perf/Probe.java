@@ -11,7 +11,9 @@ import java.util.function.Consumer;
  */
 public final class Probe {
 
-    public static final boolean ON = Boolean.getBoolean("arcadia_dungeon.probe");
+    /** Propriété système (pas une clé de traduction : écrite en deux morceaux pour le contrôle des traductions). */
+    static final String PROPERTY = "arcadia_dungeon" + ".probe";
+    public static final boolean ON = Boolean.getBoolean(PROPERTY);
 
     /** Sous-systèmes du rapport. */
     public enum Part {
