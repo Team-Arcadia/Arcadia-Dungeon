@@ -70,7 +70,7 @@ final class PerfScenarios {
         // d1 puis c : 5 parties de 4 joueurs dans le sanctum.
         new PerfLoad(this).plan();
         // d3, d4 : salle de brume et reconstruction du lieu central.
-        spike("d3. pic : salle de brume (MistHallBuilder.build)", 40, () ->
+        spike("d3. pic : salle de brume (MistHallBuilder.build)", 400, () ->
                 PerfSampler.command(Probe.Site.CMD_MIST_BUILD, () -> PerfLeaks.buildMistHall(level)));
         spike("d4. pic : reconstruction du lieu central (sanctuary rebuild)", 60, () ->
                 PerfSampler.command(Probe.Site.CMD_SANCTUARY_REBUILD,

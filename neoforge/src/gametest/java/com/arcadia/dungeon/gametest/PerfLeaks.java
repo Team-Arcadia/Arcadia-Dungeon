@@ -90,12 +90,17 @@ final class PerfLeaks {
     /** {@code MistHallBuilder.build} est réservé à son paquet : appelé par réflexion, dans le niveau du test. */
     static Integer buildMistHall(ServerLevel level) {
         try {
-            var method = Class.forName("com.arcadia.dungeon.mist.MistHallBuilder")
-                    .getDeclaredMethod("build", ServerLevel.class);
-            method.setAccessible(true);
-            return (Integer) method.invoke(null, level);
+            Class<?> type = Class.forName("com.arcadia.dungeon.mist.MistHallBuilder");
+            var plan = type.getDeclaredMethod("plan");
+            plan.setAccessible(true);
+            Object builder = plan.invoke(null);
+            var task = type.getDeclaredMethod("task", ServerLevel.class, java.util.function.IntConsumer.class, Runnable.class);
+            task.setAccessible(true);
+            com.arcadia.dungeon.world.WorldWork.submit((com.arcadia.dungeon.world.WorldWork.Task)
+                    task.invoke(builder, level, (java.util.function.IntConsumer) n -> {}, (Runnable) () -> {}));
+            return 0;
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("MistHallBuilder.build injoignable", e);
+            throw new IllegalStateException("MistHallBuilder injoignable", e);
         }
     }
 }

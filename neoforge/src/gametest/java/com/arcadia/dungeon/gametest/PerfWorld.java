@@ -73,7 +73,7 @@ final class PerfWorld {
         @Override
         public String toString() {
             return "entités " + entities + " (mod " + modEntities + "), chunks chargés " + loadedChunks
-                    + ", tickets forcés " + forcedChunks + ", niveaux " + levels + ", emplacements " + slots;
+                    + ", chunks forcés ou tenus " + forcedChunks + ", niveaux " + levels + ", emplacements " + slots;
         }
     }
 
@@ -90,7 +90,9 @@ final class PerfWorld {
         for (ServerLevel ignored : level.getServer().getAllLevels()) {
             levels++;
         }
-        return new Counts(entities, mod, level.getChunkSource().getLoadedChunksCount(), level.getForcedChunks().size(),
+        return new Counts(entities, mod, level.getChunkSource().getLoadedChunksCount(),
+                // Chunks forcés du jeu et chunks tenus par ticket du mod (construction, partie, nettoyage).
+                level.getForcedChunks().size() + com.arcadia.dungeon.world.InstanceChunks.heldChunks(),
                 levels, InstanceSlots.occupied(level).size());
     }
 
