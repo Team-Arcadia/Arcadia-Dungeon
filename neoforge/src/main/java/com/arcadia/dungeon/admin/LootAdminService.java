@@ -57,7 +57,7 @@ public final class LootAdminService {
     private final RateLimiter simulations = new RateLimiter(SIMULATE_INTERVAL);
     private final LootSimulator simulator = new LootSimulator();
     private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
-    private Predicate<ServerPlayer> mayAdmin = player -> player.hasPermissions(AdminService.PERMISSION);
+    private Predicate<ServerPlayer> mayAdmin = com.arcadia.dungeon.server.ModPermissions.player(com.arcadia.dungeon.server.ModPermissions.ADMIN);
 
     public LootAdminService(ChestTables tables, DataRegistry<DungeonLoot> dungeonLoot) {
         this.tables = tables;
@@ -66,7 +66,7 @@ public final class LootAdminService {
 
     public void use(BiConsumer<ServerPlayer, CustomPacketPayload> sender, Predicate<ServerPlayer> permission) {
         this.send = sender == null ? (player, payload) -> {} : sender;
-        this.mayAdmin = permission == null ? player -> player.hasPermissions(AdminService.PERMISSION) : permission;
+        this.mayAdmin = permission == null ? com.arcadia.dungeon.server.ModPermissions.player(com.arcadia.dungeon.server.ModPermissions.ADMIN) : permission;
     }
 
     public ChestTables tables() {

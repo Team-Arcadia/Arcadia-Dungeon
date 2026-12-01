@@ -123,9 +123,9 @@ public final class ArchiveSetup {
             }
         }
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
-                .then(Commands.literal("export").requires(source -> source.hasPermission(AdminService.PERMISSION))
+                .then(Commands.literal("export").requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(name))
-                .then(Commands.literal("import").requires(source -> source.hasPermission(AdminService.PERMISSION))
+                .then(Commands.literal("import").requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(Commands.argument("nom", StringArgumentType.word()).executes(ArchiveSetup::importPack))));
     }
 
