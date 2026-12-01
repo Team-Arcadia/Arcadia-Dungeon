@@ -86,6 +86,11 @@ public final class SpawnArea {
             if (standable(level, cursor, x, y, z)) {
                 return y;
             }
+            // Sol porteur sous une place bouchée (mur, plafond bas) : jamais en dessous, sous le plancher.
+            cursor.set(x, y - 1, z);
+            if (level.getBlockState(cursor).isFaceSturdy(level, cursor, Direction.UP)) {
+                return Integer.MIN_VALUE;
+            }
         }
         return Integer.MIN_VALUE;
     }
