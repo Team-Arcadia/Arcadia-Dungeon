@@ -2,7 +2,17 @@ package com.arcadia.dungeon.mist;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import com.arcadia.dungeon.world.InstanceChunks;
+import com.arcadia.dungeon.world.WorldWork;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -17,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * en cône sous la plate-forme, sol d'encre incrusté de cercles de quartz, colonnade de seize fûts de quartz aux
  * chapiteaux de cuivre, architrave, coupole de verre laiteux à nervures de cuivre et oculus, longue table de cuivre,
  * sièges à hauts dossiers, estrade et alcôve du siège du haut, arche de la porte, lumières invisibles. Déterministe.
+ * Le plan est d'abord enregistré (sans toucher au monde), puis posé dans le budget commun de {@link WorldWork}.
  */
 final class MistHallBuilder {
 
@@ -41,17 +52,19 @@ final class MistHallBuilder {
     private static final BlockState[] ROCK = {Blocks.DEEPSLATE.defaultBlockState(), Blocks.TUFF.defaultBlockState(),
             Blocks.CALCITE.defaultBlockState(), Blocks.COBBLED_DEEPSLATE.defaultBlockState()};
 
-    private final ServerLevel level;
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-    private int placed;
+    /** Opération « vider si plein » (restes d'une version précédente au-dessus du sol). */
+    private static final int CLEAR = -1;
 
-    private MistHallBuilder(ServerLevel level) {
-        this.level = level;
-    }
+    private final LongArrayList positions = new LongArrayList(300_000);
+    private final IntArrayList ops = new IntArrayList(300_000);
+    private final List<BlockState> palette = new ArrayList<>();
+    private final Map<BlockState, Integer> paletteIndex = new HashMap<>();
 
-    /** Pose toute la salle ; retourne le nombre de blocs posés. */
-    static int build(ServerLevel level) {
-        MistHallBuilder b = new MistHallBuilder(level);
+    private MistHallBuilder() {}
+
+    /** Plan de toute la salle, enregistré sans toucher au monde. */
+    static MistHallBuilder plan() {
+        MistHallBuilder b = new MistHallBuilder();
         b.island();
         b.floor();
         b.steps();
@@ -62,13 +75,82 @@ final class MistHallBuilder {
         b.seats();
         b.door();
         b.lights();
-        return b.placed;
+        return b;
+    }
+
+    /** Opérations du plan. */
+    int size() {
+        return ops.size();
+    }
+
+    /**
+     * Tâche de pose dans la file commune : attend que les chunks soient chargés (prise asynchrone), pose dans le
+     * budget, rend les chunks à la fin (même en cas d'échec), puis appelle {@code onDone} avec le nombre de blocs.
+     */
+    WorldWork.Task task(ServerLevel level, java.util.function.IntConsumer onDone, Runnable onFailure) {
+        return new WorldWork.Task() {
+            private final InstanceChunks.Hold chunks = InstanceChunks.hold(level, InstanceChunks.chunksOf(
+                    new BoundingBox(-MistHall.PLATFORM_R - 16, 0, -MistHall.PLATFORM_R - 16,
+                            MistHall.PLATFORM_R + 16, 0, MistHall.PLATFORM_R + 16)));
+            private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            private int next;
+            private int placed;
+
+            @Override
+            public boolean step(WorldWork.Budget budget) {
+                if (!chunks.ready()) {
+                    return false;
+                }
+                while (next < ops.size()) {
+                    if (!budget.more()) {
+                        return false;
+                    }
+                    pos.set(positions.getLong(next));
+                    int op = ops.getInt(next++);
+                    if (op == CLEAR) {
+                        if (!level.getBlockState(pos).isAir()) {
+                            level.setBlock(pos, AIR, FLAGS);
+                            placed++;
+                        }
+                    } else {
+                        level.setBlock(pos, palette.get(op), FLAGS);
+                        placed++;
+                    }
+                }
+                chunks.release();
+                onDone.accept(placed);
+                return true;
+            }
+
+            @Override
+            public void failed(RuntimeException error) {
+                chunks.release();
+                onFailure.run();
+            }
+
+            @Override
+            public void dropped() {
+                chunks.release();
+            }
+
+            @Override
+            public String toString() {
+                return "salle de brume";
+            }
+        };
     }
 
     private void set(int x, int y, int z, BlockState state) {
-        pos.set(x, y, z);
-        level.setBlock(pos, state, FLAGS);
-        placed++;
+        positions.add(BlockPos.asLong(x, y, z));
+        ops.add(paletteIndex.computeIfAbsent(state, key -> {
+            palette.add(key);
+            return palette.size() - 1;
+        }));
+    }
+
+    private void clearIfSolid(int x, int y, int z) {
+        positions.add(BlockPos.asLong(x, y, z));
+        ops.add(CLEAR);
     }
 
     private static int hash(int x, int y, int z) {
@@ -116,10 +198,7 @@ final class MistHallBuilder {
                 }
                 set(x, y, z, s);
                 for (int h = 1; h <= 80; h++) {
-                    pos.set(x, y + h, z);
-                    if (!level.getBlockState(pos).isAir()) {
-                        set(x, y + h, z, AIR);
-                    }
+                    clearIfSolid(x, y + h, z);
                 }
             }
         }

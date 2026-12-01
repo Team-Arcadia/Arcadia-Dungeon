@@ -120,6 +120,7 @@
   "arcadia_dungeon.run.host": "%s est maintenant l'hôte",
   "arcadia_dungeon.run.player_left": "%s a quitté la partie",
   "arcadia_dungeon.run.left": "Vous avez quitté la partie",
+  "arcadia_dungeon.run.building_progress": "Construction du donjon… %s %%",
   "arcadia_dungeon.run.building": "Construction du donjon…",
   "arcadia_dungeon.run.build_failed": "Le donjon n'a pas pu être construit",
   "arcadia_dungeon.run.started": "Le donjon est ouvert. Bonne chance !",

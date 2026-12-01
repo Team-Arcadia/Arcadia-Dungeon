@@ -89,7 +89,7 @@ neoForge {
             gameDirectory = rootProject.file('run/gametest')
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
-            def lots = ['mist', 'enemies', 'spawnwaves', 'chests', 'configurator', 'creator', 'export']
+            def lots = ['mist', 'enemies', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'world']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',').collect { "${mod_id}_${it.trim()}" }.join(',')
                     : ([mod_id] + lots.collect { "${mod_id}_${it}" }).join(',')

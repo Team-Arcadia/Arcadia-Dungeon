@@ -56,6 +56,7 @@ public final class SanctuaryHallGameTests {
         SanctuaryStore store = SanctuaryStore.get(level.getServer());
         forceChunks(level, true);
         helper.assertTrue(sanctuary.place(level, HALL).ok(), "pose refusée");
+        com.arcadia.dungeon.world.WorldWork.finishNowForTest();
         // Lieu posé par une version précédente (version des blocs non comptée).
         store.hallVersion(0);
         helper.assertTrue(SanctuaryService.outdated(level.getServer()), "ancien lieu non signalé");
@@ -64,6 +65,7 @@ public final class SanctuaryHallGameTests {
         BlockPos oldRing = HALL.offset(19, 8, 16);
         level.setBlockAndUpdate(oldRing, Blocks.WAXED_OXIDIZED_CHISELED_COPPER.defaultBlockState());
         helper.assertTrue(sanctuary.rebuild(level.getServer()).ok(), "reconstruction refusée");
+        com.arcadia.dungeon.world.WorldWork.finishNowForTest();
         SanctuaryStore.Site after = store.site();
         helper.assertTrue(after.bounds().equals(before.bounds()) && after.dimension() == before.dimension()
                 && after.x() == before.x() && after.y() == before.y() && after.z() == before.z(),

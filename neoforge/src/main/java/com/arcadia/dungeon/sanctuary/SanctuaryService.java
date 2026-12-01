@@ -23,7 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -64,6 +63,8 @@ public final class SanctuaryService {
     private final RunManager runs;
     private final DataRegistry<SanctuaryLayout> layouts;
     private final RateLimiter interactions = new RateLimiter(INTERACT_INTERVAL);
+    /** Poses en cours dans la file commune. */
+    private int pending;
     private NetServer net;
     private EconomyService economy;
     private DialogueService dialogues;
@@ -92,6 +93,11 @@ public final class SanctuaryService {
     public Optional<BlockPos> originFor(BlockPos feet) {
         return layout().map(layout -> feet.offset(-(int) Math.floor(layout.arrival().x()),
                 -(int) Math.floor(layout.arrival().y()), -(int) Math.floor(layout.arrival().z())));
+    }
+
+    /** Vrai tant qu'une pose du lieu avance dans la file commune (blocs puis personnages). */
+    public boolean placing() {
+        return pending > 0;
     }
 
     /** Pose le lieu dans la dimension des donjons, à sa place réservée. */
@@ -127,12 +133,23 @@ public final class SanctuaryService {
         store.set(new SanctuaryStore.Site(level.dimension(), bounds, origin.getX() + arrival.x(),
                 origin.getY() + arrival.y(), origin.getZ() + arrival.z(), arrival.yaw()));
         store.hallVersion(HALL_VERSION);
-        template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
-                Block.UPDATE_CLIENTS);
-        for (SanctuaryLayout.Npc npc : layout.npcs()) {
-            spawn(level, origin, npc, store.stamp());
-        }
-        ArcadiaDungeon.LOGGER.info("Lieu central posé : dimension={} origine={}", level.dimension().location(), origin);
+        // Pose étalée dans le budget commun ; les personnages arrivent à la fin, seulement pour la dernière pose
+        // demandée (deux poses de suite ne doublent rien).
+        long stamp = store.stamp();
+        pending++;
+        new com.arcadia.dungeon.world.TemplateWork(level, template.get(), origin, new StructurePlaceSettings(),
+                level.getRandom(), bounds.inflatedBy(1), null, () -> {
+                    pending--;
+                    if (SanctuaryStore.get(level.getServer()).stamp() != stamp) {
+                        return;
+                    }
+                    removeNpcs(level, bounds);
+                    for (SanctuaryLayout.Npc npc : layout.npcs()) {
+                        spawn(level, origin, npc, stamp);
+                    }
+                    ArcadiaDungeon.LOGGER.info("Lieu central posé : dimension={} origine={}",
+                            level.dimension().location(), origin);
+                }, error -> pending--).submit();
         return Placed.OK;
     }
 
@@ -281,6 +298,7 @@ public final class SanctuaryService {
     }
 
     public void clear() {
+        pending = 0;
         interactions.clear();
     }
 }

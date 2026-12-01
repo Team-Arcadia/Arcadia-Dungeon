@@ -51,7 +51,7 @@ public final class RunGameTests {
     private static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 32 * InstanceSlots.SPACING);
     private static final String GUARDIAN = "arcadia_dungeon:guardian";
     private static final String DUNGEON = "arcadia_dungeon:test";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
 
     // ---------------------------------------------------------------- restauration

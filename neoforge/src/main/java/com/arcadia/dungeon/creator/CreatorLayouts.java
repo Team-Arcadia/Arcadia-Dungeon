@@ -26,6 +26,15 @@ public final class CreatorLayouts {
         return spec == null ? DungeonAssembler.assemble(kit, seed) : CreatorAssembly.layout(kit, spec, seed);
     }
 
+    /**
+     * Plan à calculer plus tard, hors du thread serveur : la spécification est lue tout de suite (thread serveur),
+     * le calcul (pur) ne touche plus à rien de partagé.
+     */
+    public static java.util.function.Supplier<Layout> planner(DungeonDefinition definition, Kit kit, long seed) {
+        CreatorSpec spec = SPECS.get(definition.id());
+        return spec == null ? () -> DungeonAssembler.assemble(kit, seed) : () -> CreatorAssembly.layout(kit, spec, seed);
+    }
+
     static void put(String dungeonId, CreatorSpec spec) {
         SPECS.put(dungeonId, spec);
     }

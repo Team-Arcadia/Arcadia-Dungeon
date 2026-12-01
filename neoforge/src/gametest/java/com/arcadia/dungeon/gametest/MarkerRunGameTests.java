@@ -59,7 +59,7 @@ public final class MarkerRunGameTests {
      * La salle à marqueurs mob_spawn reçoit sa vague à ces points, répartie selon les poids, à la place
      * des wave_spawns ; les mécanismes de la partie disparaissent à la fin.
      */
-    @GameTest(template = "empty", timeoutTicks = 2400, batch = "markers_run")
+    @GameTest(template = "empty", timeoutTicks = 12000, batch = "markers_run")
     public static void mobSpawnMarkersPlaceTheWave(GameTestHelper helper) {
         Fixture f = start(helper, "pillar_room");
         helper.startSequence()
@@ -109,7 +109,7 @@ public final class MarkerRunGameTests {
      * Partie réelle, mode aventure : le coffre du caveau est rempli au début, le clic sur le levier marqué
      * est autorisé explicitement (et lui seul), et le levier ouvre la porte cachée.
      */
-    @GameTest(template = "empty", timeoutTicks = 2400, batch = "markers_run")
+    @GameTest(template = "empty", timeoutTicks = 12000, batch = "markers_run")
     public static void leverOpensTheVaultInARun(GameTestHelper helper) {
         Fixture f = start(helper, "treasure");
         AtomicReference<HiddenDoor> door = new AtomicReference<>();

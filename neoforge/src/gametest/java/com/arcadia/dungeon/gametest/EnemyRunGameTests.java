@@ -36,7 +36,7 @@ public final class EnemyRunGameTests {
 
     private static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 160 * InstanceSlots.SPACING);
     private static final String DUNGEON = "arcadia_dungeon:sanctum";
-    private static final int TIMEOUT = 3600;
+    private static final int TIMEOUT = 14400;
     private static final AtomicInteger NAMES = new AtomicInteger();
 
     /** Salle : ennemis du mod, suivis ; retirés sans mourir, la salle se libère quand même. */

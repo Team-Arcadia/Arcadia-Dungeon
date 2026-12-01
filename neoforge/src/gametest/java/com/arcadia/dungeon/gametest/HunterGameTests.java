@@ -52,7 +52,7 @@ public final class HunterGameTests {
     private static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 520 * InstanceSlots.SPACING);
     private static final String HUNTER = "arcadia_dungeon:hunter";
     private static final String DUNGEON = "arcadia_dungeon:test";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
 
     /** Entrée : un familier près du maître ; distancé, il le rejoint ; à la victoire, plus aucune entité. */

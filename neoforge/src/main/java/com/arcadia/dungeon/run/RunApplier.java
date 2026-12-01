@@ -2,7 +2,6 @@ package com.arcadia.dungeon.run;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
-import com.arcadia.dungeon.core.generation.GenerationException;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.run.LeaveReason;
@@ -15,6 +14,7 @@ import com.arcadia.dungeon.core.run.RunRooms;
 import com.arcadia.dungeon.inventory.InventoryIsolation;
 import com.arcadia.dungeon.world.InstanceChunks;
 import com.arcadia.dungeon.world.InstanceSlots;
+import com.arcadia.dungeon.world.Planner;
 import com.arcadia.dungeon.world.PreparedDungeon;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -92,49 +92,83 @@ final class RunApplier {
         runs.each(listener -> listener.lobbyChanged(run));
     }
 
+    /**
+     * Construction : le plan est calculé hors du thread serveur, puis appliqué ici (gabarits, emplacement, prise
+     * asynchrone des chunks des pièces) ; la pose avance ensuite dans le budget commun, avec un avancement montré aux
+     * joueurs et un délai maximal ({@link com.arcadia.dungeon.world.BuildBudget}).
+     */
     private void build(RunInstance run) {
         DungeonDefinition definition = run.definition();
         Kit kit = runs.kits.get(net.minecraft.resources.ResourceLocation.parse(definition.kit())).orElse(null);
         ServerLevel level = runs.server == null ? null : runs.site.level(runs.server);
-        PreparedDungeon dungeon = null;
-        if (kit != null && level != null) {
-            try {
-                // Nombre de salles propre au donjon (réglage du monde), sinon celui du kit.
-                Kit sized = definition.rooms().isKit() ? kit
-                        : new Kit(kit.version(), definition.rooms().apply(kit.settings()), kit.pieces());
-                Layout layout = com.arcadia.dungeon.creator.CreatorLayouts.layout(definition, sized, run.run().seed());
-                dungeon = PreparedDungeon.prepare(runs.server.getStructureManager(), layout);
-            } catch (GenerationException | IllegalStateException e) {
-                ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",
-                        definition.id(), run.run().seed(), e);
-            }
-        } else {
+        if (kit == null || level == null) {
             ArcadiaDungeon.LOGGER.error("Partie : kit {} ou niveau absent (donjon {})", definition.kit(), definition.id());
+            buildFailed(run);
+            return;
+        }
+        // Nombre de salles propre au donjon (réglage du monde), sinon celui du kit.
+        Kit sized = definition.rooms().isKit() ? kit
+                : new Kit(kit.version(), definition.rooms().apply(kit.settings()), kit.pieces());
+        net.minecraft.server.MinecraftServer server = runs.server;
+        runs.broadcast(run, RunManager.message("building"));
+        Planner.compute(com.arcadia.dungeon.creator.CreatorLayouts.planner(definition, sized, run.run().seed()),
+                (layout, error) -> server.execute(() -> planned(run, level, layout, error)));
+    }
+
+    private void planned(RunInstance run, ServerLevel level, Layout layout, RuntimeException error) {
+        if (run.phase() != RunPhase.BUILDING || !runs.runs.contains(run)) {
+            return;
+        }
+        PreparedDungeon dungeon = null;
+        if (error == null) {
+            try {
+                dungeon = PreparedDungeon.prepare(level.getServer().getStructureManager(), layout);
+            } catch (IllegalStateException e) {
+                error = e;
+            }
         }
         if (dungeon == null) {
-            runs.broadcast(run, RunManager.message("build_failed"));
-            run.run().buildFailed();
+            ArcadiaDungeon.LOGGER.error("Partie : génération impossible (donjon {}, seed {})",
+                    run.definition().id(), run.run().seed(), error);
+            buildFailed(run);
             return;
         }
         PreparedDungeon prepared = dungeon;
         InstanceSlots.Slot slot = InstanceSlots.claim(level, runs.site.base(), prepared::bounds);
         run.setInstance(level, prepared, slot);
-        InstanceChunks.force(level, slot.bounds());
-        runs.broadcast(run, RunManager.message("building"));
-        runs.builder.submit(level, prepared, slot.origin(),
+        InstanceChunks.Hold chunks = InstanceChunks.hold(level, prepared.occupiedChunks(slot.origin()));
+        run.holdChunks(chunks);
+        runs.builder.submit(level, prepared, slot.origin(), chunks,
                 () -> {
                     run.buildFinished();
                     run.run().buildSucceeded(RunRooms.combatRooms(prepared.layout()));
                     runs.flush(run);
                     cleanupIfEnded(run);
                 },
-                error -> {
+                message -> {
                     run.buildFinished();
-                    runs.broadcast(run, RunManager.message("build_failed"));
-                    run.run().buildFailed();
-                    runs.flush(run);
+                    buildFailed(run);
                     cleanupIfEnded(run);
-                });
+                },
+                percent -> progress(run, percent));
+    }
+
+    private void buildFailed(RunInstance run) {
+        runs.broadcast(run, RunManager.message("build_failed"));
+        run.run().buildFailed();
+        runs.flush(run);
+    }
+
+    /** Avancement de la pose, dans la barre d'action des joueurs de la partie. */
+    private void progress(RunInstance run, int percent) {
+        Component text = Component.translatableWithFallback("arcadia_dungeon.run.building_progress",
+                "Construction du donjon… %s %%", percent);
+        for (RunPlayer member : run.run().players()) {
+            ServerPlayer player = runs.player(member.id());
+            if (player != null) {
+                player.displayClientMessage(text, true);
+            }
+        }
     }
 
     private void enterAll(RunInstance run) {
@@ -215,7 +249,17 @@ final class RunApplier {
         if (run.phase() != RunPhase.ENDED || run.building() || run.slot() == null || !run.queueCleanup()) {
             return;
         }
-        run.level().ifPresent(level -> runs.cleaner.submit(level, run.slot().index(), run.slot().bounds()));
+        ServerLevel level = run.level().orElse(null);
+        if (level == null) {
+            InstanceChunks.Hold chunks = run.takeChunks();
+            if (chunks != null) {
+                chunks.release();
+            }
+            return;
+        }
+        long[] occupied = run.dungeon().map(d -> d.occupiedChunks(run.slot().origin()))
+                .orElseGet(() -> InstanceChunks.chunksOf(run.slot().bounds()));
+        runs.cleaner.submit(level, run.slot().index(), run.slot().bounds(), occupied, run.takeChunks());
     }
 
     Component resultMessage(RunResult result, RewardSummary summary) {

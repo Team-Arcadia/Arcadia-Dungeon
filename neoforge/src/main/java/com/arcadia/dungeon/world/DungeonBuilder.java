@@ -1,80 +1,197 @@
 package com.arcadia.dungeon.world;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
-import com.arcadia.dungeon.core.generation.PlacedPiece;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
-import java.util.ArrayDeque;
-import java.util.Queue;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
-/** Pose les donjons sur plusieurs ticks, un donjon à la fois. */
+/**
+ * Pose les donjons par la file commune {@link WorldWork} : attente du chargement asynchrone des chunks occupés, pose
+ * bloc par bloc dans le budget en temps (coupe au milieu d'une pièce), puis passe des formes. Plusieurs constructions
+ * avancent ensemble en se partageant le budget.
+ */
 public final class DungeonBuilder {
 
-    /** Volume posé par tick (16 pièces d'une cellule au maximum représentent 65 536 blocs). */
-    private static final int VOLUME_PER_TICK = 16_384;
+    private final List<Job> jobs = new ArrayList<>();
+    private final List<Runnable> completed = new ArrayList<>();
 
-    private static final class Job {
+    /** Une construction en cours. */
+    public final class Job implements WorldWork.Task {
         private final ServerLevel level;
         private final PreparedDungeon dungeon;
         private final BlockPos origin;
+        private final InstanceChunks.Hold hold;
+        private final boolean ownHold;
         private final Runnable onDone;
         private final Consumer<String> onFailure;
-        private int next;
+        private final IntConsumer progress;
+        private final long started = System.nanoTime();
+        private final List<TemplatePlacement> placements = new ArrayList<>();
+        private boolean loaded;
+        private int piece;
+        private int shaped;
+        private int lastPercent = -1;
+        private long lastReport;
+        private boolean over;
 
-        private Job(ServerLevel level, PreparedDungeon dungeon, BlockPos origin,
-                    Runnable onDone, Consumer<String> onFailure) {
+        private Job(ServerLevel level, PreparedDungeon dungeon, BlockPos origin, InstanceChunks.Hold hold,
+                    Runnable onDone, Consumer<String> onFailure, IntConsumer progress) {
             this.level = level;
             this.dungeon = dungeon;
             this.origin = origin;
+            this.ownHold = hold == null;
+            this.hold = hold != null ? hold : InstanceChunks.hold(level, dungeon.occupiedChunks(origin));
             this.onDone = onDone;
             this.onFailure = onFailure;
+            this.progress = progress;
+        }
+
+        @Override
+        public boolean step(WorldWork.Budget budget) {
+            long elapsedTicks = (System.nanoTime() - started) / 50_000_000L;
+            if (!loaded) {
+                if (!hold.ready()) {
+                    if (elapsedTicks > BuildBudget.chunkWaitTicks()) {
+                        throw new IllegalStateException("chunks non chargés après " + elapsedTicks + " ticks");
+                    }
+                    return false;
+                }
+                loaded = true;
+            }
+            if (elapsedTicks > BuildBudget.maxBuildTicks()) {
+                throw new IllegalStateException("construction trop longue (" + elapsedTicks + " ticks)");
+            }
+            while (piece < dungeon.size()) {
+                if (placements.size() <= piece) {
+                    placements.add(dungeon.placement(origin, piece));
+                }
+                if (!placements.get(piece).step(level, budget)) {
+                    report();
+                    return false;
+                }
+                piece++;
+            }
+            while (shaped < placements.size()) {
+                if (!placements.get(shaped).shapes(level, budget)) {
+                    report();
+                    return false;
+                }
+                shaped++;
+            }
+            finish();
+            ArcadiaDungeon.LOGGER.info("Donjon construit : seed {}, {} pièces, origine {}, {} ms",
+                    dungeon.layout().seed(), dungeon.size(), origin.toShortString(),
+                    (System.nanoTime() - started) / 1_000_000);
+            // Suite (entrée des joueurs) après le travail du tick, hors du budget de pose.
+            completed.add(onDone);
+            return true;
+        }
+
+        /** Avancement en pour cent (pose puis formes). */
+        public int percent() {
+            if (!loaded) {
+                return 0;
+            }
+            int total = dungeon.size() * 2;
+            double done = Math.min(piece, dungeon.size()) + shaped;
+            if (piece < placements.size()) {
+                TemplatePlacement current = placements.get(piece);
+                done += current.size() == 0 ? 0 : (double) current.placed() / current.size();
+            }
+            return (int) Math.min(99, done * 100 / Math.max(1, total));
+        }
+
+        private void report() {
+            long now = System.nanoTime();
+            if (progress == null || now - lastReport < 1_000_000_000L) {
+                return;
+            }
+            int percent = percent();
+            if (percent != lastPercent) {
+                lastPercent = percent;
+                lastReport = now;
+                progress.accept(percent);
+            }
+        }
+
+        private void finish() {
+            over = true;
+            jobs.remove(this);
+            if (ownHold) {
+                hold.release();
+            }
+        }
+
+        @Override
+        public void failed(RuntimeException error) {
+            if (over) {
+                return;
+            }
+            finish();
+            ArcadiaDungeon.LOGGER.error("Construction interrompue (seed {}, origine {})",
+                    dungeon.layout().seed(), origin.toShortString(), error);
+            onFailure.accept(error.getMessage());
+        }
+
+        @Override
+        public void dropped() {
+            if (!over) {
+                finish();
+            }
+        }
+
+        @Override
+        public String toString() {
+            return "construction seed " + dungeon.layout().seed() + " en " + origin.toShortString() + ", pièce "
+                    + piece + ", formes " + shaped + "/" + dungeon.size();
         }
     }
 
-    private final Queue<Job> jobs = new ArrayDeque<>();
-
+    /** Pose avec sa propre prise de chunks (rendue à la fin). */
     public void submit(ServerLevel level, PreparedDungeon dungeon, BlockPos origin,
                        Runnable onDone, Consumer<String> onFailure) {
-        jobs.add(new Job(level, dungeon, origin, onDone, onFailure));
+        submit(level, dungeon, origin, null, onDone, onFailure, null);
+    }
+
+    /**
+     * @param hold     chunks déjà pris par l'appelant (gardés après la pose), ou {@code null} pour une prise propre
+     * @param progress avancement en pour cent, au plus une fois par seconde, ou {@code null}
+     */
+    public Job submit(ServerLevel level, PreparedDungeon dungeon, BlockPos origin, InstanceChunks.Hold hold,
+                      Runnable onDone, Consumer<String> onFailure, IntConsumer progress) {
+        Job job = new Job(level, dungeon, origin, hold, onDone, onFailure, progress);
+        jobs.add(job);
+        WorldWork.submit(job);
+        return job;
     }
 
     public boolean idle() {
         return jobs.isEmpty();
     }
 
-    public void clear() {
-        jobs.clear();
+    public int running() {
+        return jobs.size();
     }
 
+    /** Fait avancer toute la file commune (pose, nettoyage, salles). */
     public void tick() {
-        Job job = jobs.peek();
-        if (job == null) {
-            return;
+        InstanceChunks.keepAwake();
+        WorldWork.tick();
+        if (!completed.isEmpty()) {
+            List<Runnable> ready = new ArrayList<>(completed);
+            completed.clear();
+            ready.forEach(Runnable::run);
         }
-        try {
-            int volume = 0;
-            while (job.next < job.dungeon.size() && volume < VOLUME_PER_TICK) {
-                PlacedPiece piece = job.dungeon.layout().pieces().get(job.next);
-                job.dungeon.place(job.level, job.origin, job.next);
-                job.next++;
-                volume += piece.definition().widthBlocks()
-                        * piece.definition().heightBlocks()
-                        * piece.definition().depthBlocks();
-            }
-        } catch (RuntimeException e) {
-            jobs.remove();
-            ArcadiaDungeon.LOGGER.error("Construction interrompue (seed {}, origine {})",
-                    job.dungeon.layout().seed(), job.origin.toShortString(), e);
-            job.onFailure.accept(e.getMessage());
-            return;
-        }
-        if (job.next >= job.dungeon.size()) {
-            jobs.remove();
-            ArcadiaDungeon.LOGGER.info("Donjon construit : seed {}, {} pièces, origine {}",
-                    job.dungeon.layout().seed(), job.dungeon.size(), job.origin.toShortString());
-            job.onDone.run();
-        }
+    }
+
+    /** Arrêt du serveur. */
+    public void clear() {
+        WorldWork.clear();
+        completed.clear();
+        jobs.clear();
     }
 }

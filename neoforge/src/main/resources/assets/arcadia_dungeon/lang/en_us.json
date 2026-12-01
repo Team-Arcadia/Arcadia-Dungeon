@@ -120,6 +120,7 @@
   "arcadia_dungeon.run.host": "%s is now the host",
   "arcadia_dungeon.run.player_left": "%s left the run",
   "arcadia_dungeon.run.left": "You left the run",
+  "arcadia_dungeon.run.building_progress": "Building the dungeon… %s %%",
   "arcadia_dungeon.run.building": "Building the dungeon…",
   "arcadia_dungeon.run.build_failed": "The dungeon could not be built",
   "arcadia_dungeon.run.started": "The dungeon is open. Good luck!",

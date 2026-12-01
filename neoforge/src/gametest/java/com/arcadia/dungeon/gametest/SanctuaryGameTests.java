@@ -68,7 +68,7 @@ public final class SanctuaryGameTests {
     private static final BlockPos HALL = new BlockPos(1_000_000, 90, -1_000_000);
     private static final String DUNGEON = "arcadia_dungeon:test";
     private static final String GUARDIAN = "arcadia_dungeon:guardian";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<UUID, List<CustomPacketPayload>> SENT = new ConcurrentHashMap<>();
 
@@ -288,6 +288,7 @@ public final class SanctuaryGameTests {
         forceChunks(level, true);
         helper.assertTrue(sanctuary.place(level, HALL).ok(), "pose refusée");
         helper.assertTrue(sanctuary.place(level, HALL).ok(), "seconde pose refusée");
+        com.arcadia.dungeon.world.WorldWork.finishNowForTest();
         SanctuaryStore.Site site = SanctuaryStore.get(level.getServer()).site();
         helper.assertTrue(site != null && site.dimension() == level.dimension(), "lieu non enregistré");
         BlockPos arrival = BlockPos.containing(site.x(), site.y(), site.z());

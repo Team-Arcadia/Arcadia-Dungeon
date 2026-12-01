@@ -45,7 +45,7 @@ public final class NetGameTests {
     private static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 96 * InstanceSlots.SPACING);
     private static final String MAGE = "arcadia_dungeon:mage";
     private static final String DUNGEON = "arcadia_dungeon:test";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<UUID, List<CustomPacketPayload>> SENT = new ConcurrentHashMap<>();
 

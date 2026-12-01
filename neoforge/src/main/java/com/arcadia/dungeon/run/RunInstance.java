@@ -32,6 +32,8 @@ public final class RunInstance {
     private InstanceMarkers markers = InstanceMarkers.EMPTY;
     private boolean building;
     private boolean cleanupQueued;
+    /** Chunks de l'instance tenus chargés, rendus par le nettoyage. */
+    private com.arcadia.dungeon.world.InstanceChunks.Hold chunks;
 
     RunInstance(RunManager manager, Run run) {
         this.manager = manager;
@@ -138,6 +140,17 @@ public final class RunInstance {
         this.slot = slot;
         this.markers = dungeon.markers(slot.origin());
         this.building = true;
+    }
+
+    void holdChunks(com.arcadia.dungeon.world.InstanceChunks.Hold chunks) {
+        this.chunks = chunks;
+    }
+
+    /** Prise des chunks de l'instance, passée au nettoyage (qui la rend), ou {@code null}. */
+    com.arcadia.dungeon.world.InstanceChunks.Hold takeChunks() {
+        com.arcadia.dungeon.world.InstanceChunks.Hold taken = chunks;
+        chunks = null;
+        return taken;
     }
 
     InstanceSlots.Slot slot() {

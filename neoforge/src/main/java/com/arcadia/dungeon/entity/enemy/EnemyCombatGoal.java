@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.entity.enemy;
 
+import com.arcadia.dungeon.world.BuildBudget;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -11,10 +12,14 @@ import java.util.EnumSet;
  */
 final class EnemyCombatGoal extends Goal {
 
-    private static final int REPATH = 10;
+    /** Recalcul du chemin seulement si la cible s'est éloignée de plus de 1,5 bloc du dernier but. */
+    private static final double MOVED_SQR = 1.5 * 1.5;
 
     private final EnemyEntity enemy;
     private int repath;
+    private double goalX = Double.NaN;
+    private double goalY;
+    private double goalZ;
 
     EnemyCombatGoal(EnemyEntity enemy) {
         this.enemy = enemy;
@@ -35,6 +40,13 @@ final class EnemyCombatGoal extends Goal {
     @Override
     public boolean requiresUpdateEveryTick() {
         return true;
+    }
+
+    @Override
+    public void start() {
+        // Premier chemin décalé par entité : une vague posée d'un coup ne cherche pas tous ses chemins au même tick.
+        this.repath = 1 + Math.floorMod(this.enemy.getId(), BuildBudget.repathTicks());
+        this.goalX = Double.NaN;
     }
 
     @Override
@@ -64,12 +76,22 @@ final class EnemyCombatGoal extends Goal {
         if (--this.repath > 0) {
             return;
         }
-        this.repath = REPATH;
+        this.repath = BuildBudget.repathTicks();
         double keep = this.enemy.preferredDistance();
         boolean sees = this.enemy.getSensing().hasLineOfSight(target);
         if (keep <= 0 || distance > keep + 2 || !sees) {
-            this.enemy.getNavigation().moveTo(target, 1.0);
-        } else if (distance < keep - 3) {
+            // Chemin encore bon (cible presque immobile, chemin en cours) : pas de nouvelle recherche.
+            if (this.enemy.getNavigation().isDone() || Double.isNaN(this.goalX)
+                    || target.distanceToSqr(this.goalX, this.goalY, this.goalZ) > MOVED_SQR) {
+                this.enemy.getNavigation().moveTo(target, 1.0);
+                this.goalX = target.getX();
+                this.goalY = target.getY();
+                this.goalZ = target.getZ();
+            }
+            return;
+        }
+        this.goalX = Double.NaN;
+        if (distance < keep - 3) {
             double dx = this.enemy.getX() - target.getX();
             double dz = this.enemy.getZ() - target.getZ();
             double length = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));

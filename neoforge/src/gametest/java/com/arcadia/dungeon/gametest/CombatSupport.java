@@ -38,7 +38,7 @@ final class CombatSupport {
     static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 64 * InstanceSlots.SPACING);
     static final String GUARDIAN = "arcadia_dungeon:guardian";
     static final String DUNGEON = "arcadia_dungeon:test";
-    static final int TIMEOUT = 2400;
+    static final int TIMEOUT = 12000;
     static final AtomicInteger NAMES = new AtomicInteger();
 
     /** Refuse l'arrivée des mobs de partie pendant le test qui le demande. */

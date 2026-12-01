@@ -349,13 +349,22 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
         }
     }
 
+    /** Renforts comptés au plus une fois par seconde (requête de zone large). */
+    private int addsCount;
+    private int addsCountedAt = Integer.MIN_VALUE / 2;
+
     private int adds() {
+        if (this.tickCount - this.addsCountedAt < 20) {
+            return this.addsCount;
+        }
         int count = 0;
         for (EnemyEntity enemy : level().getEntitiesOfClass(EnemyEntity.class, getBoundingBox().inflate(32))) {
             if (enemy != this && enemy.isAlive()) {
                 count++;
             }
         }
+        this.addsCount = count;
+        this.addsCountedAt = this.tickCount;
         return count;
     }
 

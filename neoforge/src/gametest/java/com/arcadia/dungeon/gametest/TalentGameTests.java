@@ -66,7 +66,7 @@ public final class TalentGameTests {
     private static final String GUARDIAN = "arcadia_dungeon:guardian";
     private static final String MAGE = "arcadia_dungeon:mage";
     private static final String ENGINEER = "arcadia_dungeon:engineer";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<UUID, List<CustomPacketPayload>> SENT = new ConcurrentHashMap<>();
 

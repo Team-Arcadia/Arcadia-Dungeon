@@ -72,6 +72,10 @@ public final class MistTravel {
     private java.util.function.Predicate<ServerPlayer> operator = player -> player.hasPermissions(2);
     /** Tests : niveau d'arrivée à la place de la dimension de la salle, sans construction. */
     private ServerLevel testTarget;
+    /** Plan ou pose de la salle en cours. */
+    private boolean hallBuilding;
+    /** Numéro de la construction en cours : un plan rendu après un arrêt est ignoré. */
+    private int hallEpoch;
 
     public void register(IEventBus bus) {
         bus.addListener((ServerTickEvent.Post event) -> tick(event.getServer()));
@@ -98,6 +102,13 @@ public final class MistTravel {
             }
         });
         bus.addListener((ServerStoppedEvent event) -> clear());
+        // Salle bâtie dès le démarrage (dans le budget commun) : prête avant le premier sceptre.
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
+            ServerLevel hall = target(event.getServer());
+            if (hall != null && testTarget == null) {
+                ensureBuilt(hall);
+            }
+        });
     }
 
     // ---------------------------------------------------------------- entrées
@@ -228,6 +239,14 @@ public final class MistTravel {
                     continue;
                 }
                 ServerPlayer player = trip.player;
+                if (trip.leg == Leg.OUT && testTarget == null && !player.hasDisconnected()
+                        && trip.ticks < COVER_TICKS + com.arcadia.dungeon.world.BuildBudget.mistWaitTicks()) {
+                    ServerLevel waitHall = target(server);
+                    if (waitHall != null && !ensureBuilt(waitHall)) {
+                        // La brume couvre encore l'écran : la salle finit de se poser avant l'arrivée.
+                        continue;
+                    }
+                }
                 done.add(e.getKey());
                 if (player.hasDisconnected()) {
                     continue;
@@ -243,7 +262,7 @@ public final class MistTravel {
             }
         }
         ServerLevel hall = target(server);
-        if (hall != null && server.getTickCount() % 5 == 0) {
+        if (hall != null && server.getTickCount() % 5 == 0 && (!hall.players().isEmpty() || seats.count() > 0)) {
             for (ServerPlayer p : hall.players()) {
                 if (!trips.containsKey(p.getUUID()) && MistHall.inDoor(p.getX(), p.getY(), p.getZ())) {
                     leave(p);
@@ -260,8 +279,12 @@ public final class MistTravel {
             sink.accept(player, new MistScene(MistScene.ABORT, 0));
             return;
         }
-        if (testTarget == null) {
-            ensureBuilt(hall);
+        if (testTarget == null && !ensureBuilt(hall)) {
+            ArcadiaDungeon.LOGGER.warn("Salle au-dessus de la brume pas encore prête : départ annulé pour {}",
+                    player.getScoreboardName());
+            MistOrigin.restore(player);
+            sink.accept(player, new MistScene(MistScene.ABORT, 0));
+            return;
         }
         Vec3 at = MistSeats.position(seat);
         player.stopRiding();
@@ -279,15 +302,45 @@ public final class MistTravel {
         sink.accept(player, new MistScene(MistScene.BACK, 0));
     }
 
-    private void ensureBuilt(ServerLevel hall) {
+    /**
+     * Salle à jour ? Sinon sa pose est lancée (une seule fois) dans la file commune, étalée dans le budget.
+     *
+     * @return vrai si la salle est prête
+     */
+    private boolean ensureBuilt(ServerLevel hall) {
         MistState state = MistState.get(hall.getServer());
-        if (state.built() != MistHall.VERSION) {
-            long t0 = System.nanoTime();
-            int n = MistHallBuilder.build(hall);
-            state.setBuilt(MistHall.VERSION);
-            ArcadiaDungeon.LOGGER.info("Salle au-dessus de la brume bâtie : {} blocs en {} ms", n,
-                    (System.nanoTime() - t0) / 1_000_000);
+        if (state.built() == MistHall.VERSION) {
+            return true;
         }
+        if (!hallBuilding) {
+            hallBuilding = true;
+            int epoch = ++hallEpoch;
+            long t0 = System.nanoTime();
+            MinecraftServer server = hall.getServer();
+            // Plan (calcul pur) hors du thread serveur, pose dans le budget commun.
+            com.arcadia.dungeon.world.Planner.compute(MistHallBuilder::plan, (plan, error) -> server.execute(() -> {
+                if (epoch != hallEpoch) {
+                    return;
+                }
+                if (plan == null) {
+                    hallBuilding = false;
+                    ArcadiaDungeon.LOGGER.error("Plan de la salle au-dessus de la brume impossible", error);
+                    return;
+                }
+                com.arcadia.dungeon.world.WorldWork.submit(plan.task(hall, placed -> {
+                    hallBuilding = false;
+                    state.setBuilt(MistHall.VERSION);
+                    ArcadiaDungeon.LOGGER.info("Salle au-dessus de la brume bâtie : {} blocs en {} ms", placed,
+                            (System.nanoTime() - t0) / 1_000_000);
+                }, () -> hallBuilding = false));
+            }));
+        }
+        return false;
+    }
+
+    /** Diagnostic et tests : vrai pendant le plan et la pose de la salle. */
+    public boolean hallBuilding() {
+        return hallBuilding;
     }
 
     void onLogout(ServerPlayer player) {
@@ -306,6 +359,8 @@ public final class MistTravel {
     }
 
     public void clear() {
+        hallBuilding = false;
+        hallEpoch++;
         trips.clear();
         lastTint.clear();
         seats.clear();

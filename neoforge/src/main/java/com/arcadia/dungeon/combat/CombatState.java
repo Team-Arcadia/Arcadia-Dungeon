@@ -33,6 +33,8 @@ final class CombatState {
     final Map<UUID, Tracked> mobs = new HashMap<>();
     /** Mobs encore présents par salle de combat. */
     final Map<Integer, Integer> alive = new HashMap<>();
+    /** Mobs de salle encore à poser, quelques-uns par tick. */
+    final SpawnQueue queue = new SpawnQueue();
 
     int[] combatRooms = new int[0];
     BoundingBox[] combatBoxes = new BoundingBox[0];

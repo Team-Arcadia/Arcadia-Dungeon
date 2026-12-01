@@ -84,7 +84,7 @@ public final class GearGameTests {
     static final String GUARDIAN = "arcadia_dungeon:guardian";
     private static final String MAGE = "arcadia_dungeon:mage";
     private static final String PENDING = ArcadiaDungeon.MOD_ID + ":pending_snapshot";
-    static final int TIMEOUT = 2400;
+    static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<UUID, List<CustomPacketPayload>> SENT = new ConcurrentHashMap<>();
 

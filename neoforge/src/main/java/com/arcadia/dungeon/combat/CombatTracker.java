@@ -15,6 +15,7 @@ import com.arcadia.dungeon.core.run.RunRooms;
 import com.arcadia.dungeon.core.spawn.WavePlan;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
+import com.arcadia.dungeon.world.BuildBudget;
 import com.arcadia.dungeon.world.InstanceMarkers;
 import com.arcadia.dungeon.world.PreparedDungeon;
 import net.minecraft.core.BlockPos;
@@ -151,6 +152,9 @@ public final class CombatTracker implements RunListener {
     @Override
     public void tick(RunInstance run) {
         CombatState state = states.get(run);
+        if (state != null && !state.queue.isEmpty()) {
+            state.queue.drain(this, state);
+        }
         if (state == null || ++state.ticks % INTERVAL != 0) {
             return;
         }
@@ -189,6 +193,7 @@ public final class CombatTracker implements RunListener {
         }
         state.mobs.clear();
         state.alive.clear();
+        state.queue.clear();
         state.boss = null;
         if (state.bossBar != null) {
             state.bossBar.removeAllPlayers();
@@ -210,19 +215,25 @@ public final class CombatTracker implements RunListener {
         List<InstanceMarkers.SpawnPoint> markers = run.markers().spawnPoints(room);
         MobGroup group = definition.mobGroup(run.run().seed(), room);
         int players = run.run().playerCount();
-        int count = definition.mobCount(group.count(), players, piece.depth());
+        int count = Math.min(BuildBudget.maxRoomMobs(), definition.mobCount(group.count(), players, piece.depth()));
         double health = definition.healthMultiplier(players, piece.depth());
         double damage = definition.damageMultiplier(players, piece.depth());
         int spawned = 0;
+        int queued = 0;
         for (int i = 0; level != null && !markers.isEmpty() && i < count; i++) {
             InstanceMarkers.SpawnPoint point = markers.get(i % markers.size());
             String entity = point.entity() != null ? point.entity() : group.entity();
-            if (spawn(state, level, entity, point.pos(), room, health, damage) != null) {
+            // Les premiers tout de suite, les suivants quelques par tick (apparitions et premiers chemins étalés).
+            if (i >= BuildBudget.mobsPerTick()) {
+                state.queue.add(new SpawnQueue.Pending(entity, point.pos(), room, health, damage));
+                queued++;
+            } else if (spawn(state, level, entity, point.pos(), room, health, damage) != null) {
                 spawned++;
             }
         }
-        CombatLog.info(run, "wave", "room", room, "entity", group.entity(), "wanted", count, "spawned", spawned);
-        if (spawned == 0) {
+        CombatLog.info(run, "wave", "room", room, "entity", group.entity(), "wanted", count, "spawned", spawned,
+                "queued", queued);
+        if (spawned == 0 && queued == 0) {
             // Rien n'a pu apparaître : la salle ne doit pas bloquer la partie.
             run.clearRoom(room);
         }
@@ -262,7 +273,7 @@ public final class CombatTracker implements RunListener {
         for (int i = 0; i < state.combatRooms.length && run.phase() == RunPhase.ACTIVE; i++) {
             int room = state.combatRooms[i];
             if (run.run().isRoomDiscovered(room) && !run.run().isRoomCleared(room)
-                    && state.alive.getOrDefault(room, 0) <= 0) {
+                    && state.alive.getOrDefault(room, 0) <= 0 && !state.queue.waiting(room)) {
                 run.clearRoom(room);
             }
         }

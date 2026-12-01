@@ -64,6 +64,29 @@ public record PreparedDungeon(Layout layout, List<StructureTemplate> templates) 
         }
     }
 
+    /**
+     * Pose découpée d'une pièce (même résultat que {@link #place} une fois la passe des formes faite) : drapeaux
+     * sans voisins, même graine de butin.
+     */
+    public TemplatePlacement placement(BlockPos origin, int index) {
+        PlacedPiece piece = layout.pieces().get(index);
+        PieceDefinition definition = piece.definition();
+        BlockPos position = at(at(origin, piece.blockOrigin()), Grid.placementOffset(
+                definition.widthBlocks(), definition.depthBlocks(), piece.rotation()));
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation(piece.rotation()));
+        return new TemplatePlacement(templates.get(index), position, settings,
+                RandomSource.create(layout.seed() * 31 + index));
+    }
+
+    /** Chunks réellement occupés par les pièces (pas toute la boîte englobante). */
+    public long[] occupiedChunks(BlockPos origin) {
+        List<BoundingBox> boxes = new ArrayList<>(layout.pieces().size());
+        for (int i = 0; i < layout.pieces().size(); i++) {
+            boxes.add(pieceBounds(origin, i));
+        }
+        return InstanceChunks.chunksOf(boxes);
+    }
+
     /** Premier point d'apparition des joueurs. */
     public BlockPos playerSpawn(BlockPos origin) {
         return at(origin, layout.start().points(Points.PLAYER_SPAWNS).getFirst());

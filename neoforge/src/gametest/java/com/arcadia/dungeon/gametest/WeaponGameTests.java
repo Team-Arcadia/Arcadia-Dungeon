@@ -52,7 +52,7 @@ public final class WeaponGameTests {
     private static final String MISSILE = "arcadia_dungeon:arcane_missile";
     private static final String CHARGED = "arcadia_dungeon:charged_missile";
     private static final String HAMMER = "arcadia_dungeon:combo_hammer";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<UUID, List<CustomPacketPayload>> SENT = new ConcurrentHashMap<>();
 

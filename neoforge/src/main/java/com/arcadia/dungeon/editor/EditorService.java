@@ -284,8 +284,8 @@ public final class EditorService {
         EditorSession session = new EditorSession(player.getUUID(), kitId, kit.version(), piece, level, origin, slot);
         InstanceChunks.force(level, margin(session));
         fill(level, margin(session), Blocks.AIR.defaultBlockState());
-        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), RandomSource.create(0),
-                Block.UPDATE_CLIENTS);
+        com.arcadia.dungeon.world.TemplateWork.placeNow(level, template, origin, new StructurePlaceSettings(),
+                RandomSource.create(0));
         sessions.put(player.getUUID(), session);
         ArcadiaDungeon.LOGGER.info("Éditeur : {} ouvre {} {} en {}", player.getScoreboardName(), kitId, pieceId,
                 origin.toShortString());
@@ -486,11 +486,8 @@ public final class EditorService {
     }
 
     private static void fill(ServerLevel level, BoundingBox box, BlockState state) {
-        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-            if (!level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-        }
+        // Seul l'air est posé ici : vidage par sections, les sections vides sont sautées.
+        com.arcadia.dungeon.world.TemplateWork.clearNow(level, box);
     }
 
 }

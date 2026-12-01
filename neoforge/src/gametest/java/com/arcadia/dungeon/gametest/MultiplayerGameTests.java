@@ -50,7 +50,7 @@ public final class MultiplayerGameTests {
     private static final String MAGE = "arcadia_dungeon:mage";
     private static final String ENGINEER = "arcadia_dungeon:engineer";
     private static final String DUNGEON = "arcadia_dungeon:test";
-    private static final int TIMEOUT = 2400;
+    private static final int TIMEOUT = 12000;
     private static final AtomicInteger NAMES = new AtomicInteger();
 
     // ---------------------------------------------------------------- lobby
