@@ -13,98 +13,129 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.arcadia.dungeon.player.PlayerData;
+import com.arcadia.dungeon.player.PlayerSection;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Équipement de donjon des joueurs (sac et pièces portées), enregistré avec le monde, à part de l'inventaire vanilla
- * et de son isolation : une restauration ratée ou une déconnexion n'y touchent jamais. Chaque changement passe par
- * {@link #change} et marque les données à sauvegarder.
+ * Équipement de donjon des joueurs (sac, pièces portées, compteur de tirages), dans le fichier de chaque joueur
+ * ({@link PlayerData}), à part de l'inventaire vanilla et de son isolation : une restauration ratée ou une déconnexion
+ * n'y touchent jamais. Chaque changement passe par {@link #change} et n'est écrit que s'il change le sac.
  */
-public final class GearStore extends SavedData {
+public final class GearStore {
 
-    private static final String NAME = "arcadia_dungeon_gear";
     private static final String DRAWS = "draws";
 
-    private final Map<UUID, GearBag> bags = new HashMap<>();
-    /** Tirages de butin déjà faits par joueur : sel de la graine du butin (une valeur par partie). */
-    private final Map<UUID, Long> draws = new HashMap<>();
+    /** Sac et tirages de butin déjà faits (sel de la graine du butin, une valeur par partie). */
+    static final class Gear {
+        GearBag bag = new GearBag();
+        long draws;
+    }
 
-    private GearStore() {}
+    public static final PlayerSection<Gear> SECTION = new PlayerSection<>("gear", GearStore::readGear,
+            GearStore::writeGear, Gear::new);
+
+    private static GearStore cached;
+
+    private final PlayerData data;
+
+    private GearStore(PlayerData data) {
+        this.data = data;
+    }
+
+    /** Vue sur d'autres données des joueurs (tests de migration). */
+    public static GearStore of(PlayerData data) {
+        return new GearStore(data);
+    }
 
     public static GearStore get(MinecraftServer server) {
-        return server.overworld().getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(GearStore::new, GearStore::load), NAME);
+        PlayerData data = PlayerData.get(server);
+        GearStore store = cached;
+        if (store == null || store.data != data) {
+            store = new GearStore(data);
+            cached = store;
+        }
+        return store;
     }
 
     /** Sac du joueur, vide s'il n'en a pas ; à ne pas modifier hors de {@link #change}. */
     public GearBag bag(UUID player) {
-        GearBag bag = bags.get(player);
-        return bag != null ? bag : new GearBag();
+        return data.read(player, SECTION).bag;
     }
 
-    /** Modifie le sac du joueur et marque les données à sauvegarder. */
+    /** Modifie le sac du joueur ; marqué à écrire seulement si le sac a changé. */
     public <T> T change(UUID player, java.util.function.Function<GearBag, T> action) {
-        GearBag bag = bags.computeIfAbsent(player, id -> new GearBag());
+        GearBag bag = bag(player);
+        int next = bag.nextId();
+        List<GearPiece> pieces = bag.pieces();
+        Map<GearSlot, Integer> worn = Map.copyOf(bag.wornIds());
         T result = action.apply(bag);
-        setDirty();
+        if (bag.nextId() != next || !pieces.equals(bag.pieces()) || !worn.equals(Map.copyOf(bag.wornIds()))) {
+            data.changed(player);
+        }
         return result;
     }
 
     /** Nombre de tirages de butin déjà faits par le joueur. */
     public long draws(UUID player) {
-        return draws.getOrDefault(player, 0L);
+        return data.read(player, SECTION).draws;
     }
 
-    /** Numéro du prochain tirage du joueur, puis compteur avancé et marqué à sauvegarder. */
+    /** Numéro du prochain tirage du joueur, puis compteur avancé et marqué à écrire. */
     public long nextDraw(UUID player) {
-        long draw = draws(player);
-        draws.put(player, draw + 1);
-        setDirty();
+        Gear gear = data.read(player, SECTION);
+        long draw = gear.draws;
+        gear.draws = draw + 1;
+        data.changed(player);
         return draw;
     }
 
     /** Fixe le compteur de tirages (tests). */
     public void setDraws(UUID player, long value) {
-        draws.put(player, Math.max(0, value));
-        setDirty();
+        Gear gear = data.read(player, SECTION);
+        if (gear.draws != Math.max(0, value)) {
+            gear.draws = Math.max(0, value);
+            data.changed(player);
+        }
+    }
+
+    /** Vrai si une donnée d'un joueur en mémoire attend d'être écrite. */
+    public boolean isDirty() {
+        return data.anyDirty();
     }
 
     // ---------------------------------------------------------------- NBT
 
-    /** Lecture du NBT sauvegardé (publique pour les tests d'aller-retour). */
+    /** Équipements à l'ancien format {uuid: sac}, détachés en mémoire (tests d'aller-retour). */
     public static GearStore load(CompoundTag tag, HolderLookup.Provider registries) {
-        GearStore store = new GearStore();
-        for (String key : tag.getAllKeys()) {
-            try {
-                UUID player = UUID.fromString(key);
-                CompoundTag entry = tag.getCompound(key);
-                store.bags.put(player, readBag(entry));
-                if (entry.getLong(DRAWS) > 0) {
-                    store.draws.put(player, entry.getLong(DRAWS));
-                }
-            } catch (IllegalArgumentException e) {
-                ArcadiaDungeon.LOGGER.error("Équipement {} illisible, ignoré : {}", key, e.getMessage());
-            }
-        }
-        return store;
+        return new GearStore(PlayerData.detached(SECTION, tag));
     }
 
-    @Override
+    /** Équipements des joueurs en mémoire à l'ancien format (tests d'aller-retour). */
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        bags.forEach((player, bag) -> tag.put(player.toString(), writeBag(bag)));
-        draws.forEach((player, count) -> {
-            if (!tag.contains(player.toString())) {
-                tag.put(player.toString(), writeBag(new GearBag()));
-            }
-            tag.getCompound(player.toString()).putLong(DRAWS, count);
-        });
+        return data.export(SECTION, tag);
+    }
+
+    private static Gear readGear(CompoundTag entry) {
+        Gear gear = new Gear();
+        gear.bag = readBag(entry);
+        gear.draws = Math.max(0, entry.getLong(DRAWS));
+        return gear;
+    }
+
+    private static CompoundTag writeGear(Gear gear) {
+        if (gear.draws == 0 && gear.bag.size() == 0 && gear.bag.nextId() <= 1) {
+            return null;
+        }
+        CompoundTag tag = writeBag(gear.bag);
+        if (gear.draws > 0) {
+            tag.putLong(DRAWS, gear.draws);
+        }
         return tag;
     }
 

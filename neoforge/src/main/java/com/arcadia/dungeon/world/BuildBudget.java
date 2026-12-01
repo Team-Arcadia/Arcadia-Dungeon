@@ -1,29 +1,44 @@
 package com.arcadia.dungeon.world;
 
+import com.arcadia.dungeon.server.ServerSettings;
+
 /**
- * Budgets du travail lourd sur le thread serveur (pose, nettoyage, apparitions, recherches de chemin). Modifiables à
- * chaud (fichier de configuration serveur) ; les valeurs hors bornes sont ramenées dans les bornes.
+ * Budgets du travail lourd sur le thread serveur (pose, nettoyage, apparitions, recherches de chemin). Les temps par
+ * tick viennent des réglages serveur ({@code [performance]} : {@code buildBudgetMs}, {@code cleanBudgetMs}) ; les
+ * autres valeurs sont internes. Les valeurs hors bornes sont ramenées dans les bornes.
  */
 public final class BuildBudget {
 
-    private static volatile long tickNanos = 2_000_000L;
+    /** Budget imposé (tests, bancs) ; {@code -1} : réglage serveur. */
+    private static volatile long tickNanosOverride = -1;
     private static volatile int checkEvery = 64;
     private static volatile int chunkWaitTicks = 20 * 60;
     private static volatile int maxBuildTicks = 20 * 180;
     private static volatile int mistWaitTicks = 180;
     private static volatile int mobsPerTick = 5;
-    private static volatile int maxRoomMobs = 48;
     private static volatile int repathTicks = 10;
 
     private BuildBudget() {}
 
-    /** Temps de pose et de nettoyage par tick, toutes constructions confondues (2 ms par défaut). */
+    /** Temps de construction par tick, toutes constructions confondues (réglage {@code buildBudgetMs}, 3 ms). */
     public static long tickNanos() {
-        return tickNanos;
+        long forced = tickNanosOverride;
+        return forced > 0 ? forced : ServerSettings.buildBudgetMs() * 1_000_000L;
     }
 
+    /** Temps de nettoyage par tick, tous nettoyages et rendus de chunks confondus (réglage {@code cleanBudgetMs}). */
+    public static long cleanTickNanos() {
+        long forced = tickNanosOverride;
+        return forced > 0 ? forced : ServerSettings.cleanBudgetMs() * 1_000_000L;
+    }
+
+    /** Impose un budget (construction et nettoyage), borné ; {@link #useSettings()} revient aux réglages. */
     public static void tickMillis(double millis) {
-        tickNanos = (long) (Math.clamp(millis, 0.25, 50.0) * 1_000_000L);
+        tickNanosOverride = (long) (Math.clamp(millis, 0.25, 50.0) * 1_000_000L);
+    }
+
+    public static void useSettings() {
+        tickNanosOverride = -1;
     }
 
     /** Nombre d'opérations entre deux lectures de l'horloge. */
@@ -69,15 +84,6 @@ public final class BuildBudget {
 
     public static void mobsPerTick(int mobs) {
         mobsPerTick = Math.clamp(mobs, 1, 64);
-    }
-
-    /** Plafond de mobs à l'entrée d'une salle. */
-    public static int maxRoomMobs() {
-        return maxRoomMobs;
-    }
-
-    public static void maxRoomMobs(int mobs) {
-        maxRoomMobs = Math.clamp(mobs, 1, 256);
     }
 
     /** Intervalle de recherche de chemin d'un ennemi (décalé par entité). */

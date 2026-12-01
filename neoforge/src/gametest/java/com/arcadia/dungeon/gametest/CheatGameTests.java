@@ -61,7 +61,9 @@ public final class CheatGameTests {
         ServerPlayer player = player(helper, false);
         UUID id = player.getUUID();
         helper.assertTrue(admin.onCheat(player, on(CheatAction.LEVEL_SET, MAGE, "", 15)) == Answer.DENIED, "niveau");
+        admin.forget(id);
         helper.assertTrue(admin.onCheat(player, on(CheatAction.COINS_SET, "", "", 999)) == Answer.DENIED, "rouages");
+        admin.forget(id);
         helper.assertTrue(admin.onCheat(player, on(CheatAction.GEAR, MAGE, COAT, 4)) == Answer.DENIED, "pièce");
         helper.assertTrue(ProfileStore.get(helper.getLevel().getServer()).get(id).level(MAGE) == 1, "niveau changé");
         helper.assertTrue(WalletStore.get(helper.getLevel().getServer()).wallet(id).balance() == 0, "rouages changés");
@@ -297,12 +299,6 @@ public final class CheatGameTests {
     }
 
     private static AdminState last(ServerPlayer player) {
-        List<CustomPacketPayload> sent = SENT.getOrDefault(player.getUUID(), List.of());
-        for (int i = sent.size() - 1; i >= 0; i--) {
-            if (sent.get(i) instanceof AdminState state) {
-                return state;
-            }
-        }
-        return null;
+        return AdminReplies.admin(SENT.getOrDefault(player.getUUID(), List.of()));
     }
 }

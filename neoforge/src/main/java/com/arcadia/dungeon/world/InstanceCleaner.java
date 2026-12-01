@@ -36,6 +36,11 @@ public final class InstanceCleaner {
     private final List<Job> jobs = new ArrayList<>();
 
     private final class Job implements WorldWork.Task {
+
+        @Override
+        public boolean cleaning() {
+            return true;
+        }
         private final ServerLevel level;
         private final int slot;
         private final BoundingBox box;

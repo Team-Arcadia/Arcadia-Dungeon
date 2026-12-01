@@ -48,6 +48,8 @@ public final class CreatorStore {
 
     /** Relit le fichier ; un donjon illisible est écarté avec sa raison dans le journal. */
     void load(MinecraftServer server) {
+        // Une écriture différée encore en attente passe avant la relecture.
+        com.arcadia.dungeon.archive.DeferredFiles.flush();
         Map<String, CreatedDungeon> read = new TreeMap<>();
         Path file = path(server);
         if (Files.isRegularFile(file)) {
@@ -91,16 +93,9 @@ public final class CreatorStore {
         JsonArray list = new JsonArray();
         next.values().forEach(d -> list.add(d.toJson()));
         root.add("dungeons", list);
-        Path file = path(server);
-        try {
-            Files.createDirectories(file.getParent());
-            Path temp = file.resolveSibling(FILE + ".tmp");
-            Files.writeString(temp, new GsonBuilder().setPrettyPrinting().create().toJson(root), StandardCharsets.UTF_8);
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            ArcadiaDungeon.LOGGER.error("Créateur : écriture de {} impossible", file, e);
-            return false;
-        }
+        // Écriture différée, hors du thread serveur (fichier temporaire puis renommage) ; vidée à l'arrêt.
+        com.arcadia.dungeon.archive.DeferredFiles.write(path(server),
+                () -> new GsonBuilder().setPrettyPrinting().create().toJson(root));
         dungeons = Map.copyOf(next);
         return true;
     }

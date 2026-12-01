@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * File commune du travail lourd sur le monde (pose de donjon, salle de brume, lieu central, atelier, nettoyage). Un
- * seul budget en temps par tick ({@link BuildBudget#tickNanos()}) partagé à tour de rôle entre les tâches : cinq
- * constructions simultanées se partagent le budget au lieu de l'additionner. Thread serveur seulement.
+ * File commune du travail lourd sur le monde (pose de donjon, salle de brume, lieu central, atelier, nettoyage). Deux
+ * budgets en temps par tick, chacun partagé à tour de rôle entre ses tâches : la construction
+ * ({@link BuildBudget#tickNanos()}, réglage {@code buildBudgetMs}) et le nettoyage avec le rendu des chunks
+ * ({@link BuildBudget#cleanTickNanos()}, réglage {@code cleanBudgetMs}) : cinq constructions simultanées se partagent
+ * le budget au lieu de l'additionner, et un nettoyage n'attend pas la fin des constructions. Thread serveur seulement.
  */
 public final class WorldWork {
 
@@ -22,6 +24,11 @@ public final class WorldWork {
 
         /** Arrêt du serveur : la tâche est abandonnée. */
         default void dropped() {}
+
+        /** Vrai pour un nettoyage ou un rendu de chunks (budget {@link BuildBudget#cleanTickNanos()}). */
+        default boolean cleaning() {
+            return false;
+        }
     }
 
     /** Part de temps d'une tâche pendant un tick ; l'horloge est lue toutes les {@link BuildBudget#checkEvery()} fois. */
@@ -75,28 +82,34 @@ public final class WorldWork {
 
     /** Au-delà, un pas est signalé dans le journal (une opération seule a dépassé le budget). */
     private static final long SLOW_STEP = 20_000_000L;
-    private static final List<Task> TASKS = new ArrayList<>();
+    private static final Pool BUILD = new Pool();
+    private static final Pool CLEAN = new Pool();
     private static final Budget BUDGET = new Budget();
-    private static int cursor;
     private static long lastTickNanos;
     private static long maxTickNanos;
+
+    /** Tâches d'un même budget, servies à tour de rôle. */
+    private static final class Pool {
+        final List<Task> tasks = new ArrayList<>();
+        int cursor;
+    }
 
     private WorldWork() {}
 
     public static void submit(Task task) {
-        TASKS.add(task);
+        (task.cleaning() ? CLEAN : BUILD).tasks.add(task);
     }
 
     public static boolean contains(Task task) {
-        return TASKS.contains(task);
+        return BUILD.tasks.contains(task) || CLEAN.tasks.contains(task);
     }
 
     public static int pending() {
-        return TASKS.size();
+        return BUILD.tasks.size() + CLEAN.tasks.size();
     }
 
     public static boolean idle() {
-        return TASKS.isEmpty();
+        return BUILD.tasks.isEmpty() && CLEAN.tasks.isEmpty();
     }
 
     /** Durée du dernier tick de travail (diagnostic, tests). */
@@ -114,26 +127,37 @@ public final class WorldWork {
     }
 
     public static void tick() {
-        if (TASKS.isEmpty()) {
+        if (idle()) {
             return;
         }
         long start = System.nanoTime();
-        long end = start + BuildBudget.tickNanos();
-        int turns = TASKS.size();
-        for (int k = 0; k < turns && !TASKS.isEmpty(); k++) {
+        run(BUILD, BuildBudget.tickNanos());
+        run(CLEAN, BuildBudget.cleanTickNanos());
+        lastTickNanos = System.nanoTime() - start;
+        maxTickNanos = Math.max(maxTickNanos, lastTickNanos);
+    }
+
+    private static void run(Pool pool, long budgetNanos) {
+        List<Task> tasks = pool.tasks;
+        if (tasks.isEmpty()) {
+            return;
+        }
+        long end = System.nanoTime() + budgetNanos;
+        int turns = tasks.size();
+        for (int k = 0; k < turns && !tasks.isEmpty(); k++) {
             long now = System.nanoTime();
             if (now >= end) {
                 break;
             }
-            int index = Math.floorMod(cursor, TASKS.size());
-            Task task = TASKS.get(index);
+            int index = Math.floorMod(pool.cursor, tasks.size());
+            Task task = tasks.get(index);
             BUDGET.reset(now + (end - now) / (turns - k));
             boolean done;
             try {
                 done = task.step(BUDGET);
             } catch (RuntimeException e) {
-                TASKS.remove(index);
-                cursor = index;
+                tasks.remove(index);
+                pool.cursor = index;
                 ArcadiaDungeon.LOGGER.error("Travail sur le monde interrompu : {}", task, e);
                 try {
                     task.failed(e);
@@ -147,14 +171,12 @@ public final class WorldWork {
                 ArcadiaDungeon.LOGGER.warn("Pas de travail sur le monde trop long : {} ms ({})", spent / 1_000_000, task);
             }
             if (done) {
-                TASKS.remove(index);
-                cursor = index;
+                tasks.remove(index);
+                pool.cursor = index;
             } else {
-                cursor = index + 1;
+                pool.cursor = index + 1;
             }
         }
-        lastTickNanos = System.nanoTime() - start;
-        maxTickNanos = Math.max(maxTickNanos, lastTickNanos);
     }
 
     /**
@@ -171,15 +193,17 @@ public final class WorldWork {
     }
 
     private static void finishNow() {
-        for (int round = 0; round < 4 && !TASKS.isEmpty(); round++) {
-            for (Task task : new ArrayList<>(TASKS)) {
-                try {
-                    if (task.step(Budget.unlimited())) {
-                        TASKS.remove(task);
+        for (int round = 0; round < 4 && !idle(); round++) {
+            for (Pool pool : List.of(BUILD, CLEAN)) {
+                for (Task task : new ArrayList<>(pool.tasks)) {
+                    try {
+                        if (task.step(Budget.unlimited())) {
+                            pool.tasks.remove(task);
+                        }
+                    } catch (RuntimeException e) {
+                        pool.tasks.remove(task);
+                        task.failed(e);
                     }
-                } catch (RuntimeException e) {
-                    TASKS.remove(task);
-                    task.failed(e);
                 }
             }
         }
@@ -187,9 +211,12 @@ public final class WorldWork {
 
     /** Arrêt du serveur : tout est abandonné ; chaque tâche relâche ce qu'elle tient. */
     public static void clear() {
-        List<Task> dropped = new ArrayList<>(TASKS);
-        TASKS.clear();
-        cursor = 0;
+        List<Task> dropped = new ArrayList<>(BUILD.tasks);
+        dropped.addAll(CLEAN.tasks);
+        BUILD.tasks.clear();
+        CLEAN.tasks.clear();
+        BUILD.cursor = 0;
+        CLEAN.cursor = 0;
         for (Task task : dropped) {
             try {
                 task.dropped();

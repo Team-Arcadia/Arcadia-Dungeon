@@ -15,6 +15,7 @@ import com.arcadia.dungeon.core.run.RunRooms;
 import com.arcadia.dungeon.core.spawn.WavePlan;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
+import com.arcadia.dungeon.server.ServerSettings;
 import com.arcadia.dungeon.world.BuildBudget;
 import com.arcadia.dungeon.world.InstanceMarkers;
 import com.arcadia.dungeon.world.PreparedDungeon;
@@ -182,6 +183,29 @@ public final class CombatTracker implements RunListener {
         if (state == null) {
             return;
         }
+        close(state);
+        CombatLog.info(run, "ended", "outcome", result.outcome(), "reason", result.reason(), "mobs_removed",
+                state.removed);
+    }
+
+    /** Parties disparues sans {@link #ended} (écouteur en échec) : leurs mobs retirés, leur état oublié. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        states.entrySet().removeIf(e -> {
+            if (live.test(e.getKey())) {
+                return false;
+            }
+            close(e.getValue());
+            CombatLog.info(e.getKey(), "forgotten", "mobs_removed", e.getValue().removed);
+            return true;
+        });
+    }
+
+    /** Parties suivies (diagnostic). */
+    public int trackedRuns() {
+        return states.size();
+    }
+
+    private void close(CombatState state) {
         byToken.remove(state.token);
         com.arcadia.dungeon.entity.enemy.EnemyBook.close(state.token);
         int removed = 0;
@@ -200,7 +224,7 @@ public final class CombatTracker implements RunListener {
             state.bossBar = null;
         }
         state.players.clear();
-        CombatLog.info(run, "ended", "outcome", result.outcome(), "reason", result.reason(), "mobs_removed", removed);
+        state.removed = removed;
     }
 
     // ---------------------------------------------------------------- salles
@@ -215,7 +239,8 @@ public final class CombatTracker implements RunListener {
         List<InstanceMarkers.SpawnPoint> markers = run.markers().spawnPoints(room);
         MobGroup group = definition.mobGroup(run.run().seed(), room);
         int players = run.run().playerCount();
-        int count = Math.min(BuildBudget.maxRoomMobs(), definition.mobCount(group.count(), players, piece.depth()));
+        int count = Math.min(ServerSettings.maxLiveEnemiesPerRun(),
+                definition.mobCount(group.count(), players, piece.depth()));
         double health = definition.healthMultiplier(players, piece.depth());
         double damage = definition.damageMultiplier(players, piece.depth());
         int spawned = 0;
@@ -308,6 +333,11 @@ public final class CombatTracker implements RunListener {
 
     Mob spawn(CombatState state, ServerLevel level, String entity, BlockPos at, int room,
                       double health, double damage) {
+        if (state.mobs.size() >= ServerSettings.maxLiveEnemiesPerRun()) {
+            // Plafond d'ennemis vivants de la partie (réglage serveur maxLiveEnemiesPerRun).
+            CombatLog.info(state.run, "spawn_capped", "entity", entity, "live", state.mobs.size());
+            return null;
+        }
         Mob mob = MobSpawner.create(level, entity, at, state.token);
         if (mob == null) {
             CombatLog.error(state.run, "spawn_failed", "entity", entity, "reason", "not_a_mob");

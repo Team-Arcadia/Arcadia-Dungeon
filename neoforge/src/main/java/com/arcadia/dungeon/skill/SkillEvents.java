@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.skill;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -34,18 +35,18 @@ public final class SkillEvents {
 
     public static void register(IEventBus bus, SkillService skills) {
         List<Entity> leftovers = new ArrayList<>();
-        bus.addListener(EventPriority.HIGH, (LivingIncomingDamageEvent event) -> {
+        bus.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (isFriendlyFire(skills, event.getEntity(), event.getSource())) {
                 event.setCanceled(true);
             }
-        });
+        }));
         // Enchaînements : le coup vanilla est compté avant ses dégâts, puis le bonus du dernier coup s'y ajoute.
-        bus.addListener((AttackEntityEvent event) -> {
+        bus.addListener(AttackEntityEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 skills.meleeHit(player, event.getTarget());
             }
-        });
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        }));
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             DamageSource source = event.getSource();
             if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player
                     && source.is(DamageTypes.PLAYER_ATTACK)) {
@@ -54,9 +55,9 @@ public final class SkillEvents {
                     event.setAmount(event.getAmount() + bonus);
                 }
             }
-        });
+        }));
         // Chasseur : le familier suit les coups de son maître ; une cible marquée prend plus.
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer player
                     && event.getEntity() != player) {
                 double factor = skills.struck(player, event.getEntity());
@@ -64,31 +65,31 @@ public final class SkillEvents {
                     event.setAmount((float) (event.getAmount() * factor));
                 }
             }
-        });
+        }));
         // Équipement de donjon : après les bonus d'enchaînement, sur les coups encore valables.
-        bus.addListener(EventPriority.LOW, (LivingIncomingDamageEvent event) -> {
+        bus.addListener(EventPriority.LOW, LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer player) {
                 event.setAmount(GearEffects.outgoing(skills, event.getEntity(), event.getSource(), event.getAmount(),
                         player.getRandom().nextInt(100)));
             }
-        });
-        bus.addListener(EventPriority.LOW, (LivingDeathEvent event) -> {
+        }));
+        bus.addListener(EventPriority.LOW, LivingDeathEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
                 GearEffects.killed(skills, event.getEntity(), event.getSource());
             }
-        });
+        }));
         // Une tourelle relue du disque vient d'une partie perdue : jamais annulée, retirée au tick suivant.
-        bus.addListener((EntityJoinLevelEvent event) -> {
+        bus.addListener(EntityJoinLevelEvent.class, Probe.timed(Probe.Site.SKILL_EVENT, event -> {
             if (event.loadedFromDisk() && Turrets.isTurret(event.getEntity())) {
                 leftovers.add(event.getEntity());
             }
-        });
-        bus.addListener((ServerTickEvent.Post event) -> {
+        }));
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.SKILL_TICK, event -> {
             if (!leftovers.isEmpty()) {
                 leftovers.forEach(Entity::discard);
                 leftovers.clear();
             }
-        });
+        }));
         bus.addListener((ServerStoppedEvent event) -> {
             leftovers.clear();
             skills.clear();
@@ -106,7 +107,8 @@ public final class SkillEvents {
     static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher, SkillService skills) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("admin")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(Commands.literal("skill")
                                 .then(Commands.argument("slot", IntegerArgumentType.integer(0, 1))
                                         .executes(context -> {

@@ -30,7 +30,8 @@ public final class SpawnCatalog {
     public static boolean allowed(String id) {
         ResourceLocation key = id == null ? null : ResourceLocation.tryParse(id);
         if (key == null || DENIED.contains(id)
-                || !key.getNamespace().equals("minecraft") && !key.getNamespace().equals(ArcadiaDungeon.MOD_ID)) {
+                || !key.getNamespace().equals("minecraft") && !key.getNamespace().equals(ArcadiaDungeon.MOD_ID)
+                && !com.arcadia.dungeon.server.ServerSettings.extraMobNamespaces().contains(key.getNamespace())) {
             return false;
         }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);

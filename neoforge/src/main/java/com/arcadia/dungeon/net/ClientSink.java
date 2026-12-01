@@ -43,6 +43,9 @@ public interface ClientSink {
     /** Écran Butin du menu d'administration (opérateurs). */
     default void lootAdminState(LootAdminState state) {}
 
+    /** Réponse courte d'un écran d'administration (refus, simulation) : seul le dernier état reçu change. */
+    default void adminReply(AdminReply reply) {}
+
     /** Butin d'un coffre de donjon (ouverture, puis après chaque prise). */
     default void chestLoot(ChestLootState state) {}
 

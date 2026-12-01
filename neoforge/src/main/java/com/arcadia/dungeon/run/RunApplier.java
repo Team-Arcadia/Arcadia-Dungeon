@@ -122,7 +122,12 @@ final class RunApplier {
         PreparedDungeon dungeon = null;
         if (error == null) {
             try {
-                dungeon = PreparedDungeon.prepare(level.getServer().getStructureManager(), layout);
+                int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.BUILD_PREPARE);
+                try {
+                    dungeon = PreparedDungeon.prepare(level.getServer().getStructureManager(), layout);
+                } finally {
+                    com.arcadia.dungeon.perf.Probe.exit(probe);
+                }
             } catch (IllegalStateException e) {
                 error = e;
             }
@@ -136,7 +141,13 @@ final class RunApplier {
         PreparedDungeon prepared = dungeon;
         InstanceSlots.Slot slot = InstanceSlots.claim(level, runs.site.base(), prepared::bounds);
         run.setInstance(level, prepared, slot);
-        InstanceChunks.Hold chunks = InstanceChunks.hold(level, prepared.occupiedChunks(slot.origin()));
+        int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.BUILD_FORCE);
+        InstanceChunks.Hold chunks;
+        try {
+            chunks = InstanceChunks.hold(level, prepared.occupiedChunks(slot.origin()));
+        } finally {
+            com.arcadia.dungeon.perf.Probe.exit(probe);
+        }
         run.holdChunks(chunks);
         runs.builder.submit(level, prepared, slot.origin(), chunks,
                 () -> {

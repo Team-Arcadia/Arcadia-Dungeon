@@ -152,6 +152,24 @@ public final class MarkerService implements RunListener {
         }
     }
 
+    /** Parties suivies (diagnostic). */
+    public int trackedRuns() {
+        return entries.size();
+    }
+
+    /** Parties disparues sans {@link #ended} (écouteur en échec) : fermées et oubliées. */
+    public void retainRuns(java.util.function.Predicate<RunInstance> live) {
+        entries.entrySet().removeIf(e -> {
+            if (live.test(e.getKey())) {
+                return false;
+            }
+            if (e.getValue().runtime != null) {
+                e.getValue().runtime.close();
+            }
+            return true;
+        });
+    }
+
     /** Arrêt du serveur : les parties sont perdues, rien n'est gardé. */
     public void clear() {
         entries.values().forEach(entry -> {
@@ -175,6 +193,10 @@ public final class MarkerService implements RunListener {
 
     /** Vrai si le joueur est dans une partie dont un levier marqué est à cette position. */
     public boolean allowsLever(ServerPlayer player, BlockPos pos) {
+        if (entries.isEmpty()) {
+            // Aucune partie : sortie immédiate (chaque clic droit du serveur passe ici).
+            return false;
+        }
         for (Entry entry : entries.values()) {
             if (entry.runtime != null && entry.players.contains(player) && entry.runtime.hasLeverAt(pos)) {
                 return true;

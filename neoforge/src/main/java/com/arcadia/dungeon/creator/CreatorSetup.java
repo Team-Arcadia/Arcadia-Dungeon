@@ -102,7 +102,8 @@ public final class CreatorSetup {
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
                 .then(Commands.literal("creator")
-                        .requires(source -> source.hasPermission(CreatorService.PERMISSION))
+                        .requires(com.arcadia.dungeon.server.ModPermissions.command(
+                                com.arcadia.dungeon.server.ModPermissions.CREATOR))
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             return service.open(player) == CreatorPlan.REFUSED ? 0 : 1;

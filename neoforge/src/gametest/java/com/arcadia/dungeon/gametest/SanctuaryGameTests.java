@@ -172,7 +172,7 @@ public final class SanctuaryGameTests {
         helper.assertTrue(wallet.balance() == offer.price() + 5 && wallet.purchases() == 1, "paiement faux : " + wallet);
         ShopState after = economy.state(player, false);
         helper.assertTrue(after.stamp() == 1 && !after.offers().equals(before.offers()), "vitrine inchangée");
-        // Loin du marchand : au-dessus plutôt qu'à côté, où se tiennent les marchands des tests voisins.
+        // Loin du marchand : vers le haut, loin aussi des marchands des tests voisins du lot (posés au sol).
         player.moveTo(player.getX(), player.getY() + 40, player.getZ());
         helper.assertTrue(economy.act(player, new ShopAction(ShopAction.BUY, index, 1)) == Answer.TOO_FAR,
                 "achat à distance");

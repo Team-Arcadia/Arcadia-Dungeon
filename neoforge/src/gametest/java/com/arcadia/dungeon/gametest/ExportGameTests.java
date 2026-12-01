@@ -128,12 +128,16 @@ public final class ExportGameTests {
             // Import comme surcouche : packs d'origine seuls, réglages du monde reconstruits depuis le pack.
             reload(server, null);
             Map<String, String> files = DatapackImport.read(written.folder());
+            int historyBefore = ArchiveSetup.service().history().size();
             DatapackImport.Result result = DatapackImport.apply(server, files, "test_import");
             helper.assertTrue(result.refused() == 0, "import : " + result.summary());
             compare(helper, before, snapshots(), "pack importé");
             HistoryLog log = ArchiveSetup.service().history();
-            helper.assertTrue(log != null && log.all().stream().anyMatch(e -> e.action().equals(ChangeLog.IMPORT)
-                    && e.author().equals("test_import") && e.kind().equals(ChangeLog.ENEMY)), "import non gardé");
+            // Une seule entrée groupée par import, aucune entrée par élément.
+            List<HistoryEntry> added = log == null ? List.of() : log.all().subList(historyBefore, log.size());
+            helper.assertTrue(added.size() == 1 && added.get(0).kind().equals(ChangeLog.IMPORT)
+                    && added.get(0).author().equals("test_import"), "import non gardé en une entrée : "
+                    + added.stream().map(e -> e.kind() + "/" + e.target()).toList());
 
             // Zip : mêmes fichiers.
             Map<String, String> zipped = DatapackImport.read(written.zip());
@@ -312,6 +316,7 @@ public final class ExportGameTests {
             helper.assertTrue(!page.entries().isEmpty() && page.entries().stream().allMatch(e ->
                     e.kind().equals(ChangeLog.ENEMY) && e.author().equals("test_undo")), "filtre");
             // Relu depuis le fichier.
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             HistoryLog reread = new HistoryLog(log.live().getParent(), ArchiveService.HISTORY, 1_000_000);
             reread.load();
             helper.assertTrue(reread.find(b.id()).map(e -> e.equals(b)).orElse(false), "absent du fichier");
@@ -333,6 +338,7 @@ public final class ExportGameTests {
                 log.append(i, "op", ChangeLog.LOOT, "t" + i, "save", "", "v" + i, true, 0);
             }
             helper.assertTrue(log.size() == 7, "entrées gardées : " + log.size());
+            log.flush();
             helper.assertTrue(Files.readAllLines(log.live()).size() == 3, "fichier courant");
             helper.assertTrue(Files.readAllLines(log.old()).size() == 4, "fichier .1");
             helper.assertTrue(log.find(1).isEmpty() && log.find(5).isPresent(), "oubli des plus anciennes");

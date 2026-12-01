@@ -1,14 +1,14 @@
 package com.arcadia.dungeon.talent;
 
-import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.talent.TalentBuild;
+import com.arcadia.dungeon.player.PlayerData;
+import com.arcadia.dungeon.player.PlayerSection;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,106 +17,131 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Talents des joueurs, par classe (rangs achetés, compétences des deux emplacements), enregistrés avec le monde, à
- * part de la progression et de l'inventaire. Chaque changement passe par {@link #put} et marque les données à
- * sauvegarder.
+ * Talents des joueurs, par classe (rangs achetés, compétences des deux emplacements, points donnés en plus), dans le
+ * fichier de chaque joueur ({@link PlayerData}), à part de la progression et de l'inventaire. Écrits seulement quand
+ * ils changent.
  */
-public final class TalentStore extends SavedData {
+public final class TalentStore {
 
-    private static final String NAME = "arcadia_dungeon_talents";
     /** Bornes de lecture : des données abîmées ne font jamais grossir la mémoire. */
     private static final int MAX_NODES = 64;
+    private static final int MAX_CLASSES = 32;
 
     /** Points donnés en plus des niveaux par le menu d'administration, au plus {@value #MAX_BONUS} par classe. */
     public static final int MAX_BONUS = 100;
 
-    private final Map<UUID, Map<String, TalentBuild>> builds = new HashMap<>();
-    private final Map<UUID, Map<String, Integer>> bonuses = new HashMap<>();
+    /** Talents d'un joueur, par classe. */
+    static final class Talents {
+        final Map<String, TalentBuild> builds = new HashMap<>();
+        final Map<String, Integer> bonuses = new HashMap<>();
+    }
 
-    private TalentStore() {}
+    public static final PlayerSection<Talents> SECTION = new PlayerSection<>("talents", TalentStore::read,
+            TalentStore::write, Talents::new);
+
+    private static TalentStore cached;
+
+    private final PlayerData data;
+
+    private TalentStore(PlayerData data) {
+        this.data = data;
+    }
+
+    /** Vue sur d'autres données des joueurs (tests de migration). */
+    public static TalentStore of(PlayerData data) {
+        return new TalentStore(data);
+    }
 
     public static TalentStore get(MinecraftServer server) {
-        return server.overworld().getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(TalentStore::new, TalentStore::load), NAME);
+        PlayerData data = PlayerData.get(server);
+        TalentStore store = cached;
+        if (store == null || store.data != data) {
+            store = new TalentStore(data);
+            cached = store;
+        }
+        return store;
     }
 
     /** Choix du joueur pour la classe, vides s'il n'en a fait aucun. */
     public TalentBuild build(UUID player, String classId) {
-        Map<String, TalentBuild> perClass = builds.get(player);
-        TalentBuild build = perClass == null ? null : perClass.get(classId);
+        TalentBuild build = data.read(player, SECTION).builds.get(classId);
         return build != null ? build : TalentBuild.EMPTY;
     }
 
     /** Enregistre les choix du joueur pour la classe. */
     public void put(UUID player, String classId, TalentBuild build) {
-        Map<String, TalentBuild> perClass = builds.computeIfAbsent(player, id -> new HashMap<>());
-        if (build.equals(TalentBuild.EMPTY)) {
-            perClass.remove(classId);
-        } else {
-            perClass.put(classId, build);
+        if (build.equals(build(player, classId))) {
+            return;
         }
-        setDirty();
+        Talents talents = data.read(player, SECTION);
+        if (build.equals(TalentBuild.EMPTY)) {
+            talents.builds.remove(classId);
+        } else {
+            talents.builds.put(classId, build);
+        }
+        data.changed(player);
     }
 
     public int bonus(UUID player, String classId) {
-        Map<String, Integer> perClass = bonuses.get(player);
-        Integer value = perClass == null ? null : perClass.get(classId);
+        Integer value = data.read(player, SECTION).bonuses.get(classId);
         return value == null ? 0 : value;
     }
 
     /** Fixe les points donnés en plus, bornés de 0 à {@value #MAX_BONUS}. */
     public void setBonus(UUID player, String classId, int value) {
         int clamped = Math.max(0, Math.min(MAX_BONUS, value));
-        Map<String, Integer> perClass = bonuses.computeIfAbsent(player, id -> new HashMap<>());
-        if (clamped == 0) {
-            perClass.remove(classId);
-        } else {
-            perClass.put(classId, clamped);
+        if (clamped == bonus(player, classId)) {
+            return;
         }
-        setDirty();
+        Talents talents = data.read(player, SECTION);
+        if (clamped == 0) {
+            talents.bonuses.remove(classId);
+        } else {
+            talents.bonuses.put(classId, clamped);
+        }
+        data.changed(player);
     }
 
     // ---------------------------------------------------------------- NBT
 
-    /** Lecture du NBT sauvegardé (publique pour les tests d'aller-retour). */
+    /** Talents à l'ancien format {uuid: {classe: talents}}, détachés en mémoire (tests d'aller-retour). */
     public static TalentStore load(CompoundTag tag, HolderLookup.Provider registries) {
-        TalentStore store = new TalentStore();
-        for (String key : tag.getAllKeys()) {
-            try {
-                UUID player = UUID.fromString(key);
-                CompoundTag classes = tag.getCompound(key);
-                Map<String, TalentBuild> perClass = new HashMap<>();
-                for (String classId : classes.getAllKeys()) {
-                    CompoundTag entry = classes.getCompound(classId);
-                    perClass.put(classId, readBuild(entry));
-                    int bonus = Math.max(0, Math.min(MAX_BONUS, entry.getInt("bonus")));
-                    if (bonus > 0) {
-                        store.bonuses.computeIfAbsent(player, id -> new HashMap<>()).put(classId, bonus);
-                    }
-                }
-                store.builds.put(player, perClass);
-            } catch (IllegalArgumentException e) {
-                ArcadiaDungeon.LOGGER.error("Talents {} illisibles, ignorés : {}", key, e.getMessage());
-            }
-        }
-        return store;
+        return new TalentStore(PlayerData.detached(SECTION, tag));
     }
 
-    @Override
+    /** Talents des joueurs en mémoire à l'ancien format (tests d'aller-retour). */
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        builds.forEach((player, perClass) -> {
-            CompoundTag classes = new CompoundTag();
-            perClass.forEach((classId, build) -> classes.put(classId, writeBuild(build)));
-            tag.put(player.toString(), classes);
-        });
-        bonuses.forEach((player, perClass) -> perClass.forEach((classId, bonus) -> {
-            CompoundTag classes = tag.getCompound(player.toString());
+        return data.export(SECTION, tag);
+    }
+
+    private static Talents read(CompoundTag classes) {
+        Talents talents = new Talents();
+        for (String classId : classes.getAllKeys()) {
+            if (talents.builds.size() >= MAX_CLASSES) {
+                break;
+            }
+            CompoundTag entry = classes.getCompound(classId);
+            TalentBuild build = readBuild(entry);
+            if (!build.equals(TalentBuild.EMPTY)) {
+                talents.builds.put(classId, build);
+            }
+            int bonus = Math.max(0, Math.min(MAX_BONUS, entry.getInt("bonus")));
+            if (bonus > 0) {
+                talents.bonuses.put(classId, bonus);
+            }
+        }
+        return talents;
+    }
+
+    private static CompoundTag write(Talents talents) {
+        CompoundTag classes = new CompoundTag();
+        talents.builds.forEach((classId, build) -> classes.put(classId, writeBuild(build)));
+        talents.bonuses.forEach((classId, bonus) -> {
             CompoundTag entry = classes.contains(classId) ? classes.getCompound(classId) : writeBuild(TalentBuild.EMPTY);
             entry.putInt("bonus", bonus);
             classes.put(classId, entry);
-            tag.put(player.toString(), classes);
-        }));
-        return tag;
+        });
+        return classes;
     }
 
     private static CompoundTag writeBuild(TalentBuild build) {

@@ -18,7 +18,13 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class FxSender implements SkillFxSink {
 
+    /** Distance par défaut ; le réglage serveur {@code fxRange} la remplace. */
     public static final double RANGE = 64;
+
+    private static double rangeSqr() {
+        double range = com.arcadia.dungeon.server.ServerSettings.fxRange();
+        return range * range;
+    }
 
     private final RunManager runs;
     private final NetServer net;
@@ -76,7 +82,7 @@ public final class FxSender implements SkillFxSink {
                 continue;
             }
             ServerPlayer viewer = self ? caster : runs.player(member.id());
-            if (viewer != null && viewer.level() == caster.level() && viewer.distanceToSqr(caster) <= RANGE * RANGE) {
+            if (viewer != null && viewer.level() == caster.level() && viewer.distanceToSqr(caster) <= rangeSqr()) {
                 net.send(viewer, fx);
             }
         }

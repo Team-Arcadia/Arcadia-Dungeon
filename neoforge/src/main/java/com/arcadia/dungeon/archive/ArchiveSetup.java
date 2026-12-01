@@ -84,6 +84,7 @@ public final class ArchiveSetup {
         game.addListener((AddReloadListenerEvent event) -> event.addListener(REMOVALS));
         game.addListener((ServerStartedEvent event) -> SERVICE.start(event.getServer()));
         game.addListener((ServerStoppedEvent event) -> SERVICE.stop());
+        // Vidage à l'arrêt : PlayerDataSetup (un seul arrêt propre, avant les fichiers de joueurs).
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> SERVICE.forget(event.getEntity().getUUID()));
         game.addListener((RegisterCommandsEvent event) -> register(event.getDispatcher()));
     }
@@ -121,9 +122,9 @@ public final class ArchiveSetup {
             }
         }
         dispatcher.register(Commands.literal(ArcadiaDungeon.MOD_ID)
-                .then(Commands.literal("export").requires(source -> source.hasPermission(AdminService.PERMISSION))
+                .then(Commands.literal("export").requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(name))
-                .then(Commands.literal("import").requires(source -> source.hasPermission(AdminService.PERMISSION))
+                .then(Commands.literal("import").requires(com.arcadia.dungeon.server.ModPermissions.command(com.arcadia.dungeon.server.ModPermissions.ADMIN))
                         .then(Commands.argument("nom", StringArgumentType.word()).executes(ArchiveSetup::importPack))));
     }
 

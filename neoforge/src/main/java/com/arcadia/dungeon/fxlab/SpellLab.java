@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.fxlab;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.net.SkillFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -57,7 +58,7 @@ public final class SpellLab {
     private SpellLab() {}
 
     public static void register(IEventBus bus) {
-        bus.addListener((ServerTickEvent.Post event) -> tick());
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.SPELLLAB_TICK, event -> tick()));
         bus.addListener((ServerStoppingEvent event) -> clear());
     }
 

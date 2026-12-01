@@ -26,7 +26,11 @@ public enum RunAnswer {
     /** Joueur mort (écran de mort) : il ne peut ni lancer ni entrer. */
     DEAD,
     /** En difficulté pacifique, les monstres ne peuvent pas apparaître. */
-    PEACEFUL;
+    PEACEFUL,
+    /** Toutes les parties sont prises : le lobby attend son tour et partira seul. */
+    QUEUED,
+    /** Toutes les parties sont prises et la file d'attente est pleine. */
+    SERVER_BUSY;
 
     public boolean ok() {
         return this == OK;

@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.entity.enemy;
 
+import com.arcadia.dungeon.perf.Probe;
+import com.arcadia.dungeon.server.ServerSettings;
 import com.arcadia.dungeon.world.BuildBudget;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -56,6 +58,15 @@ final class EnemyCombatGoal extends Goal {
 
     @Override
     public void tick() {
+        int probe = Probe.enter(Probe.Site.ENEMY_GOAL);
+        try {
+            probedTick();
+        } finally {
+            Probe.exit(probe);
+        }
+    }
+
+    private void probedTick() {
         if (this.enemy.busy()) {
             this.enemy.getNavigation().stop();
             return;
@@ -66,7 +77,9 @@ final class EnemyCombatGoal extends Goal {
         }
         this.enemy.getLookControl().setLookAt(target, 30F, 30F);
         double distance = Math.sqrt(this.enemy.distanceToSqr(target));
-        if (this.enemy.canStart()) {
+        // Décision d'attaque tous les aiIntervalTicks (réglage serveur), décalée par entité.
+        int interval = ServerSettings.aiIntervalTicks();
+        if (this.enemy.canStart() && (interval <= 1 || (this.enemy.tickCount + this.enemy.getId()) % interval == 0)) {
             int slot = this.enemy.choose(target, distance);
             if (slot > 0) {
                 this.enemy.begin(slot, target);

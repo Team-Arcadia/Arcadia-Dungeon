@@ -156,6 +156,11 @@ public final class InstanceChunks {
     private static final int RELEASE_PER_TICK = 16;
 
     private static final class Releaser implements WorldWork.Task {
+
+        @Override
+        public boolean cleaning() {
+            return true;
+        }
         private final Hold hold;
         private int next;
 

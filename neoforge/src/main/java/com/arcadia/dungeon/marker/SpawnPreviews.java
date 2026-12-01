@@ -1,8 +1,10 @@
 package com.arcadia.dungeon.marker;
 
+import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.core.spawn.WavePlan;
+import com.arcadia.dungeon.server.EntityMarks;
 import com.arcadia.dungeon.world.InstanceMarkers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -47,8 +49,8 @@ public final class SpawnPreviews {
     static final int LIMIT = 2400;
     /** Fin d'un essai après la dernière vague finie. */
     static final int LINGER = 40;
-    /** Marque des mobs d'essai : UUID de l'essai. */
-    public static final String TAG = "arcadia_dungeon_spawn_preview";
+    /** Ancienne marque des mobs d'essai (données persistantes), relue au chargement : {@link EntityMarks}. */
+    public static final String TAG = EntityMarks.LEGACY_PREVIEW;
 
     private static final class Preview {
         final UUID id = UUID.randomUUID();
@@ -66,37 +68,37 @@ public final class SpawnPreviews {
     private SpawnPreviews() {}
 
     public static void register(IEventBus bus) {
-        bus.addListener((ServerTickEvent.Post event) -> tick());
+        bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> tick()));
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> stop(event.getEntity().getUUID()));
         bus.addListener((ServerStoppedEvent event) -> clear());
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getSource().getEntity()) || marked(event.getSource().getDirectEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((LivingDropsEvent event) -> {
+        }));
+        bus.addListener(LivingDropsEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((LivingExperienceDropEvent event) -> {
+        }));
+        bus.addListener(LivingExperienceDropEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((ExplosionEvent.Start event) -> {
+        }));
+        bus.addListener(ExplosionEvent.Start.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getExplosion().getDirectSourceEntity()) || marked(event.getExplosion().getIndirectSourceEntity())) {
                 event.setCanceled(true);
             }
-        });
-        bus.addListener((EntityMobGriefingEvent event) -> {
+        }));
+        bus.addListener(EntityMobGriefingEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             if (marked(event.getEntity())) {
                 event.setCanGrief(false);
             }
-        });
-        bus.addListener((EntityJoinLevelEvent event) -> {
+        }));
+        bus.addListener(EntityJoinLevelEvent.class, Probe.timed(Probe.Site.SPAWN_PREVIEWS, event -> {
             Entity entity = event.getEntity();
-            if (event.getLevel().isClientSide() || !marked(entity) || active(entity.getPersistentData().getUUID(TAG))) {
+            if (event.getLevel().isClientSide() || !marked(entity) || active(EntityMarks.preview(entity))) {
                 return;
             }
             // Reste d'un essai fini (redémarrage, chunk rechargé) : retiré, jamais annulé au chargement (chunk corrompu).
@@ -105,7 +107,7 @@ public final class SpawnPreviews {
             } else {
                 event.setCanceled(true);
             }
-        });
+        }));
     }
 
     /**
@@ -116,7 +118,7 @@ public final class SpawnPreviews {
      */
     public static boolean start(ServerPlayer player, ServerLevel level, List<InstanceMarkers.Placed> markers, String id) {
         stop(player.getUUID());
-        if (PREVIEWS.size() >= MAX) {
+        if (PREVIEWS.size() >= Math.min(MAX, com.arcadia.dungeon.server.ServerSettings.maxSpawnPreviews())) {
             return false;
         }
         List<InstanceMarkers.Placed> kept = new ArrayList<>();
@@ -170,9 +172,9 @@ public final class SpawnPreviews {
         return preview == null ? List.of() : preview.waves;
     }
 
-    /** Vrai si l'entité est un mob d'essai. */
+    /** Vrai si l'entité est un mob d'essai ; sans allocation (pièce jointe), sûr pour toutes les entités. */
     public static boolean marked(Entity entity) {
-        return entity != null && entity.getPersistentData().hasUUID(TAG);
+        return EntityMarks.isPreview(entity);
     }
 
     static void tick() {
@@ -311,13 +313,12 @@ public final class SpawnPreviews {
             return null;
         }
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        com.arcadia.dungeon.combat.MobSpawner.finalizeSpawn(mob, level, at);
         for (Entity passenger : List.copyOf(mob.getPassengers())) {
             passenger.stopRiding();
             passenger.discard();
         }
-        CompoundTag data = mob.getPersistentData();
-        data.putUUID(TAG, previewId);
+        EntityMarks.markPreview(mob, previewId);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
             health.setBaseValue(health.getBaseValue() * WavePlan.levelHealth(lvl));

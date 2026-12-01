@@ -53,6 +53,8 @@ public final class RunManager {
     final DungeonBuilder builder;
     final InstanceCleaner cleaner;
     private final List<RunListener> listeners = new CopyOnWriteArrayList<>();
+    /** Site de mesure de chaque écouteur (banc de charge), dans le même ordre. */
+    private final List<com.arcadia.dungeon.perf.Probe.Site> listenerSites = new CopyOnWriteArrayList<>();
     private final RunApplier applier = new RunApplier(this);
     final List<RunInstance> runs = new ArrayList<>();
     /** Copie de travail de {@link #runs} pour le tick (réutilisée : aucune allocation par tick). */
@@ -66,6 +68,8 @@ public final class RunManager {
     private RunInstance flushing;
     /** Vrai pendant un déplacement voulu par le mod : la protection le laisse passer. */
     private boolean travelling;
+    /** Plafond des parties simultanées et file d'attente des lobbies. */
+    private final RunQueue queue = new RunQueue();
 
     public RunManager(DataRegistry<ClassDefinition> classes, DataRegistry<DungeonDefinition> dungeons,
                       KitRegistry kits, DungeonBuilder builder, InstanceCleaner cleaner) {
@@ -79,6 +83,7 @@ public final class RunManager {
     // ---------------------------------------------------------------- réglages
 
     public void addListener(RunListener listener) {
+        listenerSites.add(com.arcadia.dungeon.perf.Probe.listenerSite(listener));
         listeners.add(listener);
     }
 
@@ -197,6 +202,16 @@ public final class RunManager {
         if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
             return RunAnswer.PEACEFUL;
         }
+        // Toutes les parties sont prises : le lobby prêt à partir attend son tour (RunQueue).
+        if (run.phase() == RunPhase.LOBBY && player.getUUID().equals(run.run().host())
+                && run.run().playerCount() >= run.definition().players().min() && queue.full(runs, player.server)) {
+            RunAnswer queued = queue.enqueue(run);
+            if (queued == RunAnswer.QUEUED) {
+                broadcast(run, message("queued", queue.position(run)));
+            }
+            return queued;
+        }
+        queue.remove(run);
         RunAnswer answer = RunAnswer.of(run.run().start(player.getUUID()));
         flush(run);
         return answer;
@@ -314,7 +329,17 @@ public final class RunManager {
     }
 
     public void tick(MinecraftServer server) {
+        int probe = com.arcadia.dungeon.perf.Probe.enter(com.arcadia.dungeon.perf.Probe.Site.RUNS_TICK);
+        try {
+            tickRuns(server);
+        } finally {
+            com.arcadia.dungeon.perf.Probe.exit(probe);
+        }
+    }
+
+    private void tickRuns(MinecraftServer server) {
         this.server = server;
+        queue.tick(this, runs, server);
         ticking.clear();
         ticking.addAll(runs);
         for (int r = 0; r < ticking.size(); r++) {
@@ -322,10 +347,13 @@ public final class RunManager {
             if (run.phase() == RunPhase.ACTIVE) {
                 for (int i = 0; i < listeners.size(); i++) {
                     RunListener listener = listeners.get(i);
+                    int probe = com.arcadia.dungeon.perf.Probe.enter(listenerSites.get(i));
                     try {
                         listener.tick(run);
                     } catch (RuntimeException e) {
                         failed(listener, e);
+                    } finally {
+                        com.arcadia.dungeon.perf.Probe.exit(probe);
                     }
                 }
             }
@@ -359,6 +387,7 @@ public final class RunManager {
                     run.definition().id(), run.run().seed(), run.run().playerCount());
         }
         runs.clear();
+        queue.clear();
         byPlayer.clear();
         extraPlayers.clear();
         flushing = null;
@@ -446,10 +475,13 @@ public final class RunManager {
     void each(java.util.function.Consumer<RunListener> call) {
         for (int i = 0; i < listeners.size(); i++) {
             RunListener listener = listeners.get(i);
+            int probe = com.arcadia.dungeon.perf.Probe.enter(listenerSites.get(i));
             try {
                 call.accept(listener);
             } catch (RuntimeException e) {
                 failed(listener, e);
+            } finally {
+                com.arcadia.dungeon.perf.Probe.exit(probe);
             }
         }
     }

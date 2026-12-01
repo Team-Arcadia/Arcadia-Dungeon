@@ -9,7 +9,9 @@
   "max_duration_seconds": 2400,
   "blocked_commands": [
     "tp", "teleport", "spawn", "home", "homes", "sethome", "back", "warp", "warps",
-    "tpa", "tpahere", "tpaccept", "tpyes", "rtp", "spreadplayers"
+    "tpa", "tpahere", "tpaccept", "tpyes", "rtp", "spreadplayers",
+    "wild", "tpr", "tprandom", "randomtp", "ec", "enderchest", "echest", "trash", "disposal", "invsee", "endersee",
+    "kit", "kits", "lobby", "hub", "craft", "workbench", "anvil", "bin"
   ],
   "mob_groups": [
     { "entity": "arcadia_dungeon:sanctum_soldier", "count": 3, "weight": 8 },

@@ -117,6 +117,11 @@ public final class EconomyService implements RunListener {
         lastGain.clear();
     }
 
+    /** Gains de fin de partie pas encore montrés (diagnostic). */
+    public int lastGainCount() {
+        return lastGain.size();
+    }
+
     // ---------------------------------------------------------------- boutique
 
     public ShopState state(ServerPlayer player, boolean open) {

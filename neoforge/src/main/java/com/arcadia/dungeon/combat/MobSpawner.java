@@ -2,7 +2,7 @@ package com.arcadia.dungeon.combat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
+import com.arcadia.dungeon.server.EntityMarks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -11,7 +11,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,9 +18,8 @@ import java.util.UUID;
 /** Crée les mobs d'une partie : persistants, marqués, et dont l'arrivée dans le monde est vérifiée. */
 public final class MobSpawner {
 
-    /** Clé des données persistantes qui porte la marque de la partie. */
-    public static final String TAG = "arcadia_dungeon_run";
-    private static final String LOOTLESS = "arcadia_dungeon_lootless";
+    /** Ancienne clé des données persistantes (avant les pièces jointes), relue au chargement : {@link EntityMarks}. */
+    public static final String TAG = EntityMarks.LEGACY_RUN;
 
     private MobSpawner() {}
 
@@ -42,7 +40,9 @@ public final class MobSpawner {
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
         // Marqué avant sa préparation : un ennemi du mod y lit les réglages figés de sa partie.
         mark(mob, token);
-        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        // Préparation directe, sans FinalizeSpawnEvent : les mods d'affixes ou d'échelle ne touchent pas aux mobs des
+        // parties (vie, dégâts et équipement réglés par le donjon).
+        finalizeSpawn(mob, level, at);
         // Pas de cavaliers ni de montures : ils ne seraient pas suivis.
         for (Entity passenger : List.copyOf(mob.getPassengers())) {
             passenger.stopRiding();
@@ -87,22 +87,30 @@ public final class MobSpawner {
     }
 
     static void mark(Entity entity, UUID token) {
-        entity.getPersistentData().putUUID(TAG, token);
+        EntityMarks.markRun(entity, token);
     }
 
     /** Renfort invoqué par un boss : suivi par la partie, mais sans butin (le combat peut durer). */
     static void markLootless(Entity entity) {
-        entity.getPersistentData().putBoolean(LOOTLESS, true);
+        EntityMarks.markLootless(entity);
     }
 
     public static boolean isLootless(Entity entity) {
-        return entity.getPersistentData().getBoolean(LOOTLESS);
+        return EntityMarks.lootless(entity);
     }
 
-    /** Marque de la partie, ou {@code null} si l'entité n'appartient à aucune partie. */
+    /**
+     * Marque de la partie, ou {@code null} si l'entité n'appartient à aucune partie. Sans allocation : sûr dans les
+     * écouteurs qui voient toutes les entités du serveur.
+     */
     public static UUID tokenOf(Entity entity) {
-        CompoundTag data = entity.getPersistentData();
-        return data.hasUUID(TAG) ? data.getUUID(TAG) : null;
+        return EntityMarks.run(entity);
+    }
+
+    /** {@code Mob.finalizeSpawn} sans l'événement NeoForge (voir {@link #create}). */
+    @SuppressWarnings("deprecation")
+    public static void finalizeSpawn(Mob mob, ServerLevel level, BlockPos at) {
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
     }
 
     private static void multiply(Mob mob, Holder<Attribute> attribute, double factor) {

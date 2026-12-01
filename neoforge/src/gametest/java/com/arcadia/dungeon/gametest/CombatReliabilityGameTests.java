@@ -146,7 +146,7 @@ public final class CombatReliabilityGameTests {
         Zombie leftover = EntityType.ZOMBIE.create(level);
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         leftover.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        leftover.getPersistentData().putUUID(MobSpawner.TAG, UUID.randomUUID());
+        com.arcadia.dungeon.server.EntityMarks.markRun(leftover, UUID.randomUUID());
         EntityJoinLevelEvent event = new EntityJoinLevelEvent(leftover, level, true);
         NeoForge.EVENT_BUS.post(event);
         helper.assertTrue(!event.isCanceled(), "arrivée depuis le disque annulée");
@@ -177,7 +177,7 @@ public final class CombatReliabilityGameTests {
                     Zombie stale = EntityType.ZOMBIE.create(helper.getLevel());
                     BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
                     stale.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-                    stale.getPersistentData().putUUID(MobSpawner.TAG, UUID.randomUUID());
+                    com.arcadia.dungeon.server.EntityMarks.markRun(stale, UUID.randomUUID());
                     helper.assertTrue(!helper.getLevel().addFreshEntity(stale), "reste d'ancienne partie accepté");
                     f.runs.stop(f.player.getUUID());
                 })

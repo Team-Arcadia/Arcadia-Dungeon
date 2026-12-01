@@ -79,7 +79,12 @@ public record LootAdminState(int answer, String message, List<TableRef> tables, 
         Wire.list(buf, value.dungeons, Wire::text);
         buf.writeBoolean(value.simulation != null);
         if (value.simulation != null) {
-            Simulation s = value.simulation;
+            writeSimulation(buf, value.simulation);
+        }
+    }
+
+    static void writeSimulation(FriendlyByteBuf buf, Simulation s) {
+        {
             Wire.text(buf, s.table());
             buf.writeVarInt(s.style());
             buf.writeVarInt(s.depth());
@@ -106,23 +111,24 @@ public record LootAdminState(int answer, String message, List<TableRef> tables, 
                 b.readUtf(ChestTableJson.MAX_JSON)));
         List<GearRef> gear = Wire.list(buf, b -> new GearRef(Wire.text(b), b.readVarInt()));
         List<String> dungeons = Wire.list(buf, Wire::text);
-        Simulation simulation = null;
-        if (buf.readBoolean()) {
-            String table = Wire.text(buf);
-            int style = buf.readVarInt();
-            int depth = buf.readVarInt();
-            int players = buf.readVarInt();
-            String dungeon = Wire.text(buf);
-            int opened = buf.readVarInt();
-            List<Integer> rarities = Wire.list(buf, FriendlyByteBuf::readVarInt);
-            if (rarities.size() != Rarity.values().length) {
-                throw new DecoderException("raretés : " + rarities.size());
-            }
-            List<Count> objects = Wire.list(buf, b -> new Count(Wire.text(b), b.readVarInt()));
-            simulation = new Simulation(table, style, depth, players, dungeon, opened, rarities, objects,
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
-        }
+        Simulation simulation = buf.readBoolean() ? readSimulation(buf) : null;
         return new LootAdminState(answer, message, tables, gear, dungeons, simulation);
+    }
+
+    static Simulation readSimulation(FriendlyByteBuf buf) {
+        String table = Wire.text(buf);
+        int style = buf.readVarInt();
+        int depth = buf.readVarInt();
+        int players = buf.readVarInt();
+        String dungeon = Wire.text(buf);
+        int opened = buf.readVarInt();
+        List<Integer> rarities = Wire.list(buf, FriendlyByteBuf::readVarInt);
+        if (rarities.size() != Rarity.values().length) {
+            throw new DecoderException("raretés : " + rarities.size());
+        }
+        List<Count> objects = Wire.list(buf, b -> new Count(Wire.text(b), b.readVarInt()));
+        return new Simulation(table, style, depth, players, dungeon, opened, rarities, objects,
+                buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
     }
 
     @Override

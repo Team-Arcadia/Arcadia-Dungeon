@@ -184,8 +184,12 @@ public final class WorldWorkGameTests {
         long before = BuildBudget.tickNanos();
         BuildBudget.tickMillis(-5);
         helper.assertTrue(BuildBudget.tickNanos() == 250_000L, "budget négatif accepté");
-        BuildBudget.tickMillis(before / 1_000_000.0);
+        helper.assertTrue(BuildBudget.cleanTickNanos() == 250_000L, "budget de nettoyage non imposé");
+        BuildBudget.useSettings();
         helper.assertTrue(BuildBudget.tickNanos() == before, "budget non rendu");
+        helper.assertTrue(BuildBudget.tickNanos() == com.arcadia.dungeon.server.ServerSettings.buildBudgetMs() * 1_000_000L
+                && BuildBudget.cleanTickNanos() == com.arcadia.dungeon.server.ServerSettings.cleanBudgetMs() * 1_000_000L,
+                "réglages serveur non lus");
         helper.succeed();
     }
 }

@@ -77,7 +77,9 @@ public final class ConfiguratorGameTests {
         String json = enemy(SOLDIER, o -> o.addProperty("health", 77));
         helper.assertTrue(content.onAction(player, new ContentAction(ContentAction.SAVE_ENEMY, SOLDIER, json))
                 == Answer.DENIED, "non-opérateur accepté");
+        content.forget(player.server, player.getUUID());
         helper.assertTrue(content.onAction(player, ContentAction.of(ContentAction.REQUEST)) == Answer.DENIED, "état");
+        content.forget(player.server, player.getUUID());
         helper.assertTrue(content.onAction(player, ContentAction.on(ContentAction.SPAWN_TEST, SOLDIER))
                 == Answer.DENIED, "ennemi d'essai posé");
         helper.assertTrue(!content.store().current().has(Kind.ENEMY, SOLDIER), "réglage gardé");
@@ -345,7 +347,7 @@ public final class ConfiguratorGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         enemy.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         if (run != null) {
-            enemy.getPersistentData().putUUID(MobSpawner.TAG, run);
+            com.arcadia.dungeon.server.EntityMarks.markRun(enemy, run);
         }
         EventHooks.finalizeMobSpawn(enemy, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         enemy.setNoAi(false);
@@ -373,13 +375,7 @@ public final class ConfiguratorGameTests {
     }
 
     private static ContentState last(ServerPlayer player) {
-        List<CustomPacketPayload> sent = SENT.getOrDefault(player.getUUID(), List.of());
-        for (int i = sent.size() - 1; i >= 0; i--) {
-            if (sent.get(i) instanceof ContentState state) {
-                return state;
-            }
-        }
-        return null;
+        return AdminReplies.content(SENT.getOrDefault(player.getUUID(), List.of()));
     }
 
     private static String lastMessage(ServerPlayer player) {
@@ -389,6 +385,7 @@ public final class ConfiguratorGameTests {
 
     private static ContentOverrides read(GameTestHelper helper, MinecraftServer server) {
         try {
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             ContentOverrides.Loaded loaded = ContentOverrides.parse(Files.readString(ContentStore.path(server),
                     StandardCharsets.UTF_8));
             helper.assertTrue(loaded.problems().isEmpty(), "fichier : " + loaded.problems());

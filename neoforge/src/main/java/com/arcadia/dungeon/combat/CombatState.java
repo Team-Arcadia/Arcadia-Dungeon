@@ -35,6 +35,8 @@ final class CombatState {
     final Map<Integer, Integer> alive = new HashMap<>();
     /** Mobs de salle encore à poser, quelques-uns par tick. */
     final SpawnQueue queue = new SpawnQueue();
+    /** Mobs retirés à la fermeture (journal). */
+    int removed;
 
     int[] combatRooms = new int[0];
     BoundingBox[] combatBoxes = new BoundingBox[0];

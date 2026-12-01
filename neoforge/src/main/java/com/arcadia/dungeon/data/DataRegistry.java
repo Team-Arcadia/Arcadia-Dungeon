@@ -76,7 +76,8 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
         });
         base = loaded;
         merge();
-        ArcadiaDungeon.LOGGER.info("{} : {} fichier(s) chargé(s) : {}", folder, loaded.size(), loaded.keySet());
+        ArcadiaDungeon.LOGGER.info("{} : {} fichier(s) chargé(s)", folder, loaded.size());
+        ArcadiaDungeon.LOGGER.debug("{} : {}", folder, loaded.keySet());
         listeners.forEach(Runnable::run);
     }
 
@@ -137,6 +138,11 @@ public final class DataRegistry<T> extends SimpleJsonResourceReloadListener {
             merged = layer.apply(merged instanceof TreeMap<ResourceLocation, T> ? merged : new TreeMap<>(merged));
         }
         entries = merged instanceof TreeMap<ResourceLocation, T> sorted ? sorted : new TreeMap<>(merged);
+    }
+
+    /** Change (autre objet) à chaque fusion : clé de cache des états construits depuis ce registre. */
+    public Object revision() {
+        return entries;
     }
 
     /** Toutes les définitions en vigueur, par identifiant (copie). */

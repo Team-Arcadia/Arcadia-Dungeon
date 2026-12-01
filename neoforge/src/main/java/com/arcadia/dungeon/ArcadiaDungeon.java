@@ -47,6 +47,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.arcadia.dungeon.perf.Probe;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -110,6 +111,7 @@ public final class ArcadiaDungeon {
                 com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) ->
                 com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
+        com.arcadia.dungeon.server.ServerSetup.install(modBus, NeoForge.EVENT_BUS, ADMIN, EDITOR, QUESTS, LOOT);
         ModItems.register(modBus);
         com.arcadia.dungeon.block.ModBlocks.register(modBus);
         ModEntities.register(modBus);
@@ -118,6 +120,9 @@ public final class ArcadiaDungeon {
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
         com.arcadia.dungeon.creator.CreatorSetup.install(modBus, RUNS, KITS, DUNGEONS, LOOT_TABLES);
         com.arcadia.dungeon.archive.ArchiveSetup.install(modBus);
+        com.arcadia.dungeon.player.PlayerDataSetup.install(modBus, NeoForge.EVENT_BUS,
+                new com.arcadia.dungeon.player.PlayerDataSetup.Services(RUNS, QUESTS, DIALOGUES, ECONOMY, LOOT,
+                        CHEST_LOOT, CHESTS, MARKERS, COMBAT));
         if (ModList.get().isLoaded("arcadiabuild")) {
             registerArcadiaBuild();
         }
@@ -181,12 +186,37 @@ public final class ArcadiaDungeon {
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
         com.arcadia.dungeon.marker.SpawnPreviews.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
-            BUILDER.tick();
+            int probe = Probe.enter(Probe.Site.BUILDER_TICK);
+            try {
+                BUILDER.tick();
+            } finally {
+                Probe.exit(probe);
+            }
             RUNS.tick(event.getServer());
-            CLEANER.tick();
-            QUESTS.tick(event.getServer());
-            CONTENT.tick(event.getServer());
-            com.arcadia.dungeon.marker.TrapPreviews.tick();
+            probe = Probe.enter(Probe.Site.CLEANER_TICK);
+            try {
+                CLEANER.tick();
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.QUESTS_TICK);
+            try {
+                QUESTS.tick(event.getServer());
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.CONTENT_TICK);
+            try {
+                CONTENT.tick(event.getServer());
+            } finally {
+                Probe.exit(probe);
+            }
+            probe = Probe.enter(Probe.Site.TRAP_PREVIEWS);
+            try {
+                com.arcadia.dungeon.marker.TrapPreviews.tick();
+            } finally {
+                Probe.exit(probe);
+            }
         });
         com.arcadia.dungeon.fxlab.SpellLab.register(NeoForge.EVENT_BUS);
         RunEvents.register(NeoForge.EVENT_BUS, RUNS);
@@ -210,23 +240,27 @@ public final class ArcadiaDungeon {
         // Fins de partie et chutes comptées pour les quêtes.
         RUNS.addListener(QUESTS);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
-                (net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> {
+                net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class,
+                Probe.timed(Probe.Site.QUEST_KILL, event -> {
                     if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
                         QUESTS.onKill(event.getEntity(), event.getSource());
                     }
-                });
+                }));
         GearEvents.register(NeoForge.EVENT_BUS, LOOT, CHEST_LOOT);
         // Après les compétences : le HUD lit leur état du tick.
         RUNS.addListener(HUD);
         RUNS.addListener(NET);
         // Pose et casse à la main dans l'atelier : la pièce a des modifications non enregistrées.
+        // Premier test sans allocation : un éditeur en session ou la dimension des ateliers ; la boîte vient ensuite.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
-            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level
+                    && mayBeWorkshop(level, event.getPlayer())) {
                 EDITOR.onBlocksChanged(level, new BoundingBox(event.getPos()));
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.EntityPlaceEvent event) -> {
-            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level
+                    && mayBeWorkshop(level, event.getEntity())) {
                 EDITOR.onBlocksChanged(level, new BoundingBox(event.getPos()));
             }
         });
@@ -265,6 +299,13 @@ public final class ArcadiaDungeon {
         } catch (ReflectiveOperationException | LinkageError e) {
             LOGGER.error("Intégration ArcadiaBuild indisponible", e);
         }
+    }
+
+    /** Une modification de blocs qui peut toucher un atelier : dimension des ateliers, ou joueur en session. */
+    private static boolean mayBeWorkshop(ServerLevel level, net.minecraft.world.entity.Entity actor) {
+        return level.dimension() == com.arcadia.dungeon.world.DungeonDimension.KEY
+                || actor instanceof net.minecraft.server.level.ServerPlayer player
+                && EDITOR.session(player.getUUID()).isPresent();
     }
 
     public static EditorService editor() {
