@@ -12,6 +12,7 @@ import com.arcadia.dungeon.core.kit.PieceKind;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.core.run.RunResult;
 import com.arcadia.dungeon.core.run.RunRooms;
+import com.arcadia.dungeon.core.spawn.WavePlan;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunListener;
 import com.arcadia.dungeon.world.InstanceMarkers;
@@ -319,6 +320,26 @@ public final class CombatTracker implements RunListener {
      */
     public int spawnWave(RunInstance run, String entity, List<BlockPos> at, int count) {
         return wave(run, entity, at, count, false);
+    }
+
+    /**
+     * Un mob d'une vague configurée ({@code core.spawn.WavePlan}) : suivi comme ceux de {@link #spawnWave}, vie et
+     * dégâts selon les joueurs, la profondeur de la salle si {@code depth}, et le niveau de l'entrée.
+     *
+     * @return le mob, {@code null} si la partie n'est pas active ou si le monde l'a refusé
+     */
+    public Mob spawnMarkerMob(RunInstance run, String entity, BlockPos at, int room, int level, boolean depth) {
+        CombatState state = states.get(run);
+        ServerLevel world = run.level().orElse(null);
+        if (state == null || world == null || run.phase() != RunPhase.ACTIVE) {
+            return null;
+        }
+        List<PlacedPiece> pieces = run.dungeon().map(d -> d.layout().pieces()).orElse(List.of());
+        int roomDepth = depth && room >= 0 && room < pieces.size() ? pieces.get(room).depth() : 0;
+        int players = run.run().playerCount();
+        return spawn(state, world, entity, at, CombatState.REINFORCEMENT,
+                run.definition().healthMultiplier(players, roomDepth) * WavePlan.levelHealth(level),
+                run.definition().damageMultiplier(players, roomDepth) * WavePlan.levelDamage(level));
     }
 
     private int wave(RunInstance run, String entity, List<BlockPos> at, int count, boolean lootless) {

@@ -57,12 +57,12 @@ public final class MarkerRuntime {
         for (InstanceMarkers.Placed marker : markers) {
             if (marker.type() == MarkerType.LEVER) {
                 List<HiddenDoor> doors = new ArrayList<>();
-                List<ArcaneTrap> traps = new ArrayList<>();
+                List<Mechanism> traps = new ArrayList<>();
                 for (Mechanism target : targets(marker, built)) {
                     if (target instanceof HiddenDoor door) {
                         doors.add(door);
-                    } else if (target instanceof ArcaneTrap trap) {
-                        traps.add(trap);
+                    } else if (target instanceof ArcaneTrap || target instanceof WaveTrigger) {
+                        traps.add(target);
                     }
                 }
                 Lever lever = new Lever(marker, doors, traps);
@@ -74,8 +74,12 @@ public final class MarkerRuntime {
         }
         // Pièges liés entre eux (chaînage), aux portes et aux vagues.
         for (InstanceMarkers.Placed marker : markers) {
-            if (marker.type() == MarkerType.TRAP && built.get(key(marker.room(), marker.id())) instanceof ArcaneTrap trap) {
+            Mechanism source = built.get(key(marker.room(), marker.id()));
+            if (marker.type() == MarkerType.TRAP && source instanceof ArcaneTrap trap) {
                 trap.links(targets(marker, built));
+            } else if (source instanceof WaveTrigger wave) {
+                // Vagues enchaînées : la suivante part quand tous les mobs de celle-ci sont morts.
+                wave.links(targets(marker, built));
             }
         }
         List<Mechanism> ordered = new ArrayList<>();
@@ -159,13 +163,29 @@ public final class MarkerRuntime {
         return traps;
     }
 
-    /** Déclenche un piège tout de suite (essai depuis l'éditeur). */
+    /** Déclenche un piège ou une vague tout de suite (essai depuis l'éditeur). */
     public boolean force(int room, String id) {
-        if (byKey.get(key(room, id)) instanceof ArcaneTrap trap) {
+        Mechanism mechanism = byKey.get(key(room, id));
+        if (mechanism instanceof ArcaneTrap trap) {
             trap.force(context);
             return true;
         }
+        if (mechanism instanceof WaveTrigger wave) {
+            wave.force(context);
+            return true;
+        }
         return false;
+    }
+
+    /** Vagues {@code wave_trigger} de l'instance (essais de l'éditeur, tests). */
+    public List<WaveTrigger> waves() {
+        List<WaveTrigger> waves = new ArrayList<>();
+        for (Mechanism mechanism : mechanisms) {
+            if (mechanism instanceof WaveTrigger wave) {
+                waves.add(wave);
+            }
+        }
+        return waves;
     }
 
     /** Vrai si un coffre marqué de cette instance est à cette position (clic d'un joueur, jamais au tick). */

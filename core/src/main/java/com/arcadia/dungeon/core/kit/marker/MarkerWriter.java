@@ -74,6 +74,20 @@ public final class MarkerWriter {
                 }
                 yield items;
             }
+            case SPAWNS -> {
+                JsonArray entries = new JsonArray();
+                for (Object entry : (List<?>) value) {
+                    ParamSpec.SpawnEntry spawn = (ParamSpec.SpawnEntry) entry;
+                    JsonObject o = new JsonObject();
+                    o.addProperty("entity", spawn.entity());
+                    o.addProperty("count", spawn.count());
+                    if (spawn.level() != 1) {
+                        o.addProperty("level", spawn.level());
+                    }
+                    entries.add(o);
+                }
+                yield entries;
+            }
         };
     }
 

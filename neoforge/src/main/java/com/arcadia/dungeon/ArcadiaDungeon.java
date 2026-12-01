@@ -164,6 +164,7 @@ public final class ArcadiaDungeon {
             com.arcadia.dungeon.mist.MistCommand.register(event.getDispatcher());
         });
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
+        com.arcadia.dungeon.marker.SpawnPreviews.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             BUILDER.tick();
             RUNS.tick(event.getServer());

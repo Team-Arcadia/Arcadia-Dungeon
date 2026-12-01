@@ -5,6 +5,9 @@ import com.arcadia.dungeon.core.kit.KitException;
 import com.arcadia.dungeon.core.kit.marker.Marker;
 import com.arcadia.dungeon.core.kit.marker.MarkerParser;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
+import com.arcadia.dungeon.core.kit.marker.ParamSpec;
+import com.arcadia.dungeon.marker.SpawnCatalog;
+import com.arcadia.dungeon.marker.SpawnPreviews;
 import com.arcadia.dungeon.marker.TrapPreviews;
 import com.arcadia.dungeon.world.InstanceMarkers;
 import com.google.gson.JsonArray;
@@ -108,6 +111,10 @@ final class EditorMarkers {
         } catch (KitException e) {
             return new EditorService.Result(EditorAnswer.INVALID_MARKER, e.getMessage());
         }
+        String refused = refusedEnemy(marker);
+        if (refused != null) {
+            return new EditorService.Result(EditorAnswer.INVALID_MARKER, "ennemi non autorisé : " + refused);
+        }
         if (index < 0) {
             markers.add(marker);
         } else {
@@ -209,6 +216,36 @@ final class EditorMarkers {
         return TrapPreviews.start(player, session.level(), placed, id)
                 ? new EditorService.Result(EditorAnswer.TRAP_TESTED, id)
                 : new EditorService.Result(EditorAnswer.UNKNOWN_MARKER, id);
+    }
+
+    /** Essai d'une vague {@code wave_trigger} de la pièce, sur place : mobs sans dégâts, retirés à la fin. */
+    static EditorService.Result spawnTest(EditorSession session, ServerPlayer player, String id) {
+        BlockPos o = session.origin();
+        BlockPoint offset = new BlockPoint(o.getX(), o.getY(), o.getZ());
+        List<InstanceMarkers.Placed> placed = new ArrayList<>();
+        for (Marker marker : session.markers()) {
+            placed.add(InstanceMarkers.Placed.of(0, marker.translate(offset)));
+        }
+        return SpawnPreviews.start(player, session.level(), placed, id)
+                ? new EditorService.Result(EditorAnswer.SPAWN_TESTED, id)
+                : new EditorService.Result(EditorAnswer.UNKNOWN_MARKER, id);
+    }
+
+    /** Premier type d'ennemi d'une vague que le serveur n'accepte pas ({@link SpawnCatalog}), {@code null} sinon. */
+    static String refusedEnemy(Marker marker) {
+        if (marker.type() != MarkerType.WAVE_TRIGGER) {
+            return null;
+        }
+        String group = marker.params().text("group");
+        if (group != null && !SpawnCatalog.allowed(group)) {
+            return group;
+        }
+        for (ParamSpec.SpawnEntry entry : marker.params().spawns("entries")) {
+            if (!SpawnCatalog.allowed(entry.entity())) {
+                return entry.entity();
+            }
+        }
+        return null;
     }
 
     static int at(EditorSession session, BlockPos worldPos) {

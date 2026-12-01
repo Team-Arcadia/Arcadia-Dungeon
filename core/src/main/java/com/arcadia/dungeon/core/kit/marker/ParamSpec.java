@@ -17,14 +17,21 @@ import java.util.Locale;
  */
 public record ParamSpec(String name, Kind kind, double min, double max, Object fallback, List<String> choices) {
 
-    public enum Kind { INTEGER, NUMBER, SECONDS, BOOLEAN, ID, CHOICE, ITEMS }
+    public enum Kind { INTEGER, NUMBER, SECONDS, BOOLEAN, ID, CHOICE, ITEMS, SPAWNS }
 
     /** Un objet donné par un coffre. */
     public record ItemSpec(String item, int count) {}
 
+    /** Une entrée d'apparition d'une vague : type d'ennemi, nombre par vague, niveau (vie et dégâts). */
+    public record SpawnEntry(String entity, int count, int level) {}
+
     /** Au-delà, une durée de marqueur est une erreur de saisie. */
     static final double MAX_SECONDS = 3600;
     static final int MAX_ITEMS = 27;
+    /** Entrées d'apparition d'un marqueur, nombre par entrée et niveau. */
+    public static final int MAX_SPAWN_ENTRIES = 8;
+    public static final int MAX_SPAWN_COUNT = 20;
+    public static final int MAX_LEVEL = 5;
 
     public ParamSpec {
         choices = List.copyOf(choices);
@@ -56,6 +63,10 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
 
     static ParamSpec items(String name) {
         return new ParamSpec(name, Kind.ITEMS, 0, 0, null, List.of());
+    }
+
+    static ParamSpec spawns(String name) {
+        return new ParamSpec(name, Kind.SPAWNS, 0, 0, null, List.of());
     }
 
     /**
@@ -98,6 +109,7 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
                 yield value;
             }
             case ITEMS -> items(element);
+            case SPAWNS -> spawns(element);
         };
     }
 
@@ -138,6 +150,43 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
             result.add(new ItemSpec(item, (int) count));
         }
         return List.copyOf(result);
+    }
+
+    /** {@code [{ "entity", "count", "level" }]} : 1 à {@value #MAX_SPAWN_ENTRIES} entrées, bornes vérifiées. */
+    private static List<SpawnEntry> spawns(JsonElement element) {
+        if (!element.isJsonArray() || element.getAsJsonArray().isEmpty()) {
+            throw new IllegalArgumentException("une liste non vide d'entrées { entity, count, level } est attendue");
+        }
+        if (element.getAsJsonArray().size() > MAX_SPAWN_ENTRIES) {
+            throw new IllegalArgumentException("au plus " + MAX_SPAWN_ENTRIES + " entrées");
+        }
+        List<SpawnEntry> result = new ArrayList<>();
+        for (JsonElement entry : element.getAsJsonArray()) {
+            if (!entry.isJsonObject()) {
+                throw new IllegalArgumentException("chaque entrée s'écrit { \"entity\": ..., \"count\": ..., \"level\": ... }");
+            }
+            JsonObject o = entry.getAsJsonObject();
+            for (String key : o.keySet()) {
+                if (!key.equals("entity") && !key.equals("count") && !key.equals("level")) {
+                    throw new IllegalArgumentException("champ inconnu dans une entrée : " + key);
+                }
+            }
+            String entity = o.has("entity") ? text(o.get("entity")) : null;
+            if (!Identifiers.isNamespaced(entity)) {
+                throw new IllegalArgumentException("entity doit être un identifiant complet, reçu « " + entity + " »");
+            }
+            result.add(new SpawnEntry(entity, whole(o, "count", entity, MAX_SPAWN_COUNT),
+                    whole(o, "level", entity, MAX_LEVEL)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static int whole(JsonObject o, String key, String entity, int max) {
+        double value = o.has(key) ? number(o.get(key)) : 1;
+        if (value != Math.rint(value) || value < 1 || value > max) {
+            throw new IllegalArgumentException(key + " de " + entity + " : entier de 1 à " + max + " attendu");
+        }
+        return (int) value;
     }
 
     private static double number(JsonElement element) {

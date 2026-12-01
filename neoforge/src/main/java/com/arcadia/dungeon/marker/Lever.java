@@ -20,10 +20,11 @@ public final class Lever extends Mechanism {
 
     private final BlockPos pos;
     private final List<HiddenDoor> doors;
-    private final List<ArcaneTrap> traps;
+    /** Pièges {@code trap} et vagues liés : chaque bascule les déclenche. */
+    private final List<Mechanism> traps;
     private boolean powered;
 
-    Lever(InstanceMarkers.Placed placed, List<HiddenDoor> doors, List<ArcaneTrap> traps) {
+    Lever(InstanceMarkers.Placed placed, List<HiddenDoor> doors, List<Mechanism> traps) {
         super(placed);
         this.pos = placed.min();
         this.doors = List.copyOf(doors);

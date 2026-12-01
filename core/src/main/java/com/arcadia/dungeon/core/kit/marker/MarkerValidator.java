@@ -60,8 +60,10 @@ public final class MarkerValidator {
             checkParams(marker, where, problems);
         }
         for (Marker marker : markers) {
-            boolean waitsForTrigger = marker.type() == MarkerType.WAVE_TRIGGER
-                    || marker.type().isTrap() && "linked".equals(marker.params().text("trigger"));
+            if (marker.type() == MarkerType.WAVE_TRIGGER) {
+                WaveRules.check(piece, marker, markers, problems);
+            }
+            boolean waitsForTrigger = marker.type().isTrap() && "linked".equals(marker.params().text("trigger"));
             if (marker.type() == MarkerType.TRAP) {
                 // Un piège qui attend un lien ou un levier doit être visé par quelqu'un (zone, levier, autre piège).
                 String trigger = marker.params().text("trigger");

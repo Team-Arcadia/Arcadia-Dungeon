@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.kit.marker;
 
+import com.arcadia.dungeon.core.spawn.WavePlan;
 import com.arcadia.dungeon.core.trap.TrapKind;
 import com.arcadia.dungeon.core.trap.TrapPool;
 import com.arcadia.dungeon.core.trap.TrapTrigger;
@@ -13,6 +14,7 @@ import static com.arcadia.dungeon.core.kit.marker.ParamSpec.integer;
 import static com.arcadia.dungeon.core.kit.marker.ParamSpec.items;
 import static com.arcadia.dungeon.core.kit.marker.ParamSpec.number;
 import static com.arcadia.dungeon.core.kit.marker.ParamSpec.seconds;
+import static com.arcadia.dungeon.core.kit.marker.ParamSpec.spawns;
 
 /** Types de marqueurs reconnus, avec leur forme, leur orientation et leurs paramètres. Voir docs/KITS.md. */
 public enum MarkerType {
@@ -54,8 +56,25 @@ public enum MarkerType {
     LEVER(false, FacingRule.ANY),
     TRIGGER_ZONE(true, FacingRule.NONE,
             bool("once", true), seconds("cooldown_seconds", 0.25, ParamSpec.MAX_SECONDS, 2)),
-    WAVE_TRIGGER(false, FacingRule.NONE,
-            ParamSpec.id("group"), integer("count", 1, 20, 3)),
+    /**
+     * Apparition d'ennemis (docs/EDITEUR.md) : une vague de {@code group} x {@code count} au déclenchement par défaut ;
+     * entrées, vagues, flux continu, déclencheur, zone et échelle en paramètres facultatifs ({@link WavePlan}).
+     */
+    WAVE_TRIGGER(true, FacingRule.NONE,
+            ParamSpec.id("group"), integer("count", 1, 20, 3),
+            spawns("entries"),
+            choice("mode", "immediate", WavePlan.Mode.ids()),
+            choice("trigger", "linked", WavePlan.Start.ids()),
+            integer("waves", 1, 10, 1),
+            seconds("wave_delay_seconds", 0, 600, 0),
+            integer("next_at_percent", 0, 100, 100),
+            seconds("interval_seconds", 0.5, 60, 3),
+            integer("max_alive", 1, 30, 6),
+            seconds("duration_seconds", 0, ParamSpec.MAX_SECONDS, 0),
+            integer("total", 0, 200, 0),
+            number("radius", 0, 16, 0),
+            number("per_player", 0, 1, 0),
+            bool("depth_scaling", false)),
     /**
      * Piège magie et mécanique générique (docs/PIEGES.md) : type, déclencheur, télégraphe, recharge, liens vers
      * d'autres pièges ; un noyau qu'on peut frapper pour le désarmer.
@@ -130,11 +149,12 @@ public enum MarkerType {
     /** Les liens que ce type peut porter. */
     public boolean canLink(MarkerType target) {
         return switch (this) {
-            case LEVER -> target == HIDDEN_DOOR || target == TRAP;
+            case LEVER -> target == HIDDEN_DOOR || target == TRAP || target == WAVE_TRIGGER;
             case TRIGGER_ZONE -> target == HIDDEN_DOOR || target == WAVE_TRIGGER || target.isTrap();
             // Chaînage : un piège qui part déclenche ses liens (autres pièges, porte, vague).
             case TRAP -> target == TRAP || target == HIDDEN_DOOR || target == WAVE_TRIGGER;
-            case WAVE_TRIGGER -> target == MOB_SPAWN;
+            // Points d'apparition ; une autre vague : lancée quand tous les mobs de celle-ci sont morts.
+            case WAVE_TRIGGER -> target == MOB_SPAWN || target == WAVE_TRIGGER;
             default -> false;
         };
     }

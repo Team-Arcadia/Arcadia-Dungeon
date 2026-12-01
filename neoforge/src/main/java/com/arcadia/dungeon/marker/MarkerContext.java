@@ -33,6 +33,24 @@ public record MarkerContext(ServerLevel level, List<ServerPlayer> players, long 
          * @return le nombre de mobs apparus
          */
         int spawn(int room, String entity, List<BlockPos> at, int count);
+
+        /**
+         * Un mob d'une vague configurée (entrées, vagues, flux continu), suivi par la partie comme ceux de
+         * {@link #spawn}. Appelé seulement quand un mob apparaît.
+         *
+         * @param entity type, {@code null} : celui tiré pour la salle
+         * @param level  niveau de l'entrée (vie et dégâts, {@code core.spawn.WavePlan})
+         * @param depth  vrai : vie et dégâts selon la profondeur de la salle, sinon comme une salle de départ
+         * @return le mob apparu, {@code null} si refusé
+         */
+        default net.minecraft.world.entity.Mob spawnOne(int room, String entity, BlockPos at, int level, boolean depth) {
+            return null;
+        }
+
+        /** Joueurs de la partie, pour la mise à l'échelle. */
+        default int players() {
+            return 1;
+        }
     }
 
     /** Ce qu'un piège sait de sa salle. */
