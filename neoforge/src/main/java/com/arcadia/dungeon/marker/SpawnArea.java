@@ -18,8 +18,8 @@ public final class SpawnArea {
 
     /** Essais au hasard avant de se rabattre sur le point du marqueur. */
     static final int TRIES = 12;
-    /** Hauteur fouillée au-dessus et au-dessous de la zone pour trouver le sol. */
-    static final int ABOVE = 2;
+    /** Hauteur fouillée au-dessus et au-dessous de la zone pour trouver le sol (une marche, jamais le dessus d'un mur). */
+    static final int ABOVE = 1;
     static final int BELOW = 3;
 
     private SpawnArea() {}

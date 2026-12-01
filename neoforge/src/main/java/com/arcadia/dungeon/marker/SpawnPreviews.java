@@ -214,6 +214,12 @@ public final class SpawnPreviews {
         return true;
     }
 
+    /** Mobs de l'essai en cours d'un joueur, morts compris (copie ; tests). */
+    public static List<Mob> mobList(UUID player) {
+        Preview preview = PREVIEWS.get(player);
+        return preview == null ? List.of() : List.copyOf(preview.mobs);
+    }
+
     /** Mobs d'essai encore dans le monde d'un joueur (tests, auto-test). */
     public static int mobs(UUID player) {
         Preview preview = PREVIEWS.get(player);

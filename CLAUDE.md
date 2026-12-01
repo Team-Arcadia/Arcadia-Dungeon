@@ -90,6 +90,8 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=vitrine # vitrine des modèles (ennemis, personnages, pièges, armes) sur fond neutre, images dans docs/images/vitrine
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=chests # coffres de donjon : allures, ouverture, bloc et écran de butin
 ./gradlew :neoforge:runGameTestServer --offline -Pgametests=chests # GameTests des coffres de donjon seuls
+./gradlew :neoforge:runGameTestServer --offline -Pgametests=spawnwaves # apparition des ennemis configurée (vagues, flux, déclencheurs, essai)
+./gradlew :neoforge:runSelfTest --offline -Pselftest=spawnwaves # fenêtre Marqueur des vagues, aperçu de la zone, essai sur place
 python tools/models/generate_enemy_models.py # modèles, textures et géométries des ennemis
 python tools/models/generate_gear_icons.py # icônes des pièces d'équipement
 python tools/kit/generate_sanctum_kit.py # kit sanctum (contrôles compris)
