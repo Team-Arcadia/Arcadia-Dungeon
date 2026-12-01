@@ -30,19 +30,25 @@ public final class SawRailGeometry {
         PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 28).addBox(-6F, -8F, 2F, 12F, 8F, 6F)
                 .texOffs(50, 28).addBox(-7F, -9F, 1F, 14F, 1F, 7F)
+                .texOffs(76, 42).addBox(-1F, -7F, 1F, 3F, 3F, 1F)
+                .texOffs(48, 42).addBox(-5F, -12F, 5F, 2F, 3F, 2F)
                 .texOffs(16, 42).addBox(-3F, -3F, 0.0F, 6F, 3F, 2F)
                 .texOffs(32, 42).addBox(-2F, -2F, 3F, 4F, 1F, 4F)
-                .texOffs(56, 42).addBox(-2F, -5F, 3F, 1F, 3F, 1F)
-                .texOffs(56, 42).addBox(1F, -5F, 6F, 1F, 3F, 1F)
-                .texOffs(60, 42).addBox(-1F, -6F, 4F, 2F, 1F, 2F)
-                .texOffs(60, 42).addBox(4F, -10F, 4F, 2F, 1F, 2F),
+                .texOffs(84, 42).addBox(-2F, -5F, 3F, 1F, 3F, 1F)
+                .texOffs(84, 42).addBox(1F, -5F, 6F, 1F, 3F, 1F)
+                .texOffs(84, 42).addBox(1F, -5F, 3F, 1F, 3F, 1F)
+                .texOffs(84, 42).addBox(-2F, -5F, 6F, 1F, 3F, 1F)
+                .texOffs(88, 42).addBox(-1F, -6F, 4F, 2F, 1F, 2F)
+                .texOffs(104, 42).addBox(-0.5F, -7F, 4.5F, 1F, 1F, 1F)
+                .texOffs(88, 42).addBox(4F, -10F, 4F, 2F, 1F, 2F)
+                .texOffs(56, 42).addBox(3.5F, -13F, 3.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
-                .texOffs(48, 42).addBox(-1F, -1F, -1F, 2F, 2F, 2F)
-                .texOffs(68, 42).addBox(-1F, -2F, -1F, 2F, 1F, 2F),
-                PartPose.offsetAndRotation(0.0F, -3F, 5F, 0.0F, 0.0F, 0.0F));
+                .texOffs(68, 42).addBox(-1F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(108, 42).addBox(-0.5F, -1.5F, -0.5F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0.0F, -3F, 5F, 0.0F, -0.7854F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(48, 42).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(68, 42).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(5F, -10F, 5F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_rotor = p_root.addOrReplaceChild("rotor", CubeListBuilder.create()
                 .texOffs(36, 28).addBox(-2F, -3F, -3F, 1F, 6F, 6F),
@@ -57,7 +63,7 @@ public final class SawRailGeometry {
                 .texOffs(0, 42).addBox(-2F, -2F, -2F, 4F, 4F, 4F),
                 PartPose.offsetAndRotation(0.0F, -8F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_blade_glow = p_blade.addOrReplaceChild("blade_glow", CubeListBuilder.create()
-                .texOffs(68, 42).addBox(-1F, 7F, -1F, 2F, 1F, 2F),
+                .texOffs(96, 42).addBox(-1F, 7F, -1F, 2F, 1F, 2F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }

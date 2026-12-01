@@ -31,7 +31,9 @@ import java.util.List;
  *   <li>fracas (de près) : les deux bras levés, puis un disque autour de lui ; en phase 2, un anneau de braises suit ;</li>
  *   <li>charge (de loin) : ligne tracée, course droite, sonné s'il heurte un mur ;</li>
  *   <li>salve : lignes de visée en éventail, puis autant de braises (5, puis 7 en phase 2) ;</li>
- *   <li>appel : cercles de cuivre au sol, d'où sortent des soldats (et un arcaniste en phase 2).</li>
+ *   <li>appel : cercles de cuivre au sol, d'où sortent des soldats (et un arcaniste en phase 2) ;</li>
+ *   <li>phase 2 seulement : bond sur la cible (cercle d'atterrissage annoncé) et croix des rouages (deux croix de
+ *   braises décalées), voir {@link RegentMoves}.</li>
  * </ul>
  * Phase 2 (seuil du donjon en partie, moitié de sa vie hors partie) : onde de choc, cœur ouvert, et l'arène change :
  * des éruptions annoncées brûlent régulièrement sous les joueurs et ailleurs dans la salle.
@@ -44,6 +46,8 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
     public static final int SUMMON = 4;
     /** Éruptions de phase 2 : paramètres seulement, jamais lancées comme une attaque. */
     public static final int ERUPTION = 5;
+    public static final int LEAP = 6;
+    public static final int CROSS = 7;
 
     public static final String SOLDIER = "arcadia_dungeon:sanctum_soldier";
     public static final String ARCANIST = "arcadia_dungeon:sanctum_arcanist";
@@ -59,19 +63,22 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
             new EnemyAttack("charge", 30, 34, 120, 22, 1.5, 1.5),
             new EnemyAttack("volley", 24, 14, 60, 24, 0.4, 0.7),
             new EnemyAttack("summon", 40, 16, 400, 48, 1.4, 0),
-            new EnemyAttack("eruption", 30, 80, 100, 48, 2.5, 0.5)));
+            new EnemyAttack("eruption", 30, 80, 100, 48, 2.5, 0.5),
+            new EnemyAttack("leap", 22, 30, 160, 18, 3.5, 1.3),
+            new EnemyAttack("cross", 20, 30, 140, 7, 0.9, 0.9)));
 
     private static final EntityDataAccessor<Boolean> PHASE_TWO =
             SynchedEntityData.defineId(RegentEntity.class, EntityDataSerializers.BOOLEAN);
 
-    private final ColossusEntity.Charge charge = new ColossusEntity.Charge(this, 0.95);
+    private final EnemyCharge charge = new EnemyCharge(this, 0.95);
     private final RegentArena arena = new RegentArena(this);
+    private final RegentMoves moves = new RegentMoves(this);
     private final double[] spots = new double[9];
     private int spotCount;
     private int rotation;
 
     public RegentEntity(EntityType<? extends RegentEntity> type, Level level) {
-        super(type, level, DEFAULTS, "slam", "charge", "volley", "summon", "eruption");
+        super(type, level, DEFAULTS, "slam", "charge", "volley", "summon", "eruption", "leap", "cross");
     }
 
     @Override
@@ -114,6 +121,12 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
         if (ready(SLAM, distance)) {
             return SLAM;
         }
+        if (inPhaseTwo() && ready(CROSS, distance)) {
+            return CROSS;
+        }
+        if (inPhaseTwo() && sees && distance >= 6 && ready(LEAP, distance)) {
+            return LEAP;
+        }
         if (cooled(SUMMON) && adds() < MAX_ADDS - 2) {
             return SUMMON;
         }
@@ -138,7 +151,7 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
 
     @Override
     protected boolean movesDuring(int slot) {
-        return slot == CHARGE;
+        return slot == CHARGE || slot == LEAP;
     }
 
     @Override
@@ -189,6 +202,8 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
                 sound(SoundEvents.BLAZE_AMBIENT, 1.2F, 0.6F);
                 sound(SoundEvents.BEACON_ACTIVATE, 0.8F, 1.5F);
             }
+            case LEAP -> this.moves.leapWindup(attack, this.aimX, this.aimY, this.aimZ, getYRot());
+            case CROSS -> this.moves.crossWindup(attack, getYRot());
             case SUMMON -> {
                 pickSpots(attack);
                 for (int i = 0; i < this.spotCount; i++) {
@@ -233,6 +248,8 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
                 sound(SoundEvents.BLAZE_SHOOT, 1.2F, 0.7F);
             }
             case SUMMON -> summon();
+            case LEAP -> this.moves.leapStart();
+            case CROSS -> this.moves.crossStrike(attack, getYRot());
             default -> {
             }
         }
@@ -240,9 +257,11 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
 
     @Override
     protected void follow(int slot, EnemyAttack attack, int after) {
-        if (slot == CHARGE && this.charge.step() == ColossusEntity.Charge.WALL) {
+        if (slot == CHARGE && this.charge.step() == EnemyCharge.WALL) {
             sound(SoundEvents.ANVIL_LAND, 1.4F, 0.5F);
             sound(SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.2F);
+        } else if (slot == LEAP) {
+            this.moves.leapStep(attack, after, this.aimX, this.aimY, this.aimZ);
         }
     }
 

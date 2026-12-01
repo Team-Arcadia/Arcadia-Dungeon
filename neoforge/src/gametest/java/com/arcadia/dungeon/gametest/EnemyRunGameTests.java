@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * phase 2 au seuil du donjon, victoire à sa mort), des ennemis retirés sans mourir ne bloquent rien, et un régent sans
  * cesse retiré arrête la partie sans victoire.
  */
-@GameTestHolder(ArcadiaDungeon.MOD_ID)
+@GameTestHolder(ArcadiaDungeon.MOD_ID + "_enemies")
 @PrefixGameTestTemplate(false)
 public final class EnemyRunGameTests {
 

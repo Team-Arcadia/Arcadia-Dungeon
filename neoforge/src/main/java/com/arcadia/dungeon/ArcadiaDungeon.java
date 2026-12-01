@@ -42,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -73,6 +74,10 @@ public final class ArcadiaDungeon {
     private static final GearService GEAR = new GearService(RUNS);
     private static final TalentService TALENTS = new TalentService(RUNS, TALENT_TREES);
     private static final LootService LOOT = new LootService(RUNS, MARKERS, GEAR_BASES, LOOT_TABLES);
+    private static final com.arcadia.dungeon.marker.ChestReveal CHESTS =
+            new com.arcadia.dungeon.marker.ChestReveal(RUNS, MARKERS);
+    private static final com.arcadia.dungeon.gear.ChestLootService CHEST_LOOT =
+            new com.arcadia.dungeon.gear.ChestLootService(RUNS, MARKERS, LOOT, CHESTS);
     private static final EditorService EDITOR = new EditorService(KITS, NET::send);
     private static final DataRegistry<com.arcadia.dungeon.core.economy.Economy> ECONOMIES = GameContent.economies();
     private static final DataRegistry<com.arcadia.dungeon.core.sanctuary.SanctuaryLayout> SANCTUARIES =
@@ -98,6 +103,7 @@ public final class ArcadiaDungeon {
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) ->
                 com.arcadia.dungeon.quest.QuestConfig.onLoad(event));
         ModItems.register(modBus);
+        com.arcadia.dungeon.block.ModBlocks.register(modBus);
         ModEntities.register(modBus);
         ModEnemies.register(modBus);
         com.arcadia.dungeon.sound.ModSounds.register(modBus);
@@ -171,8 +177,15 @@ public final class ArcadiaDungeon {
         CombatEvents.register(NeoForge.EVENT_BUS, COMBAT);
         RUNS.addListener(MARKERS);
         MarkerEvents.register(NeoForge.EVENT_BUS, MARKERS);
+        // Allure et ouverture des coffres marqués, montrées aux joueurs (avant le butin : l'effet de trouvaille suit).
+        RUNS.addListener(CHESTS);
+        CHESTS.use(NET::send);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> CHESTS.clear());
         RUNS.addListener(SKILLS);
         SkillEvents.register(NeoForge.EVENT_BUS, SKILLS);
+        // Coffres : pièces non prises rangées d'office à la fin, avant que le butin de la partie soit arrêté.
+        RUNS.addListener(CHEST_LOOT);
+        CHEST_LOOT.use(NET::send);
         // Butin : la victoire est tirée à la fin, avant l'écran de résultat envoyé par le réseau.
         RUNS.addListener(LOOT);
         // Rouages crédités à la fin, lus ensuite par l'écran de résultat.
@@ -185,7 +198,7 @@ public final class ArcadiaDungeon {
                         QUESTS.onKill(event.getEntity(), event.getSource());
                     }
                 });
-        GearEvents.register(NeoForge.EVENT_BUS, LOOT);
+        GearEvents.register(NeoForge.EVENT_BUS, LOOT, CHEST_LOOT);
         // Après les compétences : le HUD lit leur état du tick.
         RUNS.addListener(HUD);
         RUNS.addListener(NET);
@@ -290,6 +303,15 @@ public final class ArcadiaDungeon {
     }
 
     /** Butin de donjon : tirages et trouvailles. */
+    public static com.arcadia.dungeon.marker.ChestReveal chests() {
+        return CHESTS;
+    }
+
+    /** Butin des coffres de donjon : ouverture, prises, écran de butin. */
+    public static com.arcadia.dungeon.gear.ChestLootService chestLoot() {
+        return CHEST_LOOT;
+    }
+
     public static LootService loot() {
         return LOOT;
     }

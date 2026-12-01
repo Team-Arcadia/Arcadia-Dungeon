@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "neoforge/src/main/resources/assets/arcadia_dungeon"
 ART = ROOT / "art/blockbench"
 NAMESPACE = "arcadia_dungeon"
-SIZE = 32
-CELL = 8
+SIZE = 64
+CELL = 16
 UUID_NS = uuid.UUID("6f1d2a8e-3b7c-4e55-9a10-a7c0de0b1e55")
 
 # ---------------------------------------------------------------- palette et matériaux
@@ -67,57 +67,98 @@ def noise(x, y, seed):
     return ((h ^ (h >> 16)) & 0xFF) / 255.0 - 0.5
 
 
-def bevel(base, x, y, seed, grain=0.05):
-    c = shade(base, noise(x, y, seed) * grain * 2)
+WARM_HI = (0xFF, 0xEC, 0xC4)
+SHADOW = (0x10, 0x0C, 0x14)
+PATINA = (0x3F, 0x8E, 0x7C)
+
+
+def lit(c, f, hi=(255, 255, 255)):
+    return mix(c, hi, f) if f > 0 else mix(c, SHADOW, -f)
+
+
+def bevel(base, x, y, seed, grain=0.05, hi=(255, 255, 255)):
+    """Case de matière : dégradé vertical, grain, biseau clair en haut à gauche, ombre en bas à droite."""
+    t = y / (CELL - 1)
+    c = lit(base, noise(x, y, seed) * grain * 2 + 0.10 - 0.24 * t, hi)
     if x == 0 or y == 0:
-        c = shade(c, 0.22)
+        c = lit(c, 0.20, hi)
     elif x == CELL - 1 or y == CELL - 1:
-        c = shade(c, -0.32)
+        c = lit(c, -0.30, hi)
+    elif x == 1 or y == 1:
+        c = lit(c, 0.07, hi)
+    return c
+
+
+def metal(base, x, y, seed, warm=False, patina=False):
+    """Métal brossé : stries horizontales, reflet en biais, éraflures, vert-de-gris dans le bas."""
+    hi = WARM_HI if warm else (255, 255, 255)
+    c = bevel(lit(base, noise(0, y, seed + 3) * 0.10, hi), x, y, seed, 0.03, hi)
+    d = x - 4 - y * 0.6
+    if abs(d) < 0.7:
+        c = lit(c, 0.20, hi)
+    elif abs(d) < 1.8:
+        c = lit(c, 0.07, hi)
+    if noise(x, y, seed + 9) > 0.44 and 1 < x < CELL - 2:
+        c = lit(c, 0.25, hi)
+    if patina and y > 10 and noise(x // 2, y // 2, seed + 5) > 0.25:
+        c = mix(c, PATINA, 0.3)
     return c
 
 
 def cell_pixel(material, accent, x, y):
-    """Couleur du pixel (x, y) de la case d'un matériau, x et y de 0 à 7."""
+    """Couleur du pixel (x, y) de la case d'un matériau, x et y de 0 à CELL - 1."""
     seed = MATERIALS.index(material) + 1
+    m = CELL - 1
     if material == "ink":
-        return bevel(INK, x, y, seed)
+        return bevel(shade(INK, 0.03 if (x + y) % 2 else -0.03), x, y, seed)
     if material == "ink_light":
-        return bevel(INK_LIGHT, x, y, seed)
+        return bevel(shade(INK_LIGHT, 0.03 if (x + y) % 2 else -0.03), x, y, seed)
     if material == "steel":
-        return bevel(STEEL, x, y, seed, 0.04)
+        return metal(STEEL, x, y, seed)
     if material == "steel_dark":
-        return bevel(STEEL_DARK, x, y, seed, 0.04)
+        return metal(STEEL_DARK, x, y, seed)
     if material == "copper":
-        return bevel(COPPER, x, y, seed, 0.07)
+        return metal(COPPER, x, y, seed, True, True)
     if material == "copper_light":
-        return bevel(COPPER_LIGHT, x, y, seed, 0.05)
+        return metal(COPPER_LIGHT, x, y, seed, True)
     if material == "copper_dark":
-        return bevel(COPPER_DARK, x, y, seed, 0.07)
+        return metal(COPPER_DARK, x, y, seed, True, True)
     if material == "brass":
-        return bevel(BRASS, x, y, seed, 0.06)
+        return metal(BRASS, x, y, seed, True)
     if material == "wood":
-        stripe = 0.10 if (x + (y // 3)) % 3 == 0 else 0.0
-        return bevel(shade(WOOD, -stripe), x, y, seed, 0.04)
+        grain = math.sin(x * 1.3 + math.sin(y * 0.45) * 1.6)
+        c = shade(WOOD, 0.10 * grain - (0.12 if (x * 3 + y // 4) % 7 == 0 else 0))
+        return bevel(c, x, y, seed, 0.04)
     if material == "leather":
-        wrap = -0.25 if (x + y) % 4 == 0 else 0.0
-        return bevel(shade(LEATHER, wrap), x, y, seed, 0.04)
+        band = (x + y) % 5
+        c = shade(LEATHER, -0.30 if band == 0 else 0.10 if band == 2 else 0.0)
+        if band == 1 and (x - y) % 4 == 0:
+            c = mix(c, (0xC8, 0xB0, 0x8A), 0.45)
+        return bevel(c, x, y, seed, 0.05)
     if material == "glass":
-        sheen = 0.18 if x - y in (2, 3) else 0.0
-        return bevel(shade(GLASS, sheen), x, y, seed, 0.03)
+        sheen = 0.25 if 3 <= x - y <= 4 else 0.10 if x - y in (2, 5) else 0.0
+        return bevel(shade(GLASS, sheen + 0.15 * (1 - y / m)), x, y, seed, 0.02)
     if material == "accent":
-        return bevel(accent, x, y, seed, 0.04)
+        return bevel(mix(accent, (255, 255, 255), 0.12 * (1 - y / m)), x, y, seed, 0.04)
     if material == "accent_dark":
         return bevel(shade(accent, -0.45), x, y, seed, 0.04)
     if material == "glow":
-        r = math.hypot(x - 3.5, y - 3.5) / 4.95
-        return mix(mix(accent, (255, 255, 255), 0.78), accent, min(1.0, r ** 1.3))
+        r = math.hypot(x - m / 2, y - m / 2) / (m / 2 * 1.41)
+        c = mix(mix(accent, (255, 255, 255), 0.8), accent, min(1.0, r ** 1.1))
+        if x == y or x == m - y:
+            c = mix(c, (255, 255, 255), 0.25)
+        return c
     if material == "rune":
-        glyph = (x in (2, 5) and 1 <= y <= 6) or (y == 3 and 2 <= x <= 5) or (x, y) in ((3, 1), (4, 6))
+        glyph = ((x in (4, 11) and 2 <= y <= 13) or (y == 7 and 4 <= x <= 11) or (x, y) in ((6, 3), (9, 12))
+                 or (y in (2, 13) and x in (5, 6, 9, 10)))
         return mix(accent, (255, 255, 255), 0.35) if glyph else bevel(INK, x, y, seed)
     if material == "rivet":
-        if 3 <= x <= 4 and 3 <= y <= 4:
-            return mix(accent, (255, 255, 255), 0.5)
-        return bevel(COPPER, x, y, seed, 0.06)
+        r = math.hypot(x - 7.5, y - 7.5)
+        if r < 2.2:
+            return mix(BRASS, (255, 255, 255), 0.6 if x + y < 15 else 0.15)
+        if r < 3.2:
+            return shade(BRASS, -0.35 if x + y > 15 else 0.05)
+        return metal(COPPER, x, y, seed, True)
     raise ValueError(material)
 
 
@@ -197,7 +238,14 @@ def guardian_hammer():
         Cube("rune_left", [2.75, 14.5, 7.25], [3.25, 16.5, 8.75], "glow"),
         Cube("rune_right", [12.75, 14.5, 7.25], [13.25, 16.5, 8.75], "glow"),
         Cube("spike", [7.25, 18.5, 7.25], [8.75, 20.5, 8.75], "copper_light"),
-    ]
+        Cube("band_bottom", [4.25, 12.5, 5.75], [11.75, 13.25, 10.25], "copper_dark"),
+        Cube("shaft_band_a", [7, 8, 7], [9, 8.75, 9], "brass"),
+        Cube("shaft_band_b", [7, 10, 7], [9, 10.75, 9], "brass"),
+        Cube("grip_cap_low", [6.75, -1.25, 6.75], [9.25, -0.75, 9.25], "brass"),
+        Cube("grip_cap_high", [6.75, 4.75, 6.75], [9.25, 5.25, 9.25], "brass"),
+        Cube("spike_collar", [6.75, 18.25, 6.75], [9.25, 19, 9.25], "brass", "y", 45, [8, 18.6, 8]),
+    ] + [Cube(f"head_rivet_{i}", [x, y, z], [x + 1, y + 1, z + 0.4], "rivet")
+         for i, (x, y, z) in enumerate((a, b, c) for a in (4.5, 10.5) for b in (13.5, 16.5) for c in (5.6, 10.0))]
 
 
 def guardian_bulwark():
@@ -221,6 +269,15 @@ def guardian_bulwark():
         Cube("strap_top", [7, 10, 5], [9, 11, 7.5], "steel_dark"),
         Cube("strap_bottom", [7, 5, 5], [9, 6, 7.5], "steel_dark"),
         Cube("handle", [7, 5, 4], [9, 11, 5], "leather"),
+        Cube("band_high_l", [3, 12, 9], [7.4, 12.6, 9.3], "brass"),
+        Cube("band_high_r", [8.6, 12, 9], [13, 12.6, 9.3], "brass"),
+        Cube("band_low_l", [3, 3.4, 9], [7.4, 4, 9.3], "brass"),
+        Cube("band_low_r", [8.6, 3.4, 9], [13, 4, 9.3], "brass"),
+        Cube("horn_l", [2, 19, 7.75], [3.5, 20.5, 8.75], "copper_light"),
+        Cube("horn_r", [12.5, 19, 7.75], [14, 20.5, 8.75], "copper_light"),
+        Cube("rivet_ml", [3.5, 7.5, 9], [4.5, 8.5, 9.4], "rivet"),
+        Cube("rivet_mr", [11.5, 7.5, 9], [12.5, 8.5, 9.4], "rivet"),
+        Cube("boss_ring", [5, 5, 8.9], [11, 11, 9.2], "copper_dark"),
     ]
 
 
@@ -239,6 +296,10 @@ def mage_staff():
         Cube("crystal", [6.75, 16.5, 6.75], [9.25, 22, 9.25], "glow", "y", 45, [8, 19, 8]),
         Cube("crystal_tip", [7.4, 22, 7.4], [8.6, 24, 8.6], "glow", "y", 45, [8, 23, 8]),
         Cube("crystal_base", [7.4, 15.5, 7.4], [8.6, 16.5, 8.6], "accent", "y", 45, [8, 16, 8]),
+        Cube("gear_collar", [6.25, 12, 6.25], [9.75, 13, 9.75], "brass"),
+        Cube("gear_collar_45", [6.25, 12.05, 6.25], [9.75, 12.95, 9.75], "brass", "y", 45, [8, 12.5, 8]),
+        Cube("band_mid", [7, 11, 7], [9, 11.5, 9], "copper"),
+        Cube("grip_cap", [6.85, -0.4, 6.85], [9.15, 0, 9.15], "brass"),
     ]
 
 
@@ -259,6 +320,11 @@ def engineer_wrench():
         Cube("gear_teeth", [6.5, 11.5, 9.05], [9.5, 14.5, 9.45], "brass", "z", 45, [8, 13, 9]),
         Cube("gear_core", [7.5, 12.5, 9.4], [8.5, 13.5, 9.8], "glow"),
         Cube("worm", [11, 12.5, 7.5], [12, 15, 8.5], "copper_dark"),
+        Cube("bolt_l", [5.5, 12.5, 6.6], [6.5, 13.5, 7], "rivet"),
+        Cube("bolt_r", [9.5, 12.5, 6.6], [10.5, 13.5, 7], "rivet"),
+        Cube("pipe", [8.75, 4.5, 7.6], [9.25, 11.5, 8.4], "copper_light"),
+        Cube("pipe_elbow", [8.75, 4, 7.6], [9.5, 4.5, 8.4], "brass"),
+        Cube("grip_cap", [6.85, 4.5, 6.85], [9.15, 5, 9.15], "brass"),
     ]
 
 
@@ -528,7 +594,9 @@ def model_json(name, cubes, display, overrides=None):
             e["rotation"] = {"angle": c.angle, "axis": c.axis, "origin": c.origin}
         if c.glow:
             e["shade"] = False
-        e["faces"] = {f: {"uv": cell_uv(c.material, 0.5), "texture": "#0"} for f in FACES}
+        e["faces"] = {f: {"uv": cell_uv(c.material, 16 / SIZE), "texture": "#0"} for f in FACES}
+        if c.glow:
+            e["neoforge_data"] = {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}
         elements.append(e)
     tex = f"{NAMESPACE}:item/{name}"
     model = {"credit": "Arcadia Dungeon - tools/models/generate_item_models.py",

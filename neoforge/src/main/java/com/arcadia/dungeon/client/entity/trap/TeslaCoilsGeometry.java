@@ -30,23 +30,26 @@ public final class TeslaCoilsGeometry {
         PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(8, 0).addBox(-4F, -3F, -4F, 8F, 3F, 8F)
                 .texOffs(40, 0).addBox(-2F, -9F, -2F, 4F, 6F, 4F)
+                .texOffs(24, 13).addBox(-3F, -5F, -3F, 6F, 1F, 6F)
+                .texOffs(24, 13).addBox(-3F, -8F, -3F, 6F, 1F, 6F)
                 .texOffs(0, 13).addBox(-3F, -11F, -3F, 6F, 2F, 6F)
                 .texOffs(0, 13).addBox(-3F, -14F, -3F, 6F, 2F, 6F)
                 .texOffs(0, 13).addBox(-3F, -17F, -3F, 6F, 2F, 6F)
                 .texOffs(0, 0).addBox(-1F, -20F, -1F, 2F, 11F, 2F)
-                .texOffs(8, 21).addBox(-5F, -2F, 3F, 2F, 1F, 2F),
+                .texOffs(48, 21).addBox(-5F, -2F, 3F, 2F, 1F, 2F)
+                .texOffs(28, 21).addBox(-5.5F, -5F, 2.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_rotor = p_root.addOrReplaceChild("rotor", CubeListBuilder.create()
-                .texOffs(44, 13).addBox(-4F, -1F, -4F, 8F, 2F, 2F)
-                .texOffs(44, 13).addBox(-4F, -1F, 2F, 8F, 2F, 2F)
-                .texOffs(24, 13).addBox(-4F, -1F, -2F, 2F, 2F, 4F)
-                .texOffs(24, 13).addBox(2F, -1F, -2F, 2F, 2F, 4F),
+                .texOffs(8, 21).addBox(-4F, -1F, -4F, 8F, 2F, 2F)
+                .texOffs(8, 21).addBox(-4F, -1F, 2F, 8F, 2F, 2F)
+                .texOffs(48, 13).addBox(-4F, -1F, -2F, 2F, 2F, 4F)
+                .texOffs(48, 13).addBox(2F, -1F, -2F, 2F, 2F, 4F),
                 PartPose.offsetAndRotation(0.0F, -21F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
-                .texOffs(36, 13).addBox(-1F, -2F, -1F, 2F, 3F, 2F),
+                .texOffs(0, 21).addBox(-1F, -2F, -1F, 2F, 3F, 2F),
                 PartPose.offsetAndRotation(0.0F, -21F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(0, 21).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(40, 21).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(-4F, -2F, 4F, 0.0F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }

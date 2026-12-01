@@ -164,6 +164,28 @@ public abstract class EnemyEntity extends Monster {
         return this.cooldowns[slot - 1] <= 0;
     }
 
+    /** Ticks avant que l'attaque {@code slot} soit de nouveau prête (tests). */
+    public final int cooldownLeft(int slot) {
+        return slot < 1 || slot > this.cooldowns.length ? 0 : this.cooldowns[slot - 1];
+    }
+
+    /** Met l'attaque {@code slot} en recharge pour {@code ticks} ticks (tests). */
+    public final void cooldown(int slot, int ticks) {
+        if (slot >= 1 && slot <= this.cooldowns.length) {
+            this.cooldowns[slot - 1] = Math.max(0, ticks);
+        }
+    }
+
+    /** Ce que l'IA lancerait contre cette cible hors attaque en cours, 0 : rien (tests : déclenchement). */
+    public final int decide(LivingEntity target) {
+        return !busy() && target != null ? choose(target, Math.sqrt(distanceToSqr(target))) : 0;
+    }
+
+    /** Vrai si l'ennemi a été frappé par une créature dans les {@code ticks} derniers ticks. */
+    protected final boolean hurtWithin(int ticks) {
+        return getLastHurtByMob() != null && this.tickCount - getLastHurtByMobTimestamp() < ticks;
+    }
+
     public final boolean busy() {
         return this.attack != null;
     }

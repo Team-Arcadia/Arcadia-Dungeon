@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.gametest;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.block.DungeonChestBlock;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.generation.PlacedPiece;
 import com.arcadia.dungeon.core.grid.Cell;
@@ -28,12 +29,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LeverBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -270,25 +271,31 @@ public final class MarkerGameTests {
 
     // ---------------------------------------------------------------- coffres et repos
 
-    /** Coffre rempli au début : par sa liste d'objets, ou par sa table de butin dans un coffre posé exprès. */
+    /**
+     * Coffre marqué au début : le coffre vanilla de la structure devient un coffre du mod (même orientation), un coffre
+     * est posé s'il manque ; chaque joueur tire ses objets à l'ouverture (liste copiée, ou table de butin).
+     */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "markers")
     public static void chestsAreFilledAtStart(GameTestHelper helper) {
         MarkerBench bench = new MarkerBench(helper, 6);
-        bench.set(3, 5, 3, Blocks.CHEST.defaultBlockState());
+        bench.set(3, 5, 3, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
         MarkerRuntime runtime = bench.build("""
                 [{ "id": "listed", "type": "chest", "pos": [3, 5, 3],
                    "params": { "items": [ { "item": "minecraft:bread", "count": 5 }, { "item": "minecraft:emerald", "count": 2 } ] } },
                  { "id": "looted", "type": "chest", "pos": [9, 5, 9], "facing": "west",
                    "params": { "loot_table": "minecraft:chests/simple_dungeon" } }]""");
-        helper.assertTrue(bench.level.getBlockEntity(bench.at(3, 5, 3)) instanceof ChestBlockEntity listed
-                        && listed.getItem(0).is(Items.BREAD) && listed.getItem(0).getCount() == 5
-                        && listed.getItem(1).is(Items.EMERALD) && listed.getItem(1).getCount() == 2,
-                "coffre à liste mal rempli");
+        BlockState converted = bench.state(3, 5, 3);
+        helper.assertTrue(converted.getBlock() instanceof DungeonChestBlock
+                && converted.getValue(DungeonChestBlock.FACING) == Direction.EAST, "coffre vanilla non converti");
+        List<ItemStack> listed = runtime.mechanism(0, "listed", ChestMarker.class).orElseThrow()
+                .rollItems(bench.level, 7, null);
+        helper.assertTrue(listed.size() == 2 && listed.get(0).is(Items.BREAD) && listed.get(0).getCount() == 5
+                && listed.get(1).is(Items.EMERALD) && listed.get(1).getCount() == 2, "objets de la liste : " + listed);
         BlockState placed = bench.state(9, 5, 9);
-        helper.assertTrue(placed.is(Blocks.CHEST) && placed.getValue(ChestBlock.FACING) == Direction.WEST, "coffre non posé");
-        helper.assertTrue(bench.level.getBlockEntity(bench.at(9, 5, 9)) instanceof ChestBlockEntity looted && !looted.isEmpty()
-                        && looted.getLootTable() == null, "table de butin non tirée");
-        helper.assertTrue(runtime.mechanism(0, "looted", ChestMarker.class).orElseThrow().isFilled(), "coffre non marqué rempli");
+        helper.assertTrue(placed.getBlock() instanceof DungeonChestBlock
+                && placed.getValue(DungeonChestBlock.FACING) == Direction.WEST, "coffre non posé");
+        ChestMarker looted = runtime.mechanism(0, "looted", ChestMarker.class).orElseThrow();
+        helper.assertTrue(looted.isFilled() && !looted.rollItems(bench.level, 7, null).isEmpty(), "table non tirée");
         bench.release();
         helper.succeed();
     }

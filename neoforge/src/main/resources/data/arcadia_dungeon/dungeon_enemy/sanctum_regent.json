@@ -51,6 +51,24 @@
       "range": 48,
       "radius": 2.5,
       "damage": 0.5
+    },
+    {
+      "id": "leap",
+      "windup_ticks": 22,
+      "recover_ticks": 30,
+      "cooldown_ticks": 160,
+      "range": 18,
+      "radius": 3.5,
+      "damage": 1.3
+    },
+    {
+      "id": "cross",
+      "windup_ticks": 20,
+      "recover_ticks": 30,
+      "cooldown_ticks": 140,
+      "range": 7,
+      "radius": 0.9,
+      "damage": 0.9
     }
   ]
 }

@@ -71,19 +71,19 @@ final class Scenarios {
     static List<Scenario> build(String filter) {
         List<Scenario> all = new ArrayList<>(List.of(world(), EditorScenarios.mode(), EditorScenarios.markers(), EditorScenarios.pieces(),
                 EditorScenarios.save(), EditorScenarios.leave(),
-                SanctumScenario.build(), EnemyScenario.build(), GearScenario.build(),
+                SanctumScenario.build(), EnemyScenario.build(), EnemyMovesScenario.build(), GearScenario.build(),
                 TalentScenario.build(), SanctuaryScenario.build(), StaffScenario.build(),
                 DialogueScenario.build(), QuestScenario.build(), AdminScenario.build(), HunterScenario.build(),
                 SpellScenario.build(), TrapScenario.build(), TrapDungeonScenario.build(), MistScenario.build(),
-                HallScenario.build()));
+                HallScenario.build(), ChestScenario.build(), VitrineScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
         List<String> want = Arrays.stream(filter.split(",")).map(String::trim).toList();
         // le monde sert à tous ; l'entrée dans le mode, aux scénarios de l'éditeur (la visite du sanctum s'en passe)
-        boolean editor = want.stream().anyMatch(w -> !w.equals("sanctum") && !w.equals("enemies") && !w.equals("gear")
+        boolean editor = want.stream().anyMatch(w -> !w.equals("sanctum") && !w.equals("enemies") && !w.equals("enemymoves") && !w.equals("gear")
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
-                && !w.equals("hunter") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("hall"));
+                && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }

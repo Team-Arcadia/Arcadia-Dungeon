@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "14";
+    public static final String VERSION = "15";
 
     private Network() {}
 
@@ -83,6 +83,14 @@ public final class Network {
                             com.arcadia.dungeon.ArcadiaDungeon.admin().onCheat(player, message);
                         }
                     });
+            registrar.playToServer(ChestLootAction.TYPE, ChestLootAction.CODEC,
+                    (ChestLootAction message, IPayloadContext context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.ArcadiaDungeon.chestLoot().onAction(player, message);
+                        }
+                    });
+            registrar.playToClient(ChestLootState.TYPE, ChestLootState.CODEC,
+                    (message, context) -> ClientSink.get().chestLoot(message));
             registrar.playToServer(AbandonRun.TYPE, AbandonRun.CODEC,
                     serverSide(server, (net, player) -> net.onAbandon(player)));
             registrar.playToServer(EditorRequest.TYPE, EditorRequest.CODEC,

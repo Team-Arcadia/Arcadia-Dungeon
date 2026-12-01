@@ -17,20 +17,25 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Trait d'un ennemi (carreau du tireur, braise du boss) : vol droit sans gravité, touche le premier joueur que son
- * lanceur peut frapper, s'éteint contre un bloc ou au bout de {@value #MAX_AGE} ticks. Jamais sauvegardé ni invocable ;
- * le client le dessine avec le moteur d'effets.
+ * Trait d'un ennemi (carreau du tireur, braise du boss, orbe guidé de l'arcaniste) : vol sans gravité, droit ou
+ * infléchi vers sa cible d'un angle borné par tick (on le sème en se déplaçant), touche le premier joueur que son
+ * lanceur peut frapper, s'éteint contre un bloc ou au bout de {@value #MAX_AGE} ticks ({@value #SEEKER_AGE} pour l'orbe
+ * guidé). Jamais sauvegardé ni invocable ; le client le dessine avec le moteur d'effets.
  */
 public final class BoltEntity extends Projectile {
 
     public static final int COPPER = 0;
     public static final int FLAME = 1;
+    public static final int ARCANE = 2;
     public static final int MAX_AGE = 60;
+    public static final int SEEKER_AGE = 80;
 
     private static final EntityDataAccessor<Byte> STYLE =
             SynchedEntityData.defineId(BoltEntity.class, EntityDataSerializers.BYTE);
 
     private float damage;
+    private Entity seek;
+    private double turn;
 
     public BoltEntity(EntityType<? extends BoltEntity> type, Level level) {
         super(type, level);
@@ -46,7 +51,7 @@ public final class BoltEntity extends Projectile {
                float damage, int style) {
         setOwner(owner);
         this.damage = damage;
-        this.entityData.set(STYLE, (byte) (style == FLAME ? FLAME : COPPER));
+        this.entityData.set(STYLE, (byte) (style == FLAME || style == ARCANE ? style : COPPER));
         setPos(x, y, z);
         Vec3 direction = new Vec3(tx - x, ty - y, tz - z);
         if (direction.lengthSqr() < 1e-6) {
@@ -58,6 +63,12 @@ public final class BoltEntity extends Projectile {
         setXRot((float) (Math.atan2(m.y, m.horizontalDistance()) * 57.29577951308232));
         this.yRotO = getYRot();
         this.xRotO = getXRot();
+    }
+
+    /** Infléchit le vol vers {@code target} de {@code turn} au plus par tick (part de la vitesse). */
+    void seek(Entity target, double turn) {
+        this.seek = target;
+        this.turn = turn;
     }
 
     public int style() {
@@ -75,13 +86,37 @@ public final class BoltEntity extends Projectile {
                     return;
                 }
             }
-            if (this.tickCount > MAX_AGE) {
+            if (this.tickCount > (this.seek != null ? SEEKER_AGE : MAX_AGE)) {
                 discard();
                 return;
             }
+            steer();
         }
         Vec3 m = getDeltaMovement();
         setPos(getX() + m.x, getY() + m.y, getZ() + m.z);
+    }
+
+    private void steer() {
+        if (this.seek == null) {
+            return;
+        }
+        if (!this.seek.isAlive() || this.seek.level() != level()) {
+            this.seek = null;
+            return;
+        }
+        Vec3 m = getDeltaMovement();
+        double speed = m.length();
+        double tx = this.seek.getX() - getX();
+        double ty = this.seek.getY() + this.seek.getBbHeight() * 0.55 - getY();
+        double tz = this.seek.getZ() - getZ();
+        double length = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        if (length < 1e-3 || speed < 1e-4) {
+            return;
+        }
+        double k = this.turn * speed / length;
+        Vec3 next = new Vec3(m.x + tx * k, m.y + ty * k, m.z + tz * k).normalize().scale(speed);
+        setDeltaMovement(next);
+        this.hurtMarked = true;
     }
 
     @Override

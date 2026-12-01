@@ -122,12 +122,12 @@ Le kit entier est refusé, avec la pièce, le marqueur et la raison dans le jour
 |---|---|---|---|
 | `mob_spawn` | point | - | `group` : type de mob imposé à ce point (celui tiré pour la salle) ; `weight` 1 à 100 (1) |
 | `boss_spawn` | point | - | aucun |
-| `chest` | point | horizontal, facultatif | `loot_table` : table de butin, ou `items` : `[{ "item", "count" }]` (27 au plus, 1 à 64) |
+| `chest` | point | horizontal, facultatif | `loot_table` : table de butin, ou `items` : `[{ "item", "count" }]` (27 au plus, 1 à 64) ; `style` (facultatif) : allure du coffre, `auto` (défaut), `common`, `rare`, `epic`, `legendary`, `boss` (voir BUTIN.md) |
 | `rest_point` | point | - | `radius` 1 à 16 (4), `heal` 0 à 40 PV (2), `interval_seconds` (2), `safe` (true) |
 
 - `mob_spawn` remplace les points `wave_spawns` : une pièce qui en a est une salle de combat. Le poids répète le point : le i-ème mob va au i-ème point de la liste ainsi répétée (avec `a` de poids 1 et `b` de poids 2 : `a`, `b`, `b`, `a`…).
 - `boss_spawn` remplace `boss_spawns`.
-- `chest` : le coffre de la structure est vidé puis rempli au début de la partie (tirage selon la seed de la partie et la position) ; sans coffre à cet endroit, un coffre est posé.
+- `chest` : au début de la partie, ce qui est à cet endroit (coffre vanilla de la structure, vidé, ou rien) devient le coffre de donjon du mod `arcadia_dungeon:dungeon_chest`, orienté comme le coffre remplacé ou comme le marqueur, à l'allure choisie par `style`. Les objets du marqueur (`loot_table` ou `items`) sont tirés pour chaque joueur à sa première ouverture (graine : seed de la partie, position, joueur), avec son butin d'équipement, et montrés par l'écran de butin (BUTIN.md). Un coffre vanilla reste accepté dans les structures (anciens kits) : il est converti.
 - `rest_point` : à chaque battement, soigne les joueurs à moins de `radius` blocs ; `safe` repousse les mobs de la partie qui s'approchent.
 
 ### Pièges

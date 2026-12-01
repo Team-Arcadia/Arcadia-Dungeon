@@ -25,7 +25,6 @@ import com.arcadia.dungeon.net.GearState;
 import com.arcadia.dungeon.net.NetServer;
 import com.arcadia.dungeon.net.NetServer.NetAnswer;
 import com.arcadia.dungeon.net.RunResultPayload;
-import com.arcadia.dungeon.net.SkillFx;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunManager;
 import com.arcadia.dungeon.run.RunSite;
@@ -81,7 +80,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class GearGameTests {
 
     private static final BlockPos BASE = new BlockPos(1_000_000, 64, 1_000_000 + 200 * InstanceSlots.SPACING);
-    private static final String DUNGEON = "arcadia_dungeon:test";
+    static final String DUNGEON = "arcadia_dungeon:test";
     static final String GUARDIAN = "arcadia_dungeon:guardian";
     private static final String MAGE = "arcadia_dungeon:mage";
     private static final String PENDING = ArcadiaDungeon.MOD_ID + ":pending_snapshot";
@@ -146,7 +145,7 @@ public final class GearGameTests {
                 .thenSucceed();
     }
 
-    /** Coffre marqué : un butin personnel à la première ouverture, rien à la seconde ; effet et état envoyés. */
+    /** Coffre marqué : un butin personnel tiré à la première ouverture, rien à la seconde ; pris : état envoyé. */
     @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "gear")
     public static void chestGivesPersonalLootOnce(GameTestHelper helper) {
         Fixture f = start(helper, "treasure");
@@ -154,15 +153,14 @@ public final class GearGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(f.inside(), "pas encore dans le donjon"))
                 .thenExecute(() -> {
                     BlockPos chest = f.chest();
+                    ChestGameTests.reach(f.player, chest);
                     click(f.player, chest);
                     click(f.player, chest);
+                    ChestGameTests.takeAll(f.player, chest);
                     List<GearPiece> expected = roll(table(LootSource.CHEST), GearRoller.seed(f.run().run().seed(),
                             LootSource.CHEST, chest.asLong(), f.player.getUUID()), GUARDIAN);
                     helper.assertTrue(expected.size() == 1, "le coffre donne une pièce");
                     assertSame(helper, expected, bag(f.player).pieces(), "butin du coffre");
-                    SkillFx fx = last(f.player, SkillFx.class);
-                    helper.assertTrue(fx != null && fx.effectId().equals(NetServer.LOOT_FX)
-                            && fx.phase() == expected.getFirst().rarity().ordinal(), "effet de butin absent : " + fx);
                     GearState state = last(f.player, GearState.class);
                     helper.assertTrue(state != null && state.pieces().size() == 1 && !state.editable(),
                             "état d'équipement non envoyé ou modifiable en donjon");
@@ -236,7 +234,9 @@ public final class GearGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(f.inside(), "pas encore dans le donjon"))
                 .thenExecute(() -> {
+                    ChestGameTests.reach(f.player, f.chest());
                     click(f.player, f.chest());
+                    ChestGameTests.takeAll(f.player, f.chest());
                     List<GearPiece> found = bag(f.player).pieces();
                     helper.assertTrue(found.size() == 1, "aucun butin avant la déconnexion");
                     f.runs.onLogout(f.player);
@@ -396,7 +396,7 @@ public final class GearGameTests {
         return new Fixture(runs, player, new AtomicReference<>());
     }
 
-    private static RunManager runs(GameTestHelper helper) {
+    static RunManager runs(GameTestHelper helper) {
         RunManager runs = ArcadiaDungeon.runs();
         runs.useSite(RunSite.fixed(helper.getLevel(), BASE));
         runs.setCountdownTicks(0);
@@ -405,7 +405,7 @@ public final class GearGameTests {
         return runs;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, RunManager runs) {
+    static ServerPlayer player(GameTestHelper helper, RunManager runs) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "ad_g" + NAMES.incrementAndGet()));
         runs.trackPlayer(player);
@@ -451,6 +451,11 @@ public final class GearGameTests {
     static void click(ServerPlayer player, BlockPos pos) {
         NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
+    }
+
+    /** Messages envoyés au joueur depuis le début de sa partie de test. */
+    static List<CustomPacketPayload> sent(ServerPlayer player) {
+        return SENT.getOrDefault(player.getUUID(), List.of());
     }
 
     private static <T> T last(ServerPlayer player, Class<T> type) {

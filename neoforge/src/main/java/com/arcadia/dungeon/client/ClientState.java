@@ -152,9 +152,16 @@ public final class ClientState implements ClientSink {
     }
 
     @Override
+    public void chestLoot(com.arcadia.dungeon.net.ChestLootState state) {
+        com.arcadia.dungeon.client.chest.ChestLootClient.receive(state);
+    }
+
+    @Override
     public void skillFx(SkillFx fx) {
         com.arcadia.dungeon.client.anim.PlayerPoses.onFx(fx);
-        FxEngine.receive(fx);
+        if (com.arcadia.dungeon.client.chest.ChestClient.receive(fx)) {
+            FxEngine.receive(fx);
+        }
     }
 
     @Override

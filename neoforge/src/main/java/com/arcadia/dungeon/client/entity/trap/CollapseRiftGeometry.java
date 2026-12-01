@@ -29,31 +29,35 @@ public final class CollapseRiftGeometry {
                 PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(26, 0).addBox(-4F, -1F, -4F, 8F, 1F, 8F)
-                .texOffs(20, 21).addBox(-1F, -1F, -7F, 2F, 1F, 3F)
-                .texOffs(20, 21).addBox(-1F, -1F, 4F, 2F, 1F, 3F)
-                .texOffs(38, 21).addBox(-7F, -1F, -1F, 3F, 1F, 2F)
-                .texOffs(38, 21).addBox(4F, -1F, -1F, 3F, 1F, 2F)
-                .texOffs(16, 13).addBox(-3F, -2F, -3F, 6F, 1F, 6F)
-                .texOffs(0, 21).addBox(-3F, -7F, -3F, 1F, 5F, 1F)
-                .texOffs(0, 21).addBox(2F, -7F, 2F, 1F, 5F, 1F)
-                .texOffs(4, 21).addBox(-2F, -8F, -2F, 4F, 1F, 4F),
+                .texOffs(28, 20).addBox(-1F, -1F, -7F, 2F, 1F, 3F)
+                .texOffs(28, 20).addBox(-1F, -1F, 4F, 2F, 1F, 3F)
+                .texOffs(46, 20).addBox(-7F, -1F, -1F, 3F, 1F, 2F)
+                .texOffs(46, 20).addBox(4F, -1F, -1F, 3F, 1F, 2F)
+                .texOffs(0, 13).addBox(-3F, -2F, -3F, 6F, 1F, 6F)
+                .texOffs(60, 13).addBox(-3F, -7F, -3F, 1F, 5F, 1F)
+                .texOffs(60, 13).addBox(2F, -7F, 2F, 1F, 5F, 1F)
+                .texOffs(60, 13).addBox(2F, -7F, -3F, 1F, 5F, 1F)
+                .texOffs(60, 13).addBox(-3F, -7F, 2F, 1F, 5F, 1F)
+                .texOffs(0, 20).addBox(-2F, -8F, -2F, 4F, 1F, 4F)
+                .texOffs(26, 25).addBox(-0.5F, -9F, -0.5F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_crack_glow = p_body.addOrReplaceChild("crack_glow", CubeListBuilder.create()
-                .texOffs(0, 27).addBox(-6F, -1F, -1F, 12F, 1F, 1F)
+                .texOffs(0, 25).addBox(-6F, -1F, -1F, 12F, 1F, 1F)
                 .texOffs(0, 0).addBox(-1F, -1F, -6F, 1F, 1F, 12F),
                 PartPose.offsetAndRotation(0.0F, -1F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
-                .texOffs(0, 13).addBox(-2F, -2F, -2F, 4F, 4F, 4F)
-                .texOffs(48, 21).addBox(-1F, -3F, -1F, 2F, 1F, 2F),
-                PartPose.offsetAndRotation(0.0F, -4F, 0.0F, 0.0F, 0.0F, 0.0F));
+                .texOffs(48, 13).addBox(-1.5F, -1.5F, -1.5F, 3F, 3F, 3F)
+                .texOffs(30, 25).addBox(-0.5F, -2.5F, -0.5F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0.0F, -4F, 0.0F, 0.0F, -0.7854F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(30, 21).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(38, 20).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(0.0F, -8F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_rotor = p_root.addOrReplaceChild("rotor", CubeListBuilder.create()
-                .texOffs(40, 13).addBox(-3F, 0.0F, -3F, 6F, 1F, 6F),
+                .texOffs(24, 13).addBox(-3F, 0.0F, -3F, 6F, 1F, 6F),
                 PartPose.offsetAndRotation(0.0F, -7F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_lamp_mount = p_root.addOrReplaceChild("lamp_mount", CubeListBuilder.create()
-                .texOffs(56, 21).addBox(-1F, -8F, -1F, 2F, 1F, 2F),
+                .texOffs(56, 20).addBox(-1F, -8F, -1F, 2F, 1F, 2F)
+                .texOffs(16, 20).addBox(-1.5F, -11F, -1.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }

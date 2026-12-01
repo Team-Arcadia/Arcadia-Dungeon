@@ -266,21 +266,30 @@ def human_face(c, skin, iris, hair, expr, frame, cx=32, eye_y=26, mouth_y=35, br
 # ---------------------------------------------------------------- personnages
 
 def dungeon_master(expr, frame):
-    """Vieux sage : capuche bleue, bandeau de laiton à gemme, barbe blanche, monocle lumineux, mante de cuivre."""
+    """Vieux sage : capuche bleue à liseré d'or, cercle de laiton, sourcils broussailleux, barbe blanche, monocle
+    lumineux, mante de cuivre sombre rivetée, étole violette brodée de runes (comme le modèle npc_shapes.dungeon_master)."""
     c = Canvas()
     skin = (0xC8, 0x94, 0x74)
-    blue = (0x2E, 0x46, 0x86)
+    blue = (0x2A, 0x40, 0x7A)
+    violet = (0x46, 0x2C, 0x70)
     beard = (0xD6, 0xD2, 0xC8)
     c.paint(union(ellipse(32, 25, 18, 19), rect(14, 25, 50, 50)), ramp(blue))  # capuche
     c.paint(ellipse(32, 25, 13.5, 16), ramp(mix(blue, INK, 0.55)), outline=False, flat=True)  # creux de la capuche
     c.paint(ellipse(32, 68, 31, 22), ramp(blue))  # robe
-    c.paint(poly([(6, 64), (12, 50), (32, 46), (52, 50), (58, 64)]), ramp(COPPER))  # mante
-    for x in (14, 22, 42, 50):
-        c.set(x, 55 if x in (14, 50) else 51, ramp(BRASS)[4])
+    c.paint(poly([(6, 64), (12, 50), (32, 46), (52, 50), (58, 64)]), ramp(COPPER_DARK, 1.2))  # mante
+    for x in (10, 16, 48, 54):
+        c.set(x, 57 if x in (10, 54) else 53, ramp(BRASS)[4])
+    for x0 in (20, 40):  # étole violette, runes claires
+        c.paint(rect(x0, 47, x0 + 4, 64), ramp(violet))
+        for y in range(51, 64, 4):
+            c.set(x0 + 2, y, (0xB4, 0x7C, 0xFF))
     c.paint(rect(28, 36, 37, 47), ramp(skin), bias=-0.15)  # cou
     c.paint(face_shape(32, 27, 10.5, 12.5, 2.2), ramp(skin))
     c.paint(union(rect(20, 18, 23, 38), rect(41, 18, 44, 38)), ramp(beard), bias=0.05)  # mèches
     human_face(c, skin, (0x7F, 0xB8, 0xFF), beard, expr, frame, mouth=False)
+    bt = ramp(beard)
+    for x in (21, 22, 41, 42):  # sourcils broussailleux qui débordent
+        c.set(x, 21 + (expr == "angry" and x in (22, 41)), bt[3])
     st = ramp(skin)
     for x in (24, 25, 39, 40):  # rides
         c.set(x, 30, st[1])
@@ -303,9 +312,16 @@ def dungeon_master(expr, frame):
     if expr == "happy":
         c.set(29, 36, bt[0])
         c.set(35, 36, bt[0])
-    # bandeau et gemme
+    # liseré d'or de la capuche, cercle de laiton riveté
+    gold = ramp((0xE8, 0xC0, 0x5C))
+    for x in range(15, 50):
+        y = round(25 - math.sqrt(max(0.0, 1 - ((x + 0.5 - 32) / 17.5) ** 2)) * 18.5)
+        if 6 <= y < 30:
+            c.set(x, y, gold[3] if x < 32 else gold[2])
+            c.set(x, y + 1, gold[1])
     c.paint(lambda x, y: 16 <= y - 0.012 * (x - 32) ** 2 < 18.2 and 20 <= x < 44, ramp(BRASS), soft=0)
-    c.stamp(30, 14, [".k.k.", "kbBbk", ".kbk.", "..k.."], {"k": INK, "b": BLUE_GLOW, "B": (0xE6, 0xF2, 0xFF)})
+    for x in (24, 32, 40):
+        c.set(x, 17, ramp(BRASS)[4])
     # monocle (œil gauche de l'image)
     ring = lambda x, y: 2.6 <= math.hypot(x - 25.5, y - 26.5) <= 3.7
     for y in range(20, 33):
@@ -322,24 +338,28 @@ def dungeon_master(expr, frame):
 
 
 def class_master(expr, frame):
-    """Maître d'armes : cheveux sombres, bandeau de laiton, cicatrice, armure d'acier, épaulières et col sarcelle."""
+    """Maître d'armes : chignon cerclé d'or, bandeau sarcelle, cicatrice, armure d'acier, plastron et épaulières de
+    laiton, col sarcelle, quatre gemmes de classe (comme le modèle npc_shapes.class_master)."""
     c = Canvas()
     skin = (0xBE, 0x88, 0x68)
     hair = (0x33, 0x29, 0x26)
     teal = (0x1F, 0x6A, 0x6A)
     c.paint(ellipse(32, 64, 29, 19), ramp(STEEL_DARK))  # armure
-    c.paint(poly([(23, 49), (41, 49), (39, 64), (25, 64)]), ramp(METAL, 0.7))  # plastron
-    c.set(32, 56, ramp(METAL, 0.7)[4])
+    c.paint(poly([(23, 49), (41, 49), (39, 64), (25, 64)]), ramp(BRASS, 0.8))  # plastron
+    for x, y in ((25, 51), (39, 51), (26, 62), (38, 62)):
+        c.set(x, y, ramp(BRASS)[4])
+    for x, y, g in ((28, 54, GOLD_GLOW), (34, 54, BLUE_GLOW), (28, 58, GREEN_GLOW), (34, 58, (0xFF, 0x7A, 0x6B))):
+        c.stamp(x, y, [".k.", "kgk", ".k."], {"k": INK, "g": g})
     for px in (11, 53):  # épaulières en lames
-        c.paint(ellipse(px, 53, 9.5, 7.5), ramp(METAL, 0.7))
-        c.paint(ellipse(px, 57, 9.5, 5.5), ramp(STEEL_DARK))
+        c.paint(ellipse(px, 53, 9.5, 7.5), ramp(BRASS, 0.8))
+        c.paint(ellipse(px, 50, 6.5, 3), ramp((0xD8, 0x96, 0x5A)))
+        c.paint(ellipse(px, 57, 9.5, 5.5), ramp(COPPER))
         c.set(px - 4, 50, ramp(METAL, 0.7)[4])
         c.set(px + 4, 50, ramp(METAL, 0.7)[4])
     c.paint(rect(27, 35, 38, 46), ramp(skin), bias=-0.15)  # cou
     c.paint(poly([(20, 43), (32, 48), (44, 43), (46, 48), (32, 53), (18, 48)]), ramp(teal))  # col
-    c.stamp(25, 47, ["kgk"], {"k": INK, "g": GOLD_GLOW})
-    c.stamp(31, 49, ["kbk"], {"k": INK, "b": BLUE_GLOW})
-    c.stamp(37, 47, ["kgk"], {"k": INK, "g": GREEN_GLOW})
+    c.paint(ellipse(32, 8, 3.5, 3.5), ramp(hair))  # chignon
+    c.paint(rect(28, 10, 36, 12), ramp((0xE8, 0xC0, 0x5C)), soft=0)
     c.paint(ellipse(32, 21, 12.5, 11), ramp(hair))  # cheveux derrière
     c.paint(ellipse(20.5, 28, 2.2, 3.2), ramp(skin))  # oreilles
     c.paint(ellipse(43.5, 28, 2.2, 3.2), ramp(skin))
@@ -351,7 +371,8 @@ def class_master(expr, frame):
                 c.set(x, y, mix(st[1], ramp(hair)[1], 0.35))
     c.paint(lambda x, y: ellipse(32, 19, 12, 7.5)(x, y) and y < 22 - 0.9 * math.cos((x - 32) / 3.0), ramp(hair))
     c.paint(union(rect(21, 20, 23, 30), rect(41, 20, 43, 30)), ramp(hair))  # favoris
-    c.paint(lambda x, y: 18.5 <= y - 0.01 * (x - 32) ** 2 < 20.5 and 21 <= x < 43, ramp(BRASS), soft=0)
+    c.paint(lambda x, y: 18.5 <= y - 0.01 * (x - 32) ** 2 < 20.5 and 21 <= x < 43, ramp(teal), soft=0)
+    c.paint(poly([(42, 19), (47, 23), (46, 30), (44, 24)]), ramp(teal))  # pan du bandeau
     human_face(c, skin, (0x3E, 0xA8, 0x96), hair, expr, frame)
     for i in range(5):  # cicatrice
         c.set(38 + i // 2, 29 + i, st[4])
@@ -359,18 +380,21 @@ def class_master(expr, frame):
 
 
 def merchant(expr, frame):
-    """Marchand jovial : grand chapeau de cuir à bande de laiton, barbe sombre, joues rouges, foulard sarcelle."""
+    """Marchand jovial : chapeau de cuir à bande de laiton, lunettes de cristal et plume rouge, barbe sombre et
+    moustache, joues rouges, gilet de cuir sur chemise bordeaux, hotte au rouleau sarcelle (npc_shapes.merchant)."""
     c = Canvas()
     skin = (0xC6, 0x8A, 0x66)
     hair = (0x3A, 0x2A, 0x24)
     wine = (0x74, 0x2A, 0x38)
+    c.paint(ellipse(32, 52, 30, 6), ramp((0x1F, 0x5C, 0x5E)))  # rouleau de la hotte, derrière les épaules
     c.paint(ellipse(32, 67, 31, 22), ramp(wine))
+    c.paint(poly([(8, 56), (18, 48), (27, 52), (27, 64), (6, 64)]), ramp(LEATHER))  # gilet
+    c.paint(poly([(56, 56), (46, 48), (37, 52), (37, 64), (58, 64)]), ramp(LEATHER))
     c.paint(poly([(12, 50), (17, 47), (44, 64), (37, 64)]), ramp(LEATHER))  # bretelle
     c.paint(poly([(52, 50), (47, 47), (20, 64), (27, 64)]), ramp(LEATHER))
     c.stamp(29, 55, ["kkkkk", "kbBbk", "kb.bk", "kbbbk", "kkkkk"], {"k": INK, "b": BRASS, "B": ramp(BRASS)[4]})
     c.paint(rect(27, 36, 38, 47), ramp(skin), bias=-0.15)
-    c.paint(poly([(22, 43), (32, 47), (42, 43), (44, 47), (36, 51), (32, 56), (28, 51), (20, 47)]),
-            ramp((0x2A, 0x7A, 0x70)))  # foulard
+    c.paint(poly([(22, 44), (32, 48), (42, 44), (43, 47), (32, 52), (21, 47)]), ramp(wine))  # col de chemise
     c.paint(face_shape(32, 28, 11.5, 12, 2.0), ramp(skin))
     c.paint(ellipse(20.5, 29, 2.2, 3.2), ramp(skin))  # oreilles
     c.paint(ellipse(43.5, 29, 2.2, 3.2), ramp(skin))
@@ -395,6 +419,12 @@ def merchant(expr, frame):
     c.paint(rect(21, 11, 43, 14), ramp(BRASS), soft=0)
     c.stamp(30, 10, ["kkkkk", "kB.Bk", "kkkkk"], {"k": INK, "B": ramp(BRASS)[4]})
     c.paint(ellipse(32, 16, 28, 4.6), ramp(LEATHER), light=(-0.3, -0.95))
+    glass = (0x8C, 0xD8, 0xE8)
+    for gx in (25, 35):  # lunettes de cristal sur la bande
+        c.paint(ellipse(gx + 0.5, 11.5, 3.4, 3.4), ramp(BRASS))
+        c.paint(ellipse(gx + 0.5, 11.5, 2.2, 2.2), ramp(glass), outline=False)
+        c.set(gx - 1, 10, (0xF0, 0xFC, 0xFF))
+    c.paint(poly([(42, 12), (47, -2), (50, 0), (45, 13)]), ramp((0x9A, 0x2A, 0x2A)))  # plume
     return c
 
 

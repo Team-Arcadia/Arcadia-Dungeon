@@ -31,26 +31,32 @@ public final class SteamVentsGeometry {
                 .texOffs(0, 0).addBox(-3F, -8F, 1F, 9F, 8F, 6F)
                 .texOffs(0, 14).addBox(-4F, -5F, 0.0F, 11F, 2F, 8F)
                 .texOffs(30, 0).addBox(-1F, -2F, -8F, 2F, 2F, 9F)
-                .texOffs(8, 29).addBox(3F, -11F, 2F, 2F, 2F, 1F)
+                .texOffs(48, 24).addBox(2.5F, -11F, 1.5F, 3F, 3F, 1F)
+                .texOffs(50, 14).addBox(-2F, -12F, 4F, 2F, 4F, 2F)
+                .texOffs(16, 24).addBox(-2.5F, -13F, 3.5F, 3F, 1F, 3F)
                 .texOffs(0, 24).addBox(-7F, -2F, 1F, 4F, 1F, 4F)
-                .texOffs(24, 24).addBox(-7F, -5F, 1F, 1F, 3F, 1F)
-                .texOffs(24, 24).addBox(-4F, -5F, 4F, 1F, 3F, 1F)
-                .texOffs(52, 24).addBox(-6F, -6F, 2F, 2F, 1F, 2F)
-                .texOffs(52, 24).addBox(3F, -10F, 3F, 2F, 1F, 2F),
+                .texOffs(56, 24).addBox(-7F, -5F, 1F, 1F, 3F, 1F)
+                .texOffs(56, 24).addBox(-4F, -5F, 4F, 1F, 3F, 1F)
+                .texOffs(56, 24).addBox(-4F, -5F, 1F, 1F, 3F, 1F)
+                .texOffs(56, 24).addBox(-7F, -5F, 4F, 1F, 3F, 1F)
+                .texOffs(24, 29).addBox(-6F, -6F, 2F, 2F, 1F, 2F)
+                .texOffs(32, 29).addBox(-5.5F, -7F, 2.5F, 1F, 1F, 1F)
+                .texOffs(24, 29).addBox(3F, -10F, 3F, 2F, 1F, 2F)
+                .texOffs(28, 24).addBox(2.5F, -13F, 2.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_firebox = p_body.addOrReplaceChild("firebox", CubeListBuilder.create()
-                .texOffs(28, 24).addBox(-1F, -2F, -1F, 5F, 2F, 1F),
+                .texOffs(0, 29).addBox(-1F, -2F, -1F, 5F, 2F, 1F),
                 PartPose.offsetAndRotation(0.0F, -1F, 1F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
-                .texOffs(16, 24).addBox(-1F, -1F, -1F, 2F, 2F, 2F)
-                .texOffs(0, 29).addBox(-1F, -2F, -1F, 2F, 1F, 2F),
-                PartPose.offsetAndRotation(-5F, -3F, 3F, 0.0F, 0.0F, 0.0F));
+                .texOffs(40, 24).addBox(-1F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(36, 29).addBox(-0.5F, -1.5F, -0.5F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(-5F, -3F, 3F, 0.0F, -0.7854F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(16, 24).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(40, 24).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(4F, -10F, 4F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_rotor = p_root.addOrReplaceChild("rotor", CubeListBuilder.create()
                 .texOffs(38, 14).addBox(-1F, -1F, -2F, 2F, 2F, 4F)
-                .texOffs(40, 24).addBox(-2F, -1F, -1F, 4F, 1F, 2F),
+                .texOffs(12, 29).addBox(-2F, -1F, -1F, 4F, 1F, 2F),
                 PartPose.offsetAndRotation(0.0F, -9F, 5F, 0.0F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }

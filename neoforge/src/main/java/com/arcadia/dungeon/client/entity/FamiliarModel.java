@@ -18,19 +18,29 @@ import net.minecraft.util.Mth;
  */
 public final class FamiliarModel extends EntityModel<FamiliarEntity> {
 
-    private static final int ROOT = 0;
-    private static final int LEG_FR = 1;
-    private static final int LEG_FL = 2;
-    private static final int LEG_BR = 3;
-    private static final int LEG_BL = 4;
-    private static final int BODY = 5;
-    private static final int HEAD = 6;
-    private static final int JAW = 7;
-    private static final int EAR_R = 8;
-    private static final int EAR_L = 9;
-    private static final int TAIL = 11;
-    private static final int TAIL_TIP = 12;
-    private static final int GEAR = 13;
+    private static final int ROOT = index("root");
+    private static final int LEG_FR = index("leg_fr");
+    private static final int LEG_FL = index("leg_fl");
+    private static final int LEG_BR = index("leg_br");
+    private static final int LEG_BL = index("leg_bl");
+    private static final int BODY = index("body");
+    private static final int HEAD = index("head");
+    private static final int JAW = index("jaw");
+    private static final int EAR_R = index("ear_r");
+    private static final int EAR_L = index("ear_l");
+    private static final int TAIL = index("tail");
+    private static final int TAIL_TIP = index("tail_tip");
+    private static final int GEAR = index("gear");
+
+    /** Indice d'un os par son nom (l'arbre généré peut grandir sans décaler l'animation). */
+    private static int index(String name) {
+        for (int i = 0; i < FamiliarGeometry.NAMES.length; i++) {
+            if (FamiliarGeometry.NAMES[i].equals(name)) {
+                return i;
+            }
+        }
+        throw new IllegalStateException("os du familier absent : " + name);
+    }
 
     private final ModelPart root;
     private final ModelPart[] parts;

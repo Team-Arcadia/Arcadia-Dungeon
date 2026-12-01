@@ -29,16 +29,17 @@ public final class CrystalTurretGeometry {
                 PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 20).addBox(-7F, -1F, -7F, 14F, 1F, 14F)
-                .texOffs(0, 54).addBox(-8F, -1F, -8F, 16F, 1F, 1F)
-                .texOffs(0, 54).addBox(-8F, -1F, 7F, 16F, 1F, 1F)
-                .texOffs(48, 46).addBox(-7F, -2F, 5F, 2F, 1F, 2F),
+                .texOffs(8, 54).addBox(-8F, -1F, -8F, 16F, 1F, 1F)
+                .texOffs(8, 54).addBox(-8F, -1F, 7F, 16F, 1F, 1F)
+                .texOffs(0, 54).addBox(-7F, -2F, 5F, 2F, 1F, 2F)
+                .texOffs(32, 46).addBox(-7.5F, -5F, 4.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(40, 46).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(52, 46).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(-6F, -2F, 6F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_arm = p_root.addOrReplaceChild("arm", CubeListBuilder.create()
                 .texOffs(0, 35).addBox(-3F, -6F, -3F, 6F, 5F, 6F)
-                .texOffs(32, 46).addBox(-1F, -18F, -4F, 2F, 2F, 2F),
+                .texOffs(44, 46).addBox(-1F, -18F, -4F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_arm.addOrReplaceChild("core", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-2F, -8F, -2F, 4F, 16F, 4F)

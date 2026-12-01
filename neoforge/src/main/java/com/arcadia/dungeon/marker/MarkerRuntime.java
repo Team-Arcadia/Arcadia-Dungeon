@@ -170,16 +170,32 @@ public final class MarkerRuntime {
 
     /** Vrai si un coffre marqué de cette instance est à cette position (clic d'un joueur, jamais au tick). */
     public boolean hasChestAt(BlockPos pos) {
+        return chestAt(pos) != null;
+    }
+
+    /** Coffre marqué de cette instance à cette position, {@code null} sinon (clic d'un joueur, jamais au tick). */
+    public ChestMarker chestAt(BlockPos pos) {
         for (Mechanism mechanism : mechanisms) {
             if (mechanism instanceof ChestMarker chest && chest.pos().equals(pos)) {
-                return true;
+                return chest;
             }
         }
-        return false;
+        return null;
     }
 
     public int size() {
         return mechanisms.length;
+    }
+
+    /** Coffres marqués de l'instance (une liste neuve, lue au départ seulement). */
+    public List<ChestMarker> chests() {
+        List<ChestMarker> chests = new ArrayList<>();
+        for (Mechanism mechanism : mechanisms) {
+            if (mechanism instanceof ChestMarker chest) {
+                chests.add(chest);
+            }
+        }
+        return chests;
     }
 
     /** Mécanisme d'un marqueur, pour les tests et le diagnostic. */

@@ -32,6 +32,7 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.trap.TrapClient.register(modBus);
         com.arcadia.dungeon.client.fx.EnemyFx.register();
         com.arcadia.dungeon.client.fx.LootFx.register();
+        com.arcadia.dungeon.client.chest.ChestClient.register(modBus);
         com.arcadia.dungeon.client.entity.npc.NpcRenderer.register(modBus);
         com.arcadia.dungeon.client.fx.SanctuaryFx.register();
         com.arcadia.dungeon.client.dialogue.DialogueClient.register();

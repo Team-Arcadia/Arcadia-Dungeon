@@ -41,7 +41,7 @@ final class EnemyScenario {
 
     private static final List<UUID> LINEUP = new ArrayList<>();
     private static UUID regent;
-    private static int floorY;
+    static int floorY;
     private static double fovBefore;
 
     private EnemyScenario() {}
@@ -173,20 +173,20 @@ final class EnemyScenario {
 
     // ---------------------------------------------------------------- scène
 
-    private static double at(double x) {
+    static double at(double x) {
         return X + x;
     }
 
-    private static double z(double z) {
+    static double z(double z) {
         return Z + z;
     }
 
-    private static AABB area() {
+    static AABB area() {
         return new AABB(X - 8, floorY - 4, Z - 8, X + SIZE + 8, floorY + 16, Z + SIZE + 8);
     }
 
     /** Dalle d'encre (ardoise des abîmes) à filets de cuivre, lanternes aux coins. */
-    private static void stage(ServerLevel level) {
+    static void stage(ServerLevel level) {
         floorY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, X, Z) - 1;
         for (int x = -2; x < SIZE + 2; x++) {
             for (int z = -2; z < SIZE + 2; z++) {
@@ -209,7 +209,7 @@ final class EnemyScenario {
         }
     }
 
-    private static <T extends EnemyEntity> T spawn(ServerLevel level, EntityType<T> type, double x, double z) {
+    static <T extends EnemyEntity> T spawn(ServerLevel level, EntityType<T> type, double x, double z) {
         T enemy = type.create(level);
         if (enemy == null) {
             throw new IllegalStateException("ennemi non créé : " + type);
@@ -226,7 +226,7 @@ final class EnemyScenario {
         return enemy;
     }
 
-    private static void clear(ServerLevel level) {
+    static void clear(ServerLevel level) {
         for (Entity e : level.getEntitiesOfClass(Entity.class, area())) {
             if (e instanceof EnemyEntity || e instanceof HazardEntity
                     || e instanceof com.arcadia.dungeon.entity.enemy.BoltEntity) {
@@ -235,7 +235,7 @@ final class EnemyScenario {
         }
     }
 
-    private static void camera(Scenario s, double x, double y, double z, double tx, double ty, double tz) {
+    static void camera(Scenario s, double x, double y, double z, double tx, double ty, double tz) {
         s.act("caméra placée", () -> onPlayer(p -> {
                     double dx = at(tx) - at(x);
                     double dz = z(tz) - z(z);
@@ -296,11 +296,11 @@ final class EnemyScenario {
         });
     }
 
-    private static <T> T server(java.util.function.Function<ServerLevel, T> f) {
+    static <T> T server(java.util.function.Function<ServerLevel, T> f) {
         return Scenarios.server(srv -> f.apply(srv.overworld()));
     }
 
-    private static void onPlayer(Consumer<ServerPlayer> action) {
+    static void onPlayer(Consumer<ServerPlayer> action) {
         var id = Scenarios.mc().player.getUUID();
         Scenarios.server(srv -> {
             ServerPlayer p = srv.getPlayerList().getPlayer(id);

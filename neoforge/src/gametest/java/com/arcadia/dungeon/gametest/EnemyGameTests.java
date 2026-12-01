@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * qui blessent dans la zone annoncée et pas ailleurs, esquive possible, soutien de l'arcaniste, charge du colosse,
  * attaques et phase 2 du boss (arène qui change), et une zone ne survit jamais à sa durée.
  */
-@GameTestHolder(ArcadiaDungeon.MOD_ID)
+@GameTestHolder(ArcadiaDungeon.MOD_ID + "_enemies")
 @PrefixGameTestTemplate(false)
 public final class EnemyGameTests {
 
@@ -243,10 +243,10 @@ public final class EnemyGameTests {
 
     // ---------------------------------------------------------------- banc d'essai
 
-    private static final class Ref<T> extends AtomicReference<T> {}
+    static final class Ref<T> extends AtomicReference<T> {}
 
     /** Un carré de 24 x 24 loin de tout : sol de pierre, air au-dessus, chunks forcés. */
-    private static final class Bench {
+    static final class Bench {
         final GameTestHelper helper;
         final ServerLevel level;
         final BlockPos origin;

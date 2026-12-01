@@ -82,7 +82,9 @@ public final class LootRulesGameTests {
                     GearStore store = GearStore.get(player.server);
                     store.setDraws(id, 5);
                     BlockPos chest = f.chest();
+                    ChestGameTests.reach(player, chest);
                     GearGameTests.click(player, chest);
+                    ChestGameTests.takeAll(player, chest);
                     long runSeed = f.run().run().seed();
                     List<GearPiece> salted = GearGameTests.roll(GearGameTests.table(LootSource.CHEST),
                             GearRoller.seed(runSeed, 5, LootSource.CHEST, chest.asLong(), id), GearGameTests.GUARDIAN);

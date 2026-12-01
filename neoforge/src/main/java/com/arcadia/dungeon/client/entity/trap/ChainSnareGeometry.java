@@ -29,19 +29,33 @@ public final class ChainSnareGeometry {
                 PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_body = p_root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-8F, -1F, -8F, 16F, 1F, 16F)
-                .texOffs(8, 33).addBox(5F, -2F, -7F, 2F, 1F, 2F)
-                .texOffs(8, 33).addBox(-7F, -2F, -7F, 2F, 1F, 2F)
-                .texOffs(8, 33).addBox(5F, -2F, 5F, 2F, 1F, 2F)
-                .texOffs(8, 33).addBox(-7F, -2F, 5F, 2F, 1F, 2F)
-                .texOffs(34, 17).addBox(-3F, -2F, -3F, 6F, 1F, 6F)
-                .texOffs(24, 26).addBox(-3F, -7F, -3F, 1F, 5F, 1F)
-                .texOffs(24, 26).addBox(2F, -7F, 2F, 1F, 5F, 1F)
-                .texOffs(28, 26).addBox(-2F, -8F, -2F, 4F, 1F, 4F)
-                .texOffs(0, 33).addBox(-7F, -2F, 5F, 2F, 1F, 2F),
+                .texOffs(28, 33).addBox(5F, -2F, -7F, 2F, 1F, 2F)
+                .texOffs(28, 33).addBox(-7F, -2F, -7F, 2F, 1F, 2F)
+                .texOffs(28, 33).addBox(5F, -2F, 5F, 2F, 1F, 2F)
+                .texOffs(28, 33).addBox(-7F, -2F, 5F, 2F, 1F, 2F)
+                .texOffs(4, 37).addBox(2.5F, -1.75F, -8.0F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(4, 37).addBox(-3.5F, -1.75F, -8.0F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(4, 37).addBox(2.5F, -1.75F, 7.0F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(4, 37).addBox(-3.5F, -1.75F, 7.0F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(4, 37).addBox(7.0F, -1.75F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(4, 37).addBox(-8.0F, -1.75F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.2F))
+                .texOffs(54, 33).addBox(5.5F, -3F, -6.5F, 1F, 1F, 1F)
+                .texOffs(54, 33).addBox(-6.5F, -3F, -6.5F, 1F, 1F, 1F)
+                .texOffs(54, 33).addBox(5.5F, -3F, 5.5F, 1F, 1F, 1F)
+                .texOffs(54, 33).addBox(-6.5F, -3F, 5.5F, 1F, 1F, 1F)
+                .texOffs(18, 17).addBox(-3F, -2F, -3F, 6F, 1F, 6F)
+                .texOffs(36, 26).addBox(-3F, -7F, -3F, 1F, 5F, 1F)
+                .texOffs(36, 26).addBox(2F, -7F, 2F, 1F, 5F, 1F)
+                .texOffs(36, 26).addBox(2F, -7F, -3F, 1F, 5F, 1F)
+                .texOffs(36, 26).addBox(-3F, -7F, 2F, 1F, 5F, 1F)
+                .texOffs(40, 26).addBox(-2F, -8F, -2F, 4F, 1F, 4F)
+                .texOffs(58, 33).addBox(-0.5F, -9F, -0.5F, 1F, 1F, 1F)
+                .texOffs(20, 33).addBox(-7F, -2F, 5F, 2F, 1F, 2F)
+                .texOffs(0, 33).addBox(-7.5F, -5F, 4.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_ring_glow = p_body.addOrReplaceChild("ring_glow", CubeListBuilder.create()
-                .texOffs(16, 33).addBox(-4F, -1F, -6F, 8F, 1F, 1F)
-                .texOffs(16, 33).addBox(-4F, -1F, 5F, 8F, 1F, 1F)
+                .texOffs(36, 33).addBox(-4F, -1F, -6F, 8F, 1F, 1F)
+                .texOffs(36, 33).addBox(-4F, -1F, 5F, 8F, 1F, 1F)
                 .texOffs(0, 17).addBox(-6F, -1F, -4F, 1F, 1F, 8F)
                 .texOffs(0, 17).addBox(5F, -1F, -4F, 1F, 1F, 8F),
                 PartPose.offsetAndRotation(0.0F, -1F, 0.0F, 0.0F, 0.0F, 0.0F));
@@ -49,11 +63,11 @@ public final class ChainSnareGeometry {
                 .texOffs(0, 26).addBox(-3F, -1F, -3F, 6F, 1F, 6F),
                 PartPose.offsetAndRotation(0.0F, -1F, 0.0F, 0.0F, 0.0F, 0.0F));
         PartDefinition p_core = p_root.addOrReplaceChild("core", CubeListBuilder.create()
-                .texOffs(18, 17).addBox(-2F, -2F, -2F, 4F, 4F, 4F)
-                .texOffs(52, 26).addBox(-1F, -3F, -1F, 2F, 1F, 2F),
-                PartPose.offsetAndRotation(0.0F, -4F, 0.0F, 0.0F, 0.0F, 0.0F));
+                .texOffs(24, 26).addBox(-1.5F, -1.5F, -1.5F, 3F, 3F, 3F)
+                .texOffs(0, 37).addBox(-0.5F, -2.5F, -0.5F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0.0F, -4F, 0.0F, 0.0F, -0.7854F, 0.0F));
         PartDefinition p_lamp = p_root.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(44, 26).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
+                .texOffs(12, 33).addBox(-1F, -2F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(-6F, -2F, 6F, 0.0F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }

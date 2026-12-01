@@ -24,7 +24,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LeverBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import com.arcadia.dungeon.block.DungeonChestBlock;
+import com.arcadia.dungeon.marker.ChestMarker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -138,8 +139,11 @@ public final class SanctumGameTests {
         int chests = 0;
         for (InstanceMarkers.Placed placed : markers) {
             if (placed.type() == MarkerType.CHEST) {
-                helper.assertTrue(level.getBlockEntity(placed.min()) instanceof ChestBlockEntity chest && !chest.isEmpty(),
-                        "coffre vide : " + placed.id());
+                helper.assertTrue(level.getBlockState(placed.min()).getBlock() instanceof DungeonChestBlock,
+                        "coffre non converti : " + placed.id());
+                ChestMarker marker = runtime.chestAt(placed.min());
+                helper.assertTrue(marker != null && marker.isFilled()
+                        && !marker.rollItems(level, layout.seed(), null).isEmpty(), "coffre vide : " + placed.id());
                 chests++;
             }
             if (placed.type() == MarkerType.LEVER) {

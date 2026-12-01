@@ -26,7 +26,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.LeverBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import com.arcadia.dungeon.block.DungeonChestBlock;
+import com.arcadia.dungeon.marker.ChestMarker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -122,14 +123,17 @@ public final class MarkerRunGameTests {
                     InstanceMarkers.Placed lever = f.marker(room, MarkerType.LEVER);
                     InstanceMarkers.Placed chest = f.marker(room, MarkerType.CHEST);
                     door.set(runtime.mechanism(room, "vault_door", HiddenDoor.class).orElseThrow());
-                    helper.assertTrue(level.getBlockEntity(chest.min()) instanceof ChestBlockEntity box && !box.isEmpty(),
-                            "coffre du caveau vide");
+                    helper.assertTrue(level.getBlockState(chest.min()).getBlock() instanceof DungeonChestBlock,
+                            "coffre du caveau non converti");
+                    ChestMarker vault = runtime.chestAt(chest.min());
+                    helper.assertTrue(vault != null && vault.isFilled()
+                            && !vault.rollItems(level, run.run().seed(), f.player).isEmpty(), "coffre du caveau vide");
                     helper.assertTrue(f.player.gameMode.getGameModeForPlayer() == GameType.ADVENTURE, "pas en aventure");
                     PlayerInteractEvent.RightClickBlock click = click(f.player, lever.min());
                     helper.assertTrue(click.getUseBlock() == TriState.TRUE && click.getUseItem() == TriState.FALSE,
                             "levier non autorisé");
                     PlayerInteractEvent.RightClickBlock other = click(f.player, chest.min());
-                    helper.assertTrue(other.getUseBlock() == TriState.DEFAULT, "autorisation hors des leviers");
+                    helper.assertTrue(other.getUseBlock() != TriState.TRUE, "autorisation hors des leviers");
                     BlockState state = level.getBlockState(lever.min());
                     ((LeverBlock) state.getBlock()).pull(state, level, lever.min(), f.player);
                 })

@@ -25,7 +25,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -40,8 +39,8 @@ import java.util.UUID;
 /**
  * Butin de donjon, personnel : chaque joueur entré tire le sien (graine de la partie salée par son numéro de tirage,
  * source, numéro, joueur) quand un
- * ennemi de la partie tombe, quand il ouvre un coffre marqué (une fois par coffre) et à la victoire. Chaque pièce va
- * aussitôt dans son {@link GearStore}, à part de l'inventaire isolé : ni une déconnexion ni une restauration ratée ne
+ * ennemi de la partie tombe, quand il ouvre un coffre marqué (une fois par coffre : pièces gardées au coffre jusqu'à
+ * ce qu'il les prenne, {@link ChestLootService}) et à la victoire. Chaque pièce rangée va dans son {@link GearStore}, à part de l'inventaire isolé : ni une déconnexion ni une restauration ratée ne
  * la font perdre.
  */
 public final class LootService implements RunListener {
@@ -185,54 +184,72 @@ public final class LootService implements RunListener {
     }
 
     /**
-     * Un joueur ouvre un coffre marqué de sa partie : son butin, une seule fois par coffre.
+     * Première ouverture d'un coffre marqué par ce joueur : son butin d'équipement est tiré (une seule fois par coffre
+     * et par joueur) mais pas rangé ; {@link ChestLootService} le garde dans le coffre jusqu'à ce qu'il le prenne.
      *
-     * @return vrai si un tirage a eu lieu
+     * @return les pièces tirées, vide si rien (ou déjà tiré)
      */
-    public boolean onChest(ServerPlayer player, BlockPos pos) {
-        RunInstance run = runs.runOf(player.getUUID()).orElse(null);
-        RunLoot state = run == null ? null : byRun.get(run);
-        if (state == null || run.phase() != RunPhase.ACTIVE || !run.hasEntered(player.getUUID())
-                || player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR || !markers.hasChestAt(run, pos)
-                || !state.chests.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(pos.asLong())) {
-            return false;
+    public List<GearPiece> rollChest(ServerPlayer player, RunInstance run, BlockPos pos) {
+        RunLoot state = byRun.get(run);
+        if (state == null || !state.chests.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(pos.asLong())) {
+            return List.of();
         }
-        grant(player.server, run, state, player.getUUID(), LootSource.CHEST, pos.asLong(),
-                Vec3.atBottomCenterOf(pos).add(0, 0.9, 0));
-        return true;
+        return roll(player.server, run, state, player.getUUID(), LootSource.CHEST, pos.asLong());
+    }
+
+    /**
+     * Range une pièce de coffre prise par le joueur (ou rendue d'office à la fin de la partie) : sac, butin de la
+     * partie, quêtes. Vide si le sac est plein (la pièce reste alors au coffre, ou est perdue à la fin).
+     */
+    public Optional<GearPiece> store(MinecraftServer server, RunInstance run, UUID id, GearPiece piece) {
+        RunLoot state = byRun.get(run);
+        return keep(server, run, state, id, piece, LootSource.CHEST, null);
     }
 
     // ---------------------------------------------------------------- tirage
 
     private void grant(MinecraftServer server, RunInstance run, RunLoot state, UUID id, LootSource source, long index,
                        Vec3 at) {
+        for (GearPiece rolled : roll(server, run, state, id, source, index)) {
+            keep(server, run, state, id, rolled, source, at);
+        }
+    }
+
+    private List<GearPiece> roll(MinecraftServer server, RunInstance run, RunLoot state, UUID id, LootSource source,
+                                 long index) {
         Optional<LootTable> table = loot.get(run.definition().id()).flatMap(dungeon -> dungeon.table(source));
         if (table.isEmpty()) {
-            return;
+            return List.of();
         }
         String classId = run.run().player(id).map(RunPlayer::classId).orElse("");
         int level = ProfileStore.get(server).get(id).level(classId);
         long draw = state.draws.computeIfAbsent(id, key -> GearStore.get(server).nextDraw(key));
         long seed = GearRoller.seed(run.run().seed(), draw, source, index, id);
+        return GearRoller.roll(table.get(), bases::get, seed, classId, level);
+    }
+
+    private Optional<GearPiece> keep(MinecraftServer server, RunInstance run, RunLoot state, UUID id, GearPiece rolled,
+                                     LootSource source, Vec3 at) {
         ServerPlayer player = runs.player(id);
-        for (GearPiece rolled : GearRoller.roll(table.get(), bases::get, seed, classId, level)) {
-            Optional<GearPiece> stored = GearStore.get(server).change(id, bag -> bag.add(rolled));
-            if (stored.isEmpty()) {
-                ArcadiaDungeon.LOGGER.warn("loot event=bag_full player={} dungeon={} source={}", id,
-                        run.definition().id(), source.id());
-                if (player != null) {
-                    sink.bagFull(player);
-                }
-                continue;
-            }
-            state.found.computeIfAbsent(id, key -> new ArrayList<>()).add(stored.get());
-            observer.accept(id, stored.get());
-            ArcadiaDungeon.LOGGER.info("loot event=found player={} dungeon={} source={} gear={} rarity={} level={}",
-                    id, run.definition().id(), source.id(), stored.get().baseId(), stored.get().rarity().id(),
-                    stored.get().itemLevel());
+        Optional<GearPiece> stored = GearStore.get(server).change(id, bag -> bag.add(rolled));
+        if (stored.isEmpty()) {
+            ArcadiaDungeon.LOGGER.warn("loot event=bag_full player={} dungeon={} source={}", id,
+                    run.definition().id(), source.id());
             if (player != null) {
-                sink.found(player, stored.get(), at);
+                sink.bagFull(player);
             }
+            return stored;
         }
+        if (state != null) {
+            state.found.computeIfAbsent(id, key -> new ArrayList<>()).add(stored.get());
+        }
+        observer.accept(id, stored.get());
+        ArcadiaDungeon.LOGGER.info("loot event=found player={} dungeon={} source={} gear={} rarity={} level={}",
+                id, run.definition().id(), source.id(), stored.get().baseId(), stored.get().rarity().id(),
+                stored.get().itemLevel());
+        if (player != null) {
+            sink.found(player, stored.get(), at);
+        }
+        return stored;
     }
 }

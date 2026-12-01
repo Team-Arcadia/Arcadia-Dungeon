@@ -35,9 +35,11 @@ public final class EnemyParser {
     }
 
     private static EnemyAttack attack(JsonFields o) {
-        return new EnemyAttack(o.string("id"),
+        String id = o.string("id");
+        // la reprise du combo porte ses coups suivants : trop courte, elle les couperait
+        return new EnemyAttack(id,
                 ticks(o, "windup_ticks", 1),
-                ticks(o, "recover_ticks", 0),
+                ticks(o, "recover_ticks", EnemyAttack.COMBO.equals(id) ? EnemyAttack.COMBO_MIN_RECOVER : 0),
                 ticks(o, "cooldown_ticks", 0),
                 bounded(o, "range", 0.5, EnemyAttack.MAX_RANGE),
                 bounded(o, "radius", 0.25, 16),

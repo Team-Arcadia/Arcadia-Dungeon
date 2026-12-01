@@ -6,6 +6,7 @@ import com.arcadia.dungeon.entity.enemy.ColossusEntity;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
 import com.arcadia.dungeon.entity.enemy.MarksmanEntity;
 import com.arcadia.dungeon.entity.enemy.RegentEntity;
+import com.arcadia.dungeon.entity.enemy.RegentMoves;
 import com.arcadia.dungeon.entity.enemy.SoldierEntity;
 import net.minecraft.util.Mth;
 
@@ -56,6 +57,41 @@ final class EnemyPoses {
             k = 1 - FxCurves.easeInOutSine(r);
         }
         return move;
+    }
+
+    /**
+     * Enchaînement de {@code hits} coups, un toutes les {@code step} ticks après l'anticipation : réécrit a et k pour
+     * le coup en cours (claquement, puis ré-armement pendant les {@code warn} ticks qui précèdent le suivant ; reprise
+     * amortie après le dernier) et renvoie son rang, -1 pendant l'anticipation.
+     */
+    private static int combo(EnemyEntity e, float partial, float age, int step, int warn, int hits) {
+        float since = e.moveAge(partial) - Math.max(1, e.moveWindup());
+        if (since < 0) {
+            return -1;
+        }
+        int hit = Math.min(hits - 1, (int) (since / step));
+        float local = since - hit * step;
+        tremble = 0;
+        if (local < SNAP) {
+            float s = local / SNAP;
+            a = hit == 0 ? 1 - s : (1 - s) * 0.8F;
+            k = FxCurves.easeOutExpo(s);
+        } else if (hit < hits - 1) {
+            float w = Mth.clamp((local - (step - warn)) / warn, 0, 1);
+            a = FxCurves.easeOutCubic(w) * 0.8F;
+            k = 1 - w;
+            tremble = w * w * Mth.sin(age * 2.7F) * 0.04F;
+        } else {
+            float rest = Math.max(1, e.moveLength() - e.moveWindup() - hit * step - SNAP);
+            a = 0;
+            k = 1 - FxCurves.easeInOutSine(Mth.clamp((local - SNAP) / rest, 0, 1));
+        }
+        return hit;
+    }
+
+    /** Ticks écoulés depuis le coup (négatif pendant l'anticipation). */
+    private static float sinceStrike(EnemyEntity e, float partial) {
+        return e.moveAge(partial) - Math.max(1, e.moveWindup());
     }
 
     // ---------------------------------------------------------------- communs
@@ -133,6 +169,42 @@ final class EnemyPoses {
             m.rot(m.body, 0.05F * k, 0.9F * a - 1.5F * k + tremble, 0);
             m.rot(m.armL, 0.3F * a, -0.4F * a, 0);
             m.move(m.body, 0, 1.2F * a, 0);
+        } else if (move == SoldierEntity.COMBO) {
+            int hit = combo(e, partial, age, SoldierEntity.COMBO_STEP, SoldierEntity.COMBO_WARN, SoldierEntity.COMBO_HITS);
+            if (hit < SoldierEntity.COMBO_HITS - 1) {
+                // Taille puis revers : la lame part haut d'un côté et retombe de l'autre.
+                float side = hit == 1 ? -1 : 1;
+                m.rot(m.armR, -1.9F * a - 0.9F * k + tremble, side * (0.9F * a - 0.9F * k), 0.25F * side * a);
+                m.rot(m.weapon, 0.6F * a + 0.3F * k, 0, 0);
+                m.rot(m.body, 0.1F * k, side * (0.5F * a - 0.6F * k), 0);
+                m.rot(m.legR, 0.2F * k, 0, 0);
+            } else {
+                // Dernier coup : lame dressée à deux mains, fente avant.
+                m.rot(m.armR, -2.9F * a - 0.6F * k + tremble, 0, -0.2F * a);
+                m.rot(m.armL, -1.2F * a - 0.5F * k, -0.6F * a, 0);
+                m.rot(m.weapon, 1.0F * a + 0.3F * k, 0, 0);
+                m.rot(m.body, -0.2F * a + 0.45F * k, 0, 0);
+                m.rot(m.legR, 0.5F * k, 0, 0);
+                m.rot(m.legL, -0.5F * k, 0, 0);
+                m.move(m.body, 0, 1.0F * k, 0);
+            }
+        } else if (move == SoldierEntity.BASH) {
+            // Bouclier pointé devant, épaule rentrée, buste en avant pour la course.
+            m.rot(m.armL, -1.5F * a - 0.2F * k + tremble, 0.7F * (a + k), 0);
+            m.rot(m.armR, 0.5F * (a + k), 0, 0.2F * (a + k));
+            m.rot(m.body, 0.3F * a + 0.45F * k, -0.35F * (a + k), 0);
+            m.rot(m.head, -0.25F * (a + k), 0, 0);
+            m.move(m.body, 0, 1.4F * a, 0);
+        } else if (move == SoldierEntity.PARRY) {
+            // Garde basse derrière le bouclier, puis poussée du bouclier et riposte de la lame.
+            float guard = Math.max(a, k);
+            m.rot(m.armL, -1.4F * guard - 0.3F * k + tremble, 0.6F * guard - 0.3F * k, 0);
+            m.rot(m.armR, 0.4F * a - 1.8F * k, -0.3F * a, 0);
+            m.rot(m.weapon, 0.6F * k, 0, 0);
+            m.rot(m.body, 0.15F * a + 0.3F * k, -0.3F * a + 0.2F * k, 0);
+            m.rot(m.legR, 0.35F * a, 0, 0);
+            m.rot(m.legL, -0.35F * a, 0, 0);
+            m.move(m.body, 0, 1.6F * a, 0);
         }
         death(m, e, partial, 10);
         glow(m, e, age, partial);
@@ -154,6 +226,21 @@ final class EnemyPoses {
             m.rot(m.armL, -1.45F * aim, 0.55F * aim, 0);
             m.rot(m.body, -0.05F * a - 0.18F * k, 0.15F * aim, 0);
             m.rot(m.head, 0, -0.15F * aim, 0);
+        } else if (move == MarksmanEntity.FAN) {
+            // Arbalète couchée, balayée d'un côté à l'autre au tir.
+            float aim = Math.max(a, k);
+            m.rot(m.armR, -1.2F * aim + tremble * 0.5F, -0.1F * aim, 0.5F * aim);
+            m.rot(m.weapon, 1.1F * aim, 0, 0.6F * aim);
+            m.rot(m.armL, -1.4F * aim, 0.5F * aim, 0);
+            m.rot(m.body, -0.08F * aim, 0.35F * a - 0.6F * k, 0);
+        } else if (move == MarksmanEntity.RETREAT) {
+            // Accroupi, il pose le piège de la main gauche ; puis bond en arrière, bras écartés.
+            m.rot(m.body, 0.45F * a - 0.25F * k, 0, 0);
+            m.move(m.body, 0, 2.2F * a, 0);
+            m.rot(m.armL, -0.6F * a - 1.6F * k + tremble, 0, -0.9F * k);
+            m.rot(m.armR, -0.3F * a - 1.0F * k, 0, 0.6F * k);
+            m.rot(m.legR, -0.6F * a + 0.7F * k, 0, 0);
+            m.rot(m.legL, 0.4F * a + 0.4F * k, 0, 0);
         }
         death(m, e, partial, 10);
         glow(m, e, age, partial);
@@ -184,6 +271,22 @@ final class EnemyPoses {
             m.rot(m.weapon, 1.2F * (a + k), 0, 0);
             m.rot(m.armL, -1.3F * a - 1.7F * k, 0, -0.4F * a);
             spin += 0.25F * (a + k);
+        } else if (move == ArcanistEntity.SEEKER) {
+            // Bâton pointé sur la cible, main gauche qui forme l'orbe, puis poussée.
+            m.rot(m.armR, -1.5F * a - 0.4F * k + tremble, -0.2F * a, 0);
+            m.rot(m.weapon, 1.5F * a + 0.4F * k, 0, 0);
+            m.rot(m.armL, -1.3F * a - 0.4F * k, 0.6F * a, 0);
+            m.rot(m.body, 0.2F * k - 0.1F * a, 0, 0);
+            spin += 0.3F * a + 0.4F * k;
+        } else if (move == ArcanistEntity.BLINK) {
+            // Bras croisés sur la poitrine, voûté ; à la décharge, bras jetés en croix, tête renversée.
+            m.rot(m.armR, -1.1F * a - 0.3F * k + tremble, 0.8F * a, 1.3F * k);
+            m.rot(m.armL, -1.1F * a - 0.3F * k - tremble, -0.8F * a, -1.3F * k);
+            m.rot(m.weapon, 0.8F * a, 0, 0);
+            m.rot(m.body, 0.3F * a - 0.25F * k, 0, 0);
+            m.rot(m.head, 0.4F * a - 0.5F * k, 0, 0);
+            m.rot(m.robe, 0.5F * k, 0, 0);
+            spin += 0.6F * a + 0.3F * k;
         }
         m.rot(m.halo, 0, 0, age * spin);
         death(m, e, partial, 6);
@@ -212,6 +315,34 @@ final class EnemyPoses {
             m.rot(m.armL, -2.8F * a - 0.7F * k - tremble, 0, 0.15F * a);
             m.rot(m.body, -0.25F * a + 0.5F * k, 0, 0);
             m.move(m.body, 0, -1F * a + 2F * k, 0);
+        } else if (move == ColossusEntity.WAVE) {
+            // Poings joints au-dessus de la tête, puis abattus devant lui jusqu'au sol.
+            m.rot(m.armR, -2.7F * a - 0.9F * k + tremble, 0.3F * a, 0);
+            m.rot(m.armL, -2.7F * a - 0.9F * k - tremble, -0.3F * a, 0);
+            m.rot(m.body, -0.2F * a + 0.75F * k, 0, 0);
+            m.rot(m.head, 0.3F * k, 0, 0);
+            m.move(m.body, 0, -0.8F * a + 3F * k, 0);
+        } else if (move == ColossusEntity.GRAB) {
+            float t = sinceStrike(e, partial);
+            if (t < 0) {
+                // Bras tendus, mains ouvertes.
+                m.rot(m.armR, -1.5F * a + tremble, -0.4F * a, 0);
+                m.rot(m.armL, -1.5F * a - tremble, 0.4F * a, 0);
+                m.rot(m.body, 0.25F * a, 0, 0);
+            } else if (t < ColossusEntity.GRAB_HOLD) {
+                // Prise : mains refermées, la proie levée devant lui.
+                float lift = FxCurves.easeOutCubic(Math.min(1, t / 4F));
+                m.rot(m.armR, -1.5F - 0.5F * lift, 0.1F, 0);
+                m.rot(m.armL, -1.5F - 0.5F * lift, -0.1F, 0);
+                m.rot(m.body, 0.25F - 0.35F * lift, 0, 0);
+            } else {
+                // Projection : les bras partent devant, le buste suit.
+                float r = Mth.clamp((t - ColossusEntity.GRAB_HOLD) / 10F, 0, 1);
+                float throwK = FxCurves.easeOutExpo(Math.min(1, r * 3)) * (1 - FxCurves.easeInOutSine(r));
+                m.rot(m.armR, -2.0F + 1.2F * throwK, 0, 0);
+                m.rot(m.armL, -2.0F + 1.2F * throwK, 0, 0);
+                m.rot(m.body, -0.1F + 0.6F * throwK, 0, 0);
+            }
         }
         death(m, e, partial, 14);
         glow(m, e, age, partial);
@@ -245,6 +376,41 @@ final class EnemyPoses {
                 m.rot(m.armL, -1.1F * a - 1.5F * k + tremble, 0.25F * (a + k), 0);
                 m.rot(m.body, 0.05F * a - 0.12F * k, -0.25F * (a + k), 0);
             }
+            case RegentEntity.LEAP -> {
+                float t = sinceStrike(e, partial);
+                if (t < 0) {
+                    // Ramassé, bras en arrière.
+                    m.rot(m.body, 0.4F * a + tremble, 0, 0);
+                    m.rot(m.armR, 0.9F * a, 0, 0.3F * a);
+                    m.rot(m.armL, 0.9F * a, 0, -0.3F * a);
+                    m.rot(m.legR, -0.6F * a, 0, 0);
+                    m.rot(m.legL, -0.6F * a, 0, 0);
+                    m.move(m.body, 0, 2.5F * a, 0);
+                } else if (t < RegentMoves.LEAP_AIR) {
+                    // En vol : masse et orbe levés, jambes repliées.
+                    float up = FxCurves.easeOutCubic(Math.min(1, t / 4F));
+                    m.rot(m.armR, -2.8F * up, 0, -0.2F * up);
+                    m.rot(m.armL, -2.6F * up, 0, 0.2F * up);
+                    m.rot(m.legR, -0.7F * up, 0, 0);
+                    m.rot(m.legL, -0.5F * up, 0, 0);
+                    m.rot(m.body, -0.2F * up, 0, 0);
+                } else {
+                    // Atterrissage : tout s'abat, puis se relève.
+                    float r = Mth.clamp((t - RegentMoves.LEAP_AIR) / 14F, 0, 1);
+                    float land = 1 - FxCurves.easeInOutSine(r);
+                    m.rot(m.armR, -0.5F * land, 0, 0);
+                    m.rot(m.armL, -0.5F * land, 0, 0);
+                    m.rot(m.body, 0.55F * land, 0, 0);
+                    m.move(m.body, 0, 3F * land, 0);
+                }
+            }
+            case RegentEntity.CROSS -> {
+                // Bras ouverts en croix, engrenage emballé ; puis quart de tour et bras abattus.
+                m.rot(m.armR, -0.2F * a - 0.9F * k, 0, 1.4F * a + 0.4F * k + tremble);
+                m.rot(m.armL, -0.2F * a - 0.9F * k, 0, -1.4F * a - 0.4F * k - tremble);
+                m.rot(m.body, 0.3F * k, 0.78F * k, 0);
+                m.rot(m.head, -0.35F * a, 0, 0);
+            }
             case RegentEntity.SUMMON -> {
                 float up = a + k;
                 m.rot(m.armR, -2.0F * up + tremble, 0, 0.6F * up);
@@ -259,7 +425,7 @@ final class EnemyPoses {
         float open = two ? 1 : 0;
         m.rot(m.plateR, 0, 1.1F * open, 0);
         m.rot(m.plateL, 0, -1.1F * open, 0);
-        m.rot(m.gear, 0, 0, age * (two ? 0.09F : 0.02F));
+        m.rot(m.gear, 0, 0, age * (two ? 0.09F : 0.02F) + (move == RegentEntity.CROSS ? 2.5F * (a + k) : 0));
         death(m, e, partial, 18);
         glow(m, e, age, partial);
         if (two) {

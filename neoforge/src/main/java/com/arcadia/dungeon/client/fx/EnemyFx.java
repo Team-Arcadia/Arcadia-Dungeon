@@ -203,8 +203,12 @@ public final class EnemyFx {
         double z = Mth.lerp(partial, bolt.zo, bolt.getZ());
         Vec3 m = bolt.getDeltaMovement();
         boolean flame = bolt.style() == BoltEntity.FLAME;
-        int color = flame ? FLAME : COPPER;
-        float size = flame ? 0.55F : 0.35F;
+        boolean arcane = bolt.style() == BoltEntity.ARCANE;
+        int color = flame ? FLAME : arcane ? ARCANE : COPPER;
+        float size = flame ? 0.55F : arcane ? 0.45F + 0.06F * Mth.sin((bolt.tickCount + partial) * 0.6F) : 0.35F;
+        if (arcane) {
+            draw.halo(x, y, z, size * 3.2F, FxColors.withAlpha(color, 0.25F));
+        }
         draw.halo(x, y, z, size * 1.8F, FxColors.withAlpha(color, 0.55F));
         draw.flare(x, y, z, size, bolt.tickCount * 0.3F, FxColors.WHITE);
         draw.streak(x - m.x * 3, y - m.y * 3, z - m.z * 3, x, y, z, size * 0.5F, FxColors.withAlpha(color, 0.9F), 0.6F);

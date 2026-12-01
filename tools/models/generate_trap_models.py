@@ -20,6 +20,7 @@ import json
 
 import generate_enemy_models as enemy
 from generate_enemy_models import Bone, Box, mirror
+from model_parts import gear, rivets
 
 ROOT = enemy.ROOT
 ASSETS = enemy.ASSETS
@@ -45,20 +46,27 @@ def glow(name, origin, boxes):
 
 
 def lamp(x, y, z):
-    """Voyant sur un culot de laiton : s'allume au télégraphe."""
-    return [Box("lamp_socket", [x - 1, y, z - 1], [x + 1, y + 1, z + 1], "brass")], \
-        glow("lamp", (x, y + 1, z), [("lamp_bulb", [x - 1, y + 1, z - 1], [x + 1, y + 3, z + 1])])
+    """Voyant sous un chapeau de cuivre, sur un culot de laiton : s'allume au télégraphe."""
+    return [Box("lamp_socket", [x - 1, y, z - 1], [x + 1, y + 1, z + 1], "brass", "rivets"),
+            Box("lamp_hat", [x - 1.5, y + 3, z - 1.5], [x + 1.5, y + 4, z + 1.5], "copper_dark")],         glow("lamp", (x, y + 1, z), [("lamp_bulb", [x - 1, y + 1, z - 1], [x + 1, y + 3, z + 1])])
 
 
 def core(x, y, z, size=2):
-    """Cœur de cristal du piège, dans une cage de laiton : on le frappe pour désarmer."""
+    """Cœur de cristal du piège (losange à facettes), dans une cage de laiton à quatre montants et fleuron."""
     s = size
+    top = y + 2 * s + 2
     cage = [Box("cage_base", [x - s - 1, y, z - s - 1], [x + s + 1, y + 1, z + s + 1], "brass", "rivets"),
-            Box("cage_post_r", [x + s, y + 1, z - s - 1], [x + s + 1, y + 2 * s + 2, z - s], "copper_dark"),
-            Box("cage_post_l", [x - s - 1, y + 1, z + s], [x - s, y + 2 * s + 2, z + s + 1], "copper_dark"),
-            Box("cage_cap", [x - s, y + 2 * s + 2, z - s], [x + s, y + 2 * s + 3, z + s], "brass")]
-    return cage, glow("core", (x, y + s + 1, z), [("crystal", [x - s, y + 1, z - s], [x + s, y + 2 * s + 1, z + s]),
-                                                ("crystal_tip", [x - 1, y + 2 * s + 1, z - 1], [x + 1, y + 2 * s + 2, z + 1])])
+            Box("cage_post_r", [x + s, y + 1, z - s - 1], [x + s + 1, top, z - s], "copper_dark"),
+            Box("cage_post_l", [x - s - 1, y + 1, z + s], [x - s, top, z + s + 1], "copper_dark"),
+            Box("cage_post_f", [x - s - 1, y + 1, z - s - 1], [x - s, top, z - s], "copper_dark"),
+            Box("cage_post_b", [x + s, y + 1, z + s], [x + s + 1, top, z + s + 1], "copper_dark"),
+            Box("cage_cap", [x - s, top, z - s], [x + s, top + 1, z + s], "brass", "rivets"),
+            Box("cage_finial", [x - 0.5, top + 1, z - 0.5], [x + 0.5, top + 2, z + 0.5], "gold")]
+    return cage, Bone("core", (x, y + s + 1, z), (0, 45, 0), [
+        Box("crystal", [x - s + 0.5, y + 1.5, z - s + 0.5], [x + s - 0.5, y + 2 * s + 0.5, z + s - 0.5], "glow",
+            "facets") if s >= 2 else Box("crystal", [x - s, y + 1, z - s], [x + s, y + 2 * s + 1, z + s], "glow"),
+        Box("crystal_tip", [x - 0.5, y + 2 * s + 0.5, z - 0.5], [x + 0.5, y + 2 * s + 1.5, z + 0.5], "glow")],
+        glow=True)
 
 
 def chain_snare():
@@ -70,6 +78,10 @@ def chain_snare():
     ring = glow("ring_glow", (0, 1, 0), [("rune_n", [-4, 1, -6], [4, 2, -5]), ("rune_s", [-4, 1, 5], [4, 2, 6]),
                                           ("rune_e", [5, 1, -4], [6, 2, 4]), ("rune_w", [-6, 1, -4], [-5, 2, 4])])
     rotor = Bone("rotor", (0, 1, 0), boxes=[Box("dial", [-3, 1, -3], [3, 2, 3], "brass", "teeth")])
+    plate += rivets("seal_rivet", [(x, 1.25, z) for x, z in ((-3, -7.5), (3, -7.5), (-3, 7.5), (3, 7.5),
+                                                              (-7.5, 0), (7.5, 0))], "brass", 1, 0.2)
+    plate += [Box(f"anchor_{i}", [x - 0.5, 2, z - 0.5], [x + 0.5, 3, z + 0.5], "steel_dark")
+              for i, (x, z) in enumerate(((-6, -6), (6, -6), (-6, 6), (6, 6)))]
     body = Bone("body", (0, 0, 0), boxes=plate + cage + socket_lamp, children=[ring, rotor])
     return Bone("root", (0, 0, 0), children=[body, crystal, bulb])
 
@@ -81,7 +93,8 @@ def pendulum():
         Box("gearbox", [-4, 0, 0], [4, 7, 5], "copper", "plates"),
         Box("gearbox_cap", [-5, 7, -1], [5, 8, 6], "brass", "rivets"),
         Box("ratchet", [4, 2, 1], [5, 6, 4], "steel_dark", "teeth"),
-    ] + cage + socket_lamp)
+        Box("gearbox_band", [-4.5, 2, -0.5], [4.5, 3, 5.5], "brass", "rivets"),
+    ] + cage + socket_lamp, children=[gear("box_cog", (-4, 4, 2.5), 3, 1, "zy", "brass", "copper_dark", hub="steel")])
     blade = [Box("rod", [-1, -44, -1], [1, 0, 1], "steel_dark"),
              Box("rod_collar", [-2, -26, -2], [2, -24, 2], "brass", "rivets"),
              Box("blade_core", [-1, -50, -9], [1, -44, 9], "steel", "edge"),
@@ -106,7 +119,10 @@ def piston_wall():
         Box("frame_top", [-8, 16, 2], [8, 18, 8], "brass", "rivets"),
         Box("frame_bottom", [-8, 0, 2], [8, 2, 4], "brass", "rivets"),
         Box("cylinder", [-5, 3, 2], [5, 13, 4], "steel_dark", "vents"),
-    ] + cage + socket_lamp, children=[
+        Box("gauge", [2, 13, 8], [5, 16, 9], "brass", "gauge"),
+        Box("pipe_r", [7, 2, 8], [8, 16, 9], "copper_light", "bands"),
+    ] + cage + socket_lamp, children=[gear("housing_cog", (-3, 8, 8), 4, 1, "xy", "brass", "copper_dark", hub="steel"),
+                                      
         glow("vent_glow", (0, 8, 2), [("vent_r", [6, 4, 2], [7, 12, 3]), ("vent_l", [-7, 4, 2], [-6, 12, 3])])])
     arm = Bone("arm", (0, 8, 2), boxes=[
         Box("rod", [-2, 6, -2], [2, 10, 2], "steel"),
@@ -139,7 +155,9 @@ def steam_vents():
         Box("boiler", [-6, 0, 1], [3, 8, 7], "copper", "rivets"),
         Box("boiler_band", [-7, 3, 0], [4, 5, 8], "brass"),
         Box("pipe", [-1, 0, -8], [1, 2, 1], "copper_dark"),
-        Box("gauge", [-5, 9, 2], [-3, 11, 3], "steel_dark"),
+        Box("gauge", [-5.5, 8, 1.5], [-2.5, 11, 2.5], "brass", "gauge"),
+        Box("chimney", [0, 8, 4], [2, 12, 6], "steel_dark", "bands"),
+        Box("chimney_cap", [-0.5, 12, 3.5], [2.5, 13, 6.5], "brass"),
     ] + cage + socket_lamp, children=[glow("firebox", (0, 1, 1), [("fire", [-4, 1, 0], [1, 3, 1])])])
     rotor = Bone("rotor", (0, 9, 5), boxes=[Box("valve", [-1, 8, 3], [1, 10, 7], "brass", "teeth"),
                                             Box("valve_bar", [-2, 9, 4], [2, 10, 6], "steel_dark")])
@@ -150,10 +168,12 @@ def tesla_coils():
     socket_lamp, bulb = lamp(4, 1, 4)
     body = Bone("body", (0, 0, 0), boxes=[
         Box("base", [-4, 0, -4], [4, 3, 4], "steel_dark", "plates"),
-        Box("insulator", [-2, 3, -2], [2, 9, 2], "ink_light"),
-        Box("coil_1", [-3, 9, -3], [3, 11, 3], "copper", "teeth"),
-        Box("coil_2", [-3, 12, -3], [3, 14, 3], "copper", "teeth"),
-        Box("coil_3", [-3, 15, -3], [3, 17, 3], "copper", "teeth"),
+        Box("insulator", [-2, 3, -2], [2, 9, 2], "ink_light", "bands"),
+        Box("disc_1", [-3, 4, -3], [3, 5, 3], "glass"),
+        Box("disc_2", [-3, 7, -3], [3, 8, 3], "glass"),
+        Box("coil_1", [-3, 9, -3], [3, 11, 3], "copper", "bands"),
+        Box("coil_2", [-3, 12, -3], [3, 14, 3], "copper", "bands"),
+        Box("coil_3", [-3, 15, -3], [3, 17, 3], "copper", "bands"),
         Box("mast", [-1, 9, -1], [1, 20, 1], "brass"),
     ] + socket_lamp)
     rotor = Bone("rotor", (0, 21, 0), boxes=[Box("toroid_n", [-4, 20, -4], [4, 22, -2], "brass", "rivets"),
@@ -175,7 +195,10 @@ def gear_grinder():
         Box("frame_s", [-8, 0, 7], [8, 1, 8], "brass", "rivets"),
         Box("frame_e", [7, 0, -7], [8, 1, 7], "brass", "rivets"),
         Box("frame_w", [-8, 0, -7], [-7, 1, 7], "brass", "rivets"),
-    ] + slots + cage + socket_lamp, children=[glow("slot_glow", (0, 0, 0), [("heat_0", [-6, 1, -5], [6, 2, -4]),
+    ] + slots + cage + socket_lamp + rivets("frame_rivet", [(x, 1.25, z) for x in (-7.5, 7.5) for z in (-7.5, 7.5)],
+                                            "gold", 1, 0.2), children=[
+        gear("grind_cog_e", (6, 1, 5), 2, 1, "zy", "brass", None), gear("grind_cog_w", (-7, 1, -5), 2, 1, "zy", "brass", None),
+        glow("slot_glow", (0, 0, 0), [("heat_0", [-6, 1, -5], [6, 2, -4]),
                                                                        ("heat_1", [-6, 1, 0], [6, 2, 1])])])
     return Bone("root", (0, 0, 0), children=[body, crystal, bulb])
 
@@ -188,6 +211,7 @@ def bolt_rain():
         Box("foot", [-5, 0, -5], [5, 1, 5], "steel_dark", "plates"),
         Box("leg_n", [-1, 0, -4], [1, 6, -3], "copper_dark"),
         Box("hub", [-3, 5, -3], [3, 6, 3], "brass", "rivets"),
+        Box("magazine", [-4, 1, 1], [-2, 5, 4], "copper", "bands"),
     ] + leg + mirror(leg) + cage + socket_lamp)
     rotor = Bone("rotor", (0, 11, 0), boxes=[Box("focus_ring", [-4, 10, -4], [4, 11, 4], "brass", "teeth")],
                  children=[glow("focus_glow", (0, 11, 0), [("focus", [-2, 11, -2], [2, 12, 2])])])
@@ -218,6 +242,8 @@ def saw_rail():
     body = Bone("body", (0, 0, 0), boxes=[
         Box("motor", [-6, 0, 2], [6, 8, 8], "copper", "vents"),
         Box("motor_cap", [-7, 8, 1], [7, 9, 8], "brass", "rivets"),
+        Box("motor_gauge", [-2, 4, 1], [1, 7, 2], "brass", "gauge"),
+        Box("exhaust", [3, 9, 5], [5, 12, 7], "steel_dark", "bands"),
         Box("buffer", [-3, 0, 0], [3, 3, 2], "steel_dark"),
     ] + cage + socket_lamp)
     rotor = Bone("rotor", (5, 4, 5), boxes=[Box("flywheel", [6, 1, 2], [7, 7, 8], "brass", "teeth")])
@@ -257,7 +283,7 @@ def main():
         for required in ("root", "body", "core", "lamp"):
             assert required in names, f"{model_id} : os {required} absent"
         for bone in root.walk():
-            assert not bone.glow or all(b.material == "glow" for b in bone.boxes), bone.name
+            assert not bone.glow or all(b.material.startswith("glow") for b in bone.boxes), bone.name
         tex = TEXTURE
         try:
             enemy.pack(root, tex)

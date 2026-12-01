@@ -57,3 +57,30 @@ Les os `*_glow`, `flash` et `crystal` sont dessinés dans la passe émissive.
 sanctuaire, texture 128 × 128 embarquée) sortent de `tools/models/generate_enemy_models.py`, qui écrit aussi
 `textures/entity/sanctum_*.png` et les géométries `client/entity/enemy/*Geometry.java` (fichiers générés). Os lus par
 l’animation : `root`, `body`, `head`, `arm_r`, `arm_l`, `leg_r`, `leg_l`, `weapon`… ; os lumineux en passe émissive.
+
+## Refonte « Magie et mécanique » (modèles d'entités et d'objets)
+
+Briques communes des générateurs d'entités (ennemis, personnages, familier, tourelle, pièges) :
+
+- `tools/models/model_parts.py` : `Box`, `Bone`, `mirror`, `mirror_bone`, et les pièces récurrentes (engrenage à
+  disque octogonal et dents en étoile, cristal en losange lumineux, rivets en relief, os lumineux).
+- `tools/models/entity_paint.py` : peinture des textures box UV (dégradé vertical, métal brossé à reflet en biais,
+  éraflures, vert-de-gris, étoffes à plis, cuir cousu, motifs rivets, plaques, évents, cadrans, filigrane, runes,
+  écailles) et lueurs à facettes (`glow`, `glow_gold`, `glow_blue`…) dessinées dans la passe émissive.
+- Formes : `tools/models/enemy_shapes.py` (ennemis et boss), `tools/models/npc_shapes.py` (personnages du lieu central).
+
+Les objets passent en texture 64 × 64 (cases de 16 × 16) ; leurs cubes lumineux portent `neoforge_data`
+(lumière 15). Les ids, les os lus par l'animation, les points `grip` et `tip` et les boîtes de collision sont inchangés ;
+le familier cherche désormais ses os par leur nom (`FamiliarModel.index`). Vitrine de contrôle :
+`./gradlew :neoforge:runSelfTest --offline -Pselftest=vitrine` (une capture par modèle, 3/4 avant et dos, fond neutre) ;
+captures de référence dans `docs/images/vitrine/avant` et `docs/images/vitrine/apres`.
+
+## Coffres de donjon
+
+`chest_common`, `chest_rare`, `chest_epic`, `chest_legendary`, `chest_boss` (format « Modded Entity », texture
+embarquée) sortent de `tools/models/generate_chest_models.py` (formes dans `tools/models/chest_shapes.py`), qui écrit
+aussi `textures/entity/chest/<allure>.png` et les géométries `client/chest/<Allure>ChestGeometry.java`. Créés de zéro
+dans la DA « Magie et mécanique » : socle, montants, bandes et sangles, serrure mécanique (cadran à trou de serrure,
+deux engrenages), couvercle bombé en gradins à arceaux qui pivote sur son arête arrière, loquets, gemme, cristaux.
+Os lus par `client.chest.ChestModel` : `lid`, `lock_dial`, `lock_gear_*`, `latch_*`, `inner`, `gem`, `side_gear_*`,
+`back_gear`, `coin`, `fly_gear`. Docs : `docs/BUTIN.md` (Coffres de donjon).

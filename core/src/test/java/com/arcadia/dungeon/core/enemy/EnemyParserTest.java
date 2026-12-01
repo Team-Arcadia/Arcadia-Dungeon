@@ -36,7 +36,7 @@ class EnemyParserTest {
     void readsTheSoldier() {
         EnemyDefinition soldier = parse(json("sanctum_soldier"));
         assertEquals(26, soldier.health());
-        assertEquals(2, soldier.attacks().size());
+        assertEquals(5, soldier.attacks().size());
         EnemyAttack strike = soldier.attack("strike").orElseThrow();
         assertEquals(12, strike.windupTicks());
         assertEquals(24, strike.totalTicks());
@@ -59,6 +59,13 @@ class EnemyParserTest {
                 "\"windup_ticks\": 0")));
         assertRejected("windup_ticks", () -> parse(edit(json("sanctum_soldier"), "\"windup_ticks\": 12",
                 "\"windup_ticks\": 9000")));
+    }
+
+    @Test
+    void theComboKeepsRoomForItsLastHits() {
+        assertRejected("recover_ticks", () -> parse(edit(json("sanctum_soldier"), "\"recover_ticks\": 34",
+                "\"recover_ticks\": " + (EnemyAttack.COMBO_MIN_RECOVER - 1))));
+        parse(edit(json("sanctum_soldier"), "\"recover_ticks\": 34", "\"recover_ticks\": " + EnemyAttack.COMBO_MIN_RECOVER));
     }
 
     @Test

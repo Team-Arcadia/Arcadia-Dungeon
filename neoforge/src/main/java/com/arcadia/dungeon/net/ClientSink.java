@@ -37,6 +37,9 @@ public interface ClientSink {
     /** État de l'éditeur de salles (opérateurs). */
     default void editorState(EditorState state) {}
 
+    /** Butin d'un coffre de donjon (ouverture, puis après chaque prise). */
+    default void chestLoot(ChestLootState state) {}
+
     /** Étape du voyage dans la brume (cinématique du sceptre). */
     default void mistScene(MistScene scene) {}
 

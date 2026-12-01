@@ -21,15 +21,16 @@ import uuid
 import zlib
 from pathlib import Path
 
+import entity_paint
 from generate_item_models import (BRASS, COPPER, COPPER_DARK, COPPER_LIGHT, GLASS, INK, INK_LIGHT, STEEL,
-                                  STEEL_DARK, mix, noise, shade)
+                                  STEEL_DARK, mix, shade)
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "neoforge/src/main/resources/assets/arcadia_dungeon"
 JAVA = ROOT / "neoforge/src/main/java/com/arcadia/dungeon/client/entity/TurretGeometry.java"
 ART = ROOT / "art/blockbench/engineer_turret.bbmodel"
 NAMESPACE = "arcadia_dungeon"
-TEX = 64
+TEX = 128
 UUID_NS = uuid.UUID("2b9c4f61-8d3e-4a7a-b1c5-7e9c0ffee7e7")
 ACCENT = (0x5C, 0xF2, 0xB0)
 
@@ -79,11 +80,13 @@ class Bone:
 def leg(k):
     yaw = 180 + k * 120
     foot = Bone(f"foot{k}", (0, -3, 0), (-LEG_TILT, 0, 0), [
-        Box(f"foot{k}", [-1.5, -3, -1.5], [1.5, -2, 1.5], "copper"),
+        Box(f"foot{k}", [-1.5, -3, -1.5], [1.5, -2, 1.5], "copper", "rivets"),
+        Box(f"claw{k}", [-1, -3, -2.5], [1, -2, -1.5], "steel_dark"),
     ])
     strut = Bone(f"strut{k}", (0, 6, 0), (LEG_TILT, 0, 0), [
         Box(f"strut{k}", [-1, -3, -1], [1, 6, 1], "steel_dark"),
-        Box(f"knee{k}", [-1.5, 1, -1.5], [1.5, 2, 1.5], "brass"),
+        Box(f"knee{k}", [-1.5, 1, -1.5], [1.5, 2, 1.5], "brass", "rivets"),
+        Box(f"piston{k}", [-0.5, -2, 1], [0.5, 4, 2], "steel", "bands"),
     ], [foot])
     return Bone(f"leg{k}", (0, 6, 0), (0, yaw, 0), [], [strut])
 
@@ -125,7 +128,9 @@ def turret():
     ], glow=True)
     barrel = Bone("barrel", (0, 16, -5), boxes=[
         Box("barrel", [-1.5, 14.5, -12], [1.5, 17.5, -5], "steel_dark"),
-        Box("barrel_ring", [-2, 14, -9], [2, 18, -8], "brass"),
+        Box("barrel_ring", [-2, 14, -9], [2, 18, -8], "brass", "rivets"),
+        Box("barrel_fin", [-2, 14, -7], [2, 18, -6], "copper_dark"),
+        Box("barrel_rail", [-0.5, 17.5, -11], [0.5, 18.5, -5], "copper_light"),
         Box("muzzle", [-2, 14, -13], [2, 18, -11], "copper_light", "bore"),
     ], children=[muzzle_glow, flash])
     crystal = Bone("crystal", (0, CRYSTAL_Y, 0), (0, 45, 0), [
@@ -144,12 +149,18 @@ def turret():
         Box("top_plate", [-3, 19, -3], [3, 20, 3], "ink_light", "hex"),
         Box("face_plate", [-3, 14.5, -5], [3, 18.5, -4], "ink", "hex"),
         Box("capacitor", [-3, 14.5, 4], [3, 18.5, 7], "ink_light", "vents"),
+        Box("drum", [-2, 12.5, 4], [2, 14.5, 7], "brass", "bands"),
+        Box("visor", [-3.5, 18.5, -5.5], [3.5, 19.5, -3.5], "brass", "rivets"),
+        Box("housing_trim", [-4.5, 13.5, -4.5], [4.5, 14.5, 4.5], "copper_dark", "rivets"),
+        Box("gauge", [3.5, 18, 1], [4.5, 20, 3], "brass", "gauge"),
     ], children=[barrel, coil(-1), coil(1), seat])
     head = Bone("head", (0, PIVOT_Y, 0), boxes=[
         Box("turntable", [-3, 13, -3], [3, 14, 3], "copper_light"),
     ], children=[pitch])
     return Bone("base", (0, 0, 0), boxes=[
-        Box("hub", [-3, 2, -3], [3, 7, 3], "copper_dark", "rivets"),
+        Box("hub", [-3, 2, -3], [3, 7, 3], "copper_dark", "plates"),
+        Box("hub_gauge", [-1, 3, -4], [1, 5, -3], "brass", "gauge"),
+        Box("pipe", [2, 7, -0.5], [3, 13, 0.5], "copper_light", "bands"),
         Box("column", [-2, 7, -2], [2, 12, 2], "steel", "vents"),
         Box("collar", [-3, 12, -3], [3, 13, 3], "brass"),
     ], children=[gear, band, leg(0), leg(1), leg(2), head])
@@ -190,30 +201,15 @@ def faces(box):
 
 
 def face_pixel(material, deco, face, x, y, w, h, seed):
-    if material == "glow":
-        r = math.hypot((x + 0.5 - w / 2) / max(1, w / 2), (y + 0.5 - h / 2) / max(1, h / 2)) / 1.42
-        return mix(mix(ACCENT, (255, 255, 255), 0.8), ACCENT, min(1.0, r ** 1.2))
-    c = shade(BASES[material], noise(x, y, seed) * 0.1)
-    if w >= 2 and h >= 2:
-        if x == 0 or y == 0:
-            c = shade(c, 0.2)
-        elif x == w - 1 or y == h - 1:
-            c = shade(c, -0.3)
-    side = face not in ("up", "down")
-    if deco == "rivets" and side and w >= 4 and h >= 4 and (x, y) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
-        return mix(BRASS, (255, 255, 255), 0.35)
-    if deco == "vents" and side and 1 <= x <= w - 2 and y % 2 == 1 and y < h - 1:
-        return shade(INK, -0.2)
+    """Peinture commune des entités (entity_paint), plus l'hexagone de la plaque et la bouche du canon."""
     if deco == "hex" and w >= 4 and h >= 4:
         cx, cy = (w - 1) / 2, (h - 1) / 2
         dist = max(abs(x - cx) * 1.15 + abs(y - cy) * 0.5, abs(y - cy))
         if 0.9 <= dist <= 1.6:
             return mix(ACCENT, (255, 255, 255), 0.25)
-    if deco == "teeth" and face == "up" and (x + y) % 3 == 0:
-        return shade(c, 0.15)
     if deco == "bore" and face == "north" and 1 <= x <= w - 2 and 1 <= y <= h - 2:
-        return shade(INK, -0.3)
-    return c
+        return shade(INK, -0.3 - 0.1 * ((x + y) % 2))
+    return entity_paint.paint(material, None if deco in ("hex", "bore") else deco, face, x, y, w, h, seed, ACCENT)
 
 
 def texture(root):

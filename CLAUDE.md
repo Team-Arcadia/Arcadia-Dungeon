@@ -23,7 +23,11 @@ Lot visuels et interface : nouvelle DA « Magie et mécanique » (encre bleutée
 
 Premier kit jouable `arcadia_dungeon:sanctum` (21 pièces, DA « Magie et mécanique », blocs vanilla) et son donjon, proposé par le hub : `tools/kit/generate_sanctum_kit.py` (contrôles de portes, traversée, étanchéité, lumière >= 8, supports, fluides, marqueurs, déterminisme), GameTests `SanctumGameTests` (76 tests en tout), visite en captures par l'auto-test (`-Pselftest=sanctum`, images dans `docs/images/sanctum`). Vu seulement en captures, pas encore joué.
 
-Ennemis du sanctuaire et boss (soldat, arbalétrier, arcaniste, colosse, Gardien des rouages en 2 phases dont l'arène s'embrase) : entités du mod, modèles générés par `tools/models/generate_enemy_models.py`, données `dungeon_enemy/*.json`, attaques annoncées au sol (`client.fx`), utilisés par le donjon sanctum ; GameTests `EnemyGameTests` et `EnemyRunGameTests` (87 tests en tout), captures `-Pselftest=enemies`. Détail : [docs/ENNEMIS.md](docs/ENNEMIS.md). Vu en captures, pas encore joué.
+Ennemis du sanctuaire et boss (soldat, arbalétrier, arcaniste, colosse, Gardien des rouages en 2 phases dont l'arène s'embrase) : entités du mod, modèles générés par `tools/models/generate_enemy_models.py`, données `dungeon_enemy/*.json`, attaques annoncées au sol (`client.fx`), utilisés par le donjon sanctum ; GameTests `EnemyGameTests` et `EnemyRunGameTests` (87 tests en tout), captures `-Pselftest=enemies`. Patterns
+d'attaque (30/11/2026) : plusieurs gestes par ennemi choisis par l'IA serveur (enchaînement, charge au bouclier,
+parade ; salve, recul et piège ; orbe guidé, saut de phase ; onde, saisie ; bond et croix du régent en phase 2), chacun
+annoncé au sol, animations par geste ; GameTests `EnemyPatternGameTests` (espace `enemies`), captures
+`-Pselftest=enemymoves`. Détail : [docs/ENNEMIS.md](docs/ENNEMIS.md). Vu en captures, pas encore joué.
 
 Butin et équipement de donjon : pièces du mod (arme de classe, armure, talisman, anneau), cinq raretés, statistiques tirées par seed et effet spécial dès rare, tombées des ennemis, des coffres marqués et du boss selon `dungeon_loot/<donjon>.json` ; profil d'équipement à part de l'inventaire (`GearStore`), bonus en donjon seulement, onglet Équipement du hub, butin à l'écran de résultat, effet de trouvaille ; protocole réseau en version 5 ; GameTests `GearGameTests` (95 tests en tout), captures `-Pselftest=gear`. Détail : [docs/BUTIN.md](docs/BUTIN.md). Vu en captures, pas encore joué.
 
@@ -49,6 +53,8 @@ Banc d'essai de sorts (opérateurs, à trier) : quinze sorts magie et mécanique
 
 Pièges magie et mécanique : marqueur `trap` (dix pièges : chaînes du portail, lame pendulaire, piston mural, dalles de la faille, bouches de vapeur, bobines à arc, broyeur d'engrenages, pluie de boulons, tourelle de cristal, scie sur rail), déclencheurs plaque, rayon arcanique, proximité, cycle, levier, groupe vaincu, entrée de salle, lien ; télégraphe minimal garanti (voyant, cercle qui se charge, bande de danger, sons), coup plafonné à 45 % de la vie, recharge ou coup unique, chaînage entre pièges, désarmement en frappant le noyau ; noyau `TrapCoreEntity` aux modèles générés par `tools/models/generate_trap_models.py`, effets `client.trap` sur la géométrie partagée `client/fx/mesh` ; essai depuis l'éditeur (bouton Tester le piège) et `/arcadia_dungeon traptest` ; anciens pièges inchangés ; kit sanctum en version 2 avec les nouveaux pièges ; protocole inchangé (version 12) ; GameTests `TrapGameTests` (186 tests en tout), captures `-Pselftest=traps`. Détail : [docs/PIEGES.md](docs/PIEGES.md). Vu en captures, pas encore joué.
 
+Coffres de donjon (01/12/2026) : vrai bloc du mod `arcadia_dungeon:dungeon_chest` posé par le marqueur `chest` (anciens coffres vanilla marqués convertis), incassable en survie, sans objet ; cinq allures (commun, rare, épique, légendaire, boss ; paramètre `style`, `auto` par défaut) dans l'état du bloc ; état ouvert et butin par joueur (équipement, objets du marqueur, rouages et expérience) tirés à l'ouverture par le serveur et gardés au coffre ; animation de serrure et couvercle en vue libre, caméra un peu rapprochée, puis écran de butin JRPG (`client.chest.ChestLootScreen` : objets un par un, bannière « Légendaire ! », comparaison avec la pièce portée, rouages et XP qui défilent, Prendre / Tout prendre, clavier et souris) ; prise jugée par le serveur (portée, une fois par objet, sac ou inventaire plein : reste au coffre ; pièces non prises rangées d'office à la fin ou au départ) ; protocole réseau en version 15. Modèles `tools/models/generate_chest_models.py`, GameTests `ChestGameTests` (`-Pgametests=chests`), captures `-Pselftest=chests`, vitrine. Détail : [docs/BUTIN.md](docs/BUTIN.md). Vu en captures, pas encore joué.
+
 Idées retenues et leçons : [docs/IDEES.md](docs/IDEES.md). Format des kits : [docs/KITS.md](docs/KITS.md). Recherche sur la génération : [docs/GENERATION.md](docs/GENERATION.md).
 
 ## Structure
@@ -67,6 +73,8 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline # auto-test client de l'éditeur (avec ArcadiaBuild), quitte seul
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=sanctum # visite du kit sanctum en captures
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=enemies # ennemis et boss en captures
+./gradlew :neoforge:runSelfTest --offline -Pselftest=enemymoves # patterns d'attaque des ennemis : anticipation et coup
+./gradlew :neoforge:runGameTestServer --offline -Pgametests=enemies # GameTests des ennemis seuls
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=gear # équipement, résultat et butin en captures
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=talents # onglet Talents et effets des compétences débloquées
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=sanctuary # lieu central, personnages, écrans, marchand
@@ -79,6 +87,9 @@ tools/      générateurs des kits (test, sanctum), monde de développement (Pyt
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=spells # banc d'essai de sorts, quatre captures par sort
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=traps # pièges : éditeur, puis télégraphe et coup de chaque piège
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=trapdungeon # pièges tirés selon la seed dans un donjon sanctum généré
+./gradlew :neoforge:runSelfTest --offline -Pselftest=vitrine # vitrine des modèles (ennemis, personnages, pièges, armes) sur fond neutre, images dans docs/images/vitrine
+./gradlew :neoforge:runSelfTest --offline -Pselftest=chests # coffres de donjon : allures, ouverture, bloc et écran de butin
+./gradlew :neoforge:runGameTestServer --offline -Pgametests=chests # GameTests des coffres de donjon seuls
 python tools/models/generate_enemy_models.py # modèles, textures et géométries des ennemis
 python tools/models/generate_gear_icons.py # icônes des pièces d'équipement
 python tools/kit/generate_sanctum_kit.py # kit sanctum (contrôles compris)
@@ -87,6 +98,7 @@ python tools/models/generate_npc_models.py # personnages du lieu central
 python tools/models/generate_familiar_model.py # familier du chasseur
 python tools/models/generate_trap_models.py # mécanismes des pièges
 python tools/models/generate_portraits.py # portraits des dialogues
+python tools/models/generate_chest_models.py # coffres de donjon (cinq allures)
 python tools/audio/generate_voices.py    # ancien bip de voix (plus utilisé : syllabes dans sounds/voice/)
 python docs/manuel/build.py              # manuel PDF de l'éditeur (Edge headless)
 python tools/dev/make_test_world.py      # monde de test (avec une seed : donjon nu)

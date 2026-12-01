@@ -14,6 +14,10 @@ public record EnemyAttack(String id, int windupTicks, int recoverTicks, int cool
 
     public static final int MAX_TICKS = 400;
     public static final double MAX_RANGE = 48;
+    /** Enchaînement à plusieurs coups du soldat : ses coups 2 et 3 tombent pendant la reprise. */
+    public static final String COMBO = "combo";
+    /** Reprise minimale de {@link #COMBO} : dernier coup 24 ticks après l'anticipation (2 × 12), plus une marge. */
+    public static final int COMBO_MIN_RECOVER = 26;
 
     /** Durée totale d'une attaque, anticipation et reprise comprises. */
     public int totalTicks() {

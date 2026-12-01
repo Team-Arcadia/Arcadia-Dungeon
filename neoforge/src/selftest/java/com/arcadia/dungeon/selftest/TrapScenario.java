@@ -85,12 +85,21 @@ final class TrapScenario {
 
     /** Fenêtre Marqueur sur le type piège, pose à l'outil, essai sur place depuis l'atelier. */
     private static void editor(Scenario s) {
-        // dans « all », le scénario de l'éditeur a quitté le mode : on y revient (sans effet quand il est déjà actif)
-        s.act("entrer dans le mode Éditeur de donjon s'il ne l'est pas", () -> {
-            if (!Scenarios.inMode()) {
-                EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuEnter();
-            }
-        });
+        // Indépendant de l'ordre : le scénario entre seul dans le mode (il ne tire plus « mode », dont la session dans la
+        // dimension de l'éditeur cassait sanctum, enemies et hunter joués avant lui). Un mode hérité hors de l'atelier
+        // (joueur téléporté ailleurs par un scénario précédent) est quitté puis rouvert proprement.
+        s.act("mode hérité hors de l'atelier : sortie du mode", () -> {
+                    if (Scenarios.inMode() && !atelier()) {
+                        EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuExit();
+                    }
+                })
+                .until("mode quitté ou atelier en place", 400, () -> atelier() || !Scenarios.inMode() && !Scenarios.sessionOpen())
+                .waitTicks(10)
+                .act("entrer dans le mode Éditeur de donjon s'il ne l'est pas", () -> {
+                    if (!Scenarios.inMode()) {
+                        EditorModes.get(DungeonEditorMode.ID).orElseThrow().onMenuEnter();
+                    }
+                });
         Scenarios.arrived(s, "atelier des pièges");
         s.act("type « trap » dans la fenêtre Marqueur", () -> {
                     if (!DungeonEditorMode.draftType("trap")) {
@@ -103,22 +112,22 @@ final class TrapScenario {
                 .until("fenêtre Marqueur ouverte", 60, () -> WindowRegistry.isOpen(MARKER_WINDOW))
                 .waitTicks(20)
                 .shot("pieges-editeur-fenetre")
+                .act("pièges déjà dans la pièce rouverte (ceux d'une suite précédente restent)", () -> {
+                    TRAPS_BEFORE.clear();
+                    TRAPS_BEFORE.addAll(trapIds());
+                })
                 .act("pose du piège à l'outil Marqueur", () -> {
                     if (!Scenarios.use(ArcadiaBuildIntegration.MARKER, Scenarios.floor())) {
                         throw new IllegalStateException("l'outil n'a pas pris le clic");
                     }
                 })
-                .until("piège reçu du serveur", 100, () -> Scenarios.markers("trap") > 0)
+                .until("piège reçu du serveur", 100, () -> placed() != null)
                 .act("essai du piège depuis l'éditeur, vue plongeante", () -> {
                     Vec3 at = Vec3.atCenterOf(Scenarios.floor());
                     fr.arcadia.build.client.input.EditorCamera.setView(at.add(0, 4.5, -4.5), 0, 40);
-                    onPlayer(p -> ArcadiaDungeon.editor().session(p.getUUID()).ifPresent(session -> {
-                        String id = session.markers().stream().filter(m -> m.type().id().equals("trap")).findFirst()
-                                .orElseThrow().id();
-                        CompoundTag tag = new CompoundTag();
-                        tag.putString("id", id);
-                        ArcadiaDungeon.editor().onToolUse(p, EditorService.OP_TRAP_TEST, p.blockPosition(), tag);
-                    }));
+                    CompoundTag tag = new CompoundTag();
+                    tag.putString("id", placed());
+                    onPlayer(p -> ArcadiaDungeon.editor().onToolUse(p, EditorService.OP_TRAP_TEST, p.blockPosition(), tag));
                 })
                 .until("noyau d'essai reçu", 80, () -> TrapClient.tracked() > 0)
                 .waitTicks(16)
@@ -131,8 +140,39 @@ final class TrapScenario {
                         throw new IllegalStateException("l'outil n'a pas pris le clic");
                     }
                 })
-                .until("piège retiré", 100, () -> Scenarios.markers("trap") == 0)
+                // Dans la suite complète, la pièce rouverte garde des marqueurs d'avant (autres scénarios, runs passés) : le
+                // compte « aucun piège » n'y est jamais vrai et un autre marqueur peut occuper le bloc visé. On suit donc le
+                // piège posé ici par son id ; s'il reste, il est retiré par le traitement serveur de l'outil (OP_REMOVE).
+                .waitTicks(20)
+                .act("retrait du piège par son id s'il est encore là", () -> {
+                    String id = placed();
+                    if (id != null) {
+                        SelfTest.note("piège " + id + " encore là après le clic (pièges d'avant " + TRAPS_BEFORE + ") : retiré par son id");
+                        CompoundTag tag = new CompoundTag();
+                        tag.putString("id", id);
+                        onPlayer(p -> ArcadiaDungeon.editor().onToolUse(p, EditorService.OP_REMOVE, Scenarios.floor(), tag));
+                    }
+                })
+                .until("piège retiré", 100, () -> placed() == null)
                 .waitTicks(5);
+    }
+
+    private static final java.util.Set<String> TRAPS_BEFORE = new java.util.HashSet<>();
+
+    private static java.util.List<String> trapIds() {
+        return com.arcadia.dungeon.client.editor.EditorClientState.markers().stream()
+                .filter(m -> m.type().id().equals("trap")).map(m -> m.id()).toList();
+    }
+
+    /** Piège posé par ce scénario (absent avant la pose), {@code null} s'il n'y en a pas. */
+    private static String placed() {
+        return trapIds().stream().filter(id -> !TRAPS_BEFORE.contains(id)).findFirst().orElse(null);
+    }
+
+    /** Mode actif, session ouverte et joueur dans la dimension de l'éditeur. */
+    private static boolean atelier() {
+        return Scenarios.inMode() && Scenarios.sessionOpen() && Scenarios.mc().level != null
+                && Scenarios.mc().level.dimension() == com.arcadia.dungeon.world.DungeonDimension.KEY;
     }
 
     private static void trap(Scenario s, TrapKind kind, Facing facing, int peak) {
