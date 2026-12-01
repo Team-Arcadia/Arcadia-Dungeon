@@ -56,6 +56,10 @@ class ArchiveTest {
         for (int i = 0; i < 8; i++) {
             log.append(i, "op", i % 2 == 0 ? "quest" : "loot", "t" + i, "save", "", "v" + i, true, 0);
         }
+        assertTrue(log.dirty());
+        assertFalse(Files.exists(log.live()));
+        log.flush();
+        assertFalse(log.dirty());
         // 8 entrées, 3 par fichier : le courant en a 2, le .1 en a 3, les 3 plus anciennes sont oubliées.
         assertEquals(5, log.size());
         assertTrue(Files.exists(log.old()));

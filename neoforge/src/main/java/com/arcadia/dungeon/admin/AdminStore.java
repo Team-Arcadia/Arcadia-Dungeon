@@ -58,6 +58,8 @@ public final class AdminStore {
      * @return problèmes rencontrés (quêtes écartées, fichier refusé)
      */
     List<String> load(MinecraftServer server) {
+        // Une écriture différée encore en attente passe avant la relecture.
+        com.arcadia.dungeon.archive.DeferredFiles.flush();
         Path file = path(server);
         List<String> problems = new ArrayList<>();
         if (!Files.isRegularFile(file)) {
@@ -95,15 +97,8 @@ public final class AdminStore {
 
     /** Écrit {@code next} puis le met en vigueur ; en cas d'échec, rien ne change. */
     void save(MinecraftServer server, WorldOverrides next) throws IOException {
-        Path file = path(server);
-        Files.createDirectories(file.getParent());
-        Path temp = file.resolveSibling(FILE + ".tmp");
-        Files.writeString(temp, next.write(), StandardCharsets.UTF_8);
-        try {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
-        }
+        // Écriture différée, hors du thread serveur (fichier temporaire puis renommage) ; vidée à l'arrêt.
+        com.arcadia.dungeon.archive.DeferredFiles.write(path(server), next::write);
         current = next;
     }
 

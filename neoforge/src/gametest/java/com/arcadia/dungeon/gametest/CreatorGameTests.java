@@ -109,7 +109,7 @@ public final class CreatorGameTests {
         helper.assertTrue(plan.icons().stream().anyMatch(icon -> icon.type() == CreatorPlan.ICON_ENEMY
                 || icon.type() == CreatorPlan.ICON_BOSS), "pas d'ennemis ni de boss");
         // Une autre seed change le plan aussitôt.
-        helper.runAfterDelay(3, () -> {
+        helper.runAfterDelay(CreatorService.PREVIEW_INTERVAL + 1, () -> {
             service.onAction(op, action(CreatorAction.PREVIEW, spec.withSeed(43), "", -1));
             helper.assertTrue(last(helper, op).seed() == 43, "seed non reprise");
             helper.assertTrue(last(helper, op).rooms().size() == DungeonAssembler.assemble(kit(), 43).pieces().size(),
@@ -132,13 +132,13 @@ public final class CreatorGameTests {
         // Porte déjà prise : refusée avec sa raison.
         List<CreatorSpec.Step> steps = new ArrayList<>(spec.steps());
         steps.add(steps.getFirst());
-        helper.runAfterDelay(3, () -> {
+        helper.runAfterDelay(CreatorService.PREVIEW_INTERVAL + 1, () -> {
             service.onAction(op, action(CreatorAction.PREVIEW, spec.withSteps(steps), "", -1));
             CreatorPlan refused = last(helper, op);
             helper.assertFalse(refused.valid(), "pas refusé");
             helper.assertTrue(refused.message().contains("porte"), "raison : " + refused.message());
             // Sans boss : incomplet.
-            helper.runAfterDelay(3, () -> {
+            helper.runAfterDelay(CreatorService.PREVIEW_INTERVAL + 1, () -> {
                 service.onAction(op, action(CreatorAction.PREVIEW, spec.withSteps(List.of()), "", 0));
                 CreatorPlan partial = last(helper, op);
                 helper.assertFalse(partial.valid(), "incomplet accepté");
@@ -195,6 +195,7 @@ public final class CreatorGameTests {
                 "enregistrement refusé : " + last(helper, op).message());
         helper.assertTrue(runs.dungeons().get(id).isPresent(), "absent des donjons");
         helper.assertTrue(runs.dungeons().get(id).orElseThrow().nameKey().equals(name), "nom perdu");
+        com.arcadia.dungeon.archive.DeferredFiles.flush();
         helper.assertTrue(Files.isRegularFile(CreatorStore.path(op.server)), "fichier du monde absent");
         helper.assertTrue(last(helper, op).saved().stream().anyMatch(s -> s.id().equals(id)), "absent de la liste");
         AtomicReference<RunInstance> run = new AtomicReference<>();

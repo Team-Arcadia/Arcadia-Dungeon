@@ -17,7 +17,7 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "18";
+    public static final String VERSION = "19";
 
     private Network() {}
 
@@ -89,6 +89,9 @@ public final class Network {
                             com.arcadia.dungeon.ArcadiaDungeon.content().onAction(player, message);
                         }
                     });
+            registrar.playToClient(StatePart.TYPE, StatePart.CODEC, (message, context) -> StatePart.receive(message));
+            registrar.playToClient(AdminReply.TYPE, AdminReply.CODEC,
+                    (message, context) -> ClientSink.get().adminReply(message));
             registrar.playToClient(ContentState.TYPE, ContentState.CODEC,
                     (message, context) -> ClientSink.get().contentState(message));
             registrar.playToServer(ChestLootAction.TYPE, ChestLootAction.CODEC,

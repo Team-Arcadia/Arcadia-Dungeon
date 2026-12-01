@@ -57,7 +57,15 @@ public final class NetServer implements RunListener {
 
     private static final BiConsumer<ServerPlayer, CustomPacketPayload> NETWORK = (player, payload) -> {
         // Un FakePlayer n'a pas de connexion réelle.
-        if (!player.isFakePlayer()) {
+        if (player.isFakePlayer()) {
+            return;
+        }
+        if (StatePart.kindOf(payload) >= 0) {
+            // États d'administration : découpés, aucun paquet au-delà de StatePart.MAX_PART.
+            for (StatePart part : StatePart.split(payload)) {
+                PacketDistributor.sendToPlayer(player, part);
+            }
+        } else {
             PacketDistributor.sendToPlayer(player, payload);
         }
     };
@@ -348,6 +356,7 @@ public final class NetServer implements RunListener {
         gearActions.forget(player);
         talentActions.forget(player);
         shopActions.forget(player);
+        INVALID.forget(player);
         if (economy != null) {
             economy.forget(player);
         }
@@ -363,6 +372,7 @@ public final class NetServer implements RunListener {
         gearActions.clear();
         talentActions.clear();
         shopActions.clear();
+        INVALID.clear();
         if (economy != null) {
             economy.clear();
         }
@@ -411,9 +421,13 @@ public final class NetServer implements RunListener {
         return player.server.getTickCount();
     }
 
+    /** Messages mal formés : un avertissement agrégé par joueur et par minute, le détail en DEBUG. */
+    private static final PacketGuard INVALID = new PacketGuard("net_invalid", 0);
+
     private static NetAnswer invalid(ServerPlayer player, String what, String value) {
-        ArcadiaDungeon.LOGGER.warn("Message refusé : joueur={} {} invalide « {} »",
+        ArcadiaDungeon.LOGGER.debug("Message refusé : joueur={} {} invalide « {} »",
                 player.getGameProfile().getName(), what, value);
+        INVALID.denied(player, player.server.getTickCount());
         return NetAnswer.INVALID;
     }
 

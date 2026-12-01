@@ -31,6 +31,10 @@ public final class HistoryLog {
     private final List<HistoryEntry> entries = new ArrayList<>();
     private int liveCount;
     private long nextId = 1;
+    /** Écritures en attente, dans l'ordre : lignes à ajouter, ou {@link #ROTATE}. */
+    private final List<String> pending = new ArrayList<>();
+    private final Object io = new Object();
+    private static final String ROTATE = new String("rotate");
 
     public HistoryLog(Path dir, String base, int maxPerFile) {
         this.live = dir.resolve(base + ".jsonl");
@@ -79,7 +83,10 @@ public final class HistoryLog {
         return bad;
     }
 
-    /** Ajoute une modification (fichier puis mémoire). */
+    /**
+     * Ajoute une modification : en mémoire tout de suite, sur disque au prochain {@link #flush()} (appelé hors du
+     * thread serveur, et à l'arrêt).
+     */
     public synchronized HistoryEntry append(long time, String author, String kind, String target, String action,
                                             String before, String after, boolean undoable, long undoOf)
             throws IOException {
@@ -90,25 +97,74 @@ public final class HistoryLog {
         if (liveCount >= maxPerFile) {
             rotate();
         }
-        Files.createDirectories(live.getParent());
-        Files.writeString(live, entry.toLine() + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE,
-                StandardOpenOption.APPEND);
+        pending.add(entry.toLine());
         entries.add(entry);
         liveCount++;
         nextId++;
         return entry;
     }
 
-    private void rotate() throws IOException {
-        if (Files.exists(live)) {
-            Files.move(live, old, StandardCopyOption.REPLACE_EXISTING);
-        }
+    private void rotate() {
+        pending.add(ROTATE);
         // Les entrées de l'ancien fichier .1 sont oubliées.
         int forget = entries.size() - liveCount;
         if (forget > 0) {
             entries.subList(0, forget).clear();
         }
         liveCount = 0;
+    }
+
+    /** Vrai si des écritures attendent {@link #flush()}. */
+    public synchronized boolean dirty() {
+        return !pending.isEmpty();
+    }
+
+    /**
+     * Écrit les ajouts en attente, groupés (un seul ajout au fichier entre deux rotations). Sûr depuis n'importe quel
+     * thread ; deux vidages ne se croisent pas. En cas d'échec, ce qui n'est pas écrit reste en attente.
+     */
+    public void flush() throws IOException {
+        synchronized (io) {
+            List<String> batch;
+            synchronized (this) {
+                if (pending.isEmpty()) {
+                    return;
+                }
+                batch = new ArrayList<>(pending);
+                pending.clear();
+            }
+            int committed = 0;
+            try {
+                Files.createDirectories(live.getParent());
+                StringBuilder lines = new StringBuilder();
+                for (int i = 0; i < batch.size(); i++) {
+                    String op = batch.get(i);
+                    if (op == ROTATE) {
+                        append(lines);
+                        if (Files.exists(live)) {
+                            Files.move(live, old, StandardCopyOption.REPLACE_EXISTING);
+                        }
+                        committed = i + 1;
+                    } else {
+                        lines.append(op).append('\n');
+                    }
+                }
+                append(lines);
+            } catch (IOException e) {
+                synchronized (this) {
+                    pending.addAll(0, batch.subList(committed, batch.size()));
+                }
+                throw e;
+            }
+        }
+    }
+
+    private void append(StringBuilder lines) throws IOException {
+        if (lines.isEmpty()) {
+            return;
+        }
+        Files.writeString(live, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        lines.setLength(0);
     }
 
     public synchronized Optional<HistoryEntry> find(long id) {
@@ -164,6 +220,7 @@ public final class HistoryLog {
 
     /** Oublie la mémoire (arrêt du serveur) ; les fichiers restent. */
     public synchronized void clear() {
+        pending.clear();
         entries.clear();
         liveCount = 0;
         nextId = 1;

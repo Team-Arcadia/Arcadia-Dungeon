@@ -140,6 +140,8 @@ public final class ChestTables {
      * @return problèmes rencontrés
      */
     public List<String> load(MinecraftServer server) {
+        // Une écriture différée encore en attente passe avant la relecture.
+        com.arcadia.dungeon.archive.DeferredFiles.flush();
         Path file = path(server);
         List<String> problems = new ArrayList<>();
         ChestTableOverrides next = new ChestTableOverrides();
@@ -183,15 +185,8 @@ public final class ChestTables {
 
     /** Écrit {@code next} puis le met en vigueur ; en cas d'échec, rien ne change. */
     public void save(MinecraftServer server, ChestTableOverrides next) throws IOException {
-        Path file = path(server);
-        Files.createDirectories(file.getParent());
-        Path temp = file.resolveSibling(FILE + ".tmp");
-        Files.writeString(temp, next.write(), StandardCharsets.UTF_8);
-        try {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
-        }
+        // Écriture différée, hors du thread serveur (fichier temporaire puis renommage) ; vidée à l'arrêt.
+        com.arcadia.dungeon.archive.DeferredFiles.write(path(server), next::write);
         current = next;
         registry.merge();
     }

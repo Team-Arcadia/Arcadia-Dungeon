@@ -49,7 +49,23 @@ final class AdminStates {
                 CheatService.view(player, view.cheat()));
     }
 
+    /** Liste des quêtes gardée tant que ni les quêtes en vigueur ni la configuration du monde ne changent. */
+    private record Cached(Object definitions, WorldOverrides overrides, List<AdminState.Quest> quests) {}
+
+    private static volatile Cached cached;
+
     private static List<AdminState.Quest> quests(QuestService quests, WorldOverrides overrides) {
+        Object definitions = quests.definitions().revision();
+        Cached last = cached;
+        if (last != null && last.definitions() == definitions && last.overrides() == overrides) {
+            return last.quests();
+        }
+        List<AdminState.Quest> built = build(quests, overrides);
+        cached = new Cached(definitions, overrides, built);
+        return built;
+    }
+
+    private static List<AdminState.Quest> build(QuestService quests, WorldOverrides overrides) {
         List<AdminState.Quest> list = new ArrayList<>();
         for (ResourceLocation id : quests.definitions().ids()) {
             String name = id.toString();

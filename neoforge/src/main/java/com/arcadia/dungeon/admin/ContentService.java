@@ -51,7 +51,8 @@ public final class ContentService {
     private final DataRegistry<DungeonDefinition> dungeons;
     private final KitRegistry kits;
     private final ContentStore store = new ContentStore();
-    private final RateLimiter limiter = new RateLimiter(AdminService.ACTION_INTERVAL);
+    private final com.arcadia.dungeon.net.PacketGuard guard = new com.arcadia.dungeon.net.PacketGuard("content",
+            AdminService.ACTION_INTERVAL);
     private final TestEnemies tests = new TestEnemies();
     private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
 
@@ -122,11 +123,11 @@ public final class ContentService {
         tests.clearAll(server);
         store.clear();
         apply();
-        limiter.clear();
+        guard.clear();
     }
 
     public void forget(MinecraftServer server, UUID player) {
-        limiter.forget(player);
+        guard.forget(player);
         tests.clear(server, player);
     }
 
@@ -141,16 +142,19 @@ public final class ContentService {
 
     // ---------------------------------------------------------------- réseau
 
-    /** Demande du client : permission, fréquence, puis action ; l'état revient à l'opérateur. */
+    /**
+     * Demande du client : fréquence, permission, puis action. Limitée ou refusée : rien n'est renvoyé ni journalisé
+     * par paquet ; un refus de l'action renvoie une réponse courte, une réussite l'état complet.
+     */
     public Answer onAction(ServerPlayer player, ContentAction action) {
-        if (!admin.mayAdmin(player)) {
-            ArcadiaDungeon.LOGGER.warn("admin event=content_denied player={} action={}", player.getUUID(),
-                    action.action());
-            return Answer.DENIED;
-        }
-        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
-            send.accept(player, ContentStates.build(this, player, AdminState.LIMITED, ""));
-            return Answer.LIMITED;
+        switch (guard.check(player, admin::mayAdmin)) {
+            case LIMITED -> {
+                return Answer.LIMITED;
+            }
+            case DENIED -> {
+                return Answer.DENIED;
+            }
+            case PASS -> { }
         }
         MinecraftServer server = player.server;
         String by = player.getGameProfile().getName();
@@ -174,7 +178,9 @@ public final class ContentService {
             case FAILED -> AdminState.FAILED;
             default -> AdminState.REFUSED;
         };
-        send.accept(player, ContentStates.build(this, player, answer, result.message()));
+        send.accept(player, result.ok() ? ContentStates.build(this, player, answer, result.message())
+                : com.arcadia.dungeon.net.AdminReply.of(com.arcadia.dungeon.net.StatePart.CONTENT, answer,
+                result.message()));
         return result.answer();
     }
 

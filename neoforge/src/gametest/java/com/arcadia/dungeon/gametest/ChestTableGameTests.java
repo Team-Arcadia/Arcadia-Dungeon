@@ -83,6 +83,7 @@ public final class ChestTableGameTests {
     private static ChestTableOverrides file(GameTestHelper helper, MinecraftServer server) {
         try {
             java.nio.file.Path path = ChestTables.path(server);
+            com.arcadia.dungeon.archive.DeferredFiles.flush();
             return Files.isRegularFile(path) ? ChestTableOverrides.parse(Files.readString(path,
                     StandardCharsets.UTF_8)).overrides() : new ChestTableOverrides();
         } catch (java.io.IOException e) {
@@ -257,47 +258,74 @@ public final class ChestTableGameTests {
         helper.succeed();
     }
 
-    /** Simulateur : N ouvertures bornées, distribution complète, demandes hors bornes refusées. */
-    @GameTest(template = "empty", batch = "chest_tables_admin")
+    /**
+     * Simulateur : calcul hors du thread serveur, résultat rendu à la demande suivante depuis le cache (rien de
+     * recalculé), N ouvertures bornées, demandes hors bornes refusées, une simulation à la fois et un limiteur strict.
+     */
+    @GameTest(template = "empty", batch = "chest_tables_admin", timeoutTicks = 200)
     public static void simulatorIsBounded(GameTestHelper helper) {
         ServerPlayer op = admin(helper, true);
-        LootAdminState state = ask(op, new LootAdminAction(LootAdminAction.SIMULATE, "arcadia_dungeon:treasure", "",
-                "arcadia_dungeon:test", 2, 5, 2, 100));
-        helper.assertTrue(state != null && state.answer() == LootAdminState.SIMULATED, "simulation refusée : "
-                + (state == null ? "" : state.message()));
-        LootAdminState.Simulation sim = state.simulation();
-        helper.assertTrue(sim != null && sim.opened() == 100, "ouvertures");
-        helper.assertTrue(sim.rarities().size() == 5 && sim.pieces() >= 100, "pièces du donjon " + sim.pieces());
-        helper.assertTrue(sim.objects().size() <= ChestTableRoller.MAX_DISTINCT && !sim.objects().isEmpty(), "objets");
-        helper.assertTrue(sim.coinsMin() >= 18 && sim.coinsMax() <= 30, "rouages " + sim.coinsMin() + ".."
-                + sim.coinsMax());
-        helper.assertTrue(sim.xpTotal() == 24L * 100, "expérience");
-        // Brouillon non enregistré : simulé tel quel, rien d'écrit.
+        com.arcadia.dungeon.admin.LootSimulator simulator = ArcadiaDungeon.lootAdmin().simulator();
+        LootAdminAction treasure = new LootAdminAction(LootAdminAction.SIMULATE, "arcadia_dungeon:treasure", "",
+                "arcadia_dungeon:test", 2, 5, 2, 100);
         String draft = "{ \"schema_version\": 1, \"dungeon_gear\": false, \"rolls\": { \"min\": 1, \"max\": 1 },"
                 + " \"entries\": [ { \"item\": \"minecraft:apple\", \"weight\": 1 } ] }";
-        LootAdminState drafted = ask(op, new LootAdminAction(LootAdminAction.SIMULATE, "gt_draft", draft, "", 0, 0, 1,
-                50));
-        helper.assertTrue(drafted != null && drafted.simulation() != null && drafted.simulation().objects().size() == 1
-                && drafted.simulation().objects().get(0).count() == 50, "brouillon");
-        helper.assertTrue(ArcadiaDungeon.lootAdmin().tables().registry().get("arcadia_dungeon:gt_draft").isEmpty(),
-                "brouillon enregistré");
-        int[][] out = {{0, 0, 1, ChestTableRoller.MAX_SIMULATIONS + 1}, {0, 0, 1, 0}, {5, 0, 1, 10}, {0, 65, 1, 10},
-                {0, 0, 0, 10}, {0, 0, 17, 10}};
-        for (int[] values : out) {
-            LootAdminState refused = ask(op, new LootAdminAction(LootAdminAction.SIMULATE, ChestTable.DEFAULT_ID, "",
-                    "", values[0], values[1], values[2], values[3]));
-            helper.assertTrue(refused != null && refused.answer() == LootAdminState.REFUSED,
-                    "hors bornes accepté : " + java.util.Arrays.toString(values));
-        }
-        // Fréquence : la seconde demande immédiate est trop rapide.
-        ArcadiaDungeon.lootAdmin().forget(op.getUUID());
-        ArcadiaDungeon.lootAdmin().onAction(op, LootAdminAction.of(LootAdminAction.REQUEST));
-        LootAdminState fast = ArcadiaDungeon.lootAdmin().onAction(op, LootAdminAction.of(LootAdminAction.REQUEST));
-        helper.assertTrue(fast != null && fast.answer() == LootAdminState.LIMITED, "fréquence non limitée");
-        // État : aller-retour du message (simulation comprise).
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        LootAdminState.CODEC.encode(buf, state);
-        helper.assertTrue(LootAdminState.CODEC.decode(buf).equals(state), "aller-retour de l'état");
-        helper.succeed();
+        LootAdminAction drafted = new LootAdminAction(LootAdminAction.SIMULATE, "gt_draft", draft, "", 0, 0, 1, 50);
+        int before = simulator.computed();
+        // Lancée ailleurs : rien n'est rendu tout de suite ; une seconde simulation pendant le calcul est refusée.
+        helper.assertTrue(ask(op, treasure) == null, "simulation calculée sur le thread serveur");
+        LootAdminState busy = ask(op, drafted);
+        helper.assertTrue(busy != null && busy.answer() == LootAdminState.LIMITED, "deux simulations à la fois");
+        int[] step = {0};
+        helper.succeedWhen(() -> {
+            if (step[0] == 0) {
+                helper.assertTrue(simulator.computed() > before, "simulation pas finie");
+                LootAdminState state = ask(op, treasure);
+                helper.assertTrue(state != null && state.answer() == LootAdminState.SIMULATED, "pas en cache : "
+                        + (state == null ? "" : state.message()));
+                helper.assertTrue(simulator.computed() == before + 1, "recalculée");
+                LootAdminState.Simulation sim = state.simulation();
+                helper.assertTrue(sim != null && sim.opened() == 100, "ouvertures");
+                helper.assertTrue(sim.rarities().size() == 5 && sim.pieces() >= 100, "pièces du donjon " + sim.pieces());
+                helper.assertTrue(sim.objects().size() <= ChestTableRoller.MAX_DISTINCT && !sim.objects().isEmpty(),
+                        "objets");
+                helper.assertTrue(sim.coinsMin() >= 18 && sim.coinsMax() <= 30, "rouages " + sim.coinsMin() + ".."
+                        + sim.coinsMax());
+                helper.assertTrue(sim.xpTotal() == 24L * 100, "expérience");
+                // État : aller-retour du message (simulation comprise).
+                LootAdminState full = ArcadiaDungeon.lootAdmin().state(LootAdminState.SIMULATED, "", sim);
+                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                LootAdminState.CODEC.encode(buf, full);
+                helper.assertTrue(LootAdminState.CODEC.decode(buf).equals(full), "aller-retour de l'état");
+                // Brouillon non enregistré : simulé tel quel, rien d'écrit.
+                helper.assertTrue(ask(op, drafted) == null, "brouillon non lancé");
+                step[0] = 1;
+                throw new net.minecraft.gametest.framework.GameTestAssertException("brouillon en cours");
+            }
+            helper.assertTrue(simulator.computed() >= before + 2, "brouillon pas fini");
+            LootAdminState done = ask(op, drafted);
+            helper.assertTrue(done != null && done.simulation() != null && done.simulation().objects().size() == 1
+                    && done.simulation().objects().get(0).count() == 50, "brouillon");
+            helper.assertTrue(ArcadiaDungeon.lootAdmin().tables().registry().get("arcadia_dungeon:gt_draft").isEmpty(),
+                    "brouillon enregistré");
+            int[][] out = {{0, 0, 1, ChestTableRoller.MAX_SIMULATIONS + 1}, {0, 0, 1, 0}, {5, 0, 1, 10},
+                    {0, 65, 1, 10}, {0, 0, 0, 10}, {0, 0, 17, 10}};
+            for (int[] values : out) {
+                LootAdminState refused = ask(op, new LootAdminAction(LootAdminAction.SIMULATE, ChestTable.DEFAULT_ID,
+                        "", "", values[0], values[1], values[2], values[3]));
+                helper.assertTrue(refused != null && refused.answer() == LootAdminState.REFUSED,
+                        "hors bornes accepté : " + java.util.Arrays.toString(values));
+            }
+            // Limiteur propre au simulateur : une nouvelle simulation juste après une autre est limitée.
+            ArcadiaDungeon.lootAdmin().forget(op.getUUID());
+            LootAdminAction other = new LootAdminAction(LootAdminAction.SIMULATE, ChestTable.DEFAULT_ID, "", "", 0, 0,
+                    1, 7);
+            ArcadiaDungeon.lootAdmin().onAction(op, other);
+            ArcadiaDungeon.lootAdmin().forget(op.getUUID());
+            ArcadiaDungeon.lootAdmin().onAction(op, LootAdminAction.of(LootAdminAction.REQUEST));
+            // Fréquence : la seconde demande immédiate est trop rapide, et rien n'est renvoyé.
+            LootAdminState fast = ArcadiaDungeon.lootAdmin().onAction(op, LootAdminAction.of(LootAdminAction.REQUEST));
+            helper.assertTrue(fast != null && fast.answer() == LootAdminState.LIMITED, "fréquence non limitée");
+        });
     }
 }

@@ -46,7 +46,9 @@ public final class CreatorService {
     private final DataRegistry<CreatedDungeon> packCreated;
     private final CreatorStore store = new CreatorStore();
     private final CreatorTests tests;
-    private final RateLimiter previews = new RateLimiter(2);
+    /** Aperçus : un tous les {@value #PREVIEW_INTERVAL} ticks ; un aperçu identique vient du cache des plans. */
+    public static final int PREVIEW_INTERVAL = 10;
+    private final RateLimiter previews = new RateLimiter(PREVIEW_INTERVAL);
     private final RateLimiter actions = new RateLimiter(10);
     private Predicate<ServerPlayer> mayCreate = player -> player.hasPermissions(PERMISSION);
     private BiConsumer<ServerPlayer, CustomPacketPayload> sender = PacketDistributor::sendToPlayer;
@@ -91,6 +93,7 @@ public final class CreatorService {
     public void start(MinecraftServer server) {
         store.load(server);
         CreatorLayouts.clear();
+        CreatorPlans.clearCache();
         store.all().values().forEach(d -> CreatorLayouts.put(d.id(), d.spec()));
         dungeons.merge();
         loot.merge();
@@ -100,6 +103,7 @@ public final class CreatorService {
         tests.clear();
         store.clear();
         CreatorLayouts.clear();
+        CreatorPlans.clearCache();
         previews.clear();
         actions.clear();
         dungeons.merge();
@@ -116,12 +120,13 @@ public final class CreatorService {
 
     /** @return la réponse envoyée ({@link CreatorPlan#REFUSED} sans envoi pour un non-opérateur ou trop tôt) */
     public int onAction(ServerPlayer player, CreatorAction action) {
-        if (!mayCreate.test(player)) {
-            return CreatorPlan.REFUSED;
-        }
+        // Limiteur d'abord (coût constant), puis permission : un refus ne renvoie rien et n'écrit rien.
         boolean light = action.op() == CreatorAction.OPEN || action.op() == CreatorAction.PREVIEW;
         long now = player.server.getTickCount();
         if (!(light ? previews : actions).tryAcquire(player.getUUID(), now)) {
+            return CreatorPlan.REFUSED;
+        }
+        if (!mayCreate.test(player)) {
             return CreatorPlan.REFUSED;
         }
         CreatorSpec spec = normalize(action.spec());

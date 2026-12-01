@@ -29,7 +29,7 @@ public final class ChangeLog {
     public static final String IMPORT = "import";
 
     /** Libellé d'action et modification annulée imposés le temps d'une annulation ou d'un import. */
-    private record Context(String action, long undoOf) {}
+    private record Context(String action, long undoOf, boolean batch) {}
 
     private static final ThreadLocal<Context> CONTEXT = new ThreadLocal<>();
     private static volatile HistoryLog log;
@@ -48,6 +48,9 @@ public final class ChangeLog {
     public record Pending(String kind, String target, String before) {
         /** Modification faite : gardée si l'état de l'élément a changé. */
         public void done(MinecraftServer server, String by, String action) {
+            if (batching()) {
+                return;
+            }
             String after = Elements.read(kind, target);
             if (!after.equals(before)) {
                 record(by, kind, target, action, before, after, Elements.undoable(kind, target), 0);
@@ -56,7 +59,8 @@ public final class ChangeLog {
     }
 
     public static Pending begin(String kind, String target) {
-        return new Pending(kind, target == null ? "" : target, log == null ? "" : Elements.read(kind, target));
+        return new Pending(kind, target == null ? "" : target, log == null || batching() ? ""
+                : Elements.read(kind, target));
     }
 
     /** Modification gardée pour mémoire, sans annulation possible (triche, pièce de l'éditeur, export). */
@@ -66,8 +70,25 @@ public final class ChangeLog {
 
     /** Exécute {@code body} : les modifications gardées pendant ce temps portent {@code action} (annulation, import). */
     static <T> T during(String action, long undoOf, Supplier<T> body) {
+        return during(action, undoOf, false, body);
+    }
+
+    /**
+     * Lot (import) : les modifications faites pendant {@code body} ne sont pas gardées une à une ; l'appelant garde une
+     * seule entrée récapitulative.
+     */
+    static <T> T batch(String action, Supplier<T> body) {
+        return during(action, 0, true, body);
+    }
+
+    static boolean batching() {
+        Context context = CONTEXT.get();
+        return context != null && context.batch();
+    }
+
+    private static <T> T during(String action, long undoOf, boolean batch, Supplier<T> body) {
         Context previous = CONTEXT.get();
-        CONTEXT.set(new Context(action, undoOf));
+        CONTEXT.set(new Context(action, undoOf, batch));
         try {
             return body.get();
         } finally {
@@ -86,12 +107,16 @@ public final class ChangeLog {
             return;
         }
         Context context = CONTEXT.get();
+        if (context != null && context.batch()) {
+            return;
+        }
         String shown = context == null ? action : context.action();
         long undone = context == null ? undoOf : context.undoOf();
         try {
             HistoryEntry entry = current.append(System.currentTimeMillis(), by, kind, target, shown, before, after,
                     undoable, undone);
-            ArcadiaDungeon.LOGGER.info("history event=recorded id={} kind={} target={} action={} by={}", entry.id(),
+            DeferredFiles.flushLater(current);
+            ArcadiaDungeon.LOGGER.debug("history event=recorded id={} kind={} target={} action={} by={}", entry.id(),
                     kind, target, shown, by);
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("history event=write_failed file={} : {}", current.live(), e.getMessage());

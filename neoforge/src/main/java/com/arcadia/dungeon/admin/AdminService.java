@@ -15,7 +15,9 @@ import com.arcadia.dungeon.data.GameContent;
 import com.arcadia.dungeon.net.AdminAction;
 import com.arcadia.dungeon.net.AdminState;
 import com.arcadia.dungeon.net.CheatAction;
-import com.arcadia.dungeon.net.RateLimiter;
+import com.arcadia.dungeon.net.AdminReply;
+import com.arcadia.dungeon.net.PacketGuard;
+import com.arcadia.dungeon.net.StatePart;
 import com.arcadia.dungeon.quest.QuestConfig;
 import com.arcadia.dungeon.quest.QuestService;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -68,7 +70,7 @@ public final class AdminService {
     private final DataRegistry<DialogueTree> trees;
     private final DataRegistry<DungeonDefinition> dungeons;
     private final AdminStore store = new AdminStore();
-    private final RateLimiter limiter = new RateLimiter(ACTION_INTERVAL);
+    private final PacketGuard guard = new PacketGuard("admin", ACTION_INTERVAL);
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
     private final CheatService cheats;
     private BiConsumer<ServerPlayer, CustomPacketPayload> send = (player, payload) -> {};
@@ -136,12 +138,12 @@ public final class AdminService {
         quests.definitions().merge();
         trees.merge();
         views.clear();
-        limiter.clear();
+        guard.clear();
     }
 
     public void forget(UUID player) {
         views.remove(player);
-        limiter.forget(player);
+        guard.forget(player);
     }
 
     private void apply(MinecraftServer server) {
@@ -154,15 +156,14 @@ public final class AdminService {
 
     // ---------------------------------------------------------------- réseau
 
-    /** Demande du client : permission, fréquence, puis action ; l'état revient à l'opérateur. */
+    /**
+     * Demande du client : fréquence, permission, puis action. Limitée ou refusée : rien n'est renvoyé. Un refus de
+     * l'action renvoie une réponse courte ({@link AdminReply}) ; l'état complet ne revient qu'après une réussite.
+     */
     public Answer onAction(ServerPlayer player, AdminAction action) {
-        if (!mayAdmin(player)) {
-            ArcadiaDungeon.LOGGER.warn("admin event=denied player={} action={}", player.getUUID(), action.action());
-            return Answer.DENIED;
-        }
-        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
-            send.accept(player, AdminStates.build(this, player, AdminState.LIMITED, ""));
-            return Answer.LIMITED;
+        Answer guarded = guard(player);
+        if (guarded != null) {
+            return guarded;
         }
         Result result = dispatch(player, action);
         int answer = switch (result.answer()) {
@@ -172,19 +173,33 @@ public final class AdminService {
             case FAILED -> AdminState.FAILED;
             default -> AdminState.REFUSED;
         };
-        send.accept(player, AdminStates.build(this, player, answer, result.message()));
+        reply(player, result, answer);
         return result.answer();
     }
 
-    /** Triche (onglet Triche) : permission, fréquence, joueur visé en ligne, puis action ; l'état revient. */
-    public Answer onCheat(ServerPlayer player, CheatAction action) {
-        if (!mayAdmin(player)) {
-            ArcadiaDungeon.LOGGER.warn("admin event=cheat_denied player={} kind={}", player.getUUID(), action.kind());
-            return Answer.DENIED;
+    /** {@code null} si la demande passe ; sinon la réponse (rien n'est envoyé, aucun log par paquet). */
+    private Answer guard(ServerPlayer player) {
+        return switch (guard.check(player, this::mayAdmin)) {
+            case LIMITED -> Answer.LIMITED;
+            case DENIED -> Answer.DENIED;
+            case PASS -> null;
+        };
+    }
+
+    /** Réussite : état complet ; refus : réponse courte, sans reconstruire l'état. */
+    private void reply(ServerPlayer player, Result result, int answer) {
+        if (result.ok()) {
+            send.accept(player, AdminStates.build(this, player, answer, result.message()));
+        } else {
+            send.accept(player, AdminReply.of(StatePart.ADMIN, answer, result.message()));
         }
-        if (!limiter.tryAcquire(player.getUUID(), player.server.getTickCount())) {
-            send.accept(player, AdminStates.build(this, player, AdminState.LIMITED, ""));
-            return Answer.LIMITED;
+    }
+
+    /** Triche (onglet Triche) : fréquence, permission, joueur visé en ligne, puis action ; l'état revient. */
+    public Answer onCheat(ServerPlayer player, CheatAction action) {
+        Answer guarded = guard(player);
+        if (guarded != null) {
+            return guarded;
         }
         ServerPlayer target = CheatService.target(player, action.target());
         Result result;
@@ -207,7 +222,7 @@ public final class AdminService {
             ArcadiaDungeon.LOGGER.info("admin event=cheat_refused by={} kind={} reason={}",
                     player.getGameProfile().getName(), action.kind(), result.message());
         }
-        send.accept(player, AdminStates.build(this, player, answer, result.message()));
+        reply(player, result, answer);
         return result.answer();
     }
 

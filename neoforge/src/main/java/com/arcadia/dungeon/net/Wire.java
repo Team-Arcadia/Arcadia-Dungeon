@@ -39,11 +39,30 @@ public final class Wire {
         return values;
     }
 
+    /** Écrit au plus {@link #MAX_LIST} éléments : une liste plus longue est coupée (un avertissement par type). */
     public static <T> void list(FriendlyByteBuf buf, List<T> values, BiConsumer<FriendlyByteBuf, T> writer) {
-        if (values.size() > MAX_LIST) {
-            throw new IllegalArgumentException("Liste trop longue : " + values.size());
+        list(buf, values, MAX_LIST, writer);
+    }
+
+    /** Écrit au plus {@code max} éléments ; au-delà, la liste est coupée plutôt que de déconnecter le destinataire. */
+    public static <T> void list(FriendlyByteBuf buf, List<T> values, int max, BiConsumer<FriendlyByteBuf, T> writer) {
+        int size = values.size();
+        if (size > max) {
+            truncated(writer.getClass().getName(), size, max);
+            size = max;
         }
-        buf.writeVarInt(values.size());
-        values.forEach(value -> writer.accept(buf, value));
+        buf.writeVarInt(size);
+        for (int i = 0; i < size; i++) {
+            writer.accept(buf, values.get(i));
+        }
+    }
+
+    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void truncated(String where, int size, int max) {
+        if (WARNED.add(where)) {
+            com.arcadia.dungeon.ArcadiaDungeon.LOGGER.warn("net event=list_truncated where={} size={} max={}"
+                    + " (avertissement unique)", where, size, max);
+        }
     }
 }

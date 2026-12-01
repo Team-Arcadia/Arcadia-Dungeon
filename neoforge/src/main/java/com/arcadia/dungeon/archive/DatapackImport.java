@@ -133,37 +133,116 @@ public final class DatapackImport {
 
     private record File(String folder, String id, String path, String json) {}
 
+    /** Fichiers appliqués par tick quand l'import est étalé ({@link #applySpread}). */
+    public static final int PER_TICK = 32;
+
+    /**
+     * Applique tout le pack d'un coup (commande, tests) : un seul lot, donc une écriture par surcouche et une seule
+     * entrée d'historique {@code import}.
+     */
     public static Result apply(MinecraftServer server, Map<String, String> files, String by) {
-        List<File> parsed = new ArrayList<>();
-        for (Map.Entry<String, String> entry : files.entrySet()) {
-            String[] parts = entry.getKey().split("/", 4);
-            String path = parts[3].substring(0, parts[3].length() - ".json".length());
-            parsed.add(new File(parts[2], parts[1] + ":" + path, path, entry.getValue()));
+        return apply(server, files, by, "import");
+    }
+
+    public static Result apply(MinecraftServer server, Map<String, String> files, String by, String name) {
+        Job job = new Job(server, files, by, name);
+        DeferredFiles.hold();
+        try {
+            while (!job.step(Integer.MAX_VALUE)) {
+                // tout en une fois
+            }
+        } finally {
+            DeferredFiles.release();
         }
-        List<String> problems = new ArrayList<>();
-        int[] counts = {0, 0};
-        ChangeLog.during(ChangeLog.IMPORT, 0, () -> {
+        return job.result();
+    }
+
+    /**
+     * Applique le pack étalé sur plusieurs ticks ({@value #PER_TICK} fichiers par tick), sur le thread serveur ; les
+     * écritures restent retenues jusqu'à la fin. {@code done} reçoit le bilan sur le thread serveur.
+     */
+    public static void applySpread(MinecraftServer server, Map<String, String> files, String by, String name,
+                                   java.util.function.Consumer<Result> done) {
+        Job job = new Job(server, files, by, name);
+        DeferredFiles.hold();
+        Runnable[] tick = new Runnable[1];
+        tick[0] = () -> {
+            boolean finished;
+            try {
+                finished = job.step(PER_TICK);
+            } catch (RuntimeException e) {
+                DeferredFiles.release();
+                throw e;
+            }
+            if (finished) {
+                DeferredFiles.release();
+                done.accept(job.result());
+            } else {
+                server.tell(new net.minecraft.server.TickTask(server.getTickCount() + 1, tick[0]));
+            }
+        };
+        tick[0].run();
+    }
+
+    /** Un import en cours : fichiers dans l'ordre d'application, avancée, bilan. */
+    private static final class Job {
+        private final MinecraftServer server;
+        private final String by;
+        private final String name;
+        private final List<File> ordered = new ArrayList<>();
+        private final List<String> problems = new ArrayList<>();
+        private final int[] counts = {0, 0};
+        private int next;
+
+        Job(MinecraftServer server, Map<String, String> files, String by, String name) {
+            this.server = server;
+            this.by = by;
+            this.name = name;
+            List<File> parsed = new ArrayList<>();
+            for (Map.Entry<String, String> entry : files.entrySet()) {
+                String[] parts = entry.getKey().split("/", 4);
+                String path = parts[3].substring(0, parts[3].length() - ".json".length());
+                parsed.add(new File(parts[2], parts[1] + ":" + path, path, entry.getValue()));
+            }
             // Donjons avant les donjons créés (leur modèle), retraits avant les écritures.
             for (String folder : List.of("dungeon_enemy", "dungeon", "dungeon_removed", "dungeon_quest",
                     "dungeon_dialogue", "dungeon_chest_loot", "dungeon_created")) {
                 for (File file : parsed) {
                     if (file.folder().equals(folder)) {
-                        String problem;
-                        try {
-                            problem = one(server, file, by, counts);
-                        } catch (DataException | IllegalStateException | IllegalArgumentException e) {
-                            problem = e.getMessage();
-                        }
-                        if (problem != null) {
-                            counts[1]++;
-                            problems.add(file.id() + " : " + problem);
-                        }
+                        ordered.add(file);
                     }
                 }
             }
-            return null;
-        });
-        return new Result(counts[0], counts[1], List.copyOf(problems));
+        }
+
+        /** Applique au plus {@code max} fichiers ; vrai quand tout est fait (l'entrée d'historique est alors gardée). */
+        boolean step(int max) {
+            ChangeLog.batch(ChangeLog.IMPORT, () -> {
+                for (int n = 0; n < max && next < ordered.size(); n++) {
+                    File file = ordered.get(next++);
+                    String problem;
+                    try {
+                        problem = one(server, file, by, counts);
+                    } catch (DataException | IllegalStateException | IllegalArgumentException e) {
+                        problem = e.getMessage();
+                    }
+                    if (problem != null) {
+                        counts[1]++;
+                        problems.add(file.id() + " : " + problem);
+                    }
+                }
+                return null;
+            });
+            if (next < ordered.size()) {
+                return false;
+            }
+            ChangeLog.note(ChangeLog.IMPORT, name, ChangeLog.IMPORT, by, "", result().summary());
+            return true;
+        }
+
+        Result result() {
+            return new Result(counts[0], counts[1], List.copyOf(problems));
+        }
     }
 
     private static String compact(String json) {

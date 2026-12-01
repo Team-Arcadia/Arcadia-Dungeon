@@ -126,6 +126,28 @@ public final class ClientState implements ClientSink {
         }
     }
 
+    @Override
+    public void adminReply(com.arcadia.dungeon.net.AdminReply reply) {
+        switch (reply.kind()) {
+            case com.arcadia.dungeon.net.StatePart.ADMIN -> {
+                if (admin != null) {
+                    adminState(com.arcadia.dungeon.net.AdminReply.apply(admin, reply));
+                }
+            }
+            case com.arcadia.dungeon.net.StatePart.CONTENT -> {
+                if (content != null) {
+                    contentState(com.arcadia.dungeon.net.AdminReply.apply(content, reply));
+                }
+            }
+            default -> {
+                com.arcadia.dungeon.net.LootAdminState last = lootAdmin;
+                if (last != null) {
+                    lootAdminState(com.arcadia.dungeon.net.AdminReply.apply(last, reply));
+                }
+            }
+        }
+    }
+
     /** L'état de l'écran Butin reçu (tables, simulation), ou {@code null} avant la première réponse. */
     public com.arcadia.dungeon.net.LootAdminState lootAdmin() {
         return lootAdmin;
