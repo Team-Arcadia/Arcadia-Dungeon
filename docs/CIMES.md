@@ -63,11 +63,68 @@ L'onde n'est lancée que lorsque la pose est finie et qu'au moins un pilier est 
 sinon le boss attend et refait surgir des piliers. Les piliers sont posés et retirés par `world/WorldWork` (budget du serveur), jamais dans un bloc occupé ni sur un
 joueur ; seuls les blocs réellement posés sont retenus et retirés (à l'onde, au bout de 30 s, en phase 3, à sa mort et
 à son retrait ; gardés dans sa sauvegarde). Recherches d'entités : une par geste ou par seconde, jamais par tick.
-Intro : caméra et grâce du combat existant (`BossIntro`, `CombatBoss`). Mort en 4 s : il tombe à genoux, l'ambre
-s'échappe, puis épaulières, couronne et bras se détachent. Vie, dégâts et taille : fixés par le donjon selon le nombre
+Intro : mise en scène à l'entrée dans l'arène (voir « Introduction du champion »). Tenue de l'épée (`PeaksSwordGrip`) : chaque pose
+donne la main droite, la direction de la lame et la part de la main gauche ; le solveur en tire les deux bras (rigides)
+et l'arme, poignée dans les poings. Phase 1 : épée traînée derrière lui d'une main, pointe au sol, épaule droite basse ;
+phases 2 et 3 : garde à deux mains ; coups lourds à deux mains, buste de profil. Mort mise en scène, 3,5 s calées sur
+`peaks.champion_death` puis 2,5 s d'épée seule (`PeaksChampionEntity.DEATH_*`, 120 ticks avant le retrait de l'entité ;
+la victoire, le butin et le nettoyage partent toujours du coup fatal) : il vacille, plante l'épée (1,0 s), tombe à
+genoux dessus (1,5 s), ses filons s'éteignent par vagues du cœur aux extrémités, la roche craque (2,1 s), il s'effrite
+de haut en bas, l'épée reste plantée avec une dernière lueur. Captures `docs/images/cimes/tenue-*.png` et
+`mort-*.png` (`-Pselftest=peaks,champion` : le boss seul). Vie, dégâts et taille : fixés par le donjon selon le nombre
 de joueurs et la difficulté, comme pour le sanctuaire.
 
 ![Éboulement](images/cimes/champion-eboulement.png)
+
+### Introduction du champion
+
+Ajoutée le 01/12/2026. Quand un joueur de la partie entre dans l'arène, le champion apparaît agenouillé au centre,
+l'épée colossale plantée dans la roche, tourné vers le joueur le plus proche, et joue son entrée avant le combat.
+
+| Temps (8 s, 160 ticks) | Champion (`PeaksBossPoses.entrance`) | Caméra (`BossIntro`, trajet `STAGED`) | Effets et sons (`BossIntroFx`) |
+| --- | --- | --- | --- |
+| 0 à 35 % | un genou à terre, tête basse, mains sur l'épée, presque éteint | sort du noir au ras du sol devant la lame, monte le long de lui | roche fendue qui rougeoie, fumée, braises ; `peaks.rock_crack` grave |
+| 35 à 52 % | il force : tout le corps tremble, la lame remonte, ses filons d'ambre s'allument | tourne autour de lui | gravats par à-coups, muret d'ambre et poussière en volume, secousses ; `peaks.rock_crack`, `peaks.champion_sword` |
+| 52 % | l'épée sort et part au-dessus de sa tête, il se relève | passe de trois quarts | gerbe de gravats, nuage de poussière, onde courte (anneau à bande verticale) ; `peaks.rock_impact` |
+| 52 à 72 % | debout, épée haute | redescend en contre-plongée | les filons d'ambre courent dans le sol de l'arène |
+| 72 à 90 % | rugit, cambré, bras écartés, cape et épaulières soulevées, lueur à blanc | contre-plongée, recule | onde et colonne d'ambre, étincelles, secousse ; `peaks.champion_roar` ; titre du boss à l'écran |
+| 86 à 100 % | reprend sa garde | revient en douceur à la vue du joueur (1re ou 3e personne) | les filons s'éteignent |
+
+![Départ au sol](images/cimes/intro-depart-sol.png)
+![Arrachage](images/cimes/intro-arrachage.png)
+![Rugissement et titre](images/cimes/intro-rugissement.png)
+
+Ensuite seulement vient son dialogue (`dungeon_dialogue/boss/peaks*.json`), dans la boîte des personnages, avec sa
+vignette : la caméra, revenue au joueur, se tourne vers lui comme pour les autres boss.
+
+![Dialogue et vignette](images/cimes/intro-dialogue.png)
+
+- Serveur (`combat.CombatBoss.stageIntro`) : un boss qui déclare une entrée (`ArcadiaBoss.introTicks`, `intro`) la joue
+  une seule fois par partie, à sa première apparition, à la place de l'apparition commune (`boss_spawn`). Pendant
+  toute la grâce (entrée puis dialogue : 160 ticks + 50 par réplique) il est sans IA et invulnérable, les joueurs de
+  la partie ne prennent aucun dégât (`CombatTracker.shielded`, événement de dégât entrant annulé, protection qui
+  tombe seule), la barre de boss est cachée. Un boss remis pendant sa grâce reste figé et intouchable. Un joueur
+  arrivé après le début ne reçoit ni caméra ni dialogue : il voit le champion finir son geste (pose lue dans les
+  données de l'entité : `introProgress`) et n'a ni barre ni musique de boss tant qu'il est figé.
+- Annonce : paquet `skill_fx` existant, événements `boss_intro_staged` et `boss_intro_brief` (`BossTimelines`) ; aucun
+  paquet ajouté, protocole inchangé (version 21).
+- « Aller droit au but » (onglet Options du hub, préférence gardée par le serveur) : le joueur reçoit la version
+  courte (2 s, 40 ticks : un seul plan, titre, retour) sans dialogue. Si tous les joueurs l'ont cochée, le champion
+  joue lui aussi son entrée en 2 s et le combat commence aussitôt ; sinon il la joue en entier pour les autres.
+- Passer : Espace, Entrée ou clic gauche (les touches d'une réplique) rendent la caméra et ouvrent le dialogue ; Échap
+  passe tout. Le boss reste figé jusqu'à la fin de la grâce du serveur. L'option « Intro des boss » décochée : ni
+  caméra ni bandes, le dialogue joue tout de suite.
+- Caméra : `client.fx.CameraPath` (spline de Catmull-Rom par clés, le calcul du voyage dans la brume, que
+  `MistCamera` utilise aussi) posée par le même mixin (`CameraMistMixin`) ; clés en angle, distance et hauteurs
+  relatives au boss (distance bornée à 9,5 blocs). Seuls les joueurs à moins de 64 blocs sont emmenés.
+- Musique : `peaks.music.boss` ne démarre qu'à la fin de l'intro (`MusicDirector`, `BossIntro.bossHeld`) ; le morceau
+  de l'acte continue jusque-là.
+- Vignettes : `python tools/models/generate_portraits.py` dessine aussi `champion` et `capitaine` (`captain`), heaume
+  de roche cerclé d'ocre, fente du regard et filons d'ambre, couronne de monolithes et cœur d'ambre pour le
+  champion ; `textures/gui/portrait/champion.png`, `captain.png`. Le champion la porte par le `speaker` de ses trois
+  dialogues ; celle du capitaine est prête pour un futur dialogue.
+- Preuves : GameTests `PeaksIntroGameTests` (`-Pgametests=peaks`) ; auto-test `-Pselftest=peaks` (images
+  `intro-*.png`).
 
 ## Sons
 
@@ -334,3 +391,10 @@ normal après la sortie.
   contre 4 joueurs et par difficulté ; tables de butin tirées ; une partie à un joueur (salle vidée puis libérée,
   capitaine sorti par sa vague, champion dans une arène d'au moins 25 × 25).
 - Captures choisies : `docs/images/cimes/donjon-*.png`.
+
+## Limites
+
+- Les dernières retouches du champion (tenue de l'épée, pose à genoux, double effet de mort corrigé, portrait) ne
+  sont couvertes que par les GameTests `peaks` ; la description et les captures ci-dessus n'ont pas été revues
+  depuis.
+- Le nouveau portrait n'a pas été vu en jeu.
