@@ -185,13 +185,13 @@ class TalentTest {
                 first.skill(), first.param(), first.value()));
         DataException requires = assertThrows(DataException.class,
                 () -> new TalentTree(tree.classId(), tree.skills(), nodes));
-        assertTrue(requires.getMessage().contains("au plus " + TalentTree.MAX_REQUIRES), requires.getMessage());
+        assertTrue(requires.getMessage().contains("talent_requires_max|"), requires.getMessage());
         java.util.List<SkillDefinition> skills = new java.util.ArrayList<>();
         for (int i = 0; i <= TalentTree.MAX_SKILLS - ClassDefinition.SKILL_SLOTS; i++) {
             skills.addAll(tree.skills());
         }
         DataException many = assertThrows(DataException.class,
                 () -> new TalentTree(tree.classId(), skills, tree.nodes()));
-        assertTrue(many.getMessage().contains("compétences dans l'arbre"), many.getMessage());
+        assertTrue(many.getMessage().contains("talent_skills_max|"), many.getMessage());
     }
 }

@@ -4,6 +4,7 @@ import com.arcadia.dungeon.core.clazz.ClassDefinition;
 import com.arcadia.dungeon.core.clazz.SkillDefinition;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.progression.Levels;
 
 import java.util.ArrayList;
@@ -73,73 +74,73 @@ public record TalentTree(String classId, List<SkillDefinition> skills, List<Tale
                                                   List<TalentNode> nodes) {
         List<String> problems = new ArrayList<>();
         if (!Identifiers.isNamespaced(classId)) {
-            problems.add("identifiant de classe invalide : " + classId);
+            problems.add(Problem.of("class_id_invalid", classId));
         }
         if (nodes.isEmpty() || nodes.size() > MAX_NODES) {
-            problems.add("il faut de 1 à " + MAX_NODES + " nœuds");
+            problems.add(Problem.of("talent_node_count", MAX_NODES));
         }
         Set<String> ids = new HashSet<>();
         Set<Integer> cells = new HashSet<>();
         Set<String> unlocked = new HashSet<>();
         for (TalentNode node : nodes) {
-            String name = "nœud " + node.id();
+            String name = node.id();
             if (node.requires().size() > MAX_REQUIRES) {
-                problems.add(name + " : au plus " + MAX_REQUIRES + " nœuds dans requires");
+                problems.add(Problem.of("talent_requires_max", name, MAX_REQUIRES));
             }
             if (!NODE_ID.matcher(node.id()).matches()) {
-                problems.add(name + " : identifiant invalide (minuscules, chiffres, tiret bas)");
+                problems.add(Problem.of("talent_node_id_invalid", name));
             }
             for (String parent : node.requires()) {
                 if (!ids.contains(parent)) {
-                    problems.add(name + " : requires « " + parent + " » doit être un nœud défini avant lui");
+                    problems.add(Problem.of("talent_requires_order", name, parent));
                 }
             }
             if (!ids.add(node.id())) {
-                problems.add(name + " : en double");
+                problems.add(Problem.of("talent_node_duplicate", name));
             }
             if (node.column() < 0 || node.column() >= COLUMNS || node.row() < 0 || node.row() >= ROWS) {
-                problems.add(name + " : position hors de la grille " + COLUMNS + " x " + ROWS);
+                problems.add(Problem.of("talent_off_grid", name, COLUMNS, ROWS));
             } else if (!cells.add(node.row() * COLUMNS + node.column())) {
-                problems.add(name + " : case déjà occupée");
+                problems.add(Problem.of("talent_cell_taken", name));
             }
             if (node.maxRank() < 1 || node.maxRank() > MAX_RANK) {
-                problems.add(name + " : max_rank doit être de 1 à " + MAX_RANK);
+                problems.add(Problem.of("talent_max_rank", name, MAX_RANK));
             }
             if (node.level() < 1 || node.level() > Levels.MAX_LEVEL) {
-                problems.add(name + " : level doit être de 1 à " + Levels.MAX_LEVEL);
+                problems.add(Problem.of("talent_level_range", name, Levels.MAX_LEVEL));
             }
             TalentEffect effect = node.effect();
             if (effect.needsSkill() == node.skill().isEmpty()) {
-                problems.add(name + " : skill " + (effect.needsSkill() ? "obligatoire" : "interdit")
-                        + " pour " + effect.id());
+                problems.add(Problem.of(effect.needsSkill() ? "talent_skill_required" : "talent_skill_forbidden",
+                        name, effect.id()));
             }
             if (effect.needsParam() == node.param().isEmpty()) {
-                problems.add(name + " : param " + (effect.needsParam() ? "obligatoire" : "interdit")
-                        + " pour " + effect.id());
+                problems.add(Problem.of(effect.needsParam() ? "talent_param_required" : "talent_param_forbidden",
+                        name, effect.id()));
             }
             if (effect == TalentEffect.UNLOCK_SKILL) {
                 if (node.maxRank() != 1 || node.value() != 0) {
-                    problems.add(name + " : un déblocage a un seul rang et aucune valeur");
+                    problems.add(Problem.of("talent_unlock_shape", name));
                 }
                 if (skills.stream().noneMatch(s -> s.effect().id().equals(node.skill()))) {
-                    problems.add(name + " : compétence « " + node.skill() + " » absente de skills");
+                    problems.add(Problem.of("talent_skill_missing", name, node.skill()));
                 } else if (!unlocked.add(node.skill())) {
-                    problems.add(name + " : compétence déjà débloquée par un autre nœud");
+                    problems.add(Problem.of("talent_skill_unlocked_twice", name));
                 }
             } else if (!(node.value() > 0 && node.value() <= effect.maxValue())) {
-                problems.add(name + " : value doit être entre 0 (exclu) et " + effect.maxValue());
+                problems.add(Problem.of("talent_value_range", name, effect.maxValue()));
             }
         }
         if (skills.size() > MAX_SKILLS - ClassDefinition.SKILL_SLOTS) {
-            problems.add("au plus " + (MAX_SKILLS - ClassDefinition.SKILL_SLOTS) + " compétences dans l'arbre");
+            problems.add(Problem.of("talent_skills_max", MAX_SKILLS - ClassDefinition.SKILL_SLOTS));
         }
         Set<String> skillIds = new HashSet<>();
         for (SkillDefinition skill : skills) {
             if (!skillIds.add(skill.effect().id())) {
-                problems.add("compétence " + skill.effect().id() + " : en double");
+                problems.add(Problem.of("talent_skill_duplicate", skill.effect().id()));
             }
             if (!unlocked.contains(skill.effect().id())) {
-                problems.add("compétence " + skill.effect().id() + " : aucun nœud ne la débloque");
+                problems.add(Problem.of("talent_skill_never_unlocked", skill.effect().id()));
             }
         }
         return problems;
@@ -149,11 +150,11 @@ public record TalentTree(String classId, List<SkillDefinition> skills, List<Tale
     public List<String> problems(ClassDefinition definition) {
         List<String> problems = new ArrayList<>();
         if (!definition.id().equals(classId)) {
-            problems.add("arbre de " + classId + " lu pour " + definition.id());
+            problems.add(Problem.of("talent_tree_class_mismatch", classId, definition.id()));
         }
         for (SkillDefinition skill : skills) {
             if (definition.skills().stream().anyMatch(s -> s.effect() == skill.effect())) {
-                problems.add("compétence " + skill.effect().id() + " : déjà une compétence de la classe");
+                problems.add(Problem.of("talent_skill_of_class", skill.effect().id()));
             }
             problems.addAll(skill.problems(definition.stats().energy()));
         }
@@ -161,18 +162,18 @@ public record TalentTree(String classId, List<SkillDefinition> skills, List<Tale
             if (!node.effect().needsSkill() || node.effect() == TalentEffect.UNLOCK_SKILL) {
                 continue;
             }
-            String name = "nœud " + node.id();
+            String name = node.id();
             SkillDefinition target = Talents.skillOf(this, definition, node.skill()).orElse(null);
             if (target == null) {
-                problems.add(name + " : compétence « " + node.skill() + " » inconnue de la classe et de l'arbre");
+                problems.add(Problem.of("talent_skill_unknown", name, node.skill()));
                 continue;
             }
             if (node.effect() == TalentEffect.SKILL_PARAM) {
                 if (!target.effect().scalable(node.param())) {
-                    problems.add(name + " : paramètre « " + node.param() + " » absent ou non modifiable");
+                    problems.add(Problem.of("talent_param_not_scalable", name, node.param()));
                 } else if (!target.effect().accepts(node.param(),
                         target.param(node.param()) * (1 + node.total(node.maxRank()) / 100))) {
-                    problems.add(name + " : au rang maximal, " + node.param() + " sort des valeurs permises");
+                    problems.add(Problem.of("talent_param_out_at_max", name, node.param()));
                 }
             }
         }

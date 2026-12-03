@@ -216,6 +216,46 @@ public final class ClientState implements ClientSink {
     }
 
     @Override
+    public void modelChunk(com.arcadia.dungeon.net.ModelChunk chunk) {
+        com.arcadia.dungeon.client.model.ModelClient.receive(chunk);
+    }
+
+    @Override
+    public void modelManifest(com.arcadia.dungeon.net.ModelManifest manifest) {
+        com.arcadia.dungeon.client.model.ModelClient.receive(manifest);
+    }
+
+    @Override
+    public void animSync(com.arcadia.dungeon.net.AnimSync chunk) {
+        com.arcadia.dungeon.client.model.ModelClient.receive(chunk);
+    }
+
+    @Override
+    public void guardNotice(com.arcadia.dungeon.net.GuardNotice notice) {
+        ServerReplies.guard(notice);
+    }
+
+    @Override
+    public void commandResult(com.arcadia.dungeon.net.CommandResult result) {
+        ServerReplies.command(result);
+    }
+
+    @Override
+    public void modelHistory(com.arcadia.dungeon.net.ModelHistoryList list) {
+        com.arcadia.dungeon.client.atelier.AtelierClient.history(list);
+    }
+
+    @Override
+    public void atelierOpen(String id) {
+        com.arcadia.dungeon.client.atelier.AtelierClient.open(id);
+    }
+
+    @Override
+    public void modelResult(com.arcadia.dungeon.net.ModelResult result) {
+        com.arcadia.dungeon.client.model.ModelClient.result(result);
+    }
+
+    @Override
     public void chestLoot(com.arcadia.dungeon.net.ChestLootState state) {
         com.arcadia.dungeon.client.chest.ChestLootClient.receive(state);
     }
@@ -232,6 +272,8 @@ public final class ClientState implements ClientSink {
     public void runResult(RunResultPayload result) {
         hud = null;
         pendingResult = result;
+        // Boss mort pendant son introduction : sa réplique ne reste pas sous l'écran de résultat.
+        com.arcadia.dungeon.client.dialogue.DialogueOverlay.stop();
         MusicDirector.onResult(result.outcome());
         showPendingResult();
     }

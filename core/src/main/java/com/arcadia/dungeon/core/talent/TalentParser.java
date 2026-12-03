@@ -3,6 +3,7 @@ package com.arcadia.dungeon.core.talent;
 import com.arcadia.dungeon.core.clazz.ClassParser;
 import com.arcadia.dungeon.core.json.JsonFields;
 
+import com.arcadia.dungeon.core.model.Problem;
 import java.util.List;
 
 /**
@@ -26,7 +27,7 @@ public final class TalentParser {
     private static TalentNode node(JsonFields o) {
         String effectId = o.string("effect");
         TalentEffect effect = TalentEffect.byId(effectId)
-                .orElseThrow(() -> o.error("effect", "effet de talent inconnu « " + effectId + " »"));
+                .orElseThrow(() -> o.error("effect", Problem.of("talent_effect_unknown", effectId)));
         return new TalentNode(o.string("id"), o.integer("column"), o.integer("row"),
                 o.has("max_rank") ? o.integer("max_rank") : 1,
                 o.has("requires") ? o.strings("requires") : List.of(),

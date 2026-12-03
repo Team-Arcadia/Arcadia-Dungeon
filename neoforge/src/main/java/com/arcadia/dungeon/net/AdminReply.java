@@ -63,7 +63,7 @@ public record AdminReply(int kind, int answer, String message, LootAdminState.Si
 
     public static ContentState apply(ContentState state, AdminReply reply) {
         return new ContentState(reply.answer, reply.message, state.enemies(), state.dungeons(), state.kits(),
-                state.bosses(), state.tests());
+                state.bosses(), state.tests(), state.npcs());
     }
 
     public static LootAdminState apply(LootAdminState state, AdminReply reply) {

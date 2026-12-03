@@ -21,7 +21,7 @@ import org.joml.Vector3f;
  * le retire (fin de partie, fin d'essai) ; jamais sauvegardé, jamais invocable. Frappé par un joueur, il prévient
  * son piège (désarmement). Ne pousse ni ne bloque personne.
  */
-public final class TrapCoreEntity extends Entity {
+public final class TrapCoreEntity extends Entity implements com.arcadia.dungeon.model.ClipHost {
 
     public static final int ARMING = 0;
     public static final int IDLE = 1;
@@ -47,6 +47,19 @@ public final class TrapCoreEntity extends Entity {
     /** Point visé (tourelle), mis à jour à chaque visée. */
     private static final EntityDataAccessor<Vector3f> AIM =
             SynchedEntityData.defineId(TrapCoreEntity.class, EntityDataSerializers.VECTOR3);
+    /** État de clip forcé (mannequin de l'Atelier, commande d'essai) ; vide : aucun. */
+    private static final EntityDataAccessor<String> CLIP =
+            SynchedEntityData.defineId(TrapCoreEntity.class, EntityDataSerializers.STRING);
+
+    @Override
+    public String clipState() {
+        return this.entityData.get(CLIP);
+    }
+
+    @Override
+    public void playState(String state) {
+        this.entityData.set(CLIP, state == null ? "" : state);
+    }
 
     /** Prévenu quand un joueur frappe le noyau (serveur). */
     @FunctionalInterface
@@ -166,6 +179,7 @@ public final class TrapCoreEntity extends Entity {
         builder.define(SPAN, 0);
         builder.define(RADIUS, 4F);
         builder.define(AIM, new Vector3f());
+        builder.define(CLIP, "");
     }
 
     @Override

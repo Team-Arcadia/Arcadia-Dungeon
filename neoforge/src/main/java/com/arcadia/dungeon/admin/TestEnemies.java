@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.admin;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.entity.enemy.EnemyBook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -46,22 +47,22 @@ final class TestEnemies {
     /** @return message de refus, vide si posé */
     String spawn(ServerPlayer op, EntityType<?> type) {
         if (ArcadiaDungeon.runs().runOf(op.getUUID()).isPresent()) {
-            return "pas pendant une partie";
+            return Problem.of("test_enemy_in_run");
         }
         List<Test> tests = byOperator.computeIfAbsent(op.getUUID(), key -> new ArrayList<>());
         if (count(op.getUUID()) >= MAX_PER_OPERATOR) {
-            return "au plus " + MAX_PER_OPERATOR + " ennemis d'essai";
+            return Problem.of("test_enemy_limit", MAX_PER_OPERATOR);
         }
         ServerLevel level = op.serverLevel();
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
-            return "monde en paisible : les monstres y disparaissent";
+            return Problem.of("test_enemy_peaceful");
         }
         Entity entity = type.create(level);
         if (!(entity instanceof Mob mob)) {
             if (entity != null) {
                 entity.discard();
             }
-            return "entité impossible à poser";
+            return Problem.of("test_enemy_unplaceable");
         }
         Vec3 look = Vec3.directionFromRotation(0, op.getYRot()).scale(4);
         Vec3 at = op.position().add(look);
@@ -73,7 +74,7 @@ final class TestEnemies {
         if (!level.addFreshEntity(mob)) {
             alive.remove(mob.getUUID());
             mob.discard();
-            return "le monde a refusé l'entité";
+            return Problem.of("test_enemy_refused");
         }
         tests.add(new Test(mob.getUUID(), level.dimension(), level.getGameTime() + LIFE));
         return "";

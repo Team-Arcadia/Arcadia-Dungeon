@@ -7,6 +7,7 @@ import com.arcadia.dungeon.core.dialogue.DialogueNode;
 import com.arcadia.dungeon.core.dialogue.DialogueTree;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.core.json.DataException;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.quest.QuestDefinition;
 import com.arcadia.dungeon.core.quest.QuestObjective;
 import com.arcadia.dungeon.core.quest.QuestParser;
@@ -204,7 +205,7 @@ public final class AdminService {
         ServerPlayer target = CheatService.target(player, action.target());
         Result result;
         if (target == null) {
-            result = Result.invalid("joueur hors ligne ou inconnu");
+            result = Result.invalid(Problem.of("admin_player_offline"));
         } else if (action.kind() == CheatAction.TARGET) {
             UUID chosen = target == player ? null : target.getUUID();
             views.merge(player.getUUID(), new View(null, "", "", chosen),
@@ -229,7 +230,7 @@ public final class AdminService {
     /** Triche par commande (permission vérifiée par la commande). */
     public Result cheat(MinecraftServer server, String by, ServerPlayer target, CheatAction action) {
         if (action.kind() == CheatAction.TARGET) {
-            return Result.invalid("triche inconnue");
+            return Result.invalid(Problem.of("admin_cheat_unknown"));
         }
         return cheats.apply(server, by, target, action);
     }
@@ -250,7 +251,7 @@ public final class AdminService {
             case AdminAction.VIEW_DIALOGUE -> viewDialogue(player, action.id(), action.node());
             case AdminAction.SET_LINE -> setLine(server, action.id(), action.node(), action.number(), action.value(), by);
             case AdminAction.RELOAD -> reload(server, by);
-            default -> Result.invalid("action inconnue");
+            default -> Result.invalid(Problem.of("admin_action_unknown"));
         };
     }
 
@@ -269,10 +270,10 @@ public final class AdminService {
     /** Écrit ou remplace une quête : lecture stricte du JSON, puis registres du jeu. */
     public Result saveQuest(MinecraftServer server, String id, String json, String by) {
         if (!WorldOverrides.isQuestId(id)) {
-            return Result.invalid("identifiant invalide « " + id + " » (espace:nom attendu)");
+            return Result.invalid(Problem.of("admin_quest_id_invalid", id));
         }
         if (json.length() > AdminAction.MAX_JSON) {
-            return Result.invalid("quête trop longue");
+            return Result.invalid(Problem.of("admin_quest_too_long"));
         }
         QuestDefinition quest;
         try {
@@ -285,25 +286,25 @@ public final class AdminService {
             return Result.invalid(String.join(" ; ", problems));
         }
         return change(server, next -> next.putQuest(quest) ? Result.OK
-                : new Result(Answer.FULL, "au plus " + WorldOverrides.MAX_QUESTS + " quêtes"), "save", id, by);
+                : new Result(Answer.FULL, Problem.of("admin_quests_full", WorldOverrides.MAX_QUESTS)), "save", id, by);
     }
 
     /** Supprime une quête : celle du monde est oubliée, celle du datapack retirée (restaurable). */
     public Result deleteQuest(MinecraftServer server, String id, String by) {
         boolean pack = quests.definitions().base(id).isPresent();
         if (!pack && !store.current().quests().containsKey(id)) {
-            return Result.invalid("quête inconnue « " + id + " »");
+            return Result.invalid(Problem.of("admin_quest_unknown", id));
         }
         return change(server, next -> next.deleteQuest(id, pack) ? Result.OK
-                : new Result(Answer.FULL, "déjà retirée ou trop de quêtes retirées"), "delete", id, by);
+                : new Result(Answer.FULL, Problem.of("admin_quest_removal_refused")), "delete", id, by);
     }
 
     /** Rend la quête du datapack (remplacement ou retrait annulé). */
     public Result restoreQuest(MinecraftServer server, String id, String by) {
         if (quests.definitions().base(id).isEmpty()) {
-            return Result.invalid("pas de quête du datapack « " + id + " »");
+            return Result.invalid(Problem.of("admin_quest_no_pack", id));
         }
-        return change(server, next -> next.restoreQuest(id) ? Result.OK : Result.invalid("rien à rendre"),
+        return change(server, next -> next.restoreQuest(id) ? Result.OK : Result.invalid(Problem.of("admin_nothing_to_restore")),
                 "restore", id, by);
     }
 
@@ -313,10 +314,10 @@ public final class AdminService {
         QuestObjective objective = quest.objective();
         boolean any = QuestObjective.ANY.equals(objective.target());
         if (objective.type() == QuestObjective.Type.DUNGEON && !any && dungeons.get(objective.target()).isEmpty()) {
-            problems.add("donjon inconnu « " + objective.target() + " »");
+            problems.add(Problem.of("admin_dungeon_unknown", objective.target()));
         }
         if (objective.type() == QuestObjective.Type.SKILL && !any && SkillEffect.byId(objective.target()) == null) {
-            problems.add("compétence inconnue « " + objective.target() + " »");
+            problems.add(Problem.of("admin_skill_unknown", objective.target()));
         }
         return problems;
     }
@@ -326,7 +327,7 @@ public final class AdminService {
     /** @param hour 0 à 23, -1 : celle du fichier de réglages serveur */
     public Result resetHour(MinecraftServer server, int hour, String by) {
         if (hour < -1 || hour > 23) {
-            return Result.invalid("heure entre 0 et 23 attendue");
+            return Result.invalid(Problem.of("admin_hour_range"));
         }
         return change(server, next -> {
             next.resetHour(hour);
@@ -337,7 +338,7 @@ public final class AdminService {
     /** @param count 1 à 6, -1 : celui du fichier de réglages serveur */
     public Result dailyCount(MinecraftServer server, int count, String by) {
         if (count != -1 && (count < 1 || count > com.arcadia.dungeon.core.quest.QuestBoard.MAX_DAILY)) {
-            return Result.invalid("nombre de quêtes du jour hors bornes");
+            return Result.invalid(Problem.of("admin_daily_count_range"));
         }
         return change(server, next -> {
             next.dailyCount(count);
@@ -369,7 +370,7 @@ public final class AdminService {
     private Result viewPlayer(ServerPlayer admin, String id) {
         UUID player = uuid(id);
         if (player == null && !id.isEmpty()) {
-            return Result.invalid("joueur inconnu");
+            return Result.invalid(Problem.of("admin_player_unknown"));
         }
         views.merge(admin.getUUID(), new View(player, "", "", null),
                 (old, value) -> new View(player, old.tree(), old.node(), old.cheat()));
@@ -380,7 +381,7 @@ public final class AdminService {
     public Result resetPlayer(MinecraftServer server, String id, String by) {
         UUID player = uuid(id);
         if (player == null) {
-            return Result.invalid("joueur inconnu");
+            return Result.invalid(Problem.of("admin_player_unknown"));
         }
         quests.resetLog(server, player);
         com.arcadia.dungeon.archive.ChangeLog.note(com.arcadia.dungeon.archive.ChangeLog.PLAYER, player.toString(),
@@ -402,7 +403,7 @@ public final class AdminService {
     private Result viewDialogue(ServerPlayer admin, String tree, String node) {
         DialogueTree found = trees.base(tree).orElse(null);
         if (found == null) {
-            return Result.invalid("dialogue inconnu « " + tree + " »");
+            return Result.invalid(Problem.of("admin_dialogue_unknown", tree));
         }
         String shown = found.node(node) != null ? node : AdminStates.firstNode(found);
         views.merge(admin.getUUID(), new View(null, tree, shown, null),
@@ -415,15 +416,15 @@ public final class AdminService {
         DialogueTree found = trees.base(tree).orElse(null);
         DialogueNode target = found == null ? null : found.node(node);
         if (target == null || line < 0 || line >= target.lines().size()) {
-            return Result.invalid("réplique inconnue");
+            return Result.invalid(Problem.of("admin_line_unknown"));
         }
         String value = text.strip();
         if (!value.isEmpty() && !WorldOverrides.isLineText(value)) {
-            return Result.invalid("réplique de 1 à " + DialogueTree.MAX_FALLBACK + " caractères, sans code de couleur");
+            return Result.invalid(Problem.of("admin_line_length", DialogueTree.MAX_FALLBACK));
         }
         WorldOverrides.LineRef ref = new WorldOverrides.LineRef(tree, node, line);
         return change(server, next -> next.putLine(ref, value) || value.isEmpty() ? Result.OK
-                : new Result(Answer.FULL, "au plus " + WorldOverrides.MAX_LINES + " répliques"), "line",
+                : new Result(Answer.FULL, Problem.of("admin_lines_full", WorldOverrides.MAX_LINES)), "line",
                 tree + " " + node + " " + line, by);
     }
 
@@ -461,7 +462,7 @@ public final class AdminService {
             store.save(server, next);
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("admin event=save_failed file={} : {}", AdminStore.path(server), e.getMessage());
-            return new Result(Answer.FAILED, e.getMessage() == null ? "écriture impossible" : e.getMessage());
+            return new Result(Answer.FAILED, e.getMessage() == null ? Problem.of("admin_write_failed") : e.getMessage());
         }
         apply(server);
         pending.done(server, by, event);

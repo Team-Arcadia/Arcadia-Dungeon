@@ -10,6 +10,7 @@ import com.arcadia.dungeon.core.gear.GearBase;
 import com.arcadia.dungeon.core.gear.GearPiece;
 import com.arcadia.dungeon.core.gear.GearRoller;
 import com.arcadia.dungeon.core.gear.Rarity;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.progression.Levels;
 import com.arcadia.dungeon.core.progression.PlayerProgress;
 import com.arcadia.dungeon.core.talent.Talents;
@@ -76,20 +77,20 @@ final class CheatService {
                 || action.kind() == CheatAction.TALENT_POINTS || action.kind() == CheatAction.TALENT_RESET
                 || action.kind() == CheatAction.CLASS;
         if (needsClass && (classId.isEmpty() || runs.classes().get(classId).isEmpty())) {
-            return Result.invalid("classe inconnue « " + classId + " »");
+            return Result.invalid(Problem.of("cheat_class_unknown", classId));
         }
         String detail;
         switch (action.kind()) {
             case CheatAction.LEVEL_SET -> {
                 if (amount < 1 || amount > Levels.MAX_LEVEL) {
-                    return Result.invalid("niveau de 1 à " + Levels.MAX_LEVEL);
+                    return Result.invalid(Problem.of("cheat_level_range", Levels.MAX_LEVEL));
                 }
                 ProfileStore.get(server).update(id, p -> p.withXp(classId, Levels.threshold(amount)));
                 detail = classId + " lvl " + amount;
             }
             case CheatAction.XP_ADD -> {
                 if (amount < 1 || amount > Levels.MAX_XP) {
-                    return Result.invalid("expérience de 1 à " + Levels.MAX_XP);
+                    return Result.invalid(Problem.of("cheat_xp_range", Levels.MAX_XP));
                 }
                 PlayerProgress after = ProfileStore.get(server).update(id, p -> p.addXp(classId, amount));
                 detail = classId + " +" + amount + " xp (lvl " + after.level(classId) + ")";
@@ -97,7 +98,7 @@ final class CheatService {
             case CheatAction.COINS_ADD, CheatAction.COINS_TAKE, CheatAction.COINS_SET -> {
                 boolean set = action.kind() == CheatAction.COINS_SET;
                 if (amount < (set ? 0 : 1) || amount > Economy.MAX_BALANCE) {
-                    return Result.invalid("montant de " + (set ? 0 : 1) + " à " + Economy.MAX_BALANCE);
+                    return Result.invalid(Problem.of("cheat_balance_range", set ? 0 : 1, Economy.MAX_BALANCE));
                 }
                 WalletStore wallets = WalletStore.get(server);
                 Wallet wallet = wallets.wallet(id);
@@ -114,14 +115,14 @@ final class CheatService {
                 TalentStore store = TalentStore.get(server);
                 int total = store.bonus(id, classId) + amount;
                 if (amount < 1 || total > TalentStore.MAX_BONUS) {
-                    return Result.invalid("points de talent en plus : au plus " + TalentStore.MAX_BONUS);
+                    return Result.invalid(Problem.of("cheat_talent_max", TalentStore.MAX_BONUS));
                 }
                 store.setBonus(id, classId, total);
                 detail = classId + " +" + amount + " pts";
             }
             case CheatAction.TALENT_RESET -> {
                 if (amount != 0) {
-                    return Result.invalid("valeur inattendue");
+                    return Result.invalid(Problem.of("cheat_value_unexpected"));
                 }
                 TalentStore store = TalentStore.get(server);
                 store.put(id, classId, Talents.reset());
@@ -137,36 +138,36 @@ final class CheatService {
             }
             case CheatAction.QUESTS_COMPLETE -> {
                 if (amount != 0) {
-                    return Result.invalid("valeur inattendue");
+                    return Result.invalid(Problem.of("cheat_value_unexpected"));
                 }
                 detail = quests.finishAll(server, id) + " quests";
             }
             case CheatAction.QUESTS_RESET -> {
                 if (amount != 0) {
-                    return Result.invalid("valeur inattendue");
+                    return Result.invalid(Problem.of("cheat_value_unexpected"));
                 }
                 quests.resetLog(server, id);
                 detail = "quests reset";
             }
             case CheatAction.HEAL -> {
                 if (amount != 0) {
-                    return Result.invalid("valeur inattendue");
+                    return Result.invalid(Problem.of("cheat_value_unexpected"));
                 }
                 heal(target);
                 detail = "heal";
             }
             case CheatAction.CLASS -> {
                 if (amount != 0) {
-                    return Result.invalid("valeur inattendue");
+                    return Result.invalid(Problem.of("cheat_value_unexpected"));
                 }
                 RunAnswer answer = runs.selectClass(target, classId);
                 if (!answer.ok()) {
-                    return Result.invalid("classe refusée : " + answer.name().toLowerCase(java.util.Locale.ROOT));
+                    return Result.invalid(Problem.of("cheat_class_refused", answer.name().toLowerCase(java.util.Locale.ROOT)));
                 }
                 detail = classId;
             }
             default -> {
-                return Result.invalid("triche inconnue");
+                return Result.invalid(Problem.of("admin_cheat_unknown"));
             }
         }
         String who = target.getGameProfile().getName();
@@ -181,21 +182,21 @@ final class CheatService {
     private static Result gear(MinecraftServer server, UUID id, String baseId, int rank, String classId) {
         Rarity rarity = Rarity.byOrdinal(rank);
         if (rarity == null) {
-            return Result.invalid("rareté inconnue");
+            return Result.invalid(Problem.of("cheat_rarity_unknown"));
         }
         GearBase base = ArcadiaDungeon.loot().bases().get(baseId).orElse(null);
         if (base == null) {
-            return Result.invalid("pièce inconnue « " + baseId + " »");
+            return Result.invalid(Problem.of("cheat_gear_unknown", baseId));
         }
         if (base.classBound() && (classId.isEmpty() || ArcadiaDungeon.runs().classes().get(classId).isEmpty())) {
-            return Result.invalid("pièce de classe : choisir une classe");
+            return Result.invalid(Problem.of("cheat_class_required"));
         }
         int level = classId.isEmpty() ? 1 : ProfileStore.get(server).get(id).level(classId);
         long seed = GearStore.get(server).nextDraw(id) ^ id.getLeastSignificantBits();
         GearPiece piece = GearRoller.forge(base, rarity, level, classId, seed);
         Optional<GearPiece> stored = GearStore.get(server).change(id, bag -> bag.add(piece));
         if (stored.isEmpty()) {
-            return new Result(Answer.FULL, "sac plein");
+            return new Result(Answer.FULL, Problem.of("cheat_bag_full"));
         }
         return new Result(Answer.OK, baseId + " " + rarity.id());
     }

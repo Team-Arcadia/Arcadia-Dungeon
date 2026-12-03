@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "body", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "footing", "from": [-6, 0, -6], "size": [12, 2, 12], "uv": [0, 0]},
+      {"name": "plinth", "from": [-5, 2, -5], "size": [10, 4, 10], "uv": [48, 0]},
+      {"name": "band_low", "from": [-5.5, 4, -5.5], "size": [11, 1, 11], "uv": [44, 14]},
+      {"name": "post_a", "from": [-4, 6, -4], "size": [2, 10, 2], "uv": [0, 26]},
+      {"name": "post_b", "from": [2, 6, 2], "size": [2, 10, 2], "uv": [0, 26]},
+      {"name": "post_c", "from": [2, 6, -4], "size": [2, 8, 2], "uv": [8, 26]},
+      {"name": "post_d", "from": [-4, 6, 2], "size": [2, 7, 2], "uv": [16, 26]},
+      {"name": "lintel", "from": [-5, 16, -5], "size": [10, 2, 10], "uv": [88, 14]},
+      {"name": "band_high", "from": [-5.5, 14, -5.5], "size": [11, 1, 11], "uv": [0, 14]},
+      {"name": "chock_a", "from": [-7, 0, -2], "size": [1, 3, 4], "uv": [48, 26]},
+      {"name": "chock_b", "from": [6, 0, -2], "size": [1, 2, 4], "uv": [90, 26]},
+      {"name": "lamp_arm", "from": [3, 11, -1], "size": [2, 1, 2], "uv": [24, 38]},
+      {"name": "cage_base", "from": [-3, 6, -3], "size": [6, 1, 6], "uv": [24, 26]},
+      {"name": "cage_post_r", "from": [2, 7, -3], "size": [1, 5, 1], "uv": [100, 26]},
+      {"name": "cage_post_l", "from": [-3, 7, 2], "size": [1, 5, 1], "uv": [100, 26]},
+      {"name": "cage_post_f", "from": [-3, 7, -3], "size": [1, 5, 1], "uv": [100, 26]},
+      {"name": "cage_post_b", "from": [2, 7, 2], "size": [1, 5, 1], "uv": [100, 26]},
+      {"name": "cage_cap", "from": [-2, 12, -2], "size": [4, 1, 4], "uv": [104, 26]},
+      {"name": "cage_finial", "from": [-0.5, 13, -0.5], "size": [1, 1, 1], "uv": [46, 38]}
+    ]},
+    {"name": "crack_glow", "parent": "body", "pivot": [0, 6, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crack_a", "from": [-6, 3, -1], "size": [1, 3, 1], "uv": [20, 38]},
+      {"name": "crack_b", "from": [5, 2, 0], "size": [1, 3, 1], "uv": [20, 38]},
+      {"name": "crack_c", "from": [-1, 16, -6], "size": [2, 1, 1], "uv": [40, 38]}
+    ]},
+    {"name": "core", "parent": "root", "pivot": [0, 9, 0], "rotation": [0, 45, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crystal", "from": [-1.5, 7.5, -1.5], "size": [3, 3, 3], "uv": [78, 26]},
+      {"name": "crystal_tip", "from": [-0.5, 10.5, -0.5], "size": [1, 1, 1], "uv": [50, 38]}
+    ]},
+    {"name": "lamp", "parent": "root", "pivot": [5, 13, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "lamp_bulb", "from": [4, 13, -1], "size": [2, 2, 2], "uv": [12, 38]}
+    ]},
+    {"name": "rotor", "parent": "root", "pivot": [0, 12, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "crown", "from": [-2.5, 12, -2.5], "size": [5, 1, 5], "uv": [58, 26]}
+    ]},
+    {"name": "lamp_mount", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "lamp_socket", "from": [4, 12, -1], "size": [2, 1, 2], "uv": [32, 38]},
+      {"name": "lamp_hat", "from": [3.5, 15, -1.5], "size": [3, 1, 3], "uv": [0, 38]}
+    ]}
+  ]
+}

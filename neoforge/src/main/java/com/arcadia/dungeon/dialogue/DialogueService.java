@@ -278,6 +278,11 @@ public final class DialogueService {
 
     // ---------------------------------------------------------------- boss
 
+    /** Préférence « aller droit au but » du joueur : l'introduction mise en scène d'un boss est écourtée. */
+    public boolean direct(ServerPlayer player) {
+        return DialogueStore.get(player.server).direct(player.getUUID());
+    }
+
     /**
      * Intro de boss : la scène de {@code <ns>:boss/<donjon>} jouée chez chaque joueur (première visite ou non, pour
      * chacun). Rend la grâce à ajouter au boss : la scène la plus longue, {@link #MAX_SCENE_TICKS} au plus ; 0 sans

@@ -58,6 +58,8 @@ final class CombatState {
     int bossTelegraphCooldown;
     /** Ticks restants de la grâce d'intro : le boss reste sans IA pendant la caméra d'intro des clients. */
     int bossGraceTicks;
+    /** Introduction mise en scène en cours : boss invulnérable, joueurs protégés, barre cachée jusqu'à la fin. */
+    boolean bossStaged;
     int ticks;
 
     /**

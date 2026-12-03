@@ -4,6 +4,7 @@ import com.arcadia.dungeon.client.dialogue.DialogueClient;
 import com.arcadia.dungeon.client.fx.FxConfig;
 import com.arcadia.dungeon.client.ui.Draw;
 import com.arcadia.dungeon.client.ui.Theme;
+import com.arcadia.dungeon.client.ui.UiButton;
 import com.arcadia.dungeon.client.ui.UiSlider;
 import com.arcadia.dungeon.client.ui.UiToggle;
 import com.arcadia.dungeon.net.HubState;
@@ -80,6 +81,20 @@ final class OptionsPage extends HubPage {
         screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.dialogue.direct"),
                 Component.translatable("arcadia_dungeon.dialogue.direct.hint"), DialogueClient.direct(),
                 DialogueClient::direct));
+        by += step;
+        screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.options.mcp"),
+                Component.translatable("arcadia_dungeon.options.mcp_tip"), FxConfig.mcpEnabled(),
+                value -> {
+                    // Pris en compte au tick suivant (client.mcp.McpClient) ; écrit tout de suite dans la config.
+                    FxConfig.setMcpEnabled(value);
+                    FxConfig.save();
+                }));
+        by += step;
+        // Le jeton reste le même d'une activation à l'autre ; ce bouton seul le remplace (l'assistant est à rebrancher).
+        screen.add(new UiButton(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.options.mcp_token"),
+                () -> net.minecraft.client.Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(
+                        com.arcadia.dungeon.client.mcp.McpClient.regenerateToken()
+                                ? "arcadia_dungeon.options.mcp_token_done" : "arcadia_dungeon.options.mcp_token_failed"))));
         by += step;
         panelH =Math.min(h, by - y + PAD + Theme.LINE * 2);
     }

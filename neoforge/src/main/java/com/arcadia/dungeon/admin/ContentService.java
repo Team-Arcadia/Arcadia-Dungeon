@@ -14,6 +14,7 @@ import com.arcadia.dungeon.core.generation.DungeonAssembler;
 import com.arcadia.dungeon.core.generation.GenerationException;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.kit.Kit;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.data.GameContent;
 import com.arcadia.dungeon.entity.enemy.ModEnemies;
@@ -164,16 +165,20 @@ public final class ContentService {
             case ContentAction.RESTORE_ENEMY -> restore(server, Kind.ENEMY, action.id(), by);
             case ContentAction.SAVE_DUNGEON -> saveDungeon(server, action.id(), action.json(), by);
             case ContentAction.RESTORE_DUNGEON -> restore(server, Kind.DUNGEON, action.id(), by);
+            case ContentAction.SAVE_NPC -> npc(com.arcadia.dungeon.sanctuary.NpcLooks.save(action.id(),
+                    action.json(), by));
+            case ContentAction.RESTORE_NPC -> npc(com.arcadia.dungeon.sanctuary.NpcLooks.restore(action.id(), by));
             case ContentAction.SPAWN_TEST -> spawnTest(player, action.id());
             case ContentAction.CLEAR_TESTS -> {
                 tests.clear(server, player.getUUID());
                 yield Result.OK;
             }
-            default -> Result.invalid("action inconnue");
+            default -> Result.invalid(Problem.of("admin_action_unknown"));
         };
         int answer = switch (result.answer()) {
             case OK -> action.action() == ContentAction.REQUEST ? AdminState.NONE
-                    : action.action() >= ContentAction.SPAWN_TEST ? AdminState.APPLIED : AdminState.SAVED;
+                    : action.action() == ContentAction.SPAWN_TEST || action.action() == ContentAction.CLEAR_TESTS
+                    ? AdminState.APPLIED : AdminState.SAVED;
             case FULL -> AdminState.FULL;
             case FAILED -> AdminState.FAILED;
             default -> AdminState.REFUSED;
@@ -184,16 +189,20 @@ public final class ContentService {
         return result.answer();
     }
 
+    private static Result npc(String problem) {
+        return problem.isEmpty() ? Result.OK : Result.invalid(problem);
+    }
+
     // ---------------------------------------------------------------- ennemis
 
     /** Règle un ennemi du datapack : lecture stricte du JSON, mêmes attaques, registres. */
     public Result saveEnemy(MinecraftServer server, String id, String json, String by) {
         EnemyDefinition base = enemies.base(id).orElse(null);
         if (base == null) {
-            return Result.invalid("ennemi inconnu « " + id + " »");
+            return Result.invalid(Problem.of("content_enemy_unknown", id));
         }
         if (json.length() > ContentAction.MAX_JSON) {
-            return Result.invalid("réglage trop long");
+            return Result.invalid(Problem.of("content_setting_too_long"));
         }
         EnemyDefinition enemy;
         try {
@@ -205,6 +214,10 @@ public final class ContentService {
         if (!problems.isEmpty()) {
             return Result.invalid(String.join(" ; ", problems));
         }
+        if (com.arcadia.dungeon.core.model.ModelLimits.custom(enemy.model())
+                && com.arcadia.dungeon.model.ModelStore.get(enemy.model()) == null) {
+            return Result.invalid(Problem.of("content_model_missing", enemy.model()));
+        }
         return change(server, next -> next.put(enemy) ? Result.OK : full(), "enemy_save", enemy.id(), by);
     }
 
@@ -213,11 +226,11 @@ public final class ContentService {
         List<String> problems = new ArrayList<>(GameContent.enemyProblems(enemy));
         EnemyDefinition base = enemies.base(enemy.id()).orElse(null);
         if (base == null) {
-            problems.add("ennemi absent du datapack");
+            problems.add(Problem.of("content_enemy_not_in_pack"));
             return problems;
         }
         if (!names(enemy).equals(names(base))) {
-            problems.add("attaques attendues : " + String.join(", ", names(base)));
+            problems.add(Problem.of("content_attacks_expected", String.join(", ", names(base))));
         }
         return problems;
     }
@@ -235,7 +248,7 @@ public final class ContentService {
         ResourceLocation location = ResourceLocation.tryParse(id);
         EntityType<?> type = location == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(location).orElse(null);
         if (type == null || !ModEnemies.enemies().contains(type)) {
-            return Result.invalid("ennemi inconnu « " + id + " »");
+            return Result.invalid(Problem.of("content_enemy_unknown", id));
         }
         String refused = tests.spawn(player, type);
         if (!refused.isEmpty()) {
@@ -256,10 +269,10 @@ public final class ContentService {
     public Result saveDungeon(MinecraftServer server, String id, String json, String by) {
         DungeonDefinition base = dungeons.base(id).orElse(null);
         if (base == null) {
-            return Result.invalid("donjon inconnu « " + id + " »");
+            return Result.invalid(Problem.of("admin_dungeon_unknown", id));
         }
         if (json.length() > ContentAction.MAX_JSON) {
-            return Result.invalid("réglage trop long");
+            return Result.invalid(Problem.of("content_setting_too_long"));
         }
         DungeonDefinition dungeon;
         try {
@@ -279,7 +292,7 @@ public final class ContentService {
         ResourceLocation kitId = ResourceLocation.tryParse(dungeon.kit());
         Kit kit = kitId == null ? null : kits.get(kitId).orElse(null);
         if (kit == null) {
-            problems.add("kit inconnu « " + dungeon.kit() + " »");
+            problems.add(Problem.of("content_kit_unknown", dungeon.kit()));
         } else if (!dungeon.rooms().isKit()) {
             // Trois seeds : le kit doit savoir produire ce nombre de salles.
             Kit sized = kit.with(dungeon.rooms().apply(kit.settings()), kit.pieces());
@@ -287,7 +300,8 @@ public final class ContentService {
                 try {
                     DungeonAssembler.assemble(sized, seed);
                 } catch (GenerationException | IllegalStateException | IllegalArgumentException e) {
-                    problems.add("le kit ne sait pas produire ces salles (" + e.getMessage() + ")");
+                    problems.add(Problem.of("content_kit_rooms"));
+                    problems.add(e.getMessage());
                     break;
                 }
             }
@@ -300,14 +314,14 @@ public final class ContentService {
     /** Oublie le réglage du monde : l'élément du datapack revient (pour les parties suivantes). */
     public Result restore(MinecraftServer server, Kind kind, String id, String by) {
         if (!store.current().has(kind, id)) {
-            return Result.invalid("rien à rendre");
+            return Result.invalid(Problem.of("admin_nothing_to_restore"));
         }
-        return change(server, next -> next.restore(kind, id) ? Result.OK : Result.invalid("rien à rendre"),
+        return change(server, next -> next.restore(kind, id) ? Result.OK : Result.invalid(Problem.of("admin_nothing_to_restore")),
                 kind == Kind.ENEMY ? "enemy_restore" : "dungeon_restore", id, by);
     }
 
     private static Result full() {
-        return new Result(Answer.FULL, "au plus " + ContentOverrides.MAX_ENTRIES + " réglages");
+        return new Result(Answer.FULL, Problem.of("content_entries_full", ContentOverrides.MAX_ENTRIES));
     }
 
     /** Modifie une copie, l'écrit dans le monde, puis l'applique ; rien ne change si l'écriture échoue. */
@@ -326,7 +340,7 @@ public final class ContentService {
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("admin event=save_failed file={} : {}", ContentStore.path(server),
                     e.getMessage());
-            return new Result(Answer.FAILED, e.getMessage() == null ? "écriture impossible" : e.getMessage());
+            return new Result(Answer.FAILED, e.getMessage() == null ? Problem.of("admin_write_failed") : e.getMessage());
         }
         apply();
         pending.done(server, by, event.substring(event.indexOf('_') + 1));

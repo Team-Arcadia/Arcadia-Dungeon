@@ -36,7 +36,7 @@ public final class AdminCommand {
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             if (!admin.open(player)) {
-                                context.getSource().sendFailure(
+                                com.arcadia.dungeon.net.CommandReplies.fail(context.getSource(), 
                                         Component.translatable("arcadia_dungeon.command.admin.denied"));
                                 return 0;
                             }
@@ -122,20 +122,20 @@ public final class AdminCommand {
         AdminService.Result result = admin.cheat(source.getServer(), source.getTextName(), target,
                 new CheatAction(kind, "", classId, arg, amount));
         if (!result.ok()) {
-            source.sendFailure(Component.translatable("arcadia_dungeon.command.admin.refused", result.message()));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, Component.translatable("arcadia_dungeon.command.admin.refused", com.arcadia.dungeon.model.Problems.list(result.message())));
             return 0;
         }
-        source.sendSuccess(() -> Component.translatable("arcadia_dungeon.command.admin.cheated", result.message()),
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> Component.translatable("arcadia_dungeon.command.admin.cheated", com.arcadia.dungeon.model.Problems.list(result.message())),
                 true);
         return 1;
     }
 
     private static int answer(CommandSourceStack source, AdminService.Result result, String key) {
         if (!result.ok()) {
-            source.sendFailure(Component.translatable("arcadia_dungeon.command.admin.refused", result.message()));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, Component.translatable("arcadia_dungeon.command.admin.refused", com.arcadia.dungeon.model.Problems.list(result.message())));
             return 0;
         }
-        source.sendSuccess(() -> Component.translatable(key), true);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> Component.translatable(key), true);
         if (!result.message().isEmpty()) {
             source.sendSystemMessage(Component.translatable("arcadia_dungeon.command.admin.problems",
                     result.message()));

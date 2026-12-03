@@ -37,18 +37,76 @@ public final class DeferredFiles {
     private static final Object IO = new Object();
     private static final Map<Path, Supplier<String>> FILES = new LinkedHashMap<>();
     private static final Set<HistoryLog> LOGS = new LinkedHashSet<>();
+    /** Fichiers binaires en attente ; valeur {@code null} : fichier à supprimer. */
+    private static final Map<Path, byte[]> BINARY = new LinkedHashMap<>();
+    /** Tâches à lancer après le prochain vidage (clé : une seule par cible), sur le thread qui vide. */
+    private static final Map<Object, Runnable> AFTER = new LinkedHashMap<>();
     private static boolean scheduled;
     private static int held;
     private static volatile int writes;
     private static final Executor LATER = CompletableFuture.delayedExecutor(DELAY_MS, TimeUnit.MILLISECONDS,
             Util.ioPool());
 
+    /** Prévenu d'un échec d'écriture (fichier visé), depuis le thread qui écrit. */
+    private static volatile java.util.function.Consumer<Path> failureListener;
+
     private DeferredFiles() {}
+
+    /** Écouteur des échecs d'écriture ({@code null} pour le retirer) ; appelé hors du thread serveur. */
+    public static void onFailure(java.util.function.Consumer<Path> listener) {
+        failureListener = listener;
+    }
+
+    private static void failed(Path file, Exception e) {
+        ArcadiaDungeon.LOGGER.error("config event=write_failed file={} : {}", file, e.getMessage());
+        try {
+            Files.deleteIfExists(file.resolveSibling(file.getFileName() + ".tmp"));
+        } catch (IOException | RuntimeException ignored) {
+            // Le fichier temporaire reste : sans conséquence, il sera remplacé à la prochaine écriture.
+        }
+        java.util.function.Consumer<Path> listener = failureListener;
+        if (listener != null) {
+            try {
+                listener.accept(file);
+            } catch (RuntimeException ignored) {
+                // Un écouteur fautif ne doit pas arrêter les autres écritures.
+            }
+        }
+    }
 
     /** Écrit {@code content} dans {@code file} plus tard ; remplace une écriture en attente du même fichier. */
     public static void write(Path file, Supplier<String> content) {
         synchronized (LOCK) {
             FILES.put(file, content);
+            schedule();
+        }
+    }
+
+    /** Écrit {@code content} (binaire, jamais modifié ensuite) dans {@code file} plus tard. */
+    public static void writeBytes(Path file, byte[] content) {
+        synchronized (LOCK) {
+            BINARY.put(file, content);
+            schedule();
+        }
+    }
+
+    /** Supprime {@code file} plus tard (et annule une écriture en attente du même fichier). */
+    public static void delete(Path file) {
+        synchronized (LOCK) {
+            FILES.remove(file);
+            BINARY.put(file, null);
+            schedule();
+        }
+    }
+
+    /**
+     * Lance {@code task} une fois le prochain vidage fait (élagage d'un dossier dont les fichiers attendent encore
+     * leur écriture) ; une tâche de même {@code key} déjà en attente est remplacée. À appeler après l'écriture
+     * différée qu'elle suit.
+     */
+    public static void afterFlush(Object key, Runnable task) {
+        synchronized (LOCK) {
+            AFTER.put(key, task);
             schedule();
         }
     }
@@ -83,12 +141,13 @@ public final class DeferredFiles {
     /** Vrai si un fichier ou un historique attend son écriture. */
     public static boolean pending() {
         synchronized (LOCK) {
-            return !FILES.isEmpty() || !LOGS.isEmpty();
+            return !FILES.isEmpty() || !LOGS.isEmpty() || !BINARY.isEmpty() || !AFTER.isEmpty();
         }
     }
 
     private static void schedule() {
-        if (!scheduled && held == 0 && (!FILES.isEmpty() || !LOGS.isEmpty())) {
+        if (!scheduled && held == 0
+                && (!FILES.isEmpty() || !LOGS.isEmpty() || !BINARY.isEmpty() || !AFTER.isEmpty())) {
             scheduled = true;
             LATER.execute(DeferredFiles::drain);
         }
@@ -109,18 +168,43 @@ public final class DeferredFiles {
         synchronized (IO) {
             Map<Path, Supplier<String>> files;
             List<HistoryLog> logs;
+            Map<Path, byte[]> binary;
+            List<Runnable> after;
             synchronized (LOCK) {
                 files = new LinkedHashMap<>(FILES);
                 logs = new ArrayList<>(LOGS);
+                binary = new LinkedHashMap<>(BINARY);
                 FILES.clear();
                 LOGS.clear();
+                BINARY.clear();
+                after = new ArrayList<>(AFTER.values());
+                AFTER.clear();
             }
+            binary.forEach((file, content) -> {
+                try {
+                    if (content == null) {
+                        Files.deleteIfExists(file);
+                    } else {
+                        Files.createDirectories(file.getParent());
+                        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+                        Files.write(temp, content);
+                        try {
+                            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                        } catch (AtomicMoveNotSupportedException e) {
+                            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    }
+                    writes++;
+                } catch (IOException | RuntimeException e) {
+                    failed(file, e);
+                }
+            });
             files.forEach((file, content) -> {
                 try {
                     atomic(file, content.get());
                     writes++;
                 } catch (IOException | RuntimeException e) {
-                    ArcadiaDungeon.LOGGER.error("config event=write_failed file={} : {}", file, e.getMessage());
+                    failed(file, e);
                 }
             });
             for (HistoryLog log : logs) {
@@ -128,6 +212,13 @@ public final class DeferredFiles {
                     log.flush();
                 } catch (IOException e) {
                     ArcadiaDungeon.LOGGER.error("history event=write_failed file={} : {}", log.live(), e.getMessage());
+                }
+            }
+            for (Runnable task : after) {
+                try {
+                    task.run();
+                } catch (RuntimeException e) {
+                    ArcadiaDungeon.LOGGER.warn("config event=after_flush_failed : {}", e.getMessage());
                 }
             }
         }

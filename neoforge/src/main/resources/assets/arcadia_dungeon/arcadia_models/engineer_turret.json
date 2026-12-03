@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "base", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "hub", "from": [-3, 2, -3], "size": [6, 5, 6], "uv": [32, 0]},
+      {"name": "hub_gauge", "from": [-1, 3, -4], "size": [2, 2, 1], "uv": [18, 35]},
+      {"name": "pipe", "from": [2, 7, -0.5], "size": [1, 6, 1], "uv": [84, 23]},
+      {"name": "column", "from": [-2, 7, -2], "size": [4, 5, 4], "uv": [52, 13]},
+      {"name": "collar", "from": [-3, 12, -3], "size": [6, 1, 6], "uv": [76, 13]}
+    ]},
+    {"name": "gear", "parent": "base", "pivot": [0, 1, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "gear_disc", "from": [-4, 1, -4], "size": [8, 1, 8], "uv": [20, 13]},
+      {"name": "tooth_x", "from": [-5, 1, -1], "size": [10, 1, 2], "uv": [100, 30]},
+      {"name": "tooth_z", "from": [-1, 1, -5], "size": [2, 1, 10], "uv": [56, 0]}
+    ]},
+    {"name": "gear_diag", "parent": "gear", "pivot": [0, 1, 0], "rotation": [0, 45, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "tooth_diag_x", "from": [-5, 1, -1], "size": [10, 1, 2], "uv": [100, 30]},
+      {"name": "tooth_diag_z", "from": [-1, 1, -5], "size": [2, 1, 10], "uv": [56, 0]}
+    ]},
+    {"name": "hub_glow", "parent": "base", "pivot": [0, 4.5, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "hub_band", "from": [-3, 4, -3], "size": [6, 1, 6], "inflate": 0.15, "uv": [100, 13]}
+    ]},
+    {"name": "leg0", "parent": "base", "pivot": [0, 6, 0], "rotation": [0, 180, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "strut0", "parent": "leg0", "pivot": [0, 6, 0], "rotation": [48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "strut0", "from": [-1, -3, -1], "size": [2, 9, 2], "uv": [80, 0]},
+      {"name": "knee0", "from": [-1.5, 1, -1.5], "size": [3, 1, 3], "uv": [82, 30]},
+      {"name": "piston0", "from": [-0.5, -2, 1], "size": [1, 6, 1], "uv": [88, 23]}
+    ]},
+    {"name": "foot0", "parent": "strut0", "pivot": [0, -3, 0], "rotation": [-48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "foot0", "from": [-1.5, -3, -1.5], "size": [3, 1, 3], "uv": [70, 30]},
+      {"name": "claw0", "from": [-1, -3, -2.5], "size": [2, 1, 1], "uv": [48, 35]}
+    ]},
+    {"name": "leg1", "parent": "base", "pivot": [0, 6, 0], "rotation": [0, 300, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "strut1", "parent": "leg1", "pivot": [0, 6, 0], "rotation": [48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "strut1", "from": [-1, -3, -1], "size": [2, 9, 2], "uv": [80, 0]},
+      {"name": "knee1", "from": [-1.5, 1, -1.5], "size": [3, 1, 3], "uv": [82, 30]},
+      {"name": "piston1", "from": [-0.5, -2, 1], "size": [1, 6, 1], "uv": [88, 23]}
+    ]},
+    {"name": "foot1", "parent": "strut1", "pivot": [0, -3, 0], "rotation": [-48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "foot1", "from": [-1.5, -3, -1.5], "size": [3, 1, 3], "uv": [70, 30]},
+      {"name": "claw1", "from": [-1, -3, -2.5], "size": [2, 1, 1], "uv": [48, 35]}
+    ]},
+    {"name": "leg2", "parent": "base", "pivot": [0, 6, 0], "rotation": [0, 420, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "strut2", "parent": "leg2", "pivot": [0, 6, 0], "rotation": [48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "strut2", "from": [-1, -3, -1], "size": [2, 9, 2], "uv": [80, 0]},
+      {"name": "knee2", "from": [-1.5, 1, -1.5], "size": [3, 1, 3], "uv": [82, 30]},
+      {"name": "piston2", "from": [-0.5, -2, 1], "size": [1, 6, 1], "uv": [88, 23]}
+    ]},
+    {"name": "foot2", "parent": "strut2", "pivot": [0, -3, 0], "rotation": [-48, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "foot2", "from": [-1.5, -3, -1.5], "size": [3, 1, 3], "uv": [70, 30]},
+      {"name": "claw2", "from": [-1, -3, -2.5], "size": [2, 1, 1], "uv": [48, 35]}
+    ]},
+    {"name": "head", "parent": "base", "pivot": [0, 16, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "turntable", "from": [-3, 13, -3], "size": [6, 1, 6], "uv": [24, 23]}
+    ]},
+    {"name": "pitch", "parent": "head", "pivot": [0, 16, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "housing", "from": [-4, 14, -4], "size": [8, 5, 8], "uv": [0, 0]},
+      {"name": "top_plate", "from": [-3, 19, -3], "size": [6, 1, 6], "uv": [0, 23]},
+      {"name": "face_plate", "from": [-3, 14.5, -5], "size": [6, 4, 1], "uv": [14, 30]},
+      {"name": "capacitor", "from": [-3, 14.5, 4], "size": [6, 4, 3], "uv": [48, 23]},
+      {"name": "drum", "from": [-2, 12.5, 4], "size": [4, 2, 3], "uv": [0, 30]},
+      {"name": "visor", "from": [-3.5, 18.5, -5.5], "size": [7, 1, 2], "uv": [0, 35]},
+      {"name": "housing_trim", "from": [-4.5, 13.5, -4.5], "size": [9, 1, 9], "uv": [88, 0]},
+      {"name": "gauge", "from": [3.5, 18, 1], "size": [1, 2, 2], "uv": [94, 30]}
+    ]},
+    {"name": "barrel", "parent": "pitch", "pivot": [0, 16, -5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "barrel", "from": [-1.5, 14.5, -12], "size": [3, 3, 7], "uv": [0, 13]},
+      {"name": "barrel_ring", "from": [-2, 14, -9], "size": [4, 4, 1], "uv": [38, 30]},
+      {"name": "barrel_fin", "from": [-2, 14, -7], "size": [4, 4, 1], "uv": [28, 30]},
+      {"name": "barrel_rail", "from": [-0.5, 17.5, -11], "size": [1, 1, 6], "uv": [66, 23]},
+      {"name": "muzzle", "from": [-2, 14, -13], "size": [4, 4, 2], "uv": [92, 23]}
+    ]},
+    {"name": "muzzle_glow", "parent": "barrel", "pivot": [0, 16, -13], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "muzzle_core", "from": [-1, 15, -13.25], "size": [2, 2, 1], "uv": [24, 35]}
+    ]},
+    {"name": "flash", "parent": "barrel", "pivot": [0, 16, -13.5], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "flash_disc", "from": [-2, 14, -14], "size": [4, 4, 1], "uv": [48, 30]},
+      {"name": "flash_wide", "from": [-3, 15.5, -14.5], "size": [6, 1, 1], "uv": [34, 35]},
+      {"name": "flash_tall", "from": [-0.5, 13, -14.5], "size": [1, 6, 1], "uv": [80, 23]}
+    ]},
+    {"name": "coil_l", "parent": "pitch", "pivot": [-5.5, 16.5, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "coil_l_ring_low", "from": [-7, 14, -1.5], "size": [3, 1, 3], "uv": [58, 30]},
+      {"name": "coil_l_ring_mid", "from": [-7, 16, -1.5], "size": [3, 1, 3], "uv": [58, 30]},
+      {"name": "coil_l_ring_top", "from": [-7, 18, -1.5], "size": [3, 1, 3], "uv": [58, 30]}
+    ]},
+    {"name": "coil_l_glow", "parent": "coil_l", "pivot": [-5.5, 16.5, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "coil_l_core", "from": [-6.5, 13.5, -1], "size": [2, 6, 2], "uv": [68, 13]}
+    ]},
+    {"name": "coil_r", "parent": "pitch", "pivot": [5.5, 16.5, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "coil_r_ring_low", "from": [4, 14, -1.5], "size": [3, 1, 3], "uv": [58, 30]},
+      {"name": "coil_r_ring_mid", "from": [4, 16, -1.5], "size": [3, 1, 3], "uv": [58, 30]},
+      {"name": "coil_r_ring_top", "from": [4, 18, -1.5], "size": [3, 1, 3], "uv": [58, 30]}
+    ]},
+    {"name": "coil_r_glow", "parent": "coil_r", "pivot": [5.5, 16.5, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "coil_r_core", "from": [4.5, 13.5, -1], "size": [2, 6, 2], "uv": [68, 13]}
+    ]},
+    {"name": "crystal_seat", "parent": "pitch", "pivot": [0, 20, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "cradle", "from": [-2, 20, -2], "size": [4, 1, 4], "uv": [112, 23]},
+      {"name": "prong_w", "from": [-2, 21, -0.5], "size": [1, 2, 1], "uv": [30, 35]},
+      {"name": "prong_e", "from": [1, 21, -0.5], "size": [1, 2, 1], "uv": [30, 35]},
+      {"name": "prong_n", "from": [-0.5, 21, -2], "size": [1, 2, 1], "uv": [30, 35]},
+      {"name": "prong_s", "from": [-0.5, 21, 1], "size": [1, 2, 1], "uv": [30, 35]}
+    ]},
+    {"name": "crystal", "parent": "crystal_seat", "pivot": [0, 22.5, 0], "rotation": [0, 45, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crystal", "from": [-1, 20.5, -1], "size": [2, 4, 2], "uv": [104, 23]},
+      {"name": "crystal_tip", "from": [-0.5, 24.5, -0.5], "size": [1, 1, 1], "uv": [54, 35]}
+    ]}
+  ]
+}

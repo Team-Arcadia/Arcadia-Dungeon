@@ -65,7 +65,10 @@ public final class CombatTracker implements RunListener {
     private BossFxSink fx = BossFxSink.NONE;
     private java.util.function.ToIntBiFunction<String, List<net.minecraft.server.level.ServerPlayer>> intro =
             (dungeon, players) -> 0;
+    private java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> direct = player -> false;
     private final CombatBoss boss = new CombatBoss(this);
+    /** Joueurs protégés pendant l'introduction mise en scène d'un boss : tick de jeu où la protection tombe. */
+    private final Map<UUID, Long> shields = new HashMap<>();
 
     /** Effets visuels du boss ; {@code null} : aucun. */
     public void useFx(BossFxSink sink) {
@@ -84,7 +87,47 @@ public final class CombatTracker implements RunListener {
     }
 
     int bossIntro(CombatState state) {
-        return Math.max(0, intro.applyAsInt(state.run.definition().id(), List.copyOf(state.players)));
+        return bossIntro(state, state.players);
+    }
+
+    int bossIntro(CombatState state, List<net.minecraft.server.level.ServerPlayer> viewers) {
+        return Math.max(0, intro.applyAsInt(state.run.definition().id(), List.copyOf(viewers)));
+    }
+
+    /** Préférence « aller droit au but » d'un joueur (introduction de boss écourtée) ; {@code null} : jamais. */
+    public void useDirect(java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> direct) {
+        this.direct = direct == null ? player -> false : direct;
+    }
+
+    boolean direct(net.minecraft.server.level.ServerPlayer player) {
+        return direct.test(player);
+    }
+
+    /** Protège le joueur jusqu'au tick de jeu {@code until} (introduction d'un boss). */
+    void shield(net.minecraft.server.level.ServerPlayer player, long until) {
+        shields.put(player.getUUID(), until);
+    }
+
+    /** Vrai si le joueur est protégé par l'introduction d'un boss : il ne prend aucun dégât. */
+    public boolean shielded(net.minecraft.server.level.ServerPlayer player) {
+        if (shields.isEmpty()) {
+            return false;
+        }
+        Long until = shields.get(player.getUUID());
+        if (until == null) {
+            return false;
+        }
+        if (player.level().getGameTime() >= until) {
+            shields.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    /** Ticks restants de la grâce d'intro du boss de la partie, 0 hors intro (diagnostic, tests). */
+    public int introTicksLeft(RunInstance run) {
+        CombatState state = states.get(run);
+        return state == null ? 0 : Math.max(0, state.bossGraceTicks);
     }
 
     void bossFx(CombatState state, String event, Entity at) {
@@ -362,7 +405,16 @@ public final class CombatTracker implements RunListener {
      * @return le nombre de mobs apparus
      */
     public int spawnWave(RunInstance run, String entity, List<BlockPos> at, int count) {
-        return wave(run, entity, at, count, false);
+        return wave(run, entity, at, count, false, false);
+    }
+
+    /**
+     * Ennemis de {@code /arcadia_dungeon debug spawn} : suivis comme une vague, comptés dans le plafond de la partie ;
+     * sans l'option {@code debugLoot}, marqués « débogage » (ni butin ni progression de quête).
+     */
+    public int spawnDebug(RunInstance run, String entity, List<BlockPos> at, int count) {
+        boolean real = com.arcadia.dungeon.server.ServerSettings.debugLoot();
+        return wave(run, entity, at, count, !real, !real);
     }
 
     /**
@@ -385,7 +437,7 @@ public final class CombatTracker implements RunListener {
                 run.definition().damageMultiplier(players, roomDepth) * WavePlan.levelDamage(level));
     }
 
-    private int wave(RunInstance run, String entity, List<BlockPos> at, int count, boolean lootless) {
+    private int wave(RunInstance run, String entity, List<BlockPos> at, int count, boolean lootless, boolean debug) {
         CombatState state = states.get(run);
         ServerLevel level = run.level().orElse(null);
         if (state == null || level == null || at.isEmpty() || run.phase() != RunPhase.ACTIVE) {
@@ -399,6 +451,9 @@ public final class CombatTracker implements RunListener {
             if (mob != null) {
                 if (lootless) {
                     MobSpawner.markLootless(mob);
+                }
+                if (debug) {
+                    com.arcadia.dungeon.server.EntityMarks.markDebugSpawned(mob);
                 }
                 spawned++;
             }
@@ -416,7 +471,7 @@ public final class CombatTracker implements RunListener {
     public int summon(Entity caller, String entity, List<BlockPos> at, int count) {
         UUID token = MobSpawner.tokenOf(caller);
         CombatState state = token == null ? null : byToken.get(token);
-        return state == null ? -1 : wave(state.run, entity, at, count, true);
+        return state == null ? -1 : wave(state.run, entity, at, count, true, false);
     }
 
     private static int discard(CombatState.Tracked tracked) {
@@ -477,6 +532,7 @@ public final class CombatTracker implements RunListener {
 
     void clear() {
         states.clear();
+        shields.clear();
         byToken.clear();
         com.arcadia.dungeon.entity.enemy.EnemyBook.clear();
         leftovers.clear();
@@ -514,6 +570,85 @@ public final class CombatTracker implements RunListener {
     public OptionalBox bossRoom(RunInstance run) {
         CombatState state = states.get(run);
         return new OptionalBox(state == null ? null : state.bossBox, state == null ? null : state.bossSpawn);
+    }
+
+    // ---------------------------------------------------------------- débogage (command.DebugCommand)
+
+    /** Ennemis vivants suivis par la partie, boss compris. */
+    public int liveEnemies(RunInstance run) {
+        CombatState state = states.get(run);
+        if (state == null) {
+            return 0;
+        }
+        int live = state.boss != null && !state.boss.mob().isRemoved() ? 1 : 0;
+        for (CombatState.Tracked tracked : state.mobs.values()) {
+            if (!tracked.mob().isRemoved()) {
+                live++;
+            }
+        }
+        return live;
+    }
+
+    /** Indice de la salle du boss dans le plan, -1 si inconnue. */
+    public int bossRoomIndex(RunInstance run) {
+        CombatState state = states.get(run);
+        return state == null ? -1 : state.bossRoom;
+    }
+
+    /** Phase du boss en place (à partir de 1), 0 sans boss. */
+    public int bossPhase(RunInstance run) {
+        CombatState state = states.get(run);
+        return state == null ? 0 : boss.phase(state);
+    }
+
+    public int bossPhases(RunInstance run) {
+        CombatState state = states.get(run);
+        return state == null ? 0 : boss.phases(state);
+    }
+
+    /**
+     * Une commande de débogage vient de fausser la partie (téléportation dans une salle, phase du boss forcée,
+     * ennemis ajoutés) : sans l'option {@code debugLoot}, elle est marquée « fin forcée » comme après
+     * {@link #debugBossKill} (ni butin, ni expérience, ni record, ni quête à la victoire).
+     */
+    public void debugTouched(RunInstance run) {
+        if (!com.arcadia.dungeon.server.ServerSettings.debugLoot()) {
+            run.markDebugForced();
+        }
+    }
+
+    /** Rejoue l'introduction du boss en place ; faux sans boss. */
+    public boolean debugBossIntro(RunInstance run) {
+        CombatState state = states.get(run);
+        return state != null && run.phase() == RunPhase.ACTIVE && boss.replayIntro(state);
+    }
+
+    /** Force une phase du boss en place ; faux sans boss, ou si la phase est derrière lui ou n'existe pas. */
+    public boolean debugBossPhase(RunInstance run, int phase) {
+        CombatState state = states.get(run);
+        return state != null && run.phase() == RunPhase.ACTIVE && boss.forcePhase(state, phase);
+    }
+
+    /**
+     * Tue le boss en place : la victoire passe par le chemin normal ; sans l'option {@code debugLoot}, la partie est
+     * marquée « fin forcée » (ni butin, ni expérience, ni record, ni quête). Faux sans boss.
+     */
+    public boolean debugBossKill(RunInstance run) {
+        CombatState state = states.get(run);
+        if (state == null || run.phase() != RunPhase.ACTIVE) {
+            return false;
+        }
+        boolean before = run.debugForced();
+        if (!com.arcadia.dungeon.server.ServerSettings.debugLoot()) {
+            run.markDebugForced();
+        }
+        if (!boss.kill(state)) {
+            if (!before) {
+                run.clearDebugForced();
+            }
+            return false;
+        }
+        return true;
     }
 
     /** Salle du boss : son étendue et son point d'apparition, absents si inconnus. */

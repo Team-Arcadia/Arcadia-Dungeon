@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.entity.FamiliarEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -45,13 +46,20 @@ public final class FamiliarModel extends EntityModel<FamiliarEntity> {
     private final ModelPart root;
     private final ModelPart[] parts;
     private final PartPose[] rest;
+    /** Os lumineux, alignés sur {@link #parts} (les os ajoutés par un modèle en données suivent). */
+    private final boolean[] glow;
     private boolean glowPass;
     /** Éclat des lueurs (0 à 1), calculé par la pose. */
     float glowLevel = 1;
 
-    FamiliarModel(ModelPart root) {
-        this.root = root;
-        this.parts = FamiliarGeometry.parts(root);
+    /** Clips en données ({@code idle}, {@code walk}, {@code bite}, {@code pounce}, {@code recall}). */
+    private final com.arcadia.dungeon.client.anim.ClipLibrary.Binding clips;
+
+    FamiliarModel(ModelLibrary.Baked baked) {
+        this.clips = com.arcadia.dungeon.client.anim.ClipLibrary.bind("hunter_familiar", baked.names());
+        this.root = baked.root();
+        this.parts = baked.parts();
+        this.glow = baked.glow();
         this.rest = new PartPose[parts.length];
         for (int i = 0; i < parts.length; i++) {
             this.rest[i] = parts[i].getInitialPose();
@@ -78,6 +86,27 @@ public final class FamiliarModel extends EntityModel<FamiliarEntity> {
             parts[i].loadPose(rest[i]);
         }
         float partial = age - pet.tickCount;
+        // État de l'image : bond, morsure, rappel, trot, sinon repos ; clip en données s'il existe.
+        float pounceAge = pet.pounceAge(partial);
+        float biteAge = pet.biteAge(partial);
+        String state = pounceAge < FamiliarEntity.POUNCE_TICKS ? "pounce" : biteAge < FamiliarEntity.BITE_TICKS
+                ? "bite" : pet.isRecalled() ? "recall" : amount > 0.05F ? "walk" : "idle";
+        float stateAge = "pounce".equals(state) ? pounceAge : "bite".equals(state) ? biteAge
+                : "walk".equals(state) ? swing * 1.5F : age;
+        com.arcadia.dungeon.core.anim.CompiledClip clip = clips.choose(pet.clipState(), state, stateAge, age);
+        if (!clips.hosted && (clip == null || !clip.replace)) {
+            coded(pet, swing, amount, age, partial, headYaw, headPitch);
+        } else {
+            this.glowLevel = 1;
+        }
+        if (clip != null) {
+            clips.run(clip, parts, rest, pet);
+        }
+    }
+
+    /** Animation codée : trot, souffle, morsure, bond. */
+    private void coded(FamiliarEntity pet, float swing, float amount, float age, float partial, float headYaw,
+            float headPitch) {
         amount = Math.min(1, amount);
         // Trot : pattes en diagonale, rebond du corps.
         float c = Mth.cos(swing * 0.9F);
@@ -154,7 +183,7 @@ public final class FamiliarModel extends EntityModel<FamiliarEntity> {
     @Override
     public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
         for (int i = 0; i < parts.length; i++) {
-            parts[i].skipDraw = FamiliarGeometry.GLOW[i] != this.glowPass;
+            parts[i].skipDraw = this.glow[i] != this.glowPass;
         }
         this.root.render(pose, buffer, light, overlay, color);
     }

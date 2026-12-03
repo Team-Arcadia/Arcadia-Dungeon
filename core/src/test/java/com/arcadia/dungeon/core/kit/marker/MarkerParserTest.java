@@ -91,62 +91,62 @@ class MarkerParserTest {
 
     @Test
     void rejectsUnknownTypeFieldOrParam() {
-        assertReason("type inconnu « catapult »", "[{ \"id\": \"a\", \"type\": \"catapult\", \"pos\": [1, 1, 1] }]");
-        assertReason("champ inconnu « colour »", "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1], \"colour\": 1 }]");
-        assertReason("paramètre inconnu « speed »",
+        assertReason("marker_type_unknown|catapult", "[{ \"id\": \"a\", \"type\": \"catapult\", \"pos\": [1, 1, 1] }]");
+        assertReason("marker_field_unknown|colour", "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1], \"colour\": 1 }]");
+        assertReason("marker_param_unknown|speed",
                 "[{ \"id\": \"a\", \"type\": \"spike_trap\", \"pos\": [1, 1, 1], \"params\": { \"speed\": 2 } }]");
-        assertReason("id « Bad Id » invalide", "[{ \"id\": \"Bad Id\", \"type\": \"lever\", \"pos\": [1, 1, 1] }]");
+        assertReason("marker_id_invalid|Bad Id", "[{ \"id\": \"Bad Id\", \"type\": \"lever\", \"pos\": [1, 1, 1] }]");
     }
 
     @Test
     void rejectsInvalidParams() {
-        assertReason("paramètre damage invalide : hors limites",
+        assertReason("params.damage : marker_param_bounds",
                 "[{ \"id\": \"a\", \"type\": \"spike_trap\", \"pos\": [1, 1, 1], \"params\": { \"damage\": 500 } }]");
-        assertReason("paramètre length invalide : un entier est attendu",
+        assertReason("params.length : marker_param_integer",
                 "[{ \"id\": \"a\", \"type\": \"fire_jet\", \"pos\": [1, 1, 1], \"facing\": \"up\", \"params\": { \"length\": 2.5 } }]");
-        assertReason("paramètre trigger invalide : valeur « step » inconnue",
+        assertReason("params.trigger : marker_param_choice|step",
                 "[{ \"id\": \"a\", \"type\": \"arrow_trap\", \"pos\": [1, 1, 1], \"facing\": \"up\", \"params\": { \"trigger\": \"step\" } }]");
-        assertReason("paramètre loot_table invalide : identifiant complet attendu",
+        assertReason("params.loot_table : marker_param_full_id",
                 "[{ \"id\": \"a\", \"type\": \"chest\", \"pos\": [1, 1, 1], \"params\": { \"loot_table\": \"chests\" } }]");
-        assertReason("count de minecraft:bread : entier de 1 à 64 attendu",
+        assertReason("marker_param_item_count|minecraft:bread",
                 "[{ \"id\": \"a\", \"type\": \"chest\", \"pos\": [1, 1, 1], \"params\": { \"items\": [ { \"item\": \"minecraft:bread\", \"count\": 99 } ] } }]");
-        assertReason("demande facing", "[{ \"id\": \"a\", \"type\": \"arrow_trap\", \"pos\": [1, 1, 1] }]");
-        assertReason("facing ne sert pas pour pit", "[{ \"id\": \"a\", \"type\": \"pit\", \"pos\": [1, 1, 1], \"facing\": \"up\" }]");
-        assertReason("facing de chest doit être horizontal",
+        assertReason("marker_facing_required", "[{ \"id\": \"a\", \"type\": \"arrow_trap\", \"pos\": [1, 1, 1] }]");
+        assertReason("marker_facing_unused|pit", "[{ \"id\": \"a\", \"type\": \"pit\", \"pos\": [1, 1, 1], \"facing\": \"up\" }]");
+        assertReason("marker_facing_horizontal|chest",
                 "[{ \"id\": \"a\", \"type\": \"chest\", \"pos\": [1, 1, 1], \"facing\": \"up\" }]");
-        assertReason("est un point, pos est attendu",
+        assertReason("marker_point_only",
                 "[{ \"id\": \"a\", \"type\": \"lever\", \"box\": { \"min\": [1, 1, 1], \"max\": [2, 2, 2] } }]");
-        assertReason("box.min doit être inférieur",
+        assertReason("marker_box_order",
                 "[{ \"id\": \"a\", \"type\": \"pit\", \"box\": { \"min\": [3, 1, 1], \"max\": [2, 2, 2] } }]");
-        assertReason("pos ou box est attendu", "[{ \"id\": \"a\", \"type\": \"pit\" }]");
+        assertReason("marker_pos_or_box", "[{ \"id\": \"a\", \"type\": \"pit\" }]");
     }
 
     @Test
     void validatorExplainsEachProblem() {
-        assertProblem("position hors de la pièce", "[{ \"id\": \"a\", \"type\": \"mob_spawn\", \"pos\": [16, 5, 3] }]");
-        assertProblem("position hors de la pièce",
+        assertProblem("marker_outside_piece", "[{ \"id\": \"a\", \"type\": \"mob_spawn\", \"pos\": [16, 5, 3] }]");
+        assertProblem("marker_outside_piece",
                 "[{ \"id\": \"a\", \"type\": \"pit\", \"box\": { \"min\": [0, -1, 0], \"max\": [2, 0, 2] } }]");
-        assertProblem("lien cassé vers « ghost »",
+        assertProblem("marker_link_broken|ghost",
                 "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1], \"links\": [\"ghost\"] }]");
-        assertProblem("lever ne peut pas se lier à chest",
+        assertProblem("marker_link_forbidden|lever|chest",
                 "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1], \"links\": [\"c\"] },"
                         + " { \"id\": \"c\", \"type\": \"chest\", \"pos\": [2, 1, 1], \"params\": { \"loot_table\": \"minecraft:x\" } }]");
-        assertProblem("sans lien ne déclenche rien", "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1] }]");
-        assertProblem("identifiant de marqueur en double",
+        assertProblem("marker_needs_link", "[{ \"id\": \"a\", \"type\": \"lever\", \"pos\": [1, 1, 1] }]");
+        assertProblem("marker_duplicate_id",
                 "[{ \"id\": \"a\", \"type\": \"mob_spawn\", \"pos\": [1, 1, 1] }, { \"id\": \"a\", \"type\": \"mob_spawn\", \"pos\": [2, 1, 1] }]");
-        assertProblem("aucune trigger_zone ne le déclenche",
+        assertProblem("marker_no_trigger_zone",
                 "[{ \"id\": \"a\", \"type\": \"spike_trap\", \"pos\": [1, 1, 1], \"params\": { \"trigger\": \"linked\" } }]");
-        assertProblem("doit avoir trigger: linked",
+        assertProblem("marker_trap_needs_linked",
                 "[{ \"id\": \"z\", \"type\": \"trigger_zone\", \"pos\": [1, 1, 1], \"links\": [\"s\"] },"
                         + " { \"id\": \"s\", \"type\": \"spike_trap\", \"pos\": [2, 1, 1] }]");
-        assertProblem("loot_table ou items, pas les deux ni aucun", "[{ \"id\": \"c\", \"type\": \"chest\", \"pos\": [1, 1, 1] }]");
-        assertProblem("interval_seconds ne sert qu'avec trigger: cyclic",
+        assertProblem("marker_chest_loot", "[{ \"id\": \"c\", \"type\": \"chest\", \"pos\": [1, 1, 1] }]");
+        assertProblem("marker_interval_cyclic",
                 "[{ \"id\": \"z\", \"type\": \"trigger_zone\", \"pos\": [1, 1, 1], \"links\": [\"f\"] },"
                         + " { \"id\": \"f\", \"type\": \"fire_jet\", \"pos\": [2, 1, 1], \"facing\": \"up\","
                         + " \"params\": { \"trigger\": \"linked\", \"interval_seconds\": 2 } }]");
-        assertProblem("zone de 1100 blocs",
+        assertProblem("marker_zone_too_big|1100",
                 "[{ \"id\": \"d\", \"type\": \"hidden_door\", \"box\": { \"min\": [0, 0, 0], \"max\": [10, 9, 9] } }]");
-        assertProblem("un marqueur ne peut pas se lier à lui-même",
+        assertProblem("marker_self_link",
                 "[{ \"id\": \"z\", \"type\": \"trigger_zone\", \"pos\": [1, 1, 1], \"links\": [\"z\"] }]");
     }
 
@@ -155,7 +155,7 @@ class MarkerParserTest {
         String json = TestKits.json().replace("\"links\": [\n            \"vault_door\"", "\"links\": [\n            \"vault_dor\"");
         assertTrue(!json.equals(TestKits.json()), "le kit livré a changé : adapter le test");
         KitException error = assertThrows(KitException.class, () -> KitParser.parse(json));
-        assertTrue(error.getMessage().contains("treasure, marqueur vault_lever : lien cassé vers « vault_dor »"),
+        assertTrue(error.getMessage().contains("treasure#vault_lever : marker_link_broken|vault_dor"),
                 error.getMessage());
     }
 
@@ -182,7 +182,7 @@ class MarkerParserTest {
     void schemaTwoRefusesPointsInsideMarkers() {
         String json = TestKits.json().replaceFirst("\"points\"", "\"markers\"");
         KitException error = assertThrows(KitException.class, () -> KitParser.parse(json));
-        assertTrue(error.getMessage().contains("markers doit être une liste"), error.getMessage());
+        assertTrue(error.getMessage().contains("marker_list_expected"), error.getMessage());
     }
 
     @Test
@@ -210,7 +210,7 @@ class MarkerParserTest {
     private static void assertReason(String expected, String json) {
         KitException error = assertThrows(KitException.class, () -> parse(json));
         assertTrue(error.getMessage().contains(expected), error.getMessage());
-        assertTrue(error.getMessage().startsWith("p, marqueur") || error.getMessage().startsWith("p :"), error.getMessage());
+        assertTrue(error.getMessage().startsWith("p#") || error.getMessage().startsWith("p :"), error.getMessage());
     }
 
     private static void assertProblem(String expected, String json) {

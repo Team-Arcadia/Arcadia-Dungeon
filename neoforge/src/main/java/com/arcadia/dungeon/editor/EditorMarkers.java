@@ -6,6 +6,7 @@ import com.arcadia.dungeon.core.kit.marker.Marker;
 import com.arcadia.dungeon.core.kit.marker.MarkerParser;
 import com.arcadia.dungeon.core.kit.marker.MarkerType;
 import com.arcadia.dungeon.core.kit.marker.ParamSpec;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.marker.SpawnCatalog;
 import com.arcadia.dungeon.marker.SpawnPreviews;
 import com.arcadia.dungeon.marker.TrapPreviews;
@@ -95,7 +96,7 @@ final class EditorMarkers {
                 JsonElement values = JsonParser.parseString(paramText);
                 json.add("params", values);
             } catch (JsonParseException e) {
-                return new EditorService.Result(EditorAnswer.INVALID_MARKER, "params illisibles : " + e.getMessage());
+                return new EditorService.Result(EditorAnswer.INVALID_MARKER, Problem.of("editor_params_unreadable", e.getMessage()));
             }
         }
         if (existing != null && !existing.links().isEmpty()) {
@@ -113,7 +114,7 @@ final class EditorMarkers {
         }
         String refused = refusedEnemy(marker);
         if (refused != null) {
-            return new EditorService.Result(EditorAnswer.INVALID_MARKER, "ennemi non autorisé : " + refused);
+            return new EditorService.Result(EditorAnswer.INVALID_MARKER, Problem.of("editor_enemy_refused", refused));
         }
         if (index < 0) {
             markers.add(marker);
@@ -156,7 +157,7 @@ final class EditorMarkers {
             return new EditorService.Result(EditorAnswer.UNKNOWN_MARKER, a < 0 ? from : to);
         }
         if (a == b) {
-            return new EditorService.Result(EditorAnswer.LINK_REFUSED, "un marqueur ne peut pas se lier à lui-même");
+            return new EditorService.Result(EditorAnswer.LINK_REFUSED, Problem.of("editor_link_self"));
         }
         Marker source = markers.get(a);
         Marker target = markers.get(b);
@@ -175,8 +176,8 @@ final class EditorMarkers {
                 source = markers.get(a);
                 target = markers.get(b);
             } else {
-                return new EditorService.Result(EditorAnswer.LINK_REFUSED, source.type().id() + " ne peut pas se lier à "
-                        + target.type().id());
+                return new EditorService.Result(EditorAnswer.LINK_REFUSED, Problem.of("editor_link_types", source.type().id(),
+                        target.type().id()));
             }
         }
         List<String> links = new ArrayList<>(source.links());

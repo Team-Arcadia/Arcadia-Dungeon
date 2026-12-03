@@ -14,6 +14,7 @@ import com.arcadia.dungeon.core.enemy.EnemyWriter;
 import com.arcadia.dungeon.core.gear.ChestTable;
 import com.arcadia.dungeon.core.gear.ChestTableJson;
 import com.arcadia.dungeon.core.gear.ChestTableOverrides;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.quest.QuestDefinition;
 import com.arcadia.dungeon.core.quest.QuestWriter;
 import com.arcadia.dungeon.creator.CreatorSetup;
@@ -32,15 +33,11 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,8 +47,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /**
  * Export des réglages du monde en datapack : surcouches (quêtes, retraits, répliques, butin des coffres, ennemis,
@@ -71,7 +66,7 @@ public final class DatapackExport {
     /** Ce qui est exporté ; l'ordre suit {@code ArchiveAction.category}. */
     public enum Category {
         ALL("tout"), LOOT("butin"), ENEMIES("ennemis"), DUNGEONS("donjons"), QUESTS("quetes"), CREATED("crees"),
-        KITS("kits");
+        KITS("kits"), MODELS("modeles");
 
         public final String id;
 
@@ -85,7 +80,7 @@ public final class DatapackExport {
 
         /** Mot de la commande : avec ou sans accents. */
         public static Category byWord(String word) {
-            String plain = word.toLowerCase(Locale.ROOT).replace('ê', 'e').replace('é', 'e');
+            String plain = word.toLowerCase(Locale.ROOT).replace('ê', 'e').replace('é', 'e').replace('è', 'e');
             for (Category c : values()) {
                 if (c.id.equals(plain)) {
                     return c;
@@ -110,10 +105,10 @@ public final class DatapackExport {
             StringBuilder text = new StringBuilder();
             counts.forEach((kind, count) -> {
                 if (count > 0) {
-                    text.append(text.isEmpty() ? "" : ", ").append(kind).append(' ').append(count);
+                    text.append(text.isEmpty() ? "" : " ; ").append(Problem.of(kind, count));
                 }
             });
-            return text.isEmpty() ? "aucune modification" : text.toString();
+            return text.isEmpty() ? Problem.of("export_no_change") : text.toString();
         }
     }
 
@@ -164,17 +159,17 @@ public final class DatapackExport {
                 put(files, data(remap(quest.id(), namespace, custom), "dungeon_quest"), QuestWriter.json(quest));
                 quests++;
             }
-            counts.put("quêtes", quests);
+            counts.put("export_count_quests", quests);
             if (custom && !world.removed().isEmpty()) {
-                notes.add("quêtes retirées non exportées sous un autre espace de noms");
+                notes.add(Problem.of("export_quests_removed_custom"));
             } else {
                 removedQuests.addAll(world.removed());
             }
             if (!world.lines().isEmpty()) {
                 if (custom) {
-                    notes.add("répliques non exportées sous un autre espace de noms");
+                    notes.add(Problem.of("export_lines_custom"));
                 } else {
-                    counts.put("répliques", dialogues(server, world, files, notes));
+                    counts.put("export_count_lines", dialogues(server, world, files, notes));
                 }
             }
         }
@@ -189,9 +184,9 @@ public final class DatapackExport {
                 put(files, data(id, "dungeon_chest_loot"), ChestTableJson.tree(table));
                 tables++;
             }
-            counts.put("tables", tables);
+            counts.put("export_count_tables", tables);
             if (custom && !world.removed().isEmpty()) {
-                notes.add("tables retirées non exportées sous un autre espace de noms");
+                notes.add(Problem.of("export_tables_removed_custom"));
             } else {
                 removedLoot.addAll(world.removed());
             }
@@ -199,13 +194,13 @@ public final class DatapackExport {
         ContentOverrides content = ArcadiaDungeon.content().store().current();
         if (category.has(Category.ENEMIES)) {
             if (custom && !content.enemies().isEmpty()) {
-                notes.add("ennemis non exportés sous un autre espace de noms (l'identifiant est celui de l'entité)");
-                counts.put("ennemis", 0);
+                notes.add(Problem.of("export_enemies_custom"));
+                counts.put("export_count_enemies", 0);
             } else {
                 for (EnemyDefinition enemy : content.enemies().values()) {
                     put(files, data(enemy.id(), "dungeon_enemy"), EnemyWriter.json(enemy));
                 }
-                counts.put("ennemis", content.enemies().size());
+                counts.put("export_count_enemies", content.enemies().size());
             }
         }
         if (category.has(Category.DUNGEONS)) {
@@ -221,7 +216,7 @@ public final class DatapackExport {
                     }
                 }
             }
-            counts.put("donjons", content.dungeons().size());
+            counts.put("export_count_dungeons", content.dungeons().size());
             if (custom) {
                 // Les fragments de récit suivent la copie de leur donjon (sinon le pack d'origine les fournit déjà).
                 int fragments = 0;
@@ -240,7 +235,7 @@ public final class DatapackExport {
                     put(files, data(remap(fragment.id(), namespace, true), "dungeon_fragment"), json);
                     fragments++;
                 }
-                counts.put("fragments", fragments);
+                counts.put("export_count_fragments", fragments);
             }
         }
         if (category.has(Category.CREATED) && CreatorSetup.service() != null) {
@@ -259,22 +254,58 @@ public final class DatapackExport {
                 put(files, "data/" + namespace + "/dungeon_created/" + slug + ".json", json);
                 created++;
             }
-            counts.put("donjons créés", created);
+            counts.put("export_count_created", created);
         }
         if (category.has(Category.KITS)) {
             Path kits = datapacks(server).resolve(KitPack.FOLDER).resolve("data");
             if (Files.isDirectory(kits)) {
                 if (custom) {
-                    notes.add("kits non exportés sous un autre espace de noms");
+                    notes.add(Problem.of("export_kits_custom"));
                 } else {
-                    counts.put("fichiers de kits", kitFiles(kits, copies, notes));
+                    counts.put("export_count_kits", kitFiles(kits, copies, notes));
                 }
+            }
+        }
+        if (category.has(Category.MODELS)) {
+            // Modèles de l'atelier publiés sur ce monde : le JSON et sa texture, tels que gardés.
+            int models = 0;
+            for (com.arcadia.dungeon.model.ModelStore.Entry entry : com.arcadia.dungeon.model.ModelStore.all()) {
+                files.put("data/" + namespace + "/" + com.arcadia.dungeon.model.ModelStore.FOLDER + "/" + entry.id()
+                        + ".json", entry.json());
+                files.put("data/" + namespace + "/" + com.arcadia.dungeon.model.ModelStore.FOLDER + "/" + entry.id()
+                        + ".png", entry.png());
+                models++;
+            }
+            if (models > 0) {
+                counts.put("export_count_models", models);
+            }
+            // Clips d'animation publiés : à côté de leur modèle, tels que gardés.
+            int clips = 0;
+            for (com.arcadia.dungeon.model.AnimStore.Entry clip : com.arcadia.dungeon.model.AnimStore.all()) {
+                files.put("data/" + namespace + "/" + com.arcadia.dungeon.model.ModelStore.FOLDER + "/" + clip.model()
+                        + "/" + com.arcadia.dungeon.model.AnimStore.FOLDER + "/" + clip.state() + ".json", clip.json());
+                clips++;
+            }
+            if (clips > 0) {
+                counts.put("export_count_clips", clips);
+            }
+            // Allures des personnages réglées sur ce monde : elles nomment les modèles ci-dessus.
+            int looks = 0;
+            for (Map.Entry<String, com.arcadia.dungeon.core.sanctuary.NpcLook> look
+                    : com.arcadia.dungeon.sanctuary.NpcLooks.all().entrySet()) {
+                files.put("data/" + namespace + "/" + com.arcadia.dungeon.sanctuary.NpcLooks.FOLDER + "/"
+                        + look.getKey() + ".json", PRETTY.toJson(look.getValue().toJson())
+                        .getBytes(StandardCharsets.UTF_8));
+                looks++;
+            }
+            if (looks > 0) {
+                counts.put("export_count_looks", looks);
             }
         }
         if (!removedQuests.isEmpty() || !removedLoot.isEmpty()) {
             files.put("data/" + namespace + "/dungeon_removed/" + name + ".json",
                     new PackRemovals(removedQuests, removedLoot).write().getBytes(StandardCharsets.UTF_8));
-            counts.put("retraits", removedQuests.size() + removedLoot.size());
+            counts.put("export_count_removals", removedQuests.size() + removedLoot.size());
         }
         int format = SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA);
         JsonObject pack = new JsonObject();
@@ -338,7 +369,7 @@ public final class DatapackExport {
             JsonElement source = ArcadiaDungeon.dialogues().trees().base(tree.getKey()).isPresent()
                     ? source(server, tree.getKey(), "dungeon_dialogue") : null;
             if (source == null || !source.isJsonObject() || !source.getAsJsonObject().has("nodes")) {
-                notes.add("dialogue " + tree.getKey() + " introuvable : répliques non exportées");
+                notes.add(Problem.of("export_dialogue_missing", tree.getKey()));
                 continue;
             }
             JsonObject root = source.getAsJsonObject();
@@ -374,75 +405,9 @@ public final class DatapackExport {
                 }
             });
         } catch (IOException e) {
-            notes.add("kits illisibles : " + e.getMessage());
+            notes.add(Problem.of("export_kits_unreadable", e.getMessage()));
         }
         return copies.size();
-    }
-
-    // ---------------------------------------------------------------- écriture (hors du thread serveur)
-
-    /**
-     * Écrit le dossier du pack (à côté puis remplacé : jamais à moitié écrit) et l'archive. Un dossier existant qui
-     * n'est pas un export du mod n'est jamais remplacé.
-     */
-    public static Written write(Plan plan, Path datapacks, Path exports, Path work) throws IOException {
-        Path folder = ArchiveNames.inside(datapacks, plan.name());
-        if (Files.exists(folder) && !Files.isRegularFile(folder.resolve(MARKER))) {
-            throw new IOException("le dossier datapacks/" + plan.name() + " existe et n'est pas un export du mod");
-        }
-        Path temp = ArchiveNames.inside(work, plan.name());
-        delete(temp);
-        for (Map.Entry<String, byte[]> file : plan.files().entrySet()) {
-            Path target = ArchiveNames.inside(temp, file.getKey());
-            Files.createDirectories(target.getParent());
-            Files.write(target, file.getValue());
-        }
-        for (Map.Entry<String, Path> copy : plan.copies().entrySet()) {
-            Path target = ArchiveNames.inside(temp, copy.getKey());
-            Files.createDirectories(target.getParent());
-            Files.copy(copy.getValue(), target, StandardCopyOption.REPLACE_EXISTING);
-        }
-        Files.createDirectories(datapacks);
-        delete(folder);
-        move(temp, folder);
-        Files.createDirectories(exports);
-        Path zip = ArchiveNames.inside(exports, plan.name() + ".zip");
-        Path zipTemp = ArchiveNames.inside(exports, plan.name() + ".zip.tmp");
-        try (OutputStream out = Files.newOutputStream(zipTemp); ZipOutputStream zipOut = new ZipOutputStream(out)) {
-            List<Path> all;
-            try (Stream<Path> walk = Files.walk(folder)) {
-                all = walk.filter(Files::isRegularFile).sorted().toList();
-            }
-            for (Path file : all) {
-                zipOut.putNextEntry(new ZipEntry(folder.relativize(file).toString().replace('\\', '/')));
-                Files.copy(file, zipOut);
-                zipOut.closeEntry();
-            }
-        }
-        move(zipTemp, zip);
-        return new Written(folder, zip, plan.size());
-    }
-
-    private static void move(Path from, Path to) throws IOException {
-        try {
-            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
-    /** Supprime un dossier préparé par l'export (liens non suivis). */
-    static void delete(Path folder) throws IOException {
-        if (!Files.exists(folder)) {
-            return;
-        }
-        List<Path> all;
-        try (Stream<Path> walk = Files.walk(folder)) {
-            all = walk.sorted(Comparator.reverseOrder()).toList();
-        }
-        for (Path path : all) {
-            Files.delete(path);
-        }
     }
 
     /** Packs du monde reconnus comme exports, et archives du dossier d'export. */

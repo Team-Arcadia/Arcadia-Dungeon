@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.chest;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.gear.ChestStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -70,6 +71,10 @@ public final class DungeonChestRenderer implements BlockEntityRenderer<ChestBloc
     private final ChestModel[] models = new ChestModel[SPECS.length];
     private final RenderType[] body = new RenderType[SPECS.length];
     private final RenderType[] glow = new RenderType[SPECS.length];
+    /** Compteur de chaque modèle vu à sa dernière cuisson. */
+    private final int[] seen = new int[SPECS.length];
+    /** Identifiants de modèle, par allure. */
+    private static final String[] IDS = new String[SPECS.length];
     private final Quaternionf turn = new Quaternionf();
     /** Dernier rendu construit (rechargement des ressources), pour la vitrine. */
     private static DungeonChestRenderer current;
@@ -77,14 +82,19 @@ public final class DungeonChestRenderer implements BlockEntityRenderer<ChestBloc
     DungeonChestRenderer(BlockEntityRendererProvider.Context context) {
         this.vanilla = new ChestRenderer<>(context);
         for (int i = 0; i < SPECS.length; i++) {
-            Spec spec = SPECS[i];
-            ModelPart baked = context.bakeLayer(LAYERS[i]);
-            models[i] = new ChestModel(baked, spec.names(), spec.glow(), spec.parts().apply(baked));
-            ResourceLocation texture = ArcadiaDungeon.id("textures/entity/chest/" + ChestStyle.values()[i].id() + ".png");
-            body[i] = RenderType.entityCutoutNoCull(texture);
-            glow[i] = RenderType.eyes(texture);
+            IDS[i] = "chest_" + ChestStyle.values()[i].id();
+            seen[i] = ModelLibrary.generation(IDS[i]);
+            bake(i);
         }
         current = this;
+    }
+
+    private void bake(int i) {
+        ModelLibrary.Baked baked = ModelLibrary.bake(IDS[i]);
+        models[i] = new ChestModel(IDS[i], baked.root(), baked.names(), baked.glow(), baked.parts());
+        ResourceLocation texture = baked.texture();
+        body[i] = RenderType.entityCutoutNoCull(texture);
+        glow[i] = RenderType.eyes(texture);
     }
 
     static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -114,14 +124,54 @@ public final class DungeonChestRenderer implements BlockEntityRenderer<ChestBloc
         // Coffre lisible dans un donjon sombre : au moins une lumière de bloc de 10 (laiton et cristaux qui luisent).
         int lit = LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light));
         draw(style, (time % 72000L) + partial, age, chest.getOpenNess(partial), yaw, pose, buffers, lit, overlay);
+        net.minecraft.core.BlockPos at = chest.getBlockPos();
+        events(style, chest, level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
     /** Dessine un coffre de cette allure à l'origine du repère (bas du bloc), aussi utilisé par la vitrine. */
     void draw(ChestStyle style, float time, float age, float vanilla, float yaw, PoseStack pose,
               MultiBufferSource buffers, int light, int overlay) {
+        draw(style, time, age, vanilla, yaw, "", pose, buffers, light, overlay);
+    }
+
+    /** Clé de suivi des événements joués par l'aperçu de l'Atelier. */
+    private static final Object PREVIEW_OWNER = new Object();
+
+    /** Événements du clip que le dernier {@link #draw} de cette allure a joué. */
+    void events(ChestStyle style, Object owner, Level level, double x, double y, double z) {
+        models[style.ordinal()].events(owner, level, x, y, z);
+    }
+
+    /**
+     * Mannequin de coffre (entité {@code model_dummy}) : même dessin, centré sur le repère courant, avec l'état forcé
+     * de l'entité ; faux si les rendus ne sont pas encore construits.
+     */
+    static boolean dummy(ChestStyle style, float time, float age, float yaw, String forced, Object owner, Level level,
+                         double x, double y, double z, PoseStack pose, MultiBufferSource buffers, int light) {
+        DungeonChestRenderer renderer = current;
+        if (renderer == null) {
+            return false;
+        }
+        pose.pushPose();
+        pose.translate(-0.5F, 0F, -0.5F);
+        renderer.draw(style, time, age, 0, yaw, forced, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+        renderer.events(style, owner, level, x, y, z);
+        return true;
+    }
+
+    /** @param forced état forcé synchronisé du porteur ; vide : aucun */
+    void draw(ChestStyle style, float time, float age, float vanilla, float yaw, String forced, PoseStack pose,
+              MultiBufferSource buffers, int light, int overlay) {
         int k = style.ordinal();
+        int now = ModelLibrary.generation(IDS[k]);
+        if (now != seen[k]) {
+            // Modèle publié, retiré ou en aperçu depuis la dernière image : ce seul modèle est recuit.
+            seen[k] = now;
+            bake(k);
+        }
         ChestModel model = models[k];
-        model.pose(time, age, vanilla);
+        model.pose(time, age, vanilla, forced);
         pose.pushPose();
         pose.translate(0.5F, 0F, 0.5F);
         if (age >= 0 && COINS[k] > 0) {
@@ -203,6 +253,11 @@ public final class DungeonChestRenderer implements BlockEntityRenderer<ChestBloc
             return false;
         }
         renderer.draw(style, time, age, 0, 0, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        // Aperçu de l'Atelier : les événements du clip se jouent là où se tient le joueur, pour qu'il les perçoive.
+        net.minecraft.world.entity.player.Player viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (viewer != null) {
+            renderer.events(style, PREVIEW_OWNER, viewer.level(), viewer.getX(), viewer.getY(), viewer.getZ());
+        }
         return true;
     }
 }

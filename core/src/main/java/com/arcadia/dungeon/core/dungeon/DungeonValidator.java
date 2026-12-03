@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.dungeon;
 
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,35 +27,35 @@ final class DungeonValidator {
                                  Scaling perExtraPlayer, Scaling perDepth,
                                  BossDefinition boss, RewardDefinition rewards) {
         List<String> problems = new ArrayList<>();
-        checkId("donjon", id, problems);
-        checkId("kit", kit, problems);
+        checkId("dungeon_id_invalid", id, problems);
+        checkId("dungeon_kit_id_invalid", kit, problems);
         if (nameKey.isBlank() || descriptionKey.isBlank()) {
-            problems.add("name et description sont des clés de traduction non vides");
+            problems.add(Problem.of("dungeon_name_keys"));
         }
         if (players.min() < 1 || players.max() > PlayerRange.LIMIT || players.min() > players.max()) {
-            problems.add("players : il faut 1 <= min <= max <= " + PlayerRange.LIMIT);
+            problems.add(Problem.of("dungeon_players_range", PlayerRange.LIMIT));
         }
         if (lives < 1 || lives > MAX_LIVES) {
-            problems.add("lives doit être entre 1 et " + MAX_LIVES);
+            problems.add(Problem.of("dungeon_lives_range", MAX_LIVES));
         }
         if (respawnDelayTicks < 0) {
-            problems.add("respawn_delay_seconds négatif");
+            problems.add(Problem.of("dungeon_respawn_delay_seconds_negative"));
         }
         if (maxDurationTicks < 1) {
-            problems.add("max_duration_seconds doit être positif");
+            problems.add(Problem.of("dungeon_max_duration_seconds_positive"));
         }
         for (String command : blockedCommands) {
             if (!COMMAND.matcher(command).matches()) {
-                problems.add("blocked_commands : nom en minuscules sans barre attendu, reçu « " + command + " »");
+                problems.add(Problem.of("dungeon_blocked_commands_name", command));
             }
         }
         if (mobGroups.isEmpty()) {
-            problems.add("mob_groups est vide");
+            problems.add(Problem.of("dungeon_mob_groups_empty"));
         }
         for (MobGroup group : mobGroups) {
             checkMobs(group.entity(), group.count(), problems);
             if (group.weight() < 1 || group.weight() > MAX_WEIGHT) {
-                problems.add(group.entity() + " : weight doit être entre 1 et " + MAX_WEIGHT);
+                problems.add(group.entity() + " : " + Problem.of("dungeon_weight_range", MAX_WEIGHT));
             }
         }
         checkScaling("per_extra_player", perExtraPlayer, problems);
@@ -69,17 +70,17 @@ final class DungeonValidator {
         List<String> problems = new ArrayList<>();
         for (double value : new double[] {difficulty.health(), difficulty.damage(), difficulty.loot()}) {
             if (!(value >= Difficulty.MIN && value <= Difficulty.MAX)) {
-                problems.add("difficulty : les multiplicateurs doivent être entre 0,1 et 10");
+                problems.add(Problem.of("dungeon_difficulty_range"));
                 break;
             }
         }
         if (!rooms.isKit()) {
             if (rooms.minPieces() < 3 || rooms.maxPieces() < rooms.minPieces()
                     || rooms.maxPieces() > RoomLimits.MAX_PIECES) {
-                problems.add("rooms : il faut 3 <= min <= max <= " + RoomLimits.MAX_PIECES);
+                problems.add(Problem.of("dungeon_rooms_range", RoomLimits.MAX_PIECES));
             }
             if (rooms.minBossDepth() < 2 || rooms.minBossDepth() >= rooms.maxPieces()) {
-                problems.add("rooms : il faut 2 <= boss_depth < max");
+                problems.add(Problem.of("dungeon_rooms_boss_depth"));
             }
         }
         return problems;
@@ -91,28 +92,28 @@ final class DungeonValidator {
     }
 
     private static void checkBoss(BossDefinition boss, List<String> problems) {
-        checkId("boss", boss.entity(), problems);
+        checkId("dungeon_boss_id_invalid", boss.entity(), problems);
         if (boss.nameKey().isBlank()) {
-            problems.add("boss : name est vide");
+            problems.add(Problem.of("dungeon_boss_name_empty"));
         }
         if (!(boss.health() >= 1 && boss.health() <= DungeonDefinition.MAX_HEALTH)) {
-            problems.add("boss : health doit être entre 1 et 1024");
+            problems.add(Problem.of("dungeon_boss_health_range"));
         }
         if (!(boss.damage() >= 0 && boss.damage() <= MAX_DAMAGE)) {
-            problems.add("boss : damage doit être entre 0 et 2048");
+            problems.add(Problem.of("dungeon_boss_damage_range"));
         }
         // Bornes de l'attribut de taille de Minecraft.
         if (!(boss.scale() >= 0.0625 && boss.scale() <= 16)) {
-            problems.add("boss : scale doit être entre 0,0625 et 16");
+            problems.add(Problem.of("dungeon_boss_scale_range"));
         }
         PhaseTwo phase = boss.phaseTwo();
         if (!(phase.healthThreshold() > 0 && phase.healthThreshold() < 1)) {
-            problems.add("boss : health_threshold doit être entre 0 et 1, exclus");
+            problems.add(Problem.of("dungeon_boss_health_threshold"));
         }
         for (EffectSpec effect : phase.effects()) {
-            checkId("effet", effect.effect(), problems);
+            checkId("dungeon_effect_id_invalid", effect.effect(), problems);
             if (effect.amplifier() < 0 || effect.amplifier() > 255) {
-                problems.add(effect.effect() + " : amplifier doit être entre 0 et 255");
+                problems.add(effect.effect() + " : " + Problem.of("dungeon_amplifier_range"));
             }
         }
         for (Reinforcement reinforcement : phase.reinforcements()) {
@@ -123,40 +124,40 @@ final class DungeonValidator {
     private static void checkRewards(RewardDefinition rewards, List<String> problems) {
         for (int xp : new int[] {rewards.xpPerRoom(), rewards.xpBoss(), rewards.xpVictory()}) {
             if (xp < 0 || xp > MAX_XP) {
-                problems.add("rewards : l'expérience doit être entre 0 et " + MAX_XP);
+                problems.add(Problem.of("dungeon_rewards_xp_range", MAX_XP));
                 break;
             }
         }
         if (!(rewards.defeatXpFraction() >= 0 && rewards.defeatXpFraction() <= 1)) {
-            problems.add("rewards : defeat_xp_fraction doit être entre 0 et 1");
+            problems.add(Problem.of("dungeon_defeat_xp_fraction"));
         }
         for (ItemReward item : rewards.items()) {
-            checkId("objet", item.item(), problems);
+            checkId("dungeon_item_id_invalid", item.item(), problems);
             if (item.count() < 1 || item.count() > MAX_ITEMS) {
-                problems.add(item.item() + " : count doit être entre 1 et " + MAX_ITEMS);
+                problems.add(item.item() + " : " + Problem.of("dungeon_item_count_range", MAX_ITEMS));
             }
         }
     }
 
     private static void checkMobs(String entity, int count, List<String> problems) {
-        checkId("entité", entity, problems);
+        checkId("dungeon_entity_id_invalid", entity, problems);
         if (count < 1 || count > MAX_MOBS) {
-            problems.add(entity + " : count doit être entre 1 et " + MAX_MOBS);
+            problems.add(entity + " : " + Problem.of("dungeon_mob_count_range", MAX_MOBS));
         }
     }
 
     private static void checkScaling(String name, Scaling scaling, List<String> problems) {
         for (double value : new double[] {scaling.count(), scaling.health(), scaling.damage()}) {
             if (!(value >= 0 && value <= MAX_SCALING)) {
-                problems.add(name + " : les parts doivent être entre 0 et 10");
+                problems.add(name + " : " + Problem.of("dungeon_scaling_range"));
                 break;
             }
         }
     }
 
-    private static void checkId(String kind, String id, List<String> problems) {
+    private static void checkId(String code, String id, List<String> problems) {
         if (!Identifiers.isNamespaced(id)) {
-            problems.add("identifiant de " + kind + " invalide : " + id);
+            problems.add(Problem.of(code, id));
         }
     }
 }

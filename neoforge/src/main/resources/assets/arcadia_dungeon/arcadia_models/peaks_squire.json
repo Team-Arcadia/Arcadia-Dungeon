@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "leg_r", "parent": "root", "pivot": [2.5, 12, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "thigh_r", "from": [0.5, 6, -2], "size": [4, 6, 4], "uv": [64, 18]},
+      {"name": "greave_r", "from": [0.5, 1, -2.5], "size": [4, 5, 5], "uv": [46, 18]},
+      {"name": "knee_r", "from": [1, 5, -3.5], "size": [3, 3, 1], "uv": [12, 46]},
+      {"name": "sabaton_r", "from": [0.5, 0, -3.5], "size": [4, 1, 6], "uv": [102, 30]},
+      {"name": "toe_r", "from": [1, 0, -4.5], "size": [3, 1, 1], "uv": [60, 46]}
+    ]},
+    {"name": "leg_l", "parent": "root", "pivot": [-2.5, 12, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "thigh_l", "from": [-4.5, 6, -2], "size": [4, 6, 4], "uv": [64, 18]},
+      {"name": "greave_l", "from": [-4.5, 1, -2.5], "size": [4, 5, 5], "uv": [46, 18]},
+      {"name": "knee_l", "from": [-4, 5, -3.5], "size": [3, 3, 1], "uv": [12, 46]},
+      {"name": "sabaton_l", "from": [-4.5, 0, -3.5], "size": [4, 1, 6], "uv": [102, 30]},
+      {"name": "toe_l", "from": [-4, 0, -4.5], "size": [3, 1, 1], "uv": [60, 46]}
+    ]},
+    {"name": "body", "parent": "root", "pivot": [0, 12, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "belt", "from": [-4.5, 11, -2.5], "size": [9, 2, 5], "uv": [74, 30]},
+      {"name": "buckle", "from": [-1, 11, -3.5], "size": [2, 2, 1], "uv": [42, 46]},
+      {"name": "torso", "from": [-4, 13, -2.5], "size": [8, 9, 5], "uv": [62, 0]},
+      {"name": "breastplate", "from": [-3.5, 14, -3.5], "size": [7, 7, 1], "uv": [58, 30]},
+      {"name": "tabard", "from": [-3, 5, -3.5], "size": [6, 6, 1], "uv": [32, 39]},
+      {"name": "tabard_back", "from": [-3.5, 6, 2.5], "size": [7, 15, 1], "uv": [46, 0]},
+      {"name": "tab_rag_a", "from": [-3, 4, -3.5], "size": [2, 1, 1], "uv": [74, 46]},
+      {"name": "tab_rag_b", "from": [0, 3, -3.5], "size": [2, 2, 1], "uv": [54, 46]},
+      {"name": "gorget", "from": [-3.5, 21, -3.5], "size": [7, 2, 7], "uv": [80, 18]}
+    ]},
+    {"name": "head", "parent": "body", "pivot": [0, 22, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "helm", "from": [-3, 22, -3], "size": [6, 6, 6], "uv": [0, 18]},
+      {"name": "brow", "from": [-3.5, 26, -3.5], "size": [7, 1, 7], "uv": [4, 30]},
+      {"name": "dome", "from": [-2.5, 28, -2.5], "size": [5, 1, 5], "uv": [60, 39]},
+      {"name": "dome_top", "from": [-1.5, 29, -1.5], "size": [3, 1, 3], "uv": [0, 46]},
+      {"name": "nasal", "from": [-0.5, 23, -4], "size": [1, 4, 1], "uv": [122, 39]},
+      {"name": "cheek_r", "from": [2.5, 22, -3.5], "size": [1, 3, 2], "uv": [116, 39]},
+      {"name": "cheek_l", "from": [-3.5, 22, -3.5], "size": [1, 3, 2], "uv": [116, 39]}
+    ]},
+    {"name": "eyes", "parent": "head", "pivot": [0, 25, -3], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "eye_r", "from": [0.5, 25, -3.2], "size": [2, 1, 1], "uv": [68, 46]},
+      {"name": "eye_l", "from": [-2.5, 25, -3.2], "size": [2, 1, 1], "uv": [68, 46]}
+    ]},
+    {"name": "core", "parent": "body", "pivot": [0, 18, -4], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "core", "from": [-1, 17, -4.2], "size": [2, 2, 1], "uv": [48, 46]}
+    ]},
+    {"name": "veins_torso", "parent": "body", "pivot": [0, 17, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "vein_a", "from": [3.6, 14, -1], "size": [1, 5, 1], "uv": [104, 39]},
+      {"name": "vein_b", "from": [3.6, 18, 0], "size": [1, 3, 1], "uv": [38, 46]},
+      {"name": "vein_c", "from": [-4.6, 15, 0], "size": [1, 3, 1], "uv": [38, 46]}
+    ]},
+    {"name": "arm_r", "parent": "body", "pivot": [6.5, 21, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pauldron_r", "from": [4.5, 19, -3], "size": [5, 4, 6], "uv": [24, 18]},
+      {"name": "pauldron_lip_r", "from": [4.5, 18, -3.5], "size": [6, 1, 7], "uv": [32, 30]},
+      {"name": "pauldron_cap_r", "from": [5, 23, -2.5], "size": [4, 1, 5], "uv": [80, 39]},
+      {"name": "arm_r", "from": [5, 12, -1.5], "size": [3, 6, 3], "uv": [108, 18]},
+      {"name": "vambrace_r", "from": [4.5, 13, -2], "size": [4, 3, 4], "uv": [16, 39]},
+      {"name": "gauntlet_r", "from": [4.5, 10, -2], "size": [4, 3, 4], "uv": [0, 39]}
+    ]},
+    {"name": "weapon", "parent": "arm_r", "pivot": [6.5, 11, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pommel", "from": [6, 10, 1], "size": [1, 2, 2], "uv": [26, 46]},
+      {"name": "grip", "from": [6, 10, -2], "size": [1, 2, 3], "uv": [108, 39]},
+      {"name": "guard", "from": [5.5, 7, -4], "size": [2, 8, 1], "uv": [120, 18]},
+      {"name": "blade", "from": [6, 9, -17], "size": [1, 4, 13], "uv": [18, 0]},
+      {"name": "tip", "from": [6, 10, -19], "size": [1, 2, 2], "uv": [32, 46]}
+    ]},
+    {"name": "blade_vein", "parent": "weapon", "pivot": [6.5, 11, -10], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "fuller", "from": [6, 10.5, -16], "size": [1, 1, 11], "inflate": 0.1, "uv": [88, 0]}
+    ]},
+    {"name": "arm_l", "parent": "body", "pivot": [-6.5, 21, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pauldron_l", "from": [-9.5, 19, -3], "size": [5, 4, 6], "uv": [24, 18]},
+      {"name": "pauldron_lip_l", "from": [-10.5, 18, -3.5], "size": [6, 1, 7], "uv": [32, 30]},
+      {"name": "pauldron_cap_l", "from": [-9, 23, -2.5], "size": [4, 1, 5], "uv": [80, 39]},
+      {"name": "arm_l", "from": [-8, 12, -1.5], "size": [3, 6, 3], "uv": [108, 18]},
+      {"name": "vambrace_l", "from": [-8.5, 13, -2], "size": [4, 3, 4], "uv": [16, 39]},
+      {"name": "gauntlet_l", "from": [-8.5, 10, -2], "size": [4, 3, 4], "uv": [0, 39]}
+    ]},
+    {"name": "shield", "parent": "arm_l", "pivot": [-9, 15, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "targe", "from": [-11, 10, -4], "size": [1, 10, 8], "uv": [0, 0]},
+      {"name": "targe_n", "from": [-11, 11, -5], "size": [1, 8, 1], "uv": [0, 30]},
+      {"name": "targe_s", "from": [-11, 11, 4], "size": [1, 8, 1], "uv": [0, 30]},
+      {"name": "targe_rim_t", "from": [-11.5, 20, -3], "size": [1, 1, 6], "uv": [46, 39]},
+      {"name": "targe_rim_b", "from": [-11.5, 9, -3], "size": [1, 1, 6], "uv": [46, 39]},
+      {"name": "boss", "from": [-12, 14, -1], "size": [1, 2, 2], "uv": [20, 46]},
+      {"name": "strap", "from": [-10, 13, -1], "size": [1, 4, 2], "uv": [98, 39]}
+    ]},
+    {"name": "boss_gem", "parent": "shield", "pivot": [-12, 15, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "boss_gem", "from": [-12.5, 14.5, -0.5], "size": [1, 1, 1], "uv": [80, 46]}
+    ]}
+  ]
+}

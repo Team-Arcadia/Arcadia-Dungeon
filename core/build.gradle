@@ -42,4 +42,11 @@ tasks.named('test') {
     def sources = rootProject.file('neoforge/src/main/java')
     systemProperty 'arcadia.testSources', sources.absolutePath
     inputs.dir sources
+    // Modèles : sources du modélisateur et modèles par défaut livrés en données.
+    def art = rootProject.file('art/blockbench')
+    systemProperty 'arcadia.testArt', art.absolutePath
+    inputs.dir art
+    def models = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/arcadia_models')
+    systemProperty 'arcadia.testModels', models.absolutePath
+    inputs.dir models
 }

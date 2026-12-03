@@ -35,12 +35,18 @@ public final class Portraits {
             case "class_master" -> 0xFF7FD8C8;
             case "merchant" -> 0xFFE3A25E;
             case "regent" -> 0xFFFF7A44;
+            case "champion", "captain" -> 0xFFFFB04A;
             default -> Theme.COPPER;
         };
     }
 
     private static ResourceLocation texture(String speaker) {
         return TEXTURES.computeIfAbsent(speaker, s -> ArcadiaDungeon.id("textures/gui/portrait/" + s + ".png"));
+    }
+
+    /** Vrai si le personnage a sa planche de portrait (sinon : emblème) ; auto-test. */
+    public static boolean has(String speaker) {
+        return present(speaker);
     }
 
     private static boolean present(String speaker) {

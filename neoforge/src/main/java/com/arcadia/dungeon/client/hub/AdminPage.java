@@ -32,6 +32,7 @@ public final class AdminPage extends HubPage {
     public static final int DUNGEONS = 6;
     public static final int EXPORT = 7;
     public static final int HISTORY = 8;
+    public static final int NPCS = 9;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
@@ -39,12 +40,13 @@ public final class AdminPage extends HubPage {
             "arcadia_dungeon.admin.section.players", "arcadia_dungeon.admin.section.dialogues",
             "arcadia_dungeon.admin.section.cheats", "arcadia_dungeon.admin.section.loot",
             "arcadia_dungeon.admin.section.enemies", "arcadia_dungeon.admin.section.dungeons",
-            "arcadia_dungeon.admin.section.export", "arcadia_dungeon.admin.section.history"};
+            "arcadia_dungeon.admin.section.export", "arcadia_dungeon.admin.section.history",
+            "arcadia_dungeon.admin.section.npcs"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
             new AdminDialoguesView(this), new AdminCheatView(this), new AdminLootView(this),
             new AdminEnemiesView(this), new AdminDungeonsView(this), new AdminExportView(this),
-            new AdminHistoryView(this)};
+            new AdminHistoryView(this), new AdminNpcsView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
@@ -136,7 +138,7 @@ public final class AdminPage extends HubPage {
             default -> "arcadia_dungeon.admin.answer.refused";
         };
         answer = message.isEmpty() ? Component.translatable(key)
-                : Component.translatable(key).append(" : ").append(Component.literal(message));
+                : Component.translatable(key).append(" : ").append(com.arcadia.dungeon.model.Problems.list(message));
         boolean good = code == AdminState.SAVED || code == AdminState.APPLIED;
         answerColor = good ? Theme.HEAL
                 : code == AdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
@@ -177,6 +179,10 @@ public final class AdminPage extends HubPage {
 
     public AdminEnemiesView enemiesView() {
         return (AdminEnemiesView) views[ENEMIES];
+    }
+
+    public AdminNpcsView npcsView() {
+        return (AdminNpcsView) views[NPCS];
     }
 
     public AdminDungeonsView dungeonsView() {

@@ -40,8 +40,12 @@ public final class ModPermissions {
     /** Casse, pose et usage d'outils dans les dimensions du mod, hors partie. */
     public static final PermissionNode<Boolean> PROTECTION_BYPASS = node("protection.bypass", OPS);
 
+    /** Atelier de modèles : publier ou retirer un modèle, {@code /arcadia_dungeon model}. */
+    public static final PermissionNode<Boolean> MODELS_EDIT = node("models.edit", OPS);
+    /** Commandes {@code /arcadia_dungeon debug}, en plus de l'option serveur {@code debugCommands}. */
+    public static final PermissionNode<Boolean> DEBUG = node("debug", OPS);
     public static final List<PermissionNode<Boolean>> ALL = List.of(GENERATE, ADMIN, EDITOR, CREATOR, SANCTUARY_PLACE,
-            SANCTUARY_GO, MIST, SPELLTEST, TRAPTEST, DUNGEON_COMMANDS, PROTECTION_BYPASS);
+            SANCTUARY_GO, MIST, SPELLTEST, TRAPTEST, DUNGEON_COMMANDS, PROTECTION_BYPASS, MODELS_EDIT, DEBUG);
 
     private ModPermissions() {}
 

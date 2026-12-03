@@ -48,6 +48,15 @@ public final class ArcadiaDungeonClient {
         com.arcadia.dungeon.client.fxlab.LabClient.register(modBus);
         com.arcadia.dungeon.client.mist.MistClient.register(modBus);
         com.arcadia.dungeon.client.sanctuary.HallClient.register();
+        com.arcadia.dungeon.client.mcp.McpClient.register(modBus);
+        // Rechargement des ressources : les modèles par défaut gardés en mémoire sont relus, les rendus recuisent ;
+        // les clips par défaut sont relus et toutes les liaisons recompilent.
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+                        manager -> {
+                            com.arcadia.dungeon.client.model.ModelLibrary.resourcesReloaded();
+                            com.arcadia.dungeon.client.anim.ClipLibrary.reload(manager);
+                        }));
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(Keys.HUB);
             event.register(Keys.SKILL_1);
@@ -61,6 +70,7 @@ public final class ArcadiaDungeonClient {
             ClientState.INSTANCE.tick();
             Keys.tick(minecraft);
             MusicDirector.tick(minecraft);
+            com.arcadia.dungeon.client.model.ModelClient.tick();
         });
         if (net.neoforged.fml.ModList.get().isLoaded("arcadiabuild")) {
             // Éditeur de salles : classes absentes du jar quand le mod est compilé sans ArcadiaBuild.
@@ -74,6 +84,7 @@ public final class ArcadiaDungeonClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientState.INSTANCE.clear();
             MusicDirector.clear();
+            com.arcadia.dungeon.client.model.ModelClient.clear();
             com.arcadia.dungeon.client.dialogue.DialogueClient.clear();
             com.arcadia.dungeon.client.editor.EditorClientState.clear();
         });

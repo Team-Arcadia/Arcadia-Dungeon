@@ -143,7 +143,7 @@ public final class AdminLootView extends AdminView {
             default -> "arcadia_dungeon.admin.answer.refused";
         };
         answer = state.message().isEmpty() ? Component.translatable(key)
-                : Component.translatable(key).append(" : ").append(Component.literal(state.message()));
+                : Component.translatable(key).append(" : ").append(com.arcadia.dungeon.model.Problems.list(state.message()));
         boolean good = state.answer() == LootAdminState.SAVED || state.answer() == LootAdminState.SIMULATED;
         answerColor = good ? Theme.HEAL : state.answer() == LootAdminState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
         answerAt = System.currentTimeMillis();

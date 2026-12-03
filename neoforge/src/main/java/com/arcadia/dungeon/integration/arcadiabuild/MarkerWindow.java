@@ -45,7 +45,7 @@ final class MarkerWindow implements EditorWindow {
         }
         ui.text(s.kit() + " / " + s.piece() + " (" + s.kind() + ", v" + s.version() + ")");
         if (!s.answer().isEmpty()) {
-            ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + s.detail()));
+            ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + com.arcadia.dungeon.model.Problems.list(s.detail()).getString()));
         }
         draft(ui, s);
         markers(ui);
@@ -89,7 +89,7 @@ final class MarkerWindow implements EditorWindow {
         if (problems.isEmpty()) {
             ui.label("arcadia_dungeon.editor.valid");
         } else {
-            problems.forEach(ui::text);
+            problems.forEach(problem -> ui.text(com.arcadia.dungeon.model.Problems.text(problem)));
         }
         String selected = EditorClient.selected;
         Marker target = selected == null ? null : EditorClientState.marker(selected);
@@ -160,7 +160,7 @@ final class MarkerWindow implements EditorWindow {
             ui.label("arcadia_dungeon.editor.piece_valid");
         } else {
             ui.label("arcadia_dungeon.editor.piece_problems");
-            s.problems().forEach(ui::text);
+            s.problems().forEach(problem -> ui.text(com.arcadia.dungeon.model.Problems.text(problem)));
         }
         if (!FMLEnvironment.production) {
             export = ui.checkbox("arcadia_dungeon.editor.opt.export", export);

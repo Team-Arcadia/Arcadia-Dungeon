@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.core.kit;
 
+import com.arcadia.dungeon.core.model.Problem;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -68,7 +70,7 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
         }
         for (List<String> pair : forbiddenLinks) {
             if (pair.size() != 2) {
-                problems.add("forbidden_links : chaque raccord interdit nomme deux styles");
+                problems.add(Problem.of("kit_forbidden_links_pair"));
                 return problems;
             }
         }
@@ -76,10 +78,10 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
         for (int a = 0; a < acts.size(); a++) {
             ActDefinition act = acts.get(a);
             if (act.id().isEmpty() || !ids.add(act.id())) {
-                problems.add("acte sans identifiant ou en double : " + act.id());
+                problems.add(Problem.of("kit_act_id", act.id()));
             }
             if (act.sequence().isEmpty()) {
-                problems.add("acte " + act.id() + " : séquence vide");
+                problems.add(Problem.of("kit_act_empty_sequence", act.id()));
             }
             boolean signature = false;
             for (int s = 0; s < act.sequence().size(); s++) {
@@ -90,7 +92,7 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
                 signature |= step.slots().contains(ActInfo.SIGNATURE) && step.min() >= 1;
             }
             if (!signature) {
-                problems.add("acte " + act.id() + " : aucune étape signature obligatoire");
+                problems.add(Problem.of("kit_act_no_signature", act.id()));
             }
         }
         if (problems.isEmpty()) {
@@ -99,15 +101,15 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
         for (PieceDefinition piece : pieces) {
             ActInfo info = piece.act();
             if (!info.act().isEmpty() && indexOf(info.act()) < 0) {
-                problems.add(piece.id() + " : acte inconnu « " + info.act() + " »");
+                problems.add(piece.id() + " : " + Problem.of("kit_act_unknown", info.act()));
             }
             if (info.slot().isEmpty()) {
-                problems.add(piece.id() + " : slot manquant dans un kit à actes");
+                problems.add(piece.id() + " : " + Problem.of("kit_slot_missing"));
             } else if (info.act().isEmpty() && !info.slot().equals(ActInfo.SIDE)) {
-                problems.add(piece.id() + " : seule une pièce side peut n'appartenir à aucun acte");
+                problems.add(piece.id() + " : " + Problem.of("kit_side_only_without_act"));
             }
             if (info.slot().equals(ActInfo.SIDE) && piece.exits().size() != 1) {
-                problems.add(piece.id() + " : une pièce side a exactement une sortie");
+                problems.add(piece.id() + " : " + Problem.of("kit_side_one_exit"));
             }
         }
         return problems;
@@ -115,33 +117,32 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
 
     private void checkStep(List<PieceDefinition> pieces, ActDefinition act, ActDefinition.Step step,
                            boolean first, boolean last, List<String> problems) {
-        String where = "acte " + act.id() + ", étape " + step.slots();
         if (step.slots().isEmpty() || step.min() < 0 || step.max() < step.min() || step.max() > MAX_STEP
                 || step.max() == 0) {
-            problems.add(where + " : il faut 0 <= min <= max <= " + MAX_STEP + " et au moins un slot");
+            problems.add(Problem.of("kit_step_range", act.id(), step.slots(), MAX_STEP));
             return;
         }
         if (step.slots().contains(ActInfo.SIDE)) {
-            problems.add(where + " : side ne se met pas dans une séquence");
+            problems.add(Problem.of("kit_step_side", act.id(), step.slots()));
         }
         List<PieceDefinition> pool = pool(pieces, act, step);
         if (pool.isEmpty()) {
-            problems.add(where + " : aucune pièce");
+            problems.add(Problem.of("kit_step_no_piece", act.id(), step.slots()));
         }
         if ((first || last) && (step.min() != 1 || step.max() != 1)) {
-            problems.add(where + " : la première et la dernière étape posent exactement une pièce");
+            problems.add(Problem.of("kit_step_single_piece", act.id(), step.slots()));
         }
         for (PieceDefinition piece : pool) {
             boolean start = piece.kind() == PieceKind.START;
             boolean boss = piece.kind() == PieceKind.BOSS;
             if (start != first || boss != last) {
-                problems.add(piece.id() + " : le départ ouvre le premier acte, le boss ferme le dernier, et eux seuls");
+                problems.add(piece.id() + " : " + Problem.of("kit_start_boss_ends"));
             }
             if (!boss && !start && piece.exits().size() < 2) {
-                problems.add(piece.id() + " : une pièce du chemin a au moins deux sorties");
+                problems.add(piece.id() + " : " + Problem.of("kit_path_two_exits"));
             }
             if (piece.kind() == PieceKind.DEAD_END) {
-                problems.add(piece.id() + " : un dead_end ne tient que l'emplacement side");
+                problems.add(piece.id() + " : " + Problem.of("kit_dead_end_side_only"));
             }
         }
     }
@@ -150,13 +151,13 @@ public record ActRules(List<ActDefinition> acts, List<List<String>> forbiddenLin
     private void checkRestBeforeBoss(List<PieceDefinition> pieces, List<String> problems) {
         ActDefinition lastAct = acts.getLast();
         if (lastAct.sequence().size() < 2) {
-            problems.add("acte " + lastAct.id() + " : il faut une étape de repos avant le boss");
+            problems.add(Problem.of("kit_rest_step_missing", lastAct.id()));
             return;
         }
         ActDefinition.Step rest = lastAct.sequence().get(lastAct.sequence().size() - 2);
         boolean allRest = pool(pieces, lastAct, rest).stream().allMatch(p -> p.role() == PieceRole.REST);
         if (rest.min() < 1 || !allRest) {
-            problems.add("acte " + lastAct.id() + " : l'étape avant le boss doit poser une pièce de repos");
+            problems.add(Problem.of("kit_rest_before_boss", lastAct.id()));
         }
     }
 }

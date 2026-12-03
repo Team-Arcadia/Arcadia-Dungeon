@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 64, "height": 64},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "body", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "boiler", "from": [-6, 0, 1], "size": [9, 8, 6], "uv": [0, 0]},
+      {"name": "boiler_band", "from": [-7, 3, 0], "size": [11, 2, 8], "uv": [0, 14]},
+      {"name": "pipe", "from": [-1, 0, -8], "size": [2, 2, 9], "uv": [30, 0]},
+      {"name": "gauge", "from": [-5.5, 8, 1.5], "size": [3, 3, 1], "uv": [48, 24]},
+      {"name": "chimney", "from": [0, 8, 4], "size": [2, 4, 2], "uv": [50, 14]},
+      {"name": "chimney_cap", "from": [-0.5, 12, 3.5], "size": [3, 1, 3], "uv": [16, 24]},
+      {"name": "cage_base", "from": [3, 1, 1], "size": [4, 1, 4], "uv": [0, 24]},
+      {"name": "cage_post_r", "from": [6, 2, 1], "size": [1, 3, 1], "uv": [56, 24]},
+      {"name": "cage_post_l", "from": [3, 2, 4], "size": [1, 3, 1], "uv": [56, 24]},
+      {"name": "cage_post_f", "from": [3, 2, 1], "size": [1, 3, 1], "uv": [56, 24]},
+      {"name": "cage_post_b", "from": [6, 2, 4], "size": [1, 3, 1], "uv": [56, 24]},
+      {"name": "cage_cap", "from": [4, 5, 2], "size": [2, 1, 2], "uv": [24, 29]},
+      {"name": "cage_finial", "from": [4.5, 6, 2.5], "size": [1, 1, 1], "uv": [32, 29]},
+      {"name": "lamp_socket", "from": [-5, 9, 3], "size": [2, 1, 2], "uv": [24, 29]},
+      {"name": "lamp_hat", "from": [-5.5, 12, 2.5], "size": [3, 1, 3], "uv": [28, 24]}
+    ]},
+    {"name": "firebox", "parent": "body", "pivot": [0, 1, 1], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "fire", "from": [-4, 1, 0], "size": [5, 2, 1], "uv": [0, 29]}
+    ]},
+    {"name": "core", "parent": "root", "pivot": [5, 3, 3], "rotation": [0, 45, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crystal", "from": [4, 2, 2], "size": [2, 2, 2], "uv": [40, 24]},
+      {"name": "crystal_tip", "from": [4.5, 3.5, 2.5], "size": [1, 1, 1], "uv": [36, 29]}
+    ]},
+    {"name": "lamp", "parent": "root", "pivot": [-4, 10, 4], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "lamp_bulb", "from": [-5, 10, 3], "size": [2, 2, 2], "uv": [40, 24]}
+    ]},
+    {"name": "rotor", "parent": "root", "pivot": [0, 9, 5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "valve", "from": [-1, 8, 3], "size": [2, 2, 4], "uv": [38, 14]},
+      {"name": "valve_bar", "from": [-2, 9, 4], "size": [4, 1, 2], "uv": [12, 29]}
+    ]}
+  ]
+}

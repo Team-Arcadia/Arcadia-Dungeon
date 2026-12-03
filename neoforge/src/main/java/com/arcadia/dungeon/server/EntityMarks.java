@@ -36,6 +36,9 @@ public final class EntityMarks {
     /** Renfort de boss : suivi par la partie, sans butin. */
     public static final Supplier<AttachmentType<Boolean>> LOOTLESS = TYPES.register("lootless",
             () -> AttachmentType.builder(() -> Boolean.FALSE).serialize(Codec.BOOL).build());
+    /** Ennemi apparu par une commande de débogage : ni butin ni progression de quête (sauf option debugLoot). */
+    public static final Supplier<AttachmentType<Boolean>> DEBUG = TYPES.register("debug_spawn",
+            () -> AttachmentType.builder(() -> Boolean.FALSE).serialize(Codec.BOOL).build());
     /** Mob d'un essai de vagues de l'éditeur. */
     public static final Supplier<AttachmentType<UUID>> PREVIEW = TYPES.register("spawn_preview",
             () -> AttachmentType.builder(() -> NONE).serialize(UUIDUtil.CODEC).build());
@@ -65,6 +68,15 @@ public final class EntityMarks {
 
     public static void markLootless(Entity entity) {
         entity.setData(LOOTLESS.get(), Boolean.TRUE);
+    }
+
+    public static boolean debugSpawned(Entity entity) {
+        AttachmentType<Boolean> type = DEBUG.get();
+        return entity != null && entity.hasData(type) && entity.getData(type);
+    }
+
+    public static void markDebugSpawned(Entity entity) {
+        entity.setData(DEBUG.get(), Boolean.TRUE);
     }
 
     // ---------------------------------------------------------------- essais de vagues

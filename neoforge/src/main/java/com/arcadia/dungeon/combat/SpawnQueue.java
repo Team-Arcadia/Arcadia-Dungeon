@@ -12,15 +12,13 @@ import java.util.Map;
 /**
  * Mobs d'une salle encore à poser : l'entrée dans une salle pose les premiers tout de suite, les suivants quelques par
  * tick ({@link com.arcadia.dungeon.world.BuildBudget#mobsPerTick()}), et pas plus de
- * {@link BuildBudget#mobsPerServerTick()} par tick toutes parties confondues ({@link #take}). Une salle qui attend des
- * mobs n'est pas vidée.
+ * {@link BuildBudget#mobsPerServerTick()} par tick toutes parties confondues, dans le temps
+ * {@link BuildBudget#mobTickNanos()} ({@link #take}). Une salle qui attend des mobs n'est pas vidée.
  */
 final class SpawnQueue {
 
     record Pending(String entity, BlockPos pos, int room, double health, double damage) {}
 
-    /** Temps d'apparitions par tick, toutes parties confondues, compté depuis la première du tick. */
-    private static final long BUDGET_NANOS = 2_000_000L;
     private static int budgetTick = -1;
     private static int budgetSpent;
     private static long budgetStart;
@@ -44,8 +42,8 @@ final class SpawnQueue {
 
     /**
      * Une apparition de plus dans ce tick, toutes parties confondues ({@link BuildBudget#mobsPerServerTick()} au plus,
-     * et 2 ms depuis la première) ? Cinq parties qui découvrent des salles ou appellent leurs renforts dans le même tick
-     * se partagent le budget au lieu de l'additionner. Thread serveur.
+     * et {@link BuildBudget#mobTickNanos()} depuis la première) ? Cinq parties qui découvrent des salles ou appellent
+     * leurs renforts dans le même tick se partagent le budget au lieu de l'additionner. Thread serveur.
      */
     static boolean take(ServerLevel level) {
         int tick = level.getServer().getTickCount();
@@ -55,7 +53,7 @@ final class SpawnQueue {
             budgetSpent = 0;
             budgetStart = now;
         }
-        if (budgetSpent >= BuildBudget.mobsPerServerTick() || budgetSpent > 0 && now - budgetStart > BUDGET_NANOS) {
+        if (budgetSpent >= BuildBudget.mobsPerServerTick() || budgetSpent > 0 && now - budgetStart > BuildBudget.mobTickNanos()) {
             return false;
         }
         budgetSpent++;

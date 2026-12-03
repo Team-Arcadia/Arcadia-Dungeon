@@ -90,10 +90,10 @@ public final class DungeonCommand {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(context -> {
                                             if (runs.stop(EntityArgument.getPlayer(context, "player").getUUID())) {
-                                                context.getSource().sendSuccess(() -> message("stopped"), true);
+                                                com.arcadia.dungeon.net.CommandReplies.ok(context.getSource(), () -> message("stopped"), true);
                                                 return 1;
                                             }
-                                            context.getSource().sendFailure(RunAnswer.NOT_IN_RUN.message());
+                                            com.arcadia.dungeon.net.CommandReplies.fail(context.getSource(), RunAnswer.NOT_IN_RUN.message());
                                             return 0;
                                         }))))
                 .then(Commands.literal("generate")
@@ -150,12 +150,12 @@ public final class DungeonCommand {
                                 long seed, ResourceLocation kitId) {
         Kit kit = kits.get(kitId).orElse(null);
         if (kit == null) {
-            source.sendFailure(message("unknown_kit", kitId.toString()));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("unknown_kit", kitId.toString()));
             return 0;
         }
         ServerLevel level = source.getServer().getLevel(DungeonDimension.KEY);
         if (level == null) {
-            source.sendFailure(message("no_dimension"));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("no_dimension"));
             return 0;
         }
         PreparedDungeon dungeon;
@@ -164,13 +164,13 @@ public final class DungeonCommand {
             dungeon = PreparedDungeon.prepare(source.getServer().getStructureManager(), layout);
         } catch (GenerationException | IllegalStateException e) {
             ArcadiaDungeon.LOGGER.error("Génération impossible (kit {}, seed {})", kitId, seed, e);
-            source.sendFailure(message("failed", e.getMessage()));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("failed", com.arcadia.dungeon.model.Problems.list(e.getMessage())));
             return 0;
         }
         BlockPos origin = InstanceSlots.allocate(level);
         // La seed est affichée en texte : un Long ne doit pas être mis en forme par la langue.
         String seedText = Long.toString(seed);
-        source.sendSuccess(() -> message("generating", seedText, dungeon.size()), false);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("generating", seedText, dungeon.size()), false);
         ServerPlayer player = source.getPlayer();
         UUID playerId = player == null ? null : player.getUUID();
         builder.submit(level, dungeon, origin,
@@ -181,10 +181,10 @@ public final class DungeonCommand {
                         enter(current, level, dungeon.playerSpawn(origin));
                         com.arcadia.dungeon.marker.DecorSync.sendGenerated(current, origin, dungeon.markers(origin));
                     }
-                    source.sendSuccess(() -> message("ready", seedText,
+                    com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("ready", seedText,
                             origin.getX(), origin.getY(), origin.getZ()), false);
                 },
-                error -> source.sendFailure(message("failed", error)));
+                error -> com.arcadia.dungeon.net.CommandReplies.fail(source, message("failed", error)));
         return 1;
     }
 
@@ -200,10 +200,10 @@ public final class DungeonCommand {
             return 1;
         }
         if (ReturnPoint.sendBack(player)) {
-            source.sendSuccess(() -> message("returned"), false);
+            com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("returned"), false);
             return 1;
         }
-        source.sendFailure(message("not_in_dungeon"));
+        com.arcadia.dungeon.net.CommandReplies.fail(source, message("not_in_dungeon"));
         return 0;
     }
 
@@ -211,8 +211,8 @@ public final class DungeonCommand {
     private static int hub(CommandSourceStack source, RunManager runs) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         ArcadiaDungeon.net().send(player, HubStates.build(runs, player, true));
-        source.sendSuccess(() -> message("hub"), false);
-        runs.runOf(player.getUUID()).ifPresent(run -> source.sendSuccess(() -> message("hub_run",
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("hub"), false);
+        runs.runOf(player.getUUID()).ifPresent(run -> com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("hub_run",
                 Component.translatable(run.definition().nameKey()), run.run().playerCount(),
                 run.phase().name().toLowerCase(java.util.Locale.ROOT)), false));
         return 1;
@@ -230,10 +230,10 @@ public final class DungeonCommand {
 
     private static int placed(CommandSourceStack source, SanctuaryService.Placed placed) {
         if (!placed.ok()) {
-            source.sendFailure(message("sanctuary_" + placed.name().toLowerCase(java.util.Locale.ROOT)));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("sanctuary_" + placed.name().toLowerCase(java.util.Locale.ROOT)));
             return 0;
         }
-        source.sendSuccess(() -> message("sanctuary_placed"), true);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("sanctuary_placed"), true);
         return 1;
     }
 
@@ -241,11 +241,11 @@ public final class DungeonCommand {
             throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         if (runs.isInside(player)) {
-            source.sendFailure(message("sanctuary_in_run"));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("sanctuary_in_run"));
             return 0;
         }
         if (!sanctuary.sendTo(player)) {
-            source.sendFailure(message("sanctuary_none"));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, message("sanctuary_none"));
             return 0;
         }
         if (source.hasPermission(2) && SanctuaryService.outdated(source.getServer())) {
@@ -259,10 +259,10 @@ public final class DungeonCommand {
         ServerPlayer player = source.getPlayerOrException();
         EditorService.Result result = editor.reply(player, action.apply(player));
         if (!result.ok()) {
-            source.sendFailure(result.answer().message(result.detail()));
+            com.arcadia.dungeon.net.CommandReplies.fail(source, result.answer().message(result.detail()));
             return 0;
         }
-        source.sendSuccess(() -> result.answer().message(result.detail()), true);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> result.answer().message(result.detail()), true);
         return 1;
     }
 
@@ -270,11 +270,11 @@ public final class DungeonCommand {
             throws CommandSyntaxException {
         RunAnswer answer = action.apply(source.getPlayerOrException());
         if (!answer.ok()) {
-            source.sendFailure(answer.message());
+            com.arcadia.dungeon.net.CommandReplies.fail(source, answer.message());
             return 0;
         }
         if (success != null) {
-            source.sendSuccess(() -> message(success), false);
+            com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message(success), false);
         }
         return 1;
     }
@@ -284,7 +284,7 @@ public final class DungeonCommand {
     }
 
     /** Un identifiant sans espace de noms (« test ») désigne le contenu du mod, pas minecraft. */
-    private static net.minecraft.resources.ResourceLocation id(
+    static net.minecraft.resources.ResourceLocation id(
             com.mojang.brigadier.context.CommandContext<CommandSourceStack> context, String name) {
         net.minecraft.resources.ResourceLocation id = ResourceLocationArgument.getId(context, name);
         String raw = context.getInput();

@@ -85,7 +85,8 @@ final class BossBar {
     static void render(GuiGraphics graphics, DeltaTracker delta) {
         RunHud h = hud();
         Minecraft minecraft = Minecraft.getInstance();
-        if (h == null || !h.hasBoss() || minecraft.options.hideGui) {
+        if (h == null || !h.hasBoss() || minecraft.options.hideGui || BossIntro.bossHeld()) {
+            // Pas de barre tant que le boss joue son entrée (retardataires et caméra passée compris).
             return;
         }
         Font font = minecraft.font;

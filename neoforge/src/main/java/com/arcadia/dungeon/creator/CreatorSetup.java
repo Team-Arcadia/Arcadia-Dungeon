@@ -3,6 +3,7 @@ package com.arcadia.dungeon.creator;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.core.gear.DungeonLoot;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.Network;
@@ -47,7 +48,7 @@ public final class CreatorSetup {
     public static com.arcadia.dungeon.core.creator.CreatedDungeon parseCreated(String fileId, String json) {
         net.minecraft.resources.ResourceLocation file = net.minecraft.resources.ResourceLocation.tryParse(fileId);
         if (file == null || file.getPath().contains("/")) {
-            throw new com.arcadia.dungeon.core.json.DataException("nom de fichier attendu sans dossier");
+            throw new com.arcadia.dungeon.core.json.DataException(Problem.of("creator_file_folder"));
         }
         try {
             com.google.gson.JsonObject object = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
@@ -55,13 +56,13 @@ public final class CreatorSetup {
             var created = com.arcadia.dungeon.core.creator.CreatedDungeon.fromJson(object);
             String problem = com.arcadia.dungeon.core.creator.CreatedDungeon.nameProblem(created.name());
             if (problem != null || !com.arcadia.dungeon.core.json.Identifiers.isNamespaced(created.template())) {
-                throw new com.arcadia.dungeon.core.json.DataException(problem != null ? problem : "modèle invalide");
+                throw new com.arcadia.dungeon.core.json.DataException(problem != null ? problem : Problem.of("creator_template_invalid"));
             }
             return created;
         } catch (com.arcadia.dungeon.core.json.DataException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new com.arcadia.dungeon.core.json.DataException("donjon créé illisible : " + e.getMessage());
+            throw new com.arcadia.dungeon.core.json.DataException(Problem.of("creator_unreadable", e.getMessage()));
         }
     }
     /** Branché par le client ; rien côté serveur dédié. */

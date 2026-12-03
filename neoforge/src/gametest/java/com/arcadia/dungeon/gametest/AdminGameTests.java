@@ -234,7 +234,7 @@ public final class AdminGameTests {
                 String broken = "{ \"schema_version\": 1, \"quests\": { oups";
                 Files.writeString(file, broken, StandardCharsets.UTF_8);
                 List<String> problems = admin.start(server);
-                helper.assertTrue(problems.stream().anyMatch(p -> p.contains("copie gardée")), "copie non signalée");
+                helper.assertTrue(problems.stream().anyMatch(p -> p.contains("set_aside_copied")), "copie non signalée");
                 helper.assertTrue(admin.resetHour(server, -1, "test").ok(), "écriture refusée");
                 helper.assertTrue(copies(file).stream().anyMatch(copy -> broken.equals(text(copy))),
                         "fichier illisible perdu");

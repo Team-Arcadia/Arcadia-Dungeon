@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.creator;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.generation.GenerationSettings;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
@@ -83,22 +84,22 @@ public record CreatorSpec(String kit, Mode mode, long seed, int minPieces, int m
     public List<String> problems(Kit base) {
         List<String> problems = new ArrayList<>();
         if (minPieces < 0 || maxPieces < 0 || bossDepth < 0) {
-            problems.add("valeurs négatives");
+            problems.add(Problem.of("cr_negative"));
         }
         if (mode != Mode.MANUAL) {
-            problems.addAll(settings(base).problems());
+            problems.addAll(settings(base).codes());
         } else if (!base.acts().isEmpty()) {
-            problems.add("assemblage manuel non pris en charge pour un kit à actes : choisir une seed");
+            problems.add(Problem.of("cr_manual_acts"));
         }
-        checkPiece(base, startPiece, PieceKind.START, "départ", problems);
+        checkPiece(base, startPiece, PieceKind.START, "start", problems);
         checkPiece(base, bossPiece, PieceKind.BOSS, "boss", problems);
         if (steps.size() > MAX_STEPS) {
-            problems.add("plus de " + MAX_STEPS + " pièces posées à la main");
+            problems.add(Problem.of("cr_too_many_steps", MAX_STEPS));
         }
         for (Step step : steps) {
             if (step.piece() == null || step.piece().length() > MAX_ID || step.rotation() < 0 || step.rotation() > 3
                     || step.parent() < 0 || step.exit() < 0 || step.entry() < 0) {
-                problems.add("pièce posée à la main mal formée");
+                problems.add(Problem.of("cr_bad_step"));
                 break;
             }
         }
@@ -111,9 +112,9 @@ public record CreatorSpec(String kit, Mode mode, long seed, int minPieces, int m
         }
         PieceDefinition piece = find(kit, id);
         if (piece == null) {
-            problems.add(what + " : pièce inconnue " + id);
+            problems.add(Problem.of("cr_" + what + "_unknown", id));
         } else if (piece.kind() != kind) {
-            problems.add(what + " : " + id + " n'est pas une pièce de type " + kind.name().toLowerCase(java.util.Locale.ROOT));
+            problems.add(Problem.of("cr_" + what + "_kind", id));
         }
     }
 

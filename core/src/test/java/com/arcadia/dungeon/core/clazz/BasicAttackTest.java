@@ -49,9 +49,9 @@ class BasicAttackTest {
     @Test
     void rejectsBadBlocks() {
         rejects("mage", "\"style\": \"missile\"", "\"style\": \"laser\"", "laser");
-        rejects("mage", "\"damage\": 4, ", "", "paramètre manquant : damage");
+        rejects("mage", "\"damage\": 4, ", "", "class_param_missing|damage");
         rejects("mage", "\"cost\": 5", "\"cost\": -1", "cost");
-        rejects("mage", "\"range\": 24", "\"range\": 24, \"speed\": 2", "paramètre inconnu : speed");
+        rejects("mage", "\"range\": 24", "\"range\": 24, \"speed\": 2", "class_param_unknown|speed");
         rejects("mage", "\"cooldown_seconds\": 0.6", "\"cooldown_seconds\": 0", "cooldown_seconds");
         rejects("mage", "\"charge_multiplier\": 2.5", "\"charge_multiplier\": 1", "charge_multiplier");
         rejects("mage", "\"charge_radius\": 2.5", "\"charge_radius\": -1", "charge_radius");

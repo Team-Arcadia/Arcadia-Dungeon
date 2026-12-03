@@ -119,6 +119,8 @@ public final class DungeonEditorMode implements EditorMode {
                 new ToolbarLayout.Group("arcadia_dungeon.editor.toolbar.dungeon", 0xb87333, List.of(
                         ArcadiaBuildIntegration.MARKER, ArcadiaBuildIntegration.LINK,
                         ArcadiaBuildIntegration.REMOVE, ArcadiaBuildIntegration.MOVE)),
+                new ToolbarLayout.Group("arcadia_dungeon.atelier.build.group", 0x4fb3a5, List.of(
+                        ArcadiaBuildIntegration.ATELIER)),
                 new ToolbarLayout.Group("arcadia_dungeon.editor.toolbar.select", 0x4772b3, List.of(
                         ab("box_select"), ab("magic_select"), ab("wand"))),
                 new ToolbarLayout.Group("arcadia_dungeon.editor.toolbar.build", 0xe87d0d, List.of(
@@ -139,7 +141,7 @@ public final class DungeonEditorMode implements EditorMode {
             ui.label("arcadia_dungeon.editor.bar.opening");
             if (s != null && !s.answer().isEmpty()) {
                 // « Atelier en préparation… » pendant que le serveur charge et pose la pièce, ou la raison d'un refus.
-                ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + s.detail()));
+                ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + com.arcadia.dungeon.model.Problems.list(s.detail()).getString()));
             }
             if (ui.smallButton("arcadia_dungeon.editor.bar.leave")) {
                 EditorModes.exit();
@@ -193,7 +195,7 @@ public final class DungeonEditorMode implements EditorMode {
             requestClose();
         }
         if (!s.answer().isEmpty()) {
-            ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + s.detail()));
+            ui.text(I18n.get(s.answer()) + (s.detail().isEmpty() ? "" : " : " + com.arcadia.dungeon.model.Problems.list(s.detail()).getString()));
         }
         if (pending != null) {
             ui.separator();

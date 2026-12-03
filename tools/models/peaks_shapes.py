@@ -463,8 +463,9 @@ def champion():
         ("edge_top", [12.5, 23.5, -50], [13.5, 24.5, -9]), ("edge_bot", [12.5, 15.5, -50], [13.5, 16.5, -9]),
         ("edge_tip", [12.5, 17.5, -55], [13.5, 22.5, -54]), ("guard_gem", [12, 19, -8.6], [14, 21, -7.6])])
     weapon = Bone("weapon", (13, 20, 0), boxes=[
-        Box("pommel", [12, 18.5, 4], [14, 21.5, 7], "verdigris"),
-        Box("grip", [12.5, 19.5, -6], [13.5, 20.5, 4], "leather"),
+        # Poignée à deux mains : le poing droit au pivot (z 0), le gauche 9,5 plus loin vers le pommeau.
+        Box("pommel", [11.5, 18.5, 14], [14.5, 21.5, 17], "verdigris"),
+        Box("grip", [12, 19, -6], [14, 21, 14], "leather"),
         Box("guard", [11.5, 13, -8], [14.5, 27, -6], "bronze", "carved"),
         Box("guard_tip_t", [12, 27, -8.5], [14, 29, -5.5], "bronze_light"),
         Box("guard_tip_b", [12, 11, -8.5], [14, 13, -5.5], "bronze_light"),

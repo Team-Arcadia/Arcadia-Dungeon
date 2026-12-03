@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.kit;
 
 import com.arcadia.dungeon.core.generation.GenerationSettings;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.List;
 
@@ -35,6 +36,6 @@ public record Kit(int version, GenerationSettings settings, List<PieceDefinition
                 return piece;
             }
         }
-        throw new IllegalArgumentException("Pièce inconnue : " + id);
+        throw new IllegalArgumentException(Problem.of("kit_piece_unknown", id));
     }
 }

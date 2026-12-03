@@ -17,3 +17,4 @@ _temp/
 *.db-*
 *.sqlite
 *.sqlite-*
+__pycache__/

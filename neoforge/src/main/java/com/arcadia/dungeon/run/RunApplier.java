@@ -255,7 +255,8 @@ final class RunApplier {
             RewardSummary summary;
             try {
                 boolean restored = player != null && runs.restoreNow(player);
-                summary = RunRewards.give(runs.server, id, restored ? player : null, result, entry.getValue());
+                summary = RunRewards.give(runs.server, id, restored ? player : null, result, entry.getValue(),
+                        run.debugForced());
             } finally {
                 com.arcadia.dungeon.perf.Probe.exit(probe);
             }

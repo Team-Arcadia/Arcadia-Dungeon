@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.kit;
 
 import com.arcadia.dungeon.core.kit.marker.Marker;
 import com.arcadia.dungeon.core.kit.marker.MarkerWriter;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -24,7 +25,7 @@ public final class KitManifest {
     public static JsonObject withMarkers(JsonObject manifest, String pieceId, List<Marker> markers) {
         JsonObject root = manifest.deepCopy();
         if (!root.has("pieces") || !root.get("pieces").isJsonArray()) {
-            throw new KitException("manifeste sans liste pieces");
+            throw new KitException(Problem.of("kit_manifest_no_pieces"));
         }
         int schema = root.has("schema_version") ? root.get("schema_version").getAsInt() : KitParser.SCHEMA_VERSION;
         JsonObject target = null;
@@ -42,7 +43,7 @@ public final class KitManifest {
             }
         }
         if (target == null) {
-            throw new KitException("pièce inconnue : " + pieceId);
+            throw new KitException(Problem.of("kit_piece_unknown", pieceId));
         }
         root.addProperty("schema_version", KitParser.SCHEMA_VERSION);
         if (markers.isEmpty()) {

@@ -118,7 +118,7 @@ public final class CreatorClient {
     }
 
     static Component message(String text) {
-        return text.startsWith("arcadia_dungeon.") ? Component.translatable(text) : Component.literal(text);
+        return com.arcadia.dungeon.model.Problems.list(text);
     }
 
     private static void onPlan(CreatorPlan received) {

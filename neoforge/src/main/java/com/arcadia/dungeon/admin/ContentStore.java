@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.admin.ContentOverrides;
 import com.arcadia.dungeon.core.dungeon.DungeonDefinition;
 import com.arcadia.dungeon.core.enemy.EnemyDefinition;
 import com.arcadia.dungeon.core.json.DataException;
+import com.arcadia.dungeon.core.model.Problem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -78,9 +79,9 @@ public final class ContentStore {
         try {
             Files.copy(file, copy);
             ArcadiaDungeon.LOGGER.warn("admin event=set_aside_file file={} copy={}", file, copy);
-            return "copie gardée dans " + copy.getFileName();
+            return Problem.of("set_aside_copied", copy.getFileName());
         } catch (IOException e) {
-            return "copie impossible : " + e.getMessage();
+            return Problem.of("set_aside_failed", e.getMessage());
         }
     }
 

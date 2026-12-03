@@ -97,11 +97,11 @@ class DungeonParserTest {
 
     @Test
     void rejectsBadStructure() {
-        assertRejected("illisible", () -> TestData.dungeon("{ pas du json"));
-        rejects("\"schema_version\": 1", "\"schema_version\": 7", "schema_version 7");
+        assertRejected("json_unreadable", () -> TestData.dungeon("{ pas du json"));
+        rejects("\"schema_version\": 1", "\"schema_version\": 7", "json_schema_unsupported|7");
         rejects("\"lives\": 3,", "", "lives");
         rejects("\"lives\": 3", "\"lives\": null", "lives");
-        rejects("\"lives\": 3", "\"lives\": 3, \"commands\": []", "champ inconnu : commands");
+        rejects("\"lives\": 3", "\"lives\": 3, \"commands\": []", "json_field_unknown|commands");
         rejects("\"xp_boss\": 100", "\"xp_boss\": \"100\"", "rewards.xp_boss");
         rejects("\"min\": 1", "\"min\": 1, \"avg\": 2", "players.avg");
         rejects("\"tp\", ", "5, ", "blocked_commands[0]");
@@ -144,7 +144,7 @@ class DungeonParserTest {
 
     @Test
     void rejectsBadRewards() {
-        rejects("\"xp_per_room\": 15", "\"xp_per_room\": -1", "expérience");
+        rejects("\"xp_per_room\": 15", "\"xp_per_room\": -1", "rewards_xp");
         rejects("\"defeat_xp_fraction\": 0.5", "\"defeat_xp_fraction\": 1.5", "defeat_xp_fraction");
         rejects("minecraft:diamond", "diamond", "diamond");
         rejects("\"minecraft:emerald\", \"count\": 4", "\"minecraft:emerald\", \"count\": 0", "count");

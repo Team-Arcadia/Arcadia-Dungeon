@@ -52,6 +52,30 @@ public interface ClientSink {
     /** Étape du voyage dans la brume (cinématique du sceptre). */
     default void mistScene(MistScene scene) {}
 
+    /** Morceau d'un modèle publié par le serveur (ou son retrait). */
+    default void modelChunk(ModelChunk chunk) {}
+
+    /** Page du manifeste des modèles et clips publiés. */
+    default void modelManifest(ModelManifest manifest) {}
+
+    /** Morceau d'un clip d'animation publié par le serveur (ou son retrait). */
+    default void animSync(AnimSync chunk) {}
+
+    /** Réponse du serveur à une publication de modèle. */
+    default void modelResult(ModelResult result) {}
+
+    /** Versions précédentes d'un modèle (Atelier, staff). */
+    default void modelHistory(ModelHistoryList list) {}
+
+    /** Ouverture de l'Atelier de modèles demandée par la commande. */
+    default void atelierOpen(String id) {}
+
+    /** Message d'éditeur ignoré par une garde (trop tôt, permission, trop gros, invalide). */
+    default void guardNotice(GuardNotice notice) {}
+
+    /** Résultat structuré d'une commande du mod (clé de traduction et arguments). */
+    default void commandResult(CommandResult result) {}
+
     static ClientSink get() {
         return Holder.sink;
     }

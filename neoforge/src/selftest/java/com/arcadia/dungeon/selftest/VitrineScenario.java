@@ -64,8 +64,119 @@ final class VitrineScenario {
         for (Entry e : entries()) {
             s.act("vitrine : " + e.id(), () -> screen.show(e)).waitTicks(4).shot(e.id());
         }
+        hotSwap(s, screen);
         s.act("fermer", () -> Scenarios.mc().setScreen(null)).always();
         return s;
+    }
+
+    /**
+     * Modèle remplacé à chaud : le serveur intégré publie un écuyer modifié (corne ajoutée, os du bouclier
+     * retiré, texture teintée), le client l'applique sans redémarrage ; puis retour au défaut. Captures
+     * {@code modele_publie} et {@code modele_defaut} (cette dernière doit redonner la capture {@code peaks_squire}).
+     */
+    private static void hotSwap(Scenario s, Vitrine screen) {
+        String id = "peaks_squire";
+        Entry squire = new Entry(id, "Écuyer de roche : modèle publié à chaud", () ->
+                ModEnemies.PEAKS_SQUIRE.get().create(Scenarios.mc().level), null, 2.3F, 0F);
+        s.act("modèle publié par le serveur", () -> {
+            com.arcadia.dungeon.core.model.ModelDefinition base =
+                    com.arcadia.dungeon.client.model.ModelLibrary.defaultDefinition(id);
+            List<com.arcadia.dungeon.core.model.ModelDefinition.Bone> bones = new ArrayList<>();
+            for (com.arcadia.dungeon.core.model.ModelDefinition.Bone bone : base.bones()) {
+                if (!bone.name().equals("shield") && !bone.parent().equals("shield")) {
+                    bones.add(bone);
+                }
+            }
+            com.arcadia.dungeon.core.model.ModelDefinition.Vec3 top =
+                    new com.arcadia.dungeon.core.model.ModelDefinition.Vec3(0, 30, 0);
+            bones.add(new com.arcadia.dungeon.core.model.ModelDefinition.Bone("selftest_horn", "head", top,
+                    new com.arcadia.dungeon.core.model.ModelDefinition.Vec3(0, 0, 20), false, true,
+                    List.of(com.arcadia.dungeon.core.model.ModelDefinition.Cube.box("horn",
+                            new com.arcadia.dungeon.core.model.ModelDefinition.Vec3(-1, 30, -1),
+                            new com.arcadia.dungeon.core.model.ModelDefinition.Vec3(2, 8, 2), 0, 62, 0))));
+            byte[] json = com.arcadia.dungeon.core.model.ModelJson.bytes(
+                    new com.arcadia.dungeon.core.model.ModelDefinition(base.textureWidth(), base.textureHeight(), bones));
+            byte[] png;
+            try (java.io.InputStream in = Scenarios.mc().getResourceManager().getResourceOrThrow(
+                    com.arcadia.dungeon.client.model.ModelLibrary.defaultTexture(id)).open();
+                 com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                // Teinte franche (canaux rouge et bleu échangés) pour que le changement de texture se voie.
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        int c = image.getPixelRGBA(x, y);
+                        image.setPixelRGBA(x, y, c & 0xFF00FF00 | (c & 0xFF) << 16 | c >> 16 & 0xFF);
+                    }
+                }
+                png = image.asByteArray();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            net.minecraft.server.MinecraftServer server = Scenarios.mc().getSingleplayerServer();
+            server.execute(() -> {
+                String problem = com.arcadia.dungeon.model.ModelSetup.service().publish(server, "selftest", id, json, png);
+                if (!problem.isEmpty()) {
+                    throw new IllegalStateException("publication refusée : " + problem);
+                }
+            });
+        });
+        s.until("modèle appliqué à chaud chez le client", 200,
+                () -> com.arcadia.dungeon.client.model.ModelLibrary.overridden(id));
+        s.waitTicks(3);
+        s.act("vitrine : modèle publié", () -> screen.show(squire)).waitTicks(4).shot("modele_publie");
+        s.check("os ajouté présent, os requis absent signalé", () -> {
+            com.arcadia.dungeon.client.model.ModelLibrary.Baked baked =
+                    com.arcadia.dungeon.client.model.ModelLibrary.bake(id);
+            List<String> names = List.of(baked.names());
+            if (!baked.fromData() || !names.contains("selftest_horn") || !names.contains("shield")) {
+                return "modèle cuit inattendu : " + names;
+            }
+            if (!com.arcadia.dungeon.client.model.ModelLibrary.requiredBones(id).contains("shield")) {
+                return "le bouclier devrait être un os requis par les animations";
+            }
+            return null;
+        });
+        // Synchronisation par manifeste : le modèle reçu est rangé dans le cache disque ; au manifeste suivant, un
+        // client qui n'a plus rien d'appliqué le reprend du cache sans rien redemander au serveur.
+        java.nio.file.Path cache = Scenarios.mc().gameDirectory.toPath().resolve("arcadia_dungeon").resolve("cache")
+                .resolve("sync");
+        s.until("modèle rangé dans le cache disque", 200, () -> {
+            try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(cache)) {
+                return files.anyMatch(p -> p.getFileName().toString().endsWith(".bin"));
+            } catch (java.io.IOException e) {
+                return false;
+            }
+        });
+        int[] before = new int[3];
+        s.act("manifeste renvoyé à un client au cache plein", () -> {
+            before[0] = com.arcadia.dungeon.client.model.ModelClient.manifests();
+            before[1] = com.arcadia.dungeon.client.model.ModelClient.fromCache();
+            before[2] = com.arcadia.dungeon.client.model.ModelClient.asked();
+            com.arcadia.dungeon.client.model.ModelClient.forgetApplied();
+            net.minecraft.server.MinecraftServer server = Scenarios.mc().getSingleplayerServer();
+            server.execute(() -> com.arcadia.dungeon.model.ModelSetup.service().reload(server, null));
+        });
+        s.until("modèle repris du cache", 200,
+                () -> com.arcadia.dungeon.client.model.ModelClient.fromCache() > before[1]);
+        s.check("manifeste reçu, rien redemandé au serveur", () -> {
+            if (before[0] < 1) {
+                return "aucun manifeste reçu à la connexion";
+            }
+            if (com.arcadia.dungeon.client.model.ModelClient.manifests() <= before[0]) {
+                return "pas de nouveau manifeste après la relecture";
+            }
+            if (com.arcadia.dungeon.client.model.ModelClient.asked() != before[2]) {
+                return "contenu redemandé alors qu'il était en cache : "
+                        + (com.arcadia.dungeon.client.model.ModelClient.asked() - before[2]);
+            }
+            return com.arcadia.dungeon.client.model.ModelLibrary.overridden(id) ? null : "modèle perdu";
+        });
+        s.act("retour au modèle par défaut", () -> {
+            net.minecraft.server.MinecraftServer server = Scenarios.mc().getSingleplayerServer();
+            server.execute(() -> com.arcadia.dungeon.model.ModelSetup.service().reset(server, "selftest", id));
+        });
+        s.until("modèle par défaut revenu", 200, () -> !com.arcadia.dungeon.client.model.ModelLibrary.overridden(id));
+        s.waitTicks(3);
+        s.act("vitrine : modèle par défaut", () -> screen.show(squire)).waitTicks(4).shot("modele_defaut");
     }
 
     private static List<Entry> entries() {
@@ -82,7 +193,8 @@ final class VitrineScenario {
         mob(list, "peaks_golem", "Golem de minerai", () -> ModEnemies.PEAKS_GOLEM.get(), 3.4F);
         mob(list, "peaks_captain", "Capitaine à la bannière", () -> ModEnemies.PEAKS_CAPTAIN.get(), 3.6F);
         mob(list, "peaks_banner", "Bannière des cimes", () -> ModEnemies.PEAKS_BANNER.get(), 3.6F);
-        mob(list, "peaks_champion", "Champion des cimes", () -> ModEnemies.PEAKS_CHAMPION.get(), 5.0F);
+        // Cadre élargi : l'épée tenue en garde basse sur le côté sortait de l'image.
+        mob(list, "peaks_champion", "Champion des cimes", () -> ModEnemies.PEAKS_CHAMPION.get(), 6.6F);
         mob(list, "dungeon_master", "Maître des donjons", () -> ModEntities.DUNGEON_MASTER.get(), 2.2F);
         mob(list, "class_master", "Maître des classes", () -> ModEntities.CLASS_MASTER.get(), 2.2F);
         mob(list, "merchant", "Marchand", () -> ModEntities.MERCHANT.get(), 2.1F);

@@ -2,6 +2,7 @@ package com.arcadia.dungeon.integration.arcadiabuild;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.editor.EditorService;
+import com.arcadia.dungeon.model.ModelSetup;
 import fr.arcadia.build.api.ToolActions;
 import fr.arcadia.build.api.event.BatchEditEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * Éditeur de salles dans ArcadiaBuild, des deux côtés : les outils (barre d'outils, nœud
  * {@code arcadiabuild.tool.arcadia_dungeon.<outil>}) et leurs actions serveur. Chaque action passe
  * par {@link EditorService#onToolUse}, qui revalide tout (opérateur, session, valeurs, fréquence).
+ * L'Atelier de modèles s'y branche de la même façon : outil « Atelier de modèles » ({@link AtelierTool}).
  * Chargée par réflexion depuis {@link ArcadiaDungeon} seulement si ArcadiaBuild est présent.
  */
 public final class ArcadiaBuildIntegration {
@@ -23,6 +25,9 @@ public final class ArcadiaBuildIntegration {
     public static final ResourceLocation MOVE = ArcadiaDungeon.id("editor_move");
     /** Action sans outil : ouvrir, enregistrer, fermer, modifier un marqueur depuis les fenêtres. */
     public static final ResourceLocation SESSION = ArcadiaDungeon.id("editor_session");
+
+    /** Outil « Atelier de modèles » : demande d'ouverture, jugée par {@code ModelService.onAtelierOpen}. */
+    public static final ResourceLocation ATELIER = ArcadiaDungeon.id("model_atelier");
 
     private ArcadiaBuildIntegration() {}
 
@@ -42,5 +47,10 @@ public final class ArcadiaBuildIntegration {
         // Éditions des outils d'ArcadiaBuild (et leurs annulations) dans l'atelier : modifications non enregistrées.
         NeoForge.EVENT_BUS.addListener((BatchEditEvent.Post event) -> editor.onBlocksChanged(event.level(), event.bounds()));
         ArcadiaDungeon.LOGGER.info("Éditeur de salles branché sur ArcadiaBuild");
+        // Atelier de modèles : un outil de la palette ; le serveur juge la permission arcadia_dungeon.models.edit.
+        ToolRegistry.register(new AtelierTool());
+        ToolActions.register(ATELIER, (player, use) -> ModelSetup.service().onAtelierOpen(player,
+                use.params().contains("id", Tag.TAG_STRING) ? use.params().getString("id") : ""));
+        ArcadiaDungeon.LOGGER.info("Atelier de modèles branché sur ArcadiaBuild");
     }
 }

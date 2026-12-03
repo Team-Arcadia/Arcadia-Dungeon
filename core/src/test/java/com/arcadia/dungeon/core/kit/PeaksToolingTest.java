@@ -71,8 +71,8 @@ class PeaksToolingTest {
         Kit kit = KitParser.parse(text());
         CreatorSpec spec = new CreatorSpec("arcadia_dungeon:peaks", CreatorSpec.Mode.MANUAL, 1, 0, 0, 0, "", "",
                 List.of());
-        assertTrue(spec.problems(kit).stream().anyMatch(p -> p.contains("actes")), spec.problems(kit).toString());
+        assertTrue(spec.problems(kit).stream().anyMatch(p -> p.contains("cr_manual_acts")), spec.problems(kit).toString());
         GenerationException e = assertThrows(GenerationException.class, () -> CreatorAssembly.layout(kit, spec, 0));
-        assertTrue(e.getMessage().contains("actes"));
+        assertTrue(e.getMessage().contains("cr_manual_acts"));
     }
 }

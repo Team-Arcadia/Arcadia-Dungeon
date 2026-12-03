@@ -1,6 +1,14 @@
 package com.arcadia.dungeon.selftest;
 
+import com.arcadia.dungeon.client.dialogue.DialogueClient;
+import com.arcadia.dungeon.client.dialogue.DialogueOverlay;
+import com.arcadia.dungeon.client.dialogue.Portraits;
+import com.arcadia.dungeon.client.fx.BossIntro;
+import com.arcadia.dungeon.client.fx.FxEngine;
+import com.arcadia.dungeon.core.dialogue.DialogueVoice;
+import com.arcadia.dungeon.core.dialogue.Expression;
 import com.arcadia.dungeon.core.enemy.EnemyDefinition;
+import com.arcadia.dungeon.core.fx.BossTimelines;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
 import com.arcadia.dungeon.entity.enemy.HazardEntity;
 import com.arcadia.dungeon.entity.enemy.ModEnemies;
@@ -13,6 +21,8 @@ import com.arcadia.dungeon.entity.enemy.PeaksHoundEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksPikemanEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksRockEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksSquireEntity;
+import com.arcadia.dungeon.net.DialogueState;
+import com.arcadia.dungeon.net.SkillFx;
 import com.arcadia.dungeon.world.WorldWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +34,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -62,30 +73,34 @@ final class PeaksScenario {
             });
             EnemyScenario.onPlayer(p -> p.setGameMode(GameType.SPECTATOR));
         });
-        lineup(s);
-        enemy(s, ModEnemies.PEAKS_SQUIRE.get(), 5.5, 1.2);
-        move(s, "ecuyer-taille", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.SLASH, CX, 12, 2, false);
-        move(s, "ecuyer-fauchage", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.CLEAVE, CX, 12, 2, false);
-        move(s, "ecuyer-fente", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.LUNGE, CX, 9, 4, false);
-        enemy(s, ModEnemies.PEAKS_BULWARK.get(), 6, 1.3);
-        move(s, "pavois-poussee", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.SHOVE, CX, 12, 2, false);
-        move(s, "pavois-fracas", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.QUAKE, CX, 12, 2, false);
-        move(s, "pavois-rempart", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.WARD, CX, 12, 12, true);
-        enemy(s, ModEnemies.PEAKS_PIKEMAN.get(), 7, 1.4);
-        move(s, "piquier-estoc", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.THRUST, CX, 10, 2, false);
-        move(s, "piquier-balayage", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.SWEEP, CX, 12, 2, false);
-        move(s, "piquier-repli", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.BACKSTEP, CX, 12,
-                PeaksPikemanEntity.REPLY_WARN + 2, false);
-        enemy(s, ModEnemies.PEAKS_HOUND.get(), 5, 0.6);
-        move(s, "molosse-morsure", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.BITE, CX, 12, 2, false);
-        move(s, "molosse-bond", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.POUNCE, CX, 8, 4, false);
-        move(s, "molosse-traversee", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.DART, CX, 11, 3, false);
-        enemy(s, ModEnemies.PEAKS_GOLEM.get(), 9, 2.2);
-        move(s, "golem-lancer", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.HURL, CX, 6, 7, true);
-        move(s, "golem-pluie", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.BARRAGE, CX, 6, PeaksGolemEntity.FLIGHT + 2,
-                false);
-        move(s, "golem-seisme", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.QUAKE, CX, 12, 2, false);
-        captain(s);
+        // -Pselftest=peaks,champion : le boss seul (tenue de l'épée, coups, mort), pour le régler vite.
+        if (!System.getProperty("arcadia_dungeon.selftest", "").contains("champion")) {
+            lineup(s);
+            enemy(s, ModEnemies.PEAKS_SQUIRE.get(), 5.5, 1.2);
+            move(s, "ecuyer-taille", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.SLASH, CX, 12, 2, false);
+            move(s, "ecuyer-fauchage", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.CLEAVE, CX, 12, 2, false);
+            move(s, "ecuyer-fente", PeaksSquireEntity.DEFAULTS, PeaksSquireEntity.LUNGE, CX, 9, 4, false);
+            enemy(s, ModEnemies.PEAKS_BULWARK.get(), 6, 1.3);
+            move(s, "pavois-poussee", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.SHOVE, CX, 12, 2, false);
+            move(s, "pavois-fracas", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.QUAKE, CX, 12, 2, false);
+            move(s, "pavois-rempart", PeaksBulwarkEntity.DEFAULTS, PeaksBulwarkEntity.WARD, CX, 12, 12, true);
+            enemy(s, ModEnemies.PEAKS_PIKEMAN.get(), 7, 1.4);
+            move(s, "piquier-estoc", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.THRUST, CX, 10, 2, false);
+            move(s, "piquier-balayage", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.SWEEP, CX, 12, 2, false);
+            move(s, "piquier-repli", PeaksPikemanEntity.DEFAULTS, PeaksPikemanEntity.BACKSTEP, CX, 12,
+                    PeaksPikemanEntity.REPLY_WARN + 2, false);
+            enemy(s, ModEnemies.PEAKS_HOUND.get(), 5, 0.6);
+            move(s, "molosse-morsure", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.BITE, CX, 12, 2, false);
+            move(s, "molosse-bond", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.POUNCE, CX, 8, 4, false);
+            move(s, "molosse-traversee", PeaksHoundEntity.DEFAULTS, PeaksHoundEntity.DART, CX, 11, 3, false);
+            enemy(s, ModEnemies.PEAKS_GOLEM.get(), 9, 2.2);
+            move(s, "golem-lancer", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.HURL, CX, 6, 7, true);
+            move(s, "golem-pluie", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.BARRAGE, CX, 6, PeaksGolemEntity.FLIGHT + 2,
+                    false);
+            move(s, "golem-seisme", PeaksGolemEntity.DEFAULTS, PeaksGolemEntity.QUAKE, CX, 12, 2, false);
+            captain(s);
+            intro(s);
+        }
         champion(s);
         s.act("retour : scène vidée, paisible, créatif, interface", () -> {
             var o = Scenarios.mc().options;
@@ -158,18 +173,127 @@ final class PeaksScenario {
                 .waitTicks(60);
     }
 
+    /**
+     * Introduction mise en scène du champion, comme en partie : il joue son entrée (figé), le client reçoit l'annonce
+     * et la scène de dialogue. Images : départ au sol, montée, arrachage, épée libre, rugissement avec le titre, retour
+     * vers le joueur, boîte de dialogue avec sa vignette ; puis la version courte (« droit au but »).
+     */
+    private static void intro(Scenario s) {
+        s.act("champion posé pour son entrée, interface visible", () -> {
+            spawn(ModEnemies.PEAKS_CHAMPION.get());
+            current(e -> {
+                e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(1.4);
+                e.setNoAi(true);
+            });
+            Scenarios.mc().options.hideGui = false;
+        });
+        EnemyScenario.camera(s, CX - 2, 0, CZ - 11, CX, 2.9, CZ);
+        s.check("vignette du champion et du capitaine déclarées", () -> Portraits.has("champion") && Portraits.has("captain")
+                        ? null : "planche de portrait absente")
+                .act("entrée lancée : annonce et scène de dialogue", () -> playIntro(false))
+                .until("caméra libre partie", 40, () -> BossIntro.staging() && BossIntro.age() >= 12)
+                .check("mise en scène de 8 s, dialogue retenu", () -> BossIntro.stagedTicks() == BossTimelines.STAGED_TICKS
+                        && DialogueOverlay.speaker().equals("champion") && !DialogueOverlay.shown() ? null
+                        : "caméra " + BossIntro.stagedTicks() + ", scène « " + DialogueOverlay.speaker() + " » montrée "
+                        + DialogueOverlay.shown())
+                .check("pose d'entrée portée au client", () -> {
+                    for (var e : Scenarios.mc().level.entitiesForRendering()) {
+                        if (e.getUUID().equals(current) && e instanceof PeaksChampionEntity c) {
+                            return c.introProgress(0) >= 0 ? null : "entrée non jouée";
+                        }
+                    }
+                    return "champion absent";
+                })
+                .shot("intro-depart-sol")
+                .until("montée le long de lui", 80, () -> BossIntro.age() >= 46)
+                .shot("intro-montee")
+                .until("il force sur l'épée", 80, () -> BossIntro.age() >= 76)
+                .shot("intro-arrachage")
+                .until("épée arrachée", 80, () -> BossIntro.age() >= 88)
+                .shot("intro-epee-libre")
+                .until("rugissement", 80, () -> BossIntro.age() >= 126)
+                .shot("intro-rugissement")
+                .until("retour vers le joueur", 80, () -> BossIntro.age() >= 150 || !BossIntro.staging())
+                .shot("intro-retour")
+                .until("dialogue ouvert après la mise en scène", 120, () -> DialogueOverlay.shown())
+                .check("la caméra libre est finie, l'intro continue pour le dialogue", () -> !BossIntro.staging()
+                        && BossIntro.active() ? null : "caméra libre " + BossIntro.staging() + ", intro " + BossIntro.active())
+                .act("réplique écrite", DialogueOverlay::finishTyping)
+                .waitTicks(6)
+                .shot("intro-dialogue")
+                .act("dernière réplique (colère)", () -> {
+                    DialogueOverlay.click();
+                    DialogueOverlay.click();
+                    DialogueOverlay.click();
+                    DialogueOverlay.finishTyping();
+                })
+                .waitTicks(6)
+                .shot("intro-dialogue-colere")
+                .until("intro finie", 400, () -> !BossIntro.active() && !DialogueOverlay.active())
+                .waitTicks(20)
+                .act("version courte (droit au but)", () -> playIntro(true))
+                .until("caméra courte partie", 40, () -> BossIntro.staging() && BossIntro.age() >= 18)
+                .check("version courte de 2 s, sans dialogue", () -> BossIntro.stagedTicks() == BossTimelines.BRIEF_TICKS
+                        && !DialogueOverlay.active() ? null : "caméra " + BossIntro.stagedTicks())
+                .shot("intro-courte")
+                .until("intro courte finie", 120, () -> !BossIntro.active())
+                .act("la touche des dialogues passe la mise en scène", () -> playIntro(false))
+                .until("caméra libre repartie", 40, () -> BossIntro.staging() && BossIntro.age() >= 10)
+                .act("passée", BossIntro::skipStaged)
+                .waitTicks(4)
+                .check("caméra rendue, dialogue ouvert", () -> !BossIntro.staging() && DialogueOverlay.shown() ? null
+                        : "caméra libre " + BossIntro.staging() + ", dialogue " + DialogueOverlay.shown())
+                .act("fin : intro arrêtée, interface masquée", () -> {
+                    BossIntro.stop();
+                    DialogueOverlay.stop();
+                    Scenarios.mc().options.hideGui = true;
+                })
+                .waitTicks(10);
+    }
+
+    /** Joue l'entrée côté serveur (pose) et l'annonce côté client, comme le combat d'une partie. */
+    private static void playIntro(boolean brief) {
+        double[] at = new double[4];
+        long time = EnemyScenario.server(level -> {
+            if (current != null && level.getEntity(current) instanceof PeaksChampionEntity c) {
+                c.intro(c.introTicks(brief));
+                at[0] = c.getX();
+                at[1] = c.getY();
+                at[2] = c.getZ();
+                at[3] = c.getYRot();
+            }
+            return level.getGameTime();
+        });
+        FxEngine.receive(new SkillFx("arcadia_dungeon:" + (brief ? BossTimelines.INTRO_BRIEF : BossTimelines.INTRO_STAGED),
+                SkillFx.CAST, at[0], at[1], at[2], (float) at[3], 7L, current, time));
+        if (!brief) {
+            DialogueClient.receive(new DialogueState(1, DialogueState.SCENE, "champion",
+                    "entity.arcadia_dungeon.peaks_champion", new DialogueVoice("boss", 0.7f), List.of(
+                    new DialogueState.Line(Expression.SERIOUS.ordinal(), "arcadia_dungeon.dialogue.boss_peaks.first.0", ""),
+                    new DialogueState.Line(Expression.NEUTRAL.ordinal(), "arcadia_dungeon.dialogue.boss_peaks.first.1", ""),
+                    new DialogueState.Line(Expression.ANGRY.ordinal(), "arcadia_dungeon.dialogue.boss_peaks.first.2", "")),
+                    List.of(), false, false));
+        }
+    }
+
     private static void champion(Scenario s) {
         EnemyDefinition d = PeaksChampionEntity.DEFAULTS;
         s.act("champion posé, à la taille d'un boss de donjon", () -> {
             spawn(ModEnemies.PEAKS_CHAMPION.get());
             current(e -> e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(1.4));
         });
-        EnemyScenario.camera(s, CX - 6.5, 1.2, CZ - 9, CX, 2.9, CZ - 1);
-        s.shot("champion-repos");
+        // Tenue de l'épée au repos sous quatre angles : il la traîne derrière lui, pointe au sol, d'une main.
+        hold(s, "tenue-repos-profil", CX + 10, 1.2, CZ + 1.5);
+        hold(s, "tenue-repos-dos", CX + 3.5, 1.8, CZ + 11);
+        hold(s, "tenue-repos-trois-quarts", CX + 7.5, 1.4, CZ - 7.5);
+        hold(s, "tenue-repos-face", CX, 1.2, CZ - 10);
+        EnemyScenario.camera(s, CX + 6.5, 1.2, CZ - 9, CX, 2.9, CZ - 1);
+        s.act("retour au centre", PeaksScenario::recenter).waitTicks(6).shot("champion-repos");
         move(s, "champion-taille", d, PeaksChampionEntity.CLEAVE, CX, 12, 2, false);
         move(s, "champion-moulinet", d, PeaksChampionEntity.SWEEP, CX, 12, 2, false);
         move(s, "champion-fente", d, PeaksChampionEntity.LUNGE, CX, 6, 5, false);
         s.act("phase 2", () -> champion(PeaksChampionEntity::enterPhaseTwo));
+        s.act("retour au centre", PeaksScenario::recenter).waitTicks(12).shot("tenue-garde-phase2");
         EnemyScenario.camera(s, CX - 9, 5.0, CZ - 14, CX, 1.5, CZ);
         move(s, "champion-piliers", d, PeaksChampionEntity.PILLARS, CX, 12, 10, true);
         s.check("piliers posés", () -> EnemyScenario.server(level -> level.getEntity(current)
@@ -189,10 +313,20 @@ final class PeaksScenario {
         move(s, "champion-epee-plantee", d, PeaksChampionEntity.PLUNGE, CX, 12, 14, false);
         EnemyScenario.camera(s, CX - 5.5, 1.0, CZ - 7.5, CX, 2.2, CZ - 1);
         s.act("retour au centre", PeaksScenario::recenter).waitTicks(10)
+                .waitTicks(4).shot("tenue-garde-phase3")
+                // Mort mise en scène : il vacille, plante l'épée, tombe à genoux, s'éteint, se fissure, s'effrite ;
+                // l'épée reste seule (temps de PeaksChampionEntity.DEATH_*).
                 .act("mort du champion", () -> champion(Entity::kill))
-                .waitTicks(24).shot("champion-mort-genoux")
-                .waitTicks(36).shot("champion-mort-dislocation")
-                .waitTicks(40)
+                .waitTicks(8).shot("mort-1-vacille")
+                .waitTicks(11).shot("mort-2-epee-plantee")
+                .waitTicks(11).shot("mort-3-a-genoux")
+                .waitTicks(9).shot("mort-4-filons-eteints")
+                .waitTicks(9).shot("mort-5-s-effrite")
+                .waitTicks(8).shot("mort-6-buste")
+                .waitTicks(8).shot("mort-7-jambes")
+                .waitTicks(12).shot("mort-8-epee-seule")
+                .waitTicks(24).shot("mort-9-derniere-lueur")
+                .waitTicks(PeaksChampionEntity.DEATH_TICKS - 100 + 20)
                 .check("arène propre après sa mort", () -> EnemyScenario.server(level -> {
                     WorldWork.finishNowForTest();
                     for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(at(0), EnemyScenario.floorY + 1,
@@ -252,6 +386,12 @@ final class PeaksScenario {
                     z(z) + 0.5), 0.3, 8));
         }
         s.waitTicks(50);
+    }
+
+    /** Vue de contrôle de la tenue : caméra posée autour du boss recentré, qui regarde son buste. */
+    private static void hold(Scenario s, String name, double x, double y, double z) {
+        EnemyScenario.camera(s, x, y, z, CX, 2.6, CZ);
+        s.act("retour au centre", PeaksScenario::recenter).waitTicks(6).shot(name);
     }
 
     private static void spawn(EntityType<? extends EnemyEntity> type) {

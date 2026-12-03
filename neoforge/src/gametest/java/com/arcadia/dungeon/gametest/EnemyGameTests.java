@@ -265,6 +265,7 @@ public final class EnemyGameTests {
             this.floor = BoundingBox.fromCorners(origin.offset(-MARGIN, 0, -MARGIN),
                     origin.offset(23 + MARGIN, 10, 23 + MARGIN));
             InstanceChunks.force(level, floor);
+            GameTestHarness.awaitEntities(level, floor);
             for (BlockPos pos : BlockPos.betweenClosed(floor.minX(), floor.minY(), floor.minZ(),
                     floor.maxX(), floor.maxY(), floor.maxZ())) {
                 level.setBlock(pos, pos.getY() == origin.getY() ? Blocks.STONE.defaultBlockState()

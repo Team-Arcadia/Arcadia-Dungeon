@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.gear;
 
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -62,7 +63,7 @@ public final class ChestTableOverrides {
     /** Écrit une table (ajout ou remplacement) ; refus si la limite est atteinte. */
     public void put(ChestTable table) {
         if (!tables.containsKey(table.id()) && tables.size() >= MAX_TABLES) {
-            throw new DataException(MAX_TABLES + " tables écrites au plus");
+            throw new DataException(Problem.of("chest_tables_written_max", MAX_TABLES));
         }
         tables.put(table.id(), table);
         removed.remove(table.id());
@@ -75,7 +76,7 @@ public final class ChestTableOverrides {
         setAside.remove(id);
         if (fromPack) {
             if (removed.size() >= MAX_REMOVED && !removed.contains(id)) {
-                throw new DataException(MAX_REMOVED + " retraits au plus");
+                throw new DataException(Problem.of("chest_removals_max", MAX_REMOVED));
             }
             removed.add(id);
         }
@@ -93,35 +94,35 @@ public final class ChestTableOverrides {
         try {
             root = JsonParser.parseString(text);
         } catch (JsonParseException e) {
-            throw new DataException("JSON illisible : " + e.getMessage());
+            throw new DataException(Problem.of("chest_json_unreadable", e.getMessage()));
         }
         if (!root.isJsonObject()) {
-            throw new DataException("un objet est attendu à la racine");
+            throw new DataException(Problem.of("chest_root_object"));
         }
         JsonObject o = root.getAsJsonObject();
         for (String key : o.keySet()) {
             if (!key.equals("schema_version") && !key.equals("tables") && !key.equals("removed")) {
-                throw new DataException("champ inconnu : " + key);
+                throw new DataException(Problem.of("chest_field_unknown", key));
             }
         }
         if (!o.has("schema_version") || !o.get("schema_version").isJsonPrimitive()
                 || o.get("schema_version").getAsInt() != SCHEMA_VERSION) {
-            throw new DataException("schema_version " + SCHEMA_VERSION + " attendu");
+            throw new DataException(Problem.of("chest_schema_expected", SCHEMA_VERSION));
         }
         ChestTableOverrides overrides = new ChestTableOverrides();
         List<String> problems = new ArrayList<>();
         if (o.has("tables")) {
             if (!o.get("tables").isJsonObject()) {
-                throw new DataException("tables : un objet est attendu");
+                throw new DataException("tables : " + Problem.of("chest_object_expected"));
             }
             for (Map.Entry<String, JsonElement> entry : o.getAsJsonObject("tables").entrySet()) {
                 String id = entry.getKey();
                 try {
                     if (!Identifiers.isNamespaced(id)) {
-                        throw new DataException("identifiant complet attendu");
+                        throw new DataException(Problem.of("chest_full_id"));
                     }
                     if (overrides.tables.size() >= MAX_TABLES) {
-                        throw new DataException(MAX_TABLES + " tables au plus");
+                        throw new DataException(Problem.of("chest_tables_max", MAX_TABLES));
                     }
                     overrides.tables.put(id, ChestTableJson.parse(id, entry.getValue().toString()));
                 } catch (DataException e) {
@@ -132,12 +133,12 @@ public final class ChestTableOverrides {
         }
         if (o.has("removed")) {
             if (!o.get("removed").isJsonArray()) {
-                throw new DataException("removed : un tableau est attendu");
+                throw new DataException("removed : " + Problem.of("chest_array_expected"));
             }
             for (JsonElement element : o.getAsJsonArray("removed")) {
                 String id = element.isJsonPrimitive() ? element.getAsString() : "";
                 if (!Identifiers.isNamespaced(id) || overrides.removed.size() >= MAX_REMOVED) {
-                    problems.add("removed : « " + element + " » écarté");
+                    problems.add("removed : " + Problem.of("chest_removed_dropped", element));
                     continue;
                 }
                 overrides.removed.add(id);

@@ -3,6 +3,7 @@ package com.arcadia.dungeon.entity.enemy;
 import com.arcadia.dungeon.combat.MobSpawner;
 import com.arcadia.dungeon.core.enemy.EnemyAttack;
 import com.arcadia.dungeon.core.enemy.EnemyDefinition;
+import com.arcadia.dungeon.core.fx.BossTimelines;
 import com.arcadia.dungeon.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -65,6 +66,11 @@ public final class PeaksChampionEntity extends PeaksEntity implements ArcadiaBos
     private static final EntityDataAccessor<BlockPos> CENTER =
             SynchedEntityData.defineId(PeaksChampionEntity.class, EntityDataSerializers.BLOCK_POS);
 
+    private static final EntityDataAccessor<Long> INTRO_START =
+            SynchedEntityData.defineId(PeaksChampionEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> INTRO_LENGTH =
+            SynchedEntityData.defineId(PeaksChampionEntity.class, EntityDataSerializers.INT);
+
     private final EnemyCharge charge = new EnemyCharge(this, 0.95);
     private final PeaksChampionMoves moves = new PeaksChampionMoves(this);
 
@@ -78,11 +84,63 @@ public final class PeaksChampionEntity extends PeaksEntity implements ArcadiaBos
         builder.define(PHASE, (byte) 1);
         builder.define(SAFE, 0F);
         builder.define(CENTER, BlockPos.ZERO);
+        builder.define(INTRO_START, 0L);
+        builder.define(INTRO_LENGTH, 0);
+    }
+
+    // ---------------------------------------------------------------- introduction
+
+    /**
+     * Introduction mise en scène, en partie seulement : agenouillé, l'épée plantée dans la roche, il l'arrache, se
+     * lève et rugit. Version courte (joueurs « droit au but ») : le même geste en {@value BossTimelines#BRIEF_TICKS}
+     * ticks. Le combat de la partie le fige et le rend invulnérable pendant ce temps.
+     */
+    @Override
+    public int introTicks(boolean brief) {
+        return brief ? BossTimelines.BRIEF_TICKS : BossTimelines.STAGED_TICKS;
+    }
+
+    @Override
+    public void intro(int ticks) {
+        if (!level().isClientSide && ticks > 0) {
+            stopAttack();
+            this.entityData.set(INTRO_LENGTH, ticks);
+            this.entityData.set(INTRO_START, level().getGameTime());
+        }
+    }
+
+    /**
+     * Avancement de l'introduction, de 0 à 1 ; -1 hors introduction (jamais lancée, finie, ou boss mourant). Lu par
+     * le client pour la pose et les effets : même valeur chez tous les joueurs, retardataires compris.
+     */
+    public float introProgress(float partial) {
+        int length = this.entityData.get(INTRO_LENGTH);
+        if (length <= 0 || isDeadOrDying()) {
+            return -1;
+        }
+        float age = level().getGameTime() - this.entityData.get(INTRO_START) + partial;
+        return age < 0 || age >= length ? -1 : age / length;
     }
 
     // ---------------------------------------------------------------- phases
 
+    @Override
+    public int phaseCount() {
+        return 3;
+    }
+
+    @Override
+    public void enterPhase(int phase) {
+        if (phase >= 2) {
+            enterPhaseTwo();
+        }
+        if (phase >= 3) {
+            enterPhaseThree();
+        }
+    }
+
     /** Phase en cours : 1, 2 ou 3. */
+    @Override
     public int phase() {
         return this.entityData.get(PHASE);
     }
@@ -345,13 +403,29 @@ public final class PeaksChampionEntity extends PeaksEntity implements ArcadiaBos
 
     @Override
     protected int deathTicks() {
-        return 80;
+        // 3,5 s de mise en scène calées sur le son, puis l'épée reste seule plantée dans l'arène.
+        return DEATH_TICKS;
+    }
+
+    @Override
+    protected boolean poofOnRemoval() {
+        // L'épée s'effrite déjà (PeaksFx.dyingTick) : pas de second nuage vanilla par-dessus.
+        return false;
     }
 
     @Override
     public boolean canChangeDimensions(Level from, Level to) {
         return false;
     }
+
+    /** Mort mise en scène : séquence de {@link #DEATH_SCENE} ticks, puis l'épée seule jusqu'à la fin. */
+    public static final int DEATH_TICKS = 120;
+    public static final int DEATH_SCENE = 70;
+    /** Temps forts de la séquence, calés sur les trois accents du son (1,0 s, 1,5 s et 2,1 s) et sa retombée. */
+    public static final int DEATH_PLANT = 20;
+    public static final int DEATH_KNEES = 30;
+    public static final int DEATH_CRACK = 42;
+    public static final int DEATH_CRUMBLE = 44;
 
     ServerLevel serverLevel() {
         return level() instanceof ServerLevel server ? server : null;

@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
  * Sans propriétaire (créée hors de la compétence, âge maximal dépassé), elle se retire d'elle-même.
  * Les champs « client » ne servent qu'au rendu ; aucune classe client n'est référencée ici.
  */
-public final class TurretEntity extends Entity {
+public final class TurretEntity extends Entity implements com.arcadia.dungeon.model.ClipHost {
 
     /** Déploiement à l'apparition et repli final, en ticks. */
     public static final int DEPLOY_TICKS = 10;
@@ -35,6 +35,19 @@ public final class TurretEntity extends Entity {
             SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> FOLD_AT =
             SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.LONG);
+    /** État de clip forcé (mannequin de l'Atelier, commande d'essai) ; vide : aucun. */
+    private static final EntityDataAccessor<String> CLIP =
+            SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.STRING);
+
+    @Override
+    public String clipState() {
+        return this.entityData.get(CLIP);
+    }
+
+    @Override
+    public void playState(String state) {
+        this.entityData.set(CLIP, state == null ? "" : state);
+    }
 
     /** Serveur : âge au-delà duquel l'entité se retire ; 0 = aucun propriétaire. */
     private int maxAge;
@@ -60,6 +73,7 @@ public final class TurretEntity extends Entity {
         builder.define(SHOTS, 0);
         builder.define(BORN, 0L);
         builder.define(FOLD_AT, 0L);
+        builder.define(CLIP, "");
     }
 
     // ---------------------------------------------------------------- serveur

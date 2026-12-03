@@ -49,6 +49,11 @@ public final class DialogueOverlay {
         return scene != null;
     }
 
+    /** Scène reçue mais retenue : la caméra libre de l'introduction du boss joue d'abord. */
+    private static boolean held() {
+        return BossIntro.staging();
+    }
+
     static void play(DialogueState state) {
         if (state.lines().isEmpty()) {
             return;
@@ -109,6 +114,13 @@ public final class DialogueOverlay {
             return;
         }
         long now = Anim.now();
+        if (held()) {
+            // La boîte s'ouvrira à la fin de la mise en scène, première réplique à écrire.
+            startedAt = now;
+            line = 0;
+            pendingLine = true;
+            return;
+        }
         if (pendingLine) {
             startLine(now);
         }
@@ -128,6 +140,14 @@ public final class DialogueOverlay {
     }
 
     private static void key(InputEvent.Key event) {
+        if (held()) {
+            // Même touche que pour une réplique : passe la mise en scène.
+            if (event.getAction() == GLFW.GLFW_PRESS && Minecraft.getInstance().screen == null
+                    && (event.getKey() == GLFW.GLFW_KEY_SPACE || event.getKey() == GLFW.GLFW_KEY_ENTER)) {
+                BossIntro.skipStaged();
+            }
+            return;
+        }
         if (scene != null && event.getAction() == GLFW.GLFW_PRESS && Minecraft.getInstance().screen == null
                 && (event.getKey() == GLFW.GLFW_KEY_SPACE || event.getKey() == GLFW.GLFW_KEY_ENTER)) {
             advance();
@@ -135,6 +155,14 @@ public final class DialogueOverlay {
     }
 
     private static void mouse(InputEvent.MouseButton.Pre event) {
+        if (held()) {
+            if (event.getAction() == GLFW.GLFW_PRESS && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && Minecraft.getInstance().screen == null) {
+                BossIntro.skipStaged();
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (scene != null && event.getAction() == GLFW.GLFW_PRESS && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                 && Minecraft.getInstance().screen == null) {
             advance();
@@ -152,6 +180,16 @@ public final class DialogueOverlay {
 
     public static int line() {
         return line;
+    }
+
+    /** Personnage de la scène en cours, vide sans scène (auto-test). */
+    public static String speaker() {
+        return scene == null ? "" : scene.speaker();
+    }
+
+    /** Vrai si la boîte de la scène est à l'écran (pas retenue par une mise en scène) (auto-test). */
+    public static boolean shown() {
+        return scene != null && !held() && !pendingLine;
     }
 
     /** Termine l'écriture de la réplique en cours (auto-test). */

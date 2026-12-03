@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.clazz;
 
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.progression.Levels;
 
 import java.util.ArrayList;
@@ -24,26 +25,26 @@ final class ClassValidator {
                                  List<KitEntry> kit, PassiveDefinition passive, List<SkillDefinition> skills) {
         List<String> problems = new ArrayList<>();
         if (!Identifiers.isNamespaced(id)) {
-            problems.add("identifiant de classe invalide : " + id);
+            problems.add(Problem.of("class_id_invalid", id));
         }
         if (nameKey.isBlank() || descriptionKey.isBlank()) {
-            problems.add("name et description sont des clés de traduction non vides");
+            problems.add(Problem.of("class_text_keys_empty"));
         }
         checkStats(stats, problems);
         checkKit(kit, problems);
-        checkParams("passif " + passive.effect().id(), passive.effect().params(), passive.params(), problems);
+        checkParams("passive." + passive.effect().id(), passive.effect().params(), passive.params(), problems);
         if (skills.size() != ClassDefinition.SKILL_SLOTS) {
-            problems.add("il faut exactement " + ClassDefinition.SKILL_SLOTS + " compétences");
+            problems.add(Problem.of("class_skill_count", ClassDefinition.SKILL_SLOTS));
         }
         Set<SkillEffect> seen = new HashSet<>();
         for (SkillDefinition skill : skills) {
             String name = skill.effect().id();
             if (!seen.add(skill.effect())) {
-                problems.add("compétence en double : " + name);
+                problems.add(Problem.of("class_skill_duplicate", name));
             }
             // Un coût au-dessus de l'énergie de base rendrait la compétence inutilisable.
             if (!(skill.cost() >= 0 && skill.cost() <= stats.energy())) {
-                problems.add(name + " : cost doit être entre 0 et l'énergie de base");
+                problems.add(name + " : " + Problem.of("class_skill_cost"));
             }
             checkParams(name, skill.effect().params(), skill.params(), problems);
         }
@@ -52,36 +53,36 @@ final class ClassValidator {
 
     private static void checkStats(ClassStats stats, List<String> problems) {
         if (!(stats.health() >= 1)) {
-            problems.add("health doit valoir au moins 1");
+            problems.add(Problem.of("class_health_min"));
         }
         if (!(stats.healthPerLevel() >= 0) || !(stats.healthAt(Levels.MAX_LEVEL) <= MAX_HEALTH)) {
-            problems.add("health_per_level doit être positif ou nul, sans dépasser 1024 points de vie");
+            problems.add(Problem.of("class_health_per_level"));
         }
         if (!(stats.energy() > 0 && stats.energy() <= MAX_ENERGY)) {
-            problems.add("energy doit être positive, au plus 10000");
+            problems.add(Problem.of("class_energy_range"));
         }
         if (!(stats.energyRegen() > 0 && stats.energyRegen() <= MAX_ENERGY)) {
-            problems.add("energy_regen doit être positive, au plus 10000");
+            problems.add(Problem.of("class_energy_regen_range"));
         }
         if (!(stats.energyPerLevel() >= 0 && stats.energyPerLevel() <= MAX_ENERGY)) {
-            problems.add("energy_per_level doit être entre 0 et 10000");
+            problems.add(Problem.of("class_energy_per_level_range"));
         }
     }
 
     private static void checkKit(List<KitEntry> kit, List<String> problems) {
         if (kit.isEmpty()) {
-            problems.add("le kit d'équipement est vide");
+            problems.add(Problem.of("class_kit_empty"));
         }
         Set<ItemSlot> used = new HashSet<>();
         for (KitEntry entry : kit) {
             if (!Identifiers.isNamespaced(entry.item())) {
-                problems.add("identifiant d'objet invalide : " + entry.item());
+                problems.add(Problem.of("class_item_id_invalid", entry.item()));
             }
             if (entry.count() < 1 || entry.count() > MAX_COUNT) {
-                problems.add(entry.item() + " : count doit être entre 1 et " + MAX_COUNT);
+                problems.add(entry.item() + " : " + Problem.of("class_item_count", MAX_COUNT));
             }
             if (!used.add(entry.slot())) {
-                problems.add(entry.item() + " : emplacement déjà occupé");
+                problems.add(entry.item() + " : " + Problem.of("class_item_slot_taken"));
             }
         }
     }
@@ -90,7 +91,7 @@ final class ClassValidator {
     static List<String> skillProblems(SkillDefinition skill, double maxCost) {
         List<String> problems = new ArrayList<>();
         if (!(skill.cost() >= 0 && skill.cost() <= maxCost)) {
-            problems.add(skill.effect().id() + " : cost doit être entre 0 et l'énergie de base");
+            problems.add(skill.effect().id() + " : " + Problem.of("class_skill_cost"));
         }
         checkParams(skill.effect().id(), skill.effect().params(), skill.params(), problems);
         return problems;
@@ -108,14 +109,14 @@ final class ClassValidator {
         new TreeMap<>(expected).forEach((name, rule) -> {
             Double value = actual.get(name);
             if (value == null) {
-                problems.add(owner + " : paramètre manquant : " + name);
+                problems.add(owner + " : " + Problem.of("class_param_missing", name));
             } else if (!rule.accepts(value)) {
-                problems.add(owner + " : " + name + " " + rule.expectation);
+                problems.add(owner + " : " + Problem.of(rule.code, name));
             }
         });
         actual.keySet().stream()
                 .filter(name -> !expected.containsKey(name))
                 .sorted()
-                .forEach(name -> problems.add(owner + " : paramètre inconnu : " + name));
+                .forEach(name -> problems.add(owner + " : " + Problem.of("class_param_unknown", name)));
     }
 }

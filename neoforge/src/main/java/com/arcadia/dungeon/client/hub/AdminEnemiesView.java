@@ -30,6 +30,8 @@ public final class AdminEnemiesView extends AdminContentView {
             "damage"};
     private static final int PREVIEW = 82;
     private static final int ROW = 17;
+    private static final int MODEL_BOX = 80;
+    private static final int BODY_BOX = 30;
 
     AdminEnemiesView(AdminPage page) {
         super(page);
@@ -107,6 +109,18 @@ public final class AdminEnemiesView extends AdminContentView {
         }
         int by = y + h - PAD - 16;
         int bx = formX + formW - PAD - 128;
+        // Modèle de l'Atelier qui habille l'ennemi ; vide : son modèle d'origine.
+        box(formX + PAD + modelLabelWidth(), by, MODEL_BOX, d.get("model"), 32,
+                Component.translatable("arcadia_dungeon.admin.content.model_hint"), v -> d.set("model", v.strip()));
+        // Échelle et boîte de collision (largeur, hauteur) : seulement avec un modèle personnalisé.
+        for (int i = 0; i < AdminNpcsView.BODY.length; i++) {
+            String path = AdminNpcsView.BODY[i][0];
+            String shown = d.get(path);
+            box(formX + PAD + modelLabelWidth() + MODEL_BOX + 3 + i * BODY_BOX, by, BODY_BOX - 3,
+                    shown.isEmpty() ? (i == 0 ? "1" : "0") : shown, 6, Component.translatable(
+                            "arcadia_dungeon.admin.content.body." + AdminNpcsView.BODY[i][1] + "_tip"),
+                    v -> d.set(path, v));
+        }
         screen.add(new UiButton(bx - 40, by, 36, 16, Component.translatable("arcadia_dungeon.admin.content.clear",
                 state.tests()), () -> HubScreen.send(ContentAction.of(ContentAction.CLEAR_TESTS)))
                 .enabled(state.tests() > 0).tooltipText(Component.translatable(
@@ -114,6 +128,29 @@ public final class AdminEnemiesView extends AdminContentView {
         screen.add(new UiButton(bx, by, 128, 16, Component.translatable("arcadia_dungeon.admin.content.spawn"),
                 this::spawnTest).accent(Theme.WARM).tooltipText(Component.translatable(
                 "arcadia_dungeon.admin.content.spawn_tip")));
+    }
+
+    private int modelLabelWidth() {
+        return font().width(Component.translatable("arcadia_dungeon.admin.content.model")) + 6;
+    }
+
+    /**
+     * Ce que donnera le modèle saisi sur cet ennemi : inconnu (repli sur l'origine), animations codées jouées, ou
+     * pose de repos avec les os qui manquent.
+     */
+    public static Component modelNote(String enemy, String model) {
+        if (model.isEmpty()) {
+            return Component.translatable("arcadia_dungeon.admin.content.model.origin");
+        }
+        com.arcadia.dungeon.core.model.ModelDefinition definition =
+                com.arcadia.dungeon.client.model.ModelLibrary.definition(model);
+        if (definition == null) {
+            return Component.translatable("arcadia_dungeon.admin.content.model.unknown");
+        }
+        List<String> missing = com.arcadia.dungeon.client.model.ModelLibrary.missingBones(
+                enemy.substring(enemy.indexOf(':') + 1), definition);
+        return missing.isEmpty() ? Component.translatable("arcadia_dungeon.admin.content.model.animated")
+                : Component.translatable("arcadia_dungeon.admin.content.model.frozen", String.join(", ", missing));
     }
 
     private int attackTop() {
@@ -132,6 +169,14 @@ public final class AdminEnemiesView extends AdminContentView {
             label(g, Component.translatable("arcadia_dungeon.admin.content.stat." + STATS[i][1]),
                     sx + (i % 4) * cw, y + 20 + (i / 4) * STEP, cw / 2 - 2);
         }
+        int my = y + h - PAD - 16;
+        String model = d.get("model").strip();
+        Draw.line(g, font(), Component.translatable("arcadia_dungeon.admin.content.model"), formX + PAD, my + 4,
+                modelLabelWidth(), Theme.TEXT_FAINT);
+        int noteX = formX + PAD + modelLabelWidth() + MODEL_BOX + 6 + AdminNpcsView.BODY.length * BODY_BOX;
+        boolean bad = !model.isEmpty() && com.arcadia.dungeon.client.model.ModelLibrary.definition(model) == null;
+        Draw.line(g, font(), modelNote(d.id, model), noteX, my + 4, formX + formW - PAD - 128 - 44 - noteX,
+                bad ? Theme.DANGER : Theme.TEXT_FAINT);
         int px = formX + formW - PAD - PREVIEW;
         int pyTop = y + 18;
         int previewH = attackTop() - pyTop - 4;

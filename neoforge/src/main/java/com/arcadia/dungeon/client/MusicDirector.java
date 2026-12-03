@@ -103,11 +103,13 @@ public final class MusicDirector {
         }
         RunHud hud = ClientState.INSTANCE.hud();
         if (hud != null) {
-            Holder<SoundEvent> act = ActMusic.track(player, hud.hasBoss());
+            // La musique de boss attend la fin de son introduction (caméra, dialogue, boss encore figé).
+            boolean boss = hud.hasBoss() && !com.arcadia.dungeon.client.fx.BossIntro.bossHeld();
+            Holder<SoundEvent> act = ActMusic.track(player, boss);
             if (act != null) {
                 return act;
             }
-            if (hud.hasBoss()) {
+            if (boss) {
                 return hud.bossPhaseTwo() ? ModSounds.MUSIC_BOSS2 : ModSounds.MUSIC_BOSS1;
             }
             return ModSounds.MUSIC_DUNGEON;

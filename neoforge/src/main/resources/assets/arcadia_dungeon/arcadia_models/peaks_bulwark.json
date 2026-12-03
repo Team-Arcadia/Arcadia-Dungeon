@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "leg_r", "parent": "root", "pivot": [3, 10, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "thigh_r", "from": [0.5, 5, -2.5], "size": [5, 5, 5], "uv": [74, 36]},
+      {"name": "greave_r", "from": [0, 1, -3], "size": [6, 4, 6], "uv": [50, 36]},
+      {"name": "knee_r", "from": [1, 4, -4], "size": [4, 3, 1], "uv": [84, 56]},
+      {"name": "sabaton_r", "from": [0, 0, -4], "size": [6, 1, 7], "uv": [86, 47]}
+    ]},
+    {"name": "leg_l", "parent": "root", "pivot": [-3, 10, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "thigh_l", "from": [-5.5, 5, -2.5], "size": [5, 5, 5], "uv": [74, 36]},
+      {"name": "greave_l", "from": [-6, 1, -3], "size": [6, 4, 6], "uv": [50, 36]},
+      {"name": "knee_l", "from": [-5, 4, -4], "size": [4, 3, 1], "uv": [84, 56]},
+      {"name": "sabaton_l", "from": [-6, 0, -4], "size": [6, 1, 7], "uv": [86, 47]}
+    ]},
+    {"name": "body", "parent": "root", "pivot": [0, 10, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "waist", "from": [-5.5, 9, -3], "size": [11, 3, 6], "uv": [0, 47]},
+      {"name": "faulds", "from": [-5, 5, -3.5], "size": [10, 4, 7], "uv": [90, 23]},
+      {"name": "torso", "from": [-6, 12, -4], "size": [12, 9, 8], "uv": [40, 0]},
+      {"name": "breastplate", "from": [-5, 12, -5], "size": [10, 7, 1], "uv": [0, 56]},
+      {"name": "gorget", "from": [-4.5, 19, -4.5], "size": [9, 2, 9], "uv": [54, 23]},
+      {"name": "back_tabard", "from": [-4, 4, 4], "size": [8, 14, 1], "uv": [80, 0]}
+    ]},
+    {"name": "head", "parent": "body", "pivot": [0, 20, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "helm", "from": [-3.5, 20, -3.5], "size": [7, 6, 7], "uv": [0, 23]},
+      {"name": "helm_top", "from": [-4, 26, -4], "size": [8, 1, 8], "uv": [34, 47]},
+      {"name": "slit_bar", "from": [-3, 22, -4], "size": [6, 1, 1], "uv": [36, 64]},
+      {"name": "breath_r", "from": [1, 20.5, -4], "size": [2, 1, 1], "uv": [62, 64]},
+      {"name": "breath_l", "from": [-3, 20.5, -4], "size": [2, 1, 1], "uv": [62, 64]}
+    ]},
+    {"name": "eyes", "parent": "head", "pivot": [0, 23, -3.5], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "eyes", "from": [-2.5, 23, -3.7], "size": [5, 1, 1], "uv": [50, 64]}
+    ]},
+    {"name": "core", "parent": "body", "pivot": [0, 15, -4.5], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "core", "from": [-1.5, 13.5, -5], "size": [3, 3, 1], "uv": [94, 56]}
+    ]},
+    {"name": "arm_r", "parent": "body", "pivot": [9, 19, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pauldron_r", "from": [5.5, 16, -4], "size": [7, 6, 8], "uv": [98, 0]},
+      {"name": "pauldron_lip_r", "from": [5.5, 15, -4.5], "size": [8, 1, 9], "uv": [16, 36]},
+      {"name": "arm_r", "from": [7, 9, -2], "size": [4, 7, 4], "uv": [0, 36]},
+      {"name": "gauntlet_r", "from": [6.5, 6, -2.5], "size": [5, 4, 5], "uv": [66, 47]}
+    ]},
+    {"name": "weapon", "parent": "arm_r", "pivot": [9, 7.5, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "haft", "from": [8.5, 7, -10], "size": [1, 1, 12], "uv": [28, 23]},
+      {"name": "haft_end", "from": [8, 6.5, 2], "size": [2, 2, 1], "uv": [118, 56]},
+      {"name": "mace_head", "from": [7, 5, -15], "size": [4, 5, 5], "uv": [94, 36]},
+      {"name": "flange_t", "from": [8.5, 10, -14.5], "size": [1, 1, 4], "uv": [70, 56]},
+      {"name": "flange_b", "from": [8.5, 4, -14.5], "size": [1, 1, 4], "uv": [70, 56]},
+      {"name": "flange_r", "from": [11, 7, -14.5], "size": [1, 1, 4], "uv": [70, 56]},
+      {"name": "flange_l", "from": [6, 7, -14.5], "size": [1, 1, 4], "uv": [70, 56]},
+      {"name": "mace_cap", "from": [8, 6.5, -16], "size": [2, 2, 1], "uv": [0, 64]}
+    ]},
+    {"name": "arm_l", "parent": "body", "pivot": [-9, 19, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pauldron_l", "from": [-12.5, 16, -4], "size": [7, 6, 8], "uv": [98, 0]},
+      {"name": "pauldron_lip_l", "from": [-13.5, 15, -4.5], "size": [8, 1, 9], "uv": [16, 36]},
+      {"name": "arm_l", "from": [-11, 9, -2], "size": [4, 7, 4], "uv": [0, 36]},
+      {"name": "gauntlet_l", "from": [-11.5, 6, -2.5], "size": [5, 4, 5], "uv": [66, 47]}
+    ]},
+    {"name": "shield", "parent": "arm_l", "pivot": [-9, 8, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pavise", "from": [-15, 3, -8], "size": [14, 20, 2], "uv": [8, 0]},
+      {"name": "pavise_rim_t", "from": [-15.5, 23, -8.5], "size": [15, 2, 3], "uv": [34, 56]},
+      {"name": "pavise_rim_b", "from": [-15.5, 1, -8.5], "size": [15, 2, 3], "uv": [34, 56]},
+      {"name": "pavise_rim_r", "from": [-1, 3, -8.5], "size": [1, 20, 3], "uv": [0, 0]},
+      {"name": "pavise_rim_l", "from": [-16, 3, -8.5], "size": [1, 20, 3], "uv": [0, 0]},
+      {"name": "pavise_crest", "from": [-10, 25, -8], "size": [4, 1, 2], "uv": [106, 56]},
+      {"name": "pavise_band", "from": [-15, 13, -9], "size": [14, 1, 1], "uv": [6, 64]},
+      {"name": "pavise_grip", "from": [-10, 10, -6], "size": [2, 6, 2], "uv": [22, 56]}
+    ]},
+    {"name": "veins_shield", "parent": "shield", "pivot": [-8, 16, -9], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "rift_a", "from": [-8.5, 19, -9.2], "size": [1, 4, 1], "uv": [80, 56]},
+      {"name": "rift_b", "from": [-9.5, 16, -9.2], "size": [1, 3, 1], "uv": [102, 56]},
+      {"name": "rift_c", "from": [-8.5, 11, -9.2], "size": [1, 5, 1], "uv": [30, 56]},
+      {"name": "rift_d", "from": [-7.5, 7, -9.2], "size": [1, 4, 1], "uv": [80, 56]},
+      {"name": "rift_e", "from": [-8.5, 3, -9.2], "size": [1, 4, 1], "uv": [80, 56]},
+      {"name": "rift_f", "from": [-6.5, 18, -9.2], "size": [1, 1, 1], "uv": [68, 64]},
+      {"name": "rift_g", "from": [-10.5, 9, -9.2], "size": [1, 1, 1], "uv": [68, 64]}
+    ]}
+  ]
+}

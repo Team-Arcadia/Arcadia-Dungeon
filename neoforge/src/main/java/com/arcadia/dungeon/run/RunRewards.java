@@ -28,7 +28,22 @@ public final class RunRewards {
      */
     static RewardSummary give(MinecraftServer server, UUID playerId, ServerPlayer player,
                               RunResult result, PlayerReward reward) {
+        return give(server, playerId, player, result, reward, false);
+    }
+
+    /**
+     * {@code forced} : fin forcée par une commande de débogage (option {@code debugLoot} éteinte) ; rien n'est donné
+     * ni enregistré (ni expérience, ni record, ni objet), le résumé le dit par des valeurs nulles.
+     */
+    static RewardSummary give(MinecraftServer server, UUID playerId, ServerPlayer player,
+                              RunResult result, PlayerReward reward, boolean forced) {
         ProfileStore profiles = ProfileStore.get(server);
+        if (forced) {
+            PlayerProgress now = profiles.get(playerId);
+            int level = now.level(reward.classId());
+            return new RewardSummary(reward.classId(), 0, level, level, java.util.List.of(),
+                    now.record(result.dungeonId()), false);
+        }
         PlayerProgress before = profiles.get(playerId);
         PlayerProgress after = before.addXp(reward.classId(), reward.xp());
         OptionalLong previous = after.record(result.dungeonId());

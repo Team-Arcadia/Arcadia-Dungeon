@@ -32,12 +32,26 @@ public final class RunInstance {
     private InstanceMarkers markers = InstanceMarkers.EMPTY;
     private boolean building;
     private boolean cleanupQueued;
+    /** Fin forcée par une commande de débogage (sans l'option debugLoot) : victoire sans butin ni progression. */
+    private volatile boolean debugForced;
     /** Chunks de l'instance tenus chargés, rendus par le nettoyage. */
     private com.arcadia.dungeon.world.InstanceChunks.Hold chunks;
 
     RunInstance(RunManager manager, Run run) {
         this.manager = manager;
         this.run = run;
+    }
+
+    public boolean debugForced() {
+        return debugForced;
+    }
+
+    public void markDebugForced() {
+        debugForced = true;
+    }
+
+    public void clearDebugForced() {
+        debugForced = false;
     }
 
     /** Lecture seule : les appels qui changent la partie passent par les méthodes ci-dessous. */

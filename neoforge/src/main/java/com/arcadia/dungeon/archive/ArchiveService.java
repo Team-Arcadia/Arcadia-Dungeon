@@ -4,6 +4,7 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.archive.ArchiveNames;
 import com.arcadia.dungeon.core.archive.HistoryEntry;
 import com.arcadia.dungeon.core.archive.HistoryLog;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.net.ArchiveAction;
 import com.arcadia.dungeon.net.ArchiveState;
 import com.arcadia.dungeon.net.Wire;
@@ -157,15 +158,15 @@ public final class ArchiveService {
                          DatapackExport.Category category, Consumer<Done> done) {
         String name = ArchiveNames.packName(rawName);
         if (name == null) {
-            return "nom refusé (lettres, chiffres, _ et -, 48 au plus, pas de chemin)";
+            return Problem.of("archive_name_refused");
         }
         String namespace = rawNamespace == null || rawNamespace.isBlank() ? DatapackExport.DEFAULT_NAMESPACE
                 : ArchiveNames.namespace(rawNamespace);
         if (namespace == null) {
-            return "espace de noms refusé (a-z, 0-9, _ . -, 32 au plus, pas minecraft)";
+            return Problem.of("archive_namespace_refused");
         }
         if (!busy.compareAndSet(false, true)) {
-            return "un export ou un import est déjà en cours";
+            return Problem.of("archive_busy");
         }
         DatapackExport.Plan plan;
         try {
@@ -173,14 +174,14 @@ public final class ArchiveService {
         } catch (RuntimeException e) {
             busy.set(false);
             ArcadiaDungeon.LOGGER.error("export event=collect_failed name={}", name, e);
-            return "préparation impossible : " + e.getMessage();
+            return Problem.of("export_prepare_failed", e.getMessage());
         }
         Path datapacks = DatapackExport.datapacks(server);
         Path exports = DatapackExport.exports(server);
         Path work = server.getWorldPath(LevelResource.ROOT).resolve("arcadia_dungeon_export_tmp");
         CompletableFuture.supplyAsync(() -> {
             try {
-                return DatapackExport.write(plan, datapacks, exports, work);
+                return DatapackWriter.write(plan, datapacks, exports, work);
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
@@ -188,17 +189,17 @@ public final class ArchiveService {
             busy.set(false);
             importable = null;
             if (error != null) {
-                Throwable cause = error.getCause() != null ? error.getCause() : error;
-                ArcadiaDungeon.LOGGER.error("export event=failed name={} : {}", name, cause.getMessage());
-                done.accept(new Done(false, "export impossible : " + cause.getMessage()));
+                String reason = reason(error);
+                ArcadiaDungeon.LOGGER.error("export event=failed name={} : {}", name, reason);
+                done.accept(new Done(false, Problem.of("export_failed") + " ; " + reason));
                 return;
             }
             String summary = plan.summary() + (plan.notes().isEmpty() ? "" : " ; " + String.join(" ; ", plan.notes()));
-            ChangeLog.note(ChangeLog.EXPORT, name, "export", by, "", namespace + " · " + category.id + " · "
+            ChangeLog.note(ChangeLog.EXPORT, name, "export", by, "", namespace + " ; " + category.id + " ; "
                     + summary);
             ArcadiaDungeon.LOGGER.info("export event=written name={} namespace={} category={} files={} by={} folder={}"
                     + " zip={}", name, namespace, category.id, written.files(), by, written.folder(), written.zip());
-            done.accept(new Done(true, name + " : " + written.files() + " fichier(s), " + summary));
+            done.accept(new Done(true, name + " : " + Problem.of("export_files", written.files()) + " ; " + summary));
         }));
         return null;
     }
@@ -209,7 +210,7 @@ public final class ArchiveService {
     public String importPack(MinecraftServer server, String by, String rawName, Consumer<Done> done) {
         String name = ArchiveNames.packName(rawName);
         if (name == null) {
-            return "nom refusé (lettres, chiffres, _ et -, 48 au plus, pas de chemin)";
+            return Problem.of("archive_name_refused");
         }
         Path source;
         try {
@@ -218,7 +219,7 @@ public final class ArchiveService {
             return e.getMessage();
         }
         if (!busy.compareAndSet(false, true)) {
-            return "un export ou un import est déjà en cours";
+            return Problem.of("archive_busy");
         }
         CompletableFuture.supplyAsync(() -> {
             try {
@@ -229,8 +230,7 @@ public final class ArchiveService {
         }, Util.ioPool()).whenComplete((files, error) -> server.execute(() -> {
             if (error != null) {
                 busy.set(false);
-                Throwable cause = error.getCause() != null ? error.getCause() : error;
-                done.accept(new Done(false, "import refusé : " + cause.getMessage()));
+                done.accept(new Done(false, Problem.of("import_failed") + " ; " + reason(error)));
                 return;
             }
             // Étalé sur plusieurs ticks ; une seule écriture par surcouche et une seule entrée d'historique.
@@ -245,6 +245,15 @@ public final class ArchiveService {
         return null;
     }
 
+    /** Raison d'un échec hors du thread serveur, sans les enveloppes qui ajoutent un nom de classe au message. */
+    private static String reason(Throwable error) {
+        Throwable cause = error.getCause() != null ? error.getCause() : error;
+        if (cause instanceof java.io.UncheckedIOException wrapped) {
+            cause = wrapped.getCause();
+        }
+        return String.valueOf(cause.getMessage());
+    }
+
     // ---------------------------------------------------------------- annulation
 
     /**
@@ -255,14 +264,14 @@ public final class ArchiveService {
         HistoryLog current = log;
         HistoryEntry entry = current == null ? null : current.find(id).orElse(null);
         if (entry == null) {
-            return "modification inconnue (trop ancienne ?)";
+            return Problem.of("undo_unknown_change");
         }
         if (!entry.undoable()) {
-            return "cette modification ne s'annule pas";
+            return Problem.of("undo_not_possible");
         }
         String now = Elements.read(entry.kind(), entry.target());
         if (!now.equals(entry.after())) {
-            return "l'élément a été modifié depuis : annulation refusée";
+            return Problem.of("undo_changed_since");
         }
         String refused;
         try {
@@ -272,7 +281,7 @@ public final class ArchiveService {
             refused = e.getMessage();
         }
         if (refused == null && !Elements.read(entry.kind(), entry.target()).equals(entry.before())) {
-            refused = "état d'avant non retrouvé";
+            refused = Problem.of("undo_state_lost");
         }
         ArcadiaDungeon.LOGGER.info("history event=undo id={} by={} result={}", id, by, refused == null ? "ok" : refused);
         return refused;

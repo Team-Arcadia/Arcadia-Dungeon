@@ -100,24 +100,24 @@ class ClassParserTest {
     @ParameterizedTest
     @CsvSource({"hotbar", "hotbar.9", "hotbar.-1", "hotbar.x", "inventory.27", "head.0", "belt", "HEAD"})
     void rejectsBadSlots(String slot) {
-        assertRejected("emplacement", () -> ItemSlot.parse(slot));
+        assertRejected("class_slot_", () -> ItemSlot.parse(slot));
     }
 
     @Test
     void rejectsUnreadableFiles() {
-        assertRejected("illisible", () -> ClassParser.parse("a:b", "{ pas du json"));
-        assertRejected("illisible", () -> ClassParser.parse("a:b", "[]"));
-        assertRejected("illisible", () -> ClassParser.parse("a:b", ""));
+        assertRejected("json_unreadable", () -> ClassParser.parse("a:b", "{ pas du json"));
+        assertRejected("json_unreadable", () -> ClassParser.parse("a:b", "[]"));
+        assertRejected("json_unreadable", () -> ClassParser.parse("a:b", ""));
     }
 
     @Test
     void rejectsBadStructure() {
-        rejects("guardian", "\"schema_version\": 1", "\"schema_version\": 2", "schema_version 2");
+        rejects("guardian", "\"schema_version\": 1", "\"schema_version\": 2", "json_schema_unsupported|2");
         rejects("guardian", "\"schema_version\": 1,", "", "schema_version");
         rejects("guardian", "\"health\": 26, ", "", "stats.health");
         rejects("guardian", "\"health\": 26", "\"health\": \"26\"", "stats.health");
         rejects("guardian", "\"count\": 16", "\"count\": 1.5", "kit[1].count");
-        rejects("guardian", "\"count\": 16", "\"count\": 16, \"nbt\": 1", "champ inconnu : kit[1].nbt");
+        rejects("guardian", "\"count\": 16", "\"count\": 16, \"nbt\": 1", "json_field_unknown|kit[1].nbt");
         rejects("guardian", "\"schema_version\": 1,", "\"schema_version\": 1, \"icon\": \"x\",", "icon");
         rejects("guardian", "\"effect\": \"charge\"", "\"effect\": 4", "skills[0].effect");
         rejects("guardian", "\"stats\": {", "\"stats\": [], \"x\": {", "stats");
@@ -136,17 +136,17 @@ class ClassParserTest {
     void rejectsBadKits() {
         rejects("guardian", "arcadia_dungeon:guardian_hammer", "guardian_hammer", "guardian_hammer");
         rejects("guardian", "\"count\": 16", "\"count\": 0", "count");
-        rejects("guardian", "\"slot\": \"hotbar.8\"", "\"slot\": \"hotbar.0\"", "déjà occupé");
+        rejects("guardian", "\"slot\": \"hotbar.8\"", "\"slot\": \"hotbar.0\"", "class_item_slot_taken");
         String empty = TestData.classJson("guardian").replaceAll("(?s)\"kit\": \\[.*?\\],", "\"kit\": [],");
-        assertRejected("vide", () -> ClassParser.parse("arcadia_dungeon:guardian", empty));
+        assertRejected("class_kit_empty", () -> ClassParser.parse("arcadia_dungeon:guardian", empty));
     }
 
     @Test
     void rejectsBadSkills() {
         rejects("guardian", "\"effect\": \"charge\"", "\"effect\": \"dash\"", "dash");
         rejects("guardian", "\"effect\": \"sturdy\"", "\"effect\": \"stone\"", "stone");
-        rejects("guardian", "\"damage\": 6, ", "", "paramètre manquant : damage");
-        rejects("guardian", "\"damage\": 6", "\"damage\": 6, \"fire\": 1", "paramètre inconnu : fire");
+        rejects("guardian", "\"damage\": 6, ", "", "class_param_missing|damage");
+        rejects("guardian", "\"damage\": 6", "\"damage\": 6, \"fire\": 1", "class_param_unknown|fire");
         rejects("guardian", "\"damage\": 6", "\"damage\": -6", "damage");
         rejects("guardian", "\"damage\": 6", "\"damage\": true", "damage");
         rejects("guardian", "\"amplifier\": 0", "\"amplifier\": 0.5", "amplifier");
@@ -155,18 +155,18 @@ class ClassParserTest {
         rejects("engineer", "\"cooldown_reduction\": 0.2", "\"cooldown_reduction\": 1", "cooldown_reduction");
         rejects("guardian", "\"cost\": 30", "\"cost\": 101", "cost");
         rejects("guardian", "\"cooldown_seconds\": 8", "\"cooldown_seconds\": -1", "cooldown_seconds");
-        rejects("guardian", "\"effect\": \"ward\",", "\"effect\": \"charge\",", "en double");
+        rejects("guardian", "\"effect\": \"ward\",", "\"effect\": \"charge\",", "class_skill_duplicate");
     }
 
     @Test
     void requiresTwoSkills() {
         String json = TestData.classJson("mage").replaceAll(
                 "(?s),\\s*\\{\\s*\"effect\": \"healing_circle\".*?\\}\\s*\\}", "");
-        assertRejected("exactement 2 compétences", () -> ClassParser.parse("arcadia_dungeon:mage", json));
+        assertRejected("class_skill_count|2", () -> ClassParser.parse("arcadia_dungeon:mage", json));
     }
 
     @Test
     void rejectsABadIdentifier() {
-        assertRejected("identifiant de classe", () -> ClassParser.parse("Mage", TestData.classJson("mage")));
+        assertRejected("class_id_invalid", () -> ClassParser.parse("Mage", TestData.classJson("mage")));
     }
 }

@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.archive;
 
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -32,21 +33,21 @@ public record PackRemovals(Set<String> quests, Set<String> chestLoot) {
         try {
             root = JsonParser.parseString(text);
         } catch (JsonParseException e) {
-            throw new DataException("JSON illisible : " + e.getMessage());
+            throw new DataException(Problem.of("json_unreadable", e.getMessage()));
         }
         if (!root.isJsonObject()) {
-            throw new DataException("un objet est attendu à la racine");
+            throw new DataException(Problem.of("json_root_object"));
         }
         JsonObject o = root.getAsJsonObject();
         for (String key : o.keySet()) {
             if (!key.equals("schema_version") && !key.equals("quests") && !key.equals("chest_loot")) {
-                throw new DataException("champ inconnu : " + key);
+                throw new DataException(Problem.of("json_field_unknown", key));
             }
         }
         JsonElement schema = o.get("schema_version");
         if (schema == null || !schema.isJsonPrimitive() || schema.getAsJsonPrimitive().isString()
                 || schema.getAsInt() != SCHEMA_VERSION) {
-            throw new DataException("schema_version " + SCHEMA_VERSION + " attendu");
+            throw new DataException(Problem.of("json_schema_expected", SCHEMA_VERSION));
         }
         return new PackRemovals(ids(o, "quests"), ids(o, "chest_loot"));
     }
@@ -58,12 +59,12 @@ public record PackRemovals(Set<String> quests, Set<String> chestLoot) {
             return ids;
         }
         if (!list.isJsonArray() || list.getAsJsonArray().size() > MAX_IDS) {
-            throw new DataException(key + " : liste de " + MAX_IDS + " identifiants au plus attendue");
+            throw new DataException(key + " : " + Problem.of("removal_list_expected", MAX_IDS));
         }
         for (JsonElement element : list.getAsJsonArray()) {
             String id = element.isJsonPrimitive() ? element.getAsString() : "";
             if (!Identifiers.isNamespaced(id)) {
-                throw new DataException(key + " : identifiant invalide « " + id + " »");
+                throw new DataException(key + " : " + Problem.of("world_id_invalid_value", id));
             }
             ids.add(id);
         }

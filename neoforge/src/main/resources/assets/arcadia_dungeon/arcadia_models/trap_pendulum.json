@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "body", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "gearbox", "from": [-4, 0, 0], "size": [8, 7, 5], "uv": [0, 46]},
+      {"name": "gearbox_cap", "from": [-5, 7, -1], "size": [10, 1, 7], "uv": [44, 46]},
+      {"name": "ratchet", "from": [4, 2, 1], "size": [1, 4, 3], "uv": [38, 58]},
+      {"name": "gearbox_band", "from": [-4.5, 2, -0.5], "size": [9, 1, 6], "uv": [88, 46]},
+      {"name": "cage_base", "from": [-3, 8, -1], "size": [6, 1, 6], "uv": [0, 58]},
+      {"name": "cage_post_r", "from": [2, 9, -1], "size": [1, 5, 1], "uv": [104, 58]},
+      {"name": "cage_post_l", "from": [-3, 9, 4], "size": [1, 5, 1], "uv": [104, 58]},
+      {"name": "cage_post_f", "from": [-3, 9, -1], "size": [1, 5, 1], "uv": [104, 58]},
+      {"name": "cage_post_b", "from": [2, 9, 4], "size": [1, 5, 1], "uv": [104, 58]},
+      {"name": "cage_cap", "from": [-2, 14, 0], "size": [4, 1, 4], "uv": [108, 58]},
+      {"name": "cage_finial", "from": [-0.5, 15, 1.5], "size": [1, 1, 1], "uv": [72, 65]},
+      {"name": "lamp_socket", "from": [-5, 8, 3], "size": [2, 1, 2], "uv": [64, 65]},
+      {"name": "lamp_hat", "from": [-5.5, 11, 2.5], "size": [3, 1, 3], "uv": [36, 65]}
+    ]},
+    {"name": "box_cog", "parent": "body", "pivot": [-4, 4, 2.5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "box_cog_disc", "from": [-4, 2, 0.5], "size": [1, 4, 4], "uv": [78, 46]},
+      {"name": "box_cog_tx", "from": [-4, 3.5, -0.5], "size": [1, 1, 6], "uv": [24, 58]},
+      {"name": "box_cog_ty", "from": [-4, 1, 2], "size": [1, 6, 1], "uv": [46, 58]},
+      {"name": "box_cog_hub", "from": [-4.5, 3, 1.5], "size": [2, 2, 2], "uv": [48, 65]}
+    ]},
+    {"name": "box_cog_diag", "parent": "box_cog", "pivot": [-4, 4, 2.5], "rotation": [45, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "box_cog_dx", "from": [-4, 3.5, 0], "size": [1, 1, 5], "uv": [66, 58]},
+      {"name": "box_cog_dy", "from": [-4, 1.5, 2], "size": [1, 5, 1], "uv": [100, 58]},
+      {"name": "box_cog_disc2", "from": [-4, 2, 0.5], "size": [1, 4, 4], "inflate": -0.01, "uv": [78, 46]}
+    ]},
+    {"name": "core", "parent": "root", "pivot": [0, 11, 2], "rotation": [0, 45, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crystal", "from": [-1.5, 9.5, 0.5], "size": [3, 3, 3], "uv": [78, 58]},
+      {"name": "crystal_tip", "from": [-0.5, 12.5, 1.5], "size": [1, 1, 1], "uv": [76, 65]}
+    ]},
+    {"name": "lamp", "parent": "root", "pivot": [-4, 9, 4], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "lamp_bulb", "from": [-5, 9, 3], "size": [2, 2, 2], "uv": [56, 65]}
+    ]},
+    {"name": "beam", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "axle", "from": [-8, -1, -1], "size": [16, 2, 2], "uv": [0, 65]},
+      {"name": "hub_r", "from": [5, -3, -3], "size": [3, 6, 6], "uv": [26, 46]},
+      {"name": "hub_l", "from": [-8, -3, -3], "size": [3, 6, 6], "uv": [26, 46]}
+    ]},
+    {"name": "arm", "parent": "beam", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "rod", "from": [-1, -44, -1], "size": [2, 44, 2], "uv": [0, 0]},
+      {"name": "rod_collar", "from": [-2, -26, -2], "size": [4, 2, 4], "uv": [50, 58]},
+      {"name": "blade_core", "from": [-1, -50, -9], "size": [2, 6, 18], "uv": [8, 0]},
+      {"name": "blade_tip_n", "from": [-1, -48, -12], "size": [2, 3, 3], "uv": [90, 58]},
+      {"name": "blade_tip_s", "from": [-1, -48, 9], "size": [2, 3, 3], "uv": [90, 58]},
+      {"name": "blade_spine", "from": [-2, -45, -6], "size": [4, 2, 12], "uv": [84, 0]}
+    ]},
+    {"name": "edge_glow", "parent": "arm", "pivot": [0, -50, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "edge", "from": [-1, -51, -8], "size": [2, 1, 16], "uv": [48, 0]}
+    ]}
+  ]
+}

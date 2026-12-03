@@ -42,7 +42,7 @@ import java.util.List;
  * {@code dungeon_enemy/<entité>.json}, sinon celles de la classe. Ne frappe que les joueurs que le combat lui permet de
  * viser (ceux de sa partie). Aucune classe client n'est référencée ici.
  */
-public abstract class EnemyEntity extends Monster {
+public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon.model.ClipHost {
 
     private static final EntityDataAccessor<Byte> MOVE =
             SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.BYTE);
@@ -52,6 +52,12 @@ public abstract class EnemyEntity extends Monster {
             SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE_LENGTH =
             SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.INT);
+
+    /** Modèle de l'Atelier qui l'habille (vide : celui de son type) et état de clip forcé (mannequin). */
+    private static final EntityDataAccessor<String> MODEL =
+            SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> CLIP =
+            SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.STRING);
 
     /** Écart minimal entre deux attaques, en ticks. */
     private static final int GAP = 8;
@@ -98,6 +104,115 @@ public abstract class EnemyEntity extends Monster {
         builder.define(MOVE_START, 0L);
         builder.define(MOVE_WINDUP, 1);
         builder.define(MOVE_LENGTH, 1);
+        builder.define(MODEL, "");
+        builder.define(CLIP, "");
+        builder.define(BOX_W, 0F);
+        builder.define(BOX_H, 0F);
+    }
+
+    private static final EntityDataAccessor<Float> BOX_W = SynchedEntityData.defineId(EnemyEntity.class,
+            EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> BOX_H = SynchedEntityData.defineId(EnemyEntity.class,
+            EntityDataSerializers.FLOAT);
+
+    /** Boîte de collision réglée (blocs) ; 0 : celle du type. Synchronisée : client et serveur ont la même. */
+    public float boxWidth() {
+        return this.entityData.get(BOX_W);
+    }
+
+    public float boxHeight() {
+        return this.entityData.get(BOX_H);
+    }
+
+    /** Corps réglé avec un modèle personnalisé : échelle (attribut du jeu) et boîte de collision. */
+    public void shape(com.arcadia.dungeon.core.model.BodyShape body) {
+        this.entityData.set(BOX_W, (float) body.width());
+        this.entityData.set(BOX_H, (float) body.height());
+        net.minecraft.world.entity.ai.attributes.AttributeInstance scale =
+                getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (scale != null && scale.getBaseValue() != body.scale()) {
+            scale.setBaseValue(body.scale());
+        }
+        refreshDimensions();
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        net.minecraft.world.entity.EntityDimensions own = super.getDefaultDimensions(pose);
+        float w = boxWidth(), h = boxHeight();
+        if (w <= 0 && h <= 0) {
+            return own;
+        }
+        float width = w > 0 ? w : own.width(), height = h > 0 ? h : own.height();
+        return net.minecraft.world.entity.EntityDimensions.scalable(width, height)
+                .withEyeHeight(own.eyeHeight() * height / own.height());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BOX_W.equals(key) || BOX_H.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
+
+    /** Modèle de l'Atelier qui l'habille ; vide : le modèle de son type. Lu par le rendu du client. */
+    public String modelId() {
+        return this.entityData.get(MODEL);
+    }
+
+    /** Habille l'ennemi d'un autre modèle (vide : celui de son type) ; le client retombe sur l'origine s'il manque. */
+    public void dress(String model) {
+        this.entityData.set(MODEL, model == null ? "" : model);
+    }
+
+    /** État de clip joué en boucle à la place de ses animations (mannequin de l'Atelier) ; vide : aucun. */
+    @Override
+    public String clipState() {
+        return this.entityData.get(CLIP);
+    }
+
+    @Override
+    public void playState(String state) {
+        this.entityData.set(CLIP, state == null ? "" : state);
+    }
+
+    /** Mannequin de l'Atelier : jamais sauvegardé, ignoré par les systèmes de partie. Champ transitoire. */
+    private boolean dummy;
+
+    public void dummy(boolean value) {
+        this.dummy = value;
+    }
+
+    public boolean isDummy() {
+        return this.dummy;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !this.dummy && super.shouldBeSaved();
+    }
+
+    private static final String MODEL_TAG = "arcadia_model";
+
+    /** Le modèle qui l'habille est gardé avec l'ennemi : rechargé, il le porte encore. */
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        String model = modelId();
+        if (!model.isEmpty()) {
+            tag.putString(MODEL_TAG, model);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        String model = tag.getString(MODEL_TAG);
+        if (com.arcadia.dungeon.core.model.ModelLimits.usable(model)) {
+            dress(model);
+        }
     }
 
     @Override
@@ -134,6 +249,13 @@ public abstract class EnemyEntity extends Monster {
         base(Attributes.FOLLOW_RANGE, d.followRange());
         setHealth(getMaxHealth());
         this.xpReward = d.xp();
+        if (modelId().isEmpty()) {
+            dress(d.model());
+        }
+        // Échelle et boîte du réglage : seulement s'il porte le modèle personnalisé pour lequel elles sont faites.
+        if (!d.body().isDefault() && modelId().equals(d.model())) {
+            shape(d.body());
+        }
         return result;
     }
 
@@ -313,6 +435,15 @@ public abstract class EnemyEntity extends Monster {
         }
     }
 
+    /** Un mannequin de l'Atelier ne se blesse pas, même frappé par un joueur en créatif. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (this.dummy && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
     @Override
     public void die(DamageSource source) {
         stopAttack();
@@ -433,12 +564,54 @@ public abstract class EnemyEntity extends Monster {
     protected void tickDeath() {
         ++this.deathTime;
         if (this.deathTime >= deathTicks() && !level().isClientSide() && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+            if (poofOnRemoval()) {
+                level().broadcastEntityEvent(this, (byte) 60);
+            }
             remove(RemovalReason.KILLED);
         }
     }
 
+    /** Nuage vanilla au retrait du corps ; faux pour une mort qui joue déjà ses propres effets. */
+    protected boolean poofOnRemoval() {
+        return true;
+    }
+
     // ---------------------------------------------------------------- client (lecture des données d'entité)
+
+    /** Nombre d'attaques de cet ennemi (aperçu de l'Atelier). */
+    public final int moveCount() {
+        return this.names.length;
+    }
+
+    /**
+     * Aperçu de l'Atelier : pose un geste sur une entité du client qui n'est pas dans le monde (durées de la
+     * définition, 20 et 40 ticks à défaut). Sans effet côté serveur.
+     */
+    public final void previewMove(int slot) {
+        previewMove(slot, 0);
+    }
+
+    /** Aperçu de l'Atelier : le même geste, déjà vieux de {@code age} ticks (cuisson d'une animation en clés). */
+    public final void previewMove(int slot, int age) {
+        if (!level().isClientSide || slot < 0 || slot > this.names.length) {
+            return;
+        }
+        int windup = 20;
+        int length = 40;
+        if (slot > 0) {
+            try {
+                EnemyAttack a = attack(slot);
+                windup = a.windupTicks();
+                length = Math.max(1, a.totalTicks());
+            } catch (RuntimeException ignored) {
+                // Définition absente chez le client : durées par défaut.
+            }
+        }
+        this.entityData.set(MOVE_START, level().getGameTime() - Math.max(0, age));
+        this.entityData.set(MOVE_WINDUP, windup);
+        this.entityData.set(MOVE_LENGTH, length);
+        this.entityData.set(MOVE, (byte) slot);
+    }
 
     /** Attaque en cours (1, 2…), 0 : aucune. */
     public final int move() {

@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.json;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -40,16 +41,15 @@ public final class JsonFields {
         try {
             root = JsonParser.parseString(text);
         } catch (JsonParseException e) {
-            throw new DataException("JSON illisible : " + e.getMessage());
+            throw new DataException(Problem.of("json_unreadable", e.getMessage()));
         }
         if (!root.isJsonObject()) {
-            throw new DataException("JSON illisible : un objet est attendu à la racine");
+            throw new DataException(Problem.of("json_unreadable_root"));
         }
         JsonFields fields = new JsonFields(root.getAsJsonObject(), "");
         int schema = fields.integer("schema_version");
         if (schema != schemaVersion) {
-            throw new DataException("schema_version " + schema + " non pris en charge (attendu "
-                    + schemaVersion + ")");
+            throw new DataException(Problem.of("json_schema_unsupported", schema, schemaVersion));
         }
         T result = reader.apply(fields);
         fields.close();
@@ -70,7 +70,7 @@ public final class JsonFields {
         if (required(name) instanceof JsonPrimitive primitive && primitive.isBoolean()) {
             return primitive.getAsBoolean();
         }
-        throw error(name, "true ou false attendu");
+        throw error(name, Problem.of("json_bool_expected"));
     }
 
     public int integer(String name) {
@@ -78,14 +78,14 @@ public final class JsonFields {
         try {
             return value.intValueExact();
         } catch (ArithmeticException e) {
-            throw error(name, "un entier est attendu, reçu " + value);
+            throw error(name, Problem.of("json_integer_expected", value));
         }
     }
 
     public double number(String name) {
         double value = decimal(name).doubleValue();
         if (!Double.isFinite(value)) {
-            throw error(name, "nombre hors limites");
+            throw error(name, Problem.of("json_number_range"));
         }
         return value;
     }
@@ -136,16 +136,16 @@ public final class JsonFields {
             try {
                 return new BigDecimal(primitive.getAsString());
             } catch (NumberFormatException e) {
-                throw error(name, "nombre illisible");
+                throw error(name, Problem.of("json_number_unreadable"));
             }
         }
-        throw error(name, "un nombre est attendu");
+        throw error(name, Problem.of("json_number_expected"));
     }
 
     private JsonArray array(String name) {
         JsonElement element = required(name);
         if (!element.isJsonArray()) {
-            throw error(name, "un tableau est attendu");
+            throw error(name, Problem.of("json_array_expected"));
         }
         return element.getAsJsonArray();
     }
@@ -153,7 +153,7 @@ public final class JsonFields {
     private JsonElement required(String name) {
         JsonElement element = json.get(name);
         if (element == null || element.isJsonNull()) {
-            throw new DataException("champ obligatoire manquant : " + path + name);
+            throw new DataException(Problem.of("json_field_missing", path + name));
         }
         read.add(name);
         return element;
@@ -162,7 +162,7 @@ public final class JsonFields {
     private void close() {
         for (String key : json.keySet()) {
             if (!read.contains(key)) {
-                throw new DataException("champ inconnu : " + path + key);
+                throw new DataException(Problem.of("json_field_unknown", path + key));
             }
         }
     }
@@ -171,12 +171,12 @@ public final class JsonFields {
         if (element instanceof JsonPrimitive primitive && primitive.isString()) {
             return primitive.getAsString();
         }
-        throw new DataException(where + " : un texte est attendu");
+        throw new DataException(where + " : " + Problem.of("json_text_expected"));
     }
 
     private static <T> T nested(JsonElement element, String where, Function<JsonFields, T> reader) {
         if (!element.isJsonObject()) {
-            throw new DataException(where + " : un objet est attendu");
+            throw new DataException(where + " : " + Problem.of("json_object_expected"));
         }
         JsonFields fields = new JsonFields(element.getAsJsonObject(), where + ".");
         T result = reader.apply(fields);

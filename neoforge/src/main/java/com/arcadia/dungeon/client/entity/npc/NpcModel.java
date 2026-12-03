@@ -45,7 +45,11 @@ final class NpcModel extends EntityModel<SanctuaryNpc> {
     /** Éclat des os lumineux (0 à 1), calculé par la pose. */
     float glowLevel = 1;
 
-    NpcModel(ModelPart root, String[] names, boolean[] glow, ModelPart[] parts, NpcRole role) {
+    /** Clips en données du modèle porté (états {@code idle}, {@code walk}, {@code talk}). */
+    private final com.arcadia.dungeon.client.anim.ClipLibrary.Binding clips;
+
+    NpcModel(String id, ModelPart root, String[] names, boolean[] glow, ModelPart[] parts, NpcRole role) {
+        this.clips = com.arcadia.dungeon.client.anim.ClipLibrary.bind(id, names);
         this.root = root;
         this.parts = parts;
         this.glow = glow;
@@ -88,6 +92,26 @@ final class NpcModel extends EntityModel<SanctuaryNpc> {
             parts[i].xScale = parts[i].yScale = parts[i].zScale = 1F;
         }
         float partial = age - npc.tickCount;
+        // État de l'image : parler (salut déclenché par le serveur), marcher, sinon repos ; clip en données s'il
+        // existe, par-dessus l'animation codée ou à sa place.
+        float greetAge = npc.greetAge(partial);
+        boolean talking = greetAge < GREET;
+        boolean walking = !talking && amount > 0.05F;
+        com.arcadia.dungeon.core.anim.CompiledClip clip = clips.choose(npc.clipState(),
+                talking ? "talk" : walking ? "walk" : "idle",
+                talking ? greetAge : walking ? swing * 1.5F : age, age);
+        if (!clips.hosted && (clip == null || !clip.replace)) {
+            coded(npc, age, partial, headYaw, headPitch);
+        } else {
+            glowLevel = 1;
+        }
+        if (clip != null) {
+            clips.run(clip, parts, rest, npc);
+        }
+    }
+
+    /** Animation codée du rôle : respiration, regard, salut. */
+    private void coded(SanctuaryNpc npc, float age, float partial, float headYaw, float headPitch) {
         float breath = Mth.sin(age * 0.08F);
         move(body, 0, breath * 0.25F, 0);
         rot(body, breath * 0.012F, 0, 0);

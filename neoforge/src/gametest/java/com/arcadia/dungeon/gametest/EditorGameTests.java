@@ -213,7 +213,7 @@ public final class EditorGameTests {
                 o.offset(11, 6, 7), null, false), EditorAnswer.UPDATED, "levier posé");
         Marker lever = marker(session, "side_lever");
         helper.assertTrue(lever != null && lever.min().x() == 11 && lever.facing() != null, "levier en blocs locaux : " + lever);
-        helper.assertTrue(bench.editor.problems(session).stream().anyMatch(p -> p.contains("side_lever") && p.contains("sans lien")),
+        helper.assertTrue(bench.editor.problems(session).stream().anyMatch(p -> p.contains("side_lever") && p.contains("marker_needs_link")),
                 "un levier sans lien est signalé : " + bench.editor.problems(session));
 
         bench.expect(bench.editor.link(op, "vault_chest", "side_lever"), EditorAnswer.LINK_REFUSED, "coffre vers levier");
@@ -236,7 +236,7 @@ public final class EditorGameTests {
         EditorService.Result badParam = bench.editor.placeMarker(op,
                 bench.marker("spikes", "spike_trap", null, "{\"damage\": 99}"), o.offset(3, 5, 3), o.offset(5, 5, 4), false);
         bench.expect(badParam, EditorAnswer.INVALID_MARKER, "dégâts hors limites");
-        helper.assertTrue(badParam.detail().contains("damage") && badParam.detail().contains("hors limites"),
+        helper.assertTrue(badParam.detail().contains("damage") && badParam.detail().contains("marker_param_bounds"),
                 "raison donnée : " + badParam.detail());
         bench.expect(bench.editor.placeMarker(op, bench.marker("far", "mob_spawn", null, null),
                 o.offset(20, 5, 2), null, false), EditorAnswer.OUTSIDE, "hors de la pièce");
@@ -257,7 +257,7 @@ public final class EditorGameTests {
         helper.assertTrue(marker(session, "vault_door") == null, "porte retirée");
         helper.assertTrue(marker(session, "vault_lever").links().isEmpty() && marker(session, "side_lever").links().isEmpty(),
                 "liens vers la porte retirés");
-        helper.assertTrue(bench.editor.problems(session).stream().filter(p -> p.contains("sans lien")).count() == 2,
+        helper.assertTrue(bench.editor.problems(session).stream().filter(p -> p.contains("marker_needs_link")).count() == 2,
                 "les deux leviers sont signalés : " + bench.editor.problems(session));
         bench.expect(bench.editor.remove(op, "ghost", null), EditorAnswer.UNKNOWN_MARKER, "marqueur inconnu");
 
@@ -288,7 +288,7 @@ public final class EditorGameTests {
         bench.level.setBlock(door, Blocks.STONE.defaultBlockState(), 2);
         EditorService.Result blocked = bench.editor.save(op, false);
         bench.expect(blocked, EditorAnswer.SAVE_REFUSED, "porte bouchée");
-        helper.assertTrue(blocked.detail().contains("porte north"), "raison : " + blocked.detail());
+        helper.assertTrue(blocked.detail().contains("editor_door_blocked|north"), "raison : " + blocked.detail());
         bench.level.setBlock(door, Blocks.AIR.defaultBlockState(), 2);
 
         bench.editor.placeMarker(op, bench.marker("lonely", "lever", null, null), o.offset(11, 6, 7), null, false);

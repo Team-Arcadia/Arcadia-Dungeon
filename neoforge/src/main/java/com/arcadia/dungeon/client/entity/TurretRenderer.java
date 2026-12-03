@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.entity.ModEntities;
 import com.arcadia.dungeon.entity.TurretEntity;
@@ -23,17 +24,28 @@ import org.joml.Quaternionf;
 public final class TurretRenderer extends EntityRenderer<TurretEntity> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ArcadiaDungeon.id("turret"), "main");
-    private static final ResourceLocation TEXTURE = ArcadiaDungeon.id("textures/entity/turret.png");
-    private static final RenderType BODY = RenderType.entityCutoutNoCull(TEXTURE);
-    private static final RenderType GLOW = RenderType.eyes(TEXTURE);
+    private static final String ID = "engineer_turret";
+    private ResourceLocation texture;
+    private RenderType bodyType;
+    private RenderType glowType;
+    /** Compteur du modèle vu à la dernière cuisson (-1 : jamais cuit). */
+    private int seen = -1;
 
-    private final TurretModel model;
+    private TurretModel model;
     private final Quaternionf facing = new Quaternionf();
 
     private TurretRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.model = new TurretModel(context.bakeLayer(LAYER));
+        this.seen = ModelLibrary.generation(ID);
+        bake();
         this.shadowRadius = 0.45F;
+    }
+
+    private void bake() {
+        this.model = new TurretModel(ModelLibrary.bake(ID));
+        this.texture = ModelLibrary.texture(ID);
+        this.bodyType = RenderType.entityCutoutNoCull(this.texture);
+        this.glowType = RenderType.eyes(this.texture);
     }
 
     public static void register(IEventBus modBus) {
@@ -46,16 +58,22 @@ public final class TurretRenderer extends EntityRenderer<TurretEntity> {
     @Override
     public void render(TurretEntity turret, float entityYaw, float partial, PoseStack pose, MultiBufferSource buffers,
                        int light) {
+        int now = ModelLibrary.generation(ID);
+        if (now != this.seen) {
+            // Modèle publié, retiré ou en aperçu depuis la dernière image : ce rendu seul recuit le sien.
+            this.seen = now;
+            bake();
+        }
         float body = turret.getYRot();
         this.model.pose(turret, partial, body);
         pose.pushPose();
         pose.mulPose(this.facing.rotationY((180F - body) * Mth.DEG_TO_RAD));
         pose.scale(-1F, -1F, 1F);
         pose.translate(0F, -1.501F, 0F);
-        this.model.render(pose, buffers.getBuffer(BODY), light, false, 0xFFFFFFFF);
+        this.model.render(pose, buffers.getBuffer(this.bodyType), light, false, 0xFFFFFFFF);
         int g = Math.round(this.model.glow * 255);
         if (g > 0) {
-            this.model.render(pose, buffers.getBuffer(GLOW), LightTexture.FULL_BRIGHT, true,
+            this.model.render(pose, buffers.getBuffer(this.glowType), LightTexture.FULL_BRIGHT, true,
                     0xFF000000 | g << 16 | g << 8 | g);
         }
         pose.popPose();
@@ -64,6 +82,6 @@ public final class TurretRenderer extends EntityRenderer<TurretEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(TurretEntity turret) {
-        return TEXTURE;
+        return this.texture;
     }
 }

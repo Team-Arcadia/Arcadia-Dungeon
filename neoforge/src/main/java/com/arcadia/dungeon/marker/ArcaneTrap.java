@@ -338,7 +338,9 @@ public final class ArcaneTrap extends Mechanism {
                 geometry.coreX + r, geometry.coreY + 6, geometry.coreZ + r);
         enemies.clear();
         context.level().getEntities(EntityTypeTest.forClass(Mob.class), box,
-                mob -> mob instanceof Enemy && mob.isAlive(), enemies, 1);
+                mob -> mob instanceof Enemy && mob.isAlive()
+                        && !(mob instanceof com.arcadia.dungeon.entity.enemy.EnemyEntity enemy && enemy.isDummy()),
+                enemies, 1);
         boolean any = !enemies.isEmpty();
         enemies.clear();
         if (any) {

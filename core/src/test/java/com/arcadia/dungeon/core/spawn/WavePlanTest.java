@@ -57,15 +57,15 @@ class WavePlanTest {
 
     @Test
     void entriesAreBounded() {
-        assertReason("entier de 1 à 20", "{ \"entity\": \"minecraft:zombie\", \"count\": 21 }");
-        assertReason("entier de 1 à 5", "{ \"entity\": \"minecraft:zombie\", \"level\": 6 }");
-        assertReason("identifiant complet", "{ \"entity\": \"zombie\" }");
-        assertReason("champ inconnu", "{ \"entity\": \"minecraft:zombie\", \"hp\": 3 }");
+        assertReason("marker_param_entry_number|count|minecraft:zombie|20", "{ \"entity\": \"minecraft:zombie\", \"count\": 21 }");
+        assertReason("marker_param_entry_number|level|minecraft:zombie|5", "{ \"entity\": \"minecraft:zombie\", \"level\": 6 }");
+        assertReason("marker_param_entity_id", "{ \"entity\": \"zombie\" }");
+        assertReason("marker_param_entry_field|hp", "{ \"entity\": \"minecraft:zombie\", \"hp\": 3 }");
         StringBuilder nine = new StringBuilder();
         for (int i = 0; i < 9; i++) {
             nine.append(i == 0 ? "" : ",").append("{ \"entity\": \"minecraft:zombie\" }");
         }
-        assertReason("au plus 8 entrées", nine.toString());
+        assertReason("marker_param_entries_max|8", nine.toString());
     }
 
     @Test
@@ -106,26 +106,26 @@ class WavePlanTest {
 
     @Test
     void validatorExplainsWaveProblems() {
-        assertProblem("aucune trigger_zone ne le déclenche",
+        assertProblem("marker_wave_no_zone",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8] }]");
-        assertProblem("aucun levier ne le déclenche",
+        assertProblem("marker_wave_no_lever",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8], \"params\": { \"trigger\": \"lever\" } }]");
-        assertProblem("interval_seconds ne sert qu'avec mode: continuous",
+        assertProblem("marker_wave_param_needs|interval_seconds|mode: continuous",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8],"
                         + " \"params\": { \"trigger\": \"room\", \"interval_seconds\": 2 } }]");
-        assertProblem("waves ne sert qu'avec mode: waves",
+        assertProblem("marker_wave_param_needs|waves|mode: waves",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8],"
                         + " \"params\": { \"trigger\": \"room\", \"waves\": 2 } }]");
-        assertProblem("group ne sert pas avec entries",
+        assertProblem("marker_wave_unused_entries|group",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8], \"params\": { \"trigger\": \"room\","
                         + " \"group\": \"minecraft:zombie\", \"entries\": [{ \"entity\": \"minecraft:husk\" }] } }]");
-        assertProblem("rien ne lance la vague suivante",
+        assertProblem("marker_wave_never_next",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8], \"params\": { \"trigger\": \"room\","
                         + " \"mode\": \"waves\", \"next_at_percent\": 0 } }]");
-        assertProblem("radius ne sert que sur un point",
+        assertProblem("marker_wave_radius",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"box\": { \"min\": [1, 5, 1], \"max\": [3, 5, 3] },"
                         + " \"params\": { \"trigger\": \"room\", \"radius\": 4 } }]");
-        assertProblem("au plus 40",
+        assertProblem("marker_wave_too_big|41|40",
                 "[{ \"id\": \"w\", \"type\": \"wave_trigger\", \"pos\": [8, 5, 8], \"params\": { \"trigger\": \"room\","
                         + " \"entries\": [{ \"entity\": \"minecraft:zombie\", \"count\": 20 },"
                         + " { \"entity\": \"minecraft:husk\", \"count\": 20 }, { \"entity\": \"minecraft:stray\", \"count\": 1 }] } }]");

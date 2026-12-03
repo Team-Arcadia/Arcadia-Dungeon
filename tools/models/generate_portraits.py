@@ -1,5 +1,5 @@
 """Génère les portraits des dialogues (bustes en pixel art, 64 x 64) : maître des donjons, maître des classes, marchand,
-Gardien des rouages.
+Gardien des rouages, champion et capitaine des Cimes.
 
   textures neoforge/src/main/resources/assets/arcadia_dungeon/textures/gui/portrait/<id>.png
 
@@ -502,11 +502,121 @@ def regent(expr, frame):
     return c
 
 
+STONE = (0x4A, 0x4E, 0x5C)
+STONE_DARK = (0x2C, 0x2E, 0x3A)
+STONE_PALE = (0x8A, 0x86, 0x80)
+OCHRE = (0xB8, 0x86, 0x2E)
+AMBER = (0xFF, 0xB0, 0x4A)
+CRIMSON = (0x7A, 0x1E, 0x24)
+
+
+def peaks_knight(expr, frame, champion):
+    """Chevaliers de pierre des Cimes (couleurs de generate_peaks_models.py) : heaume de roche cerclé d'ocre, fente
+    du regard et filons d'ambre. Champion : couronne de monolithes, épaulières massives, cœur d'ambre au plastron.
+    Capitaine : cimier rouge, hampe de bannière derrière l'épaule."""
+    c = Canvas()
+    glow = (0xFF, 0x7A, 0x2E) if expr == "angry" else AMBER
+    hot = (0xFF, 0xEC, 0xC0)
+    dark = (0x14, 0x10, 0x12)
+    # Champion : roche plus sombre, comme son modèle (charbon veiné d'ambre), pas la pierre grise du capitaine.
+    stone = ramp(mix(STONE, STONE_DARK, 0.55) if champion else STONE, 0.8)
+    if not champion:
+        # hampe et bannière derrière l'épaule
+        c.paint(rect(49, 2, 52, 50), ramp(OCHRE, 0.7))
+        c.paint(poly([(52, 5), (62, 5), (62, 26), (57, 22), (52, 26)]), ramp(OCHRE))
+        c.paint(poly([(55, 9), (59, 9), (59, 17), (57, 15), (55, 17)]), ramp(CRIMSON))
+        c.stamp(49, 0, ["kHk", "kGk"], {"k": INK, "G": glow, "H": hot})
+    c.paint(ellipse(32, 66, 27, 17), ramp(STONE_DARK))  # buste
+    c.paint(poly([(23, 64), (25, 50), (39, 50), (41, 64)]), ramp(CRIMSON if not champion else STONE, 0.8))
+    shoulder = 14 if champion else 11
+    for px in (9, 55):  # épaulières : blocs de roche cerclés d'ocre
+        c.paint(superellipse(px, 55, shoulder, 8, 3.4), stone)
+        c.paint(rect(px - shoulder + 1, 58, px + shoulder - 1, 60), ramp(OCHRE), soft=0)
+        if champion:
+            c.paint(poly([(px - 4, 48), (px - 1, 39), (px + 3, 48)]), ramp(STONE_PALE, 0.7))
+            c.paint(poly([(px + 2, 48), (px + 5, 43), (px + 7, 48)]), ramp(STONE_PALE, 0.7))
+    c.paint(rect(26, 40, 39, 51), ramp(STONE_DARK))  # gorgerin
+    c.paint(rect(24, 47, 41, 50), ramp(OCHRE), soft=0)
+    if champion:
+        # cœur d'ambre du plastron
+        beat = hot if frame == "talk" else glow
+        c.stamp(29, 55, ["..kkk..", ".kgGgk.", "kgGHGgk", ".kgGgk.", "..kkk.."],
+                {"k": INK, "g": glow, "G": beat, "H": hot})
+        for x, y in ((27, 58), (26, 59), (38, 58), (39, 59), (32, 61), (32, 62)):
+            c.set(x, y, mix(dark, glow, 0.7))
+        for i, x in enumerate((19, 25, 32, 39, 45)):  # couronne de monolithes
+            h = 12 if i == 2 else 9 if i in (1, 3) else 6
+            lean = (i - 2) * 1.2
+            c.paint(poly([(x - 2.5, 14), (x - 1.5 + lean, 14 - h), (x + 1.5 + lean, 14 - h + 1), (x + 2.5, 14)]),
+                    ramp(STONE if i % 2 == 0 else STONE_DARK, 0.8))
+            c.set(round(x + lean * 0.5), 14 - h // 2, mix(STONE, glow, 0.8))
+            c.set(round(x + lean), 15 - h, mix(STONE_PALE, glow, 0.5))
+    else:
+        c.paint(poly([(29, 13), (30, 3), (35, 2), (37, 13)]), ramp(CRIMSON))  # cimier
+        c.paint(rect(30, 10, 36, 13), ramp(OCHRE), soft=0)
+    c.paint(superellipse(32, 27, 13.5, 14.5, 3.4), stone)  # heaume
+    c.paint(rect(18, 13, 46, 16), ramp(OCHRE), soft=0)  # cercle d'ocre
+    if champion:
+        # pas de nasal plein (le modèle n'en a pas) : arête de roche et filon d'ambre au front
+        c.paint(rect(31, 16, 33, 24), ramp(STONE, 0.6), soft=0)
+        for y in range(17, 23):
+            c.set(32, y, mix(STONE_DARK, glow, 0.6))
+    else:
+        c.paint(rect(30, 16, 34, 40), ramp(OCHRE, 0.8), soft=0)  # nasal
+    for x, y in ((21, 19), (43, 20), (22, 34), (42, 33), (25, 38), (39, 38)):  # éclats de roche
+        c.set(x, y, stone[4])
+        c.set(x + 1, y + 1, stone[1])
+    # fente du regard
+    lit = frame != "blink"
+    for x in range(22, 43):
+        for y in (25, 26, 27):
+            if champion or not 30 <= x < 34:
+                c.set(x, y, dark)
+    if lit:
+        pat = {"neutral": [".ggg.", "gGHGg", ".ggg."], "happy": [".gGg.", "gG.Gg", "....."],
+               "serious": [".....", "GHHHG", "....."], "angry": ["GG...", "gHHG.", "..ggG"]}[expr]
+        pal = {"g": glow, "G": mix(glow, hot, 0.5), "H": hot}
+        c.stamp(24, 25, pat, pal)
+        c.stamp(35, 25, pat, pal, mirror=True)
+        for x in range(22, 43):
+            c.blend(x, 24, glow, 0.22)
+            c.blend(x, 28, glow, 0.18)
+    else:
+        c.set(26, 26, mix(dark, glow, 0.3))
+        c.set(37, 26, mix(dark, glow, 0.3))
+    # filons d'ambre dans la roche du heaume
+    vein = 0.85 if expr == "angry" else 0.55
+    for x, y in ((20, 22), (21, 23), (21, 24), (44, 30), (43, 31), (43, 32), (42, 33), (24, 17), (25, 18)):
+        c.set(x, y, mix(STONE_DARK, glow, vein))
+    # bouche : fentes de souffle sous le nasal, qui s'éclairent à la parole
+    talk = frame == "talk"
+    top = 32 if expr != "angry" else 31
+    for x in list(range(24, 30, 2)) + list(range(35, 41, 2)):
+        for y in range(top, 37 if talk else 36):
+            c.set(x, y, mix(dark, glow, 0.8 if talk else 0.25 if expr == "angry" else 0.05))
+    if expr == "angry":
+        for x in range(22, 28):
+            c.set(x, 21 + (x - 22) // 3, INK)
+        for x in range(37, 43):
+            c.set(x, 21 + (42 - x) // 3, INK)
+    return c
+
+
+def champion(expr, frame):
+    return peaks_knight(expr, frame, True)
+
+
+def captain(expr, frame):
+    return peaks_knight(expr, frame, False)
+
+
 CHARACTERS = {
     "dungeon_master": dungeon_master,
     "class_master": class_master,
     "merchant": merchant,
     "regent": regent,
+    "champion": champion,
+    "captain": captain,
 }
 
 

@@ -3,6 +3,7 @@ package com.arcadia.dungeon.core.gear;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.json.JsonFields;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -36,7 +37,7 @@ public final class ChestTableJson {
 
     public static ChestTable parse(String id, String json) {
         if (json.length() > MAX_JSON) {
-            throw new DataException("table trop longue (" + json.length() + " caractères, " + MAX_JSON + " au plus)");
+            throw new DataException(Problem.of("chest_table_too_long", json.length(), MAX_JSON));
         }
         return JsonFields.document(json, SCHEMA_VERSION, root -> table(id, root));
     }
@@ -48,7 +49,7 @@ public final class ChestTableJson {
                 : new ChestTable.Range(0, 0);
         int bonus = o.has("item_level_bonus") ? o.integer("item_level_bonus") : 0;
         if (bonus < 0 || bonus > GearPiece.MAX_ITEM_LEVEL) {
-            throw o.error("item_level_bonus", "attendu entre 0 et " + GearPiece.MAX_ITEM_LEVEL + ", reçu " + bonus);
+            throw o.error("item_level_bonus", Problem.of("gear_value_between", 0, GearPiece.MAX_ITEM_LEVEL, bonus));
         }
         Map<Rarity, Double> rarity = o.has("rarity") ? rarity(o) : ChestTable.DEFAULT_RARITY;
         List<ChestTable.Range> coins = new ArrayList<>(ChestTable.DEFAULT_COINS);
@@ -69,7 +70,7 @@ public final class ChestTableJson {
                     if (x.has(style.id())) {
                         int value = x.integer(style.id());
                         if (value < 0 || value > ChestTable.MAX_XP) {
-                            throw x.error(style.id(), "attendu entre 0 et " + ChestTable.MAX_XP + ", reçu " + value);
+                            throw x.error(style.id(), Problem.of("gear_value_between", 0, ChestTable.MAX_XP, value));
                         }
                         xp.set(style.ordinal(), value);
                     }
@@ -79,10 +80,10 @@ public final class ChestTableJson {
         }
         List<ChestTable.Entry> entries = o.has("entries") ? o.objects("entries", ChestTableJson::entry) : List.of();
         if (entries.size() > ChestTable.MAX_ENTRIES) {
-            throw o.error("entries", ChestTable.MAX_ENTRIES + " entrées au plus, reçu " + entries.size());
+            throw o.error("entries", Problem.of("chest_entries_max", ChestTable.MAX_ENTRIES, entries.size()));
         }
         if (rolls.max() > 0 && entries.isEmpty()) {
-            throw o.error("rolls", "des tirages sans entrée");
+            throw o.error("rolls", Problem.of("chest_rolls_without_entry"));
         }
         return new ChestTable(id, dungeonGear, markerItems, rolls.min(), rolls.max(), bonus, rarity, coins, xp,
                 entries);
@@ -94,17 +95,17 @@ public final class ChestTableJson {
         for (Map.Entry<String, Double> entry : o.numbers("rarity").entrySet()) {
             Rarity rarity = Rarity.byId(entry.getKey());
             if (rarity == null) {
-                throw o.error("rarity", "rareté inconnue « " + entry.getKey() + " »");
+                throw o.error("rarity", Problem.of("gear_rarity_unknown", entry.getKey()));
             }
             if (entry.getValue() < 0 || entry.getValue() > ChestTable.MAX_WEIGHT) {
-                throw o.error("rarity", "poids attendu entre 0 et " + ChestTable.MAX_WEIGHT + " pour « "
-                        + entry.getKey() + " »");
+                throw o.error("rarity", Problem.of("chest_rarity_weight", ChestTable.MAX_WEIGHT,
+                        entry.getKey()));
             }
             weights.put(rarity, entry.getValue());
             total += entry.getValue();
         }
         if (total <= 0) {
-            throw o.error("rarity", "au moins un poids positif");
+            throw o.error("rarity", Problem.of("gear_weight_required"));
         }
         return weights;
     }
@@ -113,8 +114,7 @@ public final class ChestTableJson {
         int min = r.integer("min");
         int max = r.integer("max");
         if (min < low || max > high || max < min) {
-            throw r.error("min", "bornes attendues entre " + low + " et " + high + " (min ≤ max), reçu " + min + ".."
-                    + max);
+            throw r.error("min", Problem.of("chest_bounds", low, high, min, max));
         }
         return new ChestTable.Range(min, max);
     }
@@ -122,7 +122,7 @@ public final class ChestTableJson {
     private static ChestTable.Entry entry(JsonFields e) {
         int kinds = (e.has("item") ? 1 : 0) + (e.has("gear") ? 1 : 0) + (e.has("slot") ? 1 : 0);
         if (kinds != 1) {
-            throw e.error("item", "une entrée donne « item », « gear » ou « slot », un seul");
+            throw e.error("item", Problem.of("chest_entry_one_of"));
         }
         ChestTable.Kind kind;
         String target;
@@ -130,32 +130,32 @@ public final class ChestTableJson {
             kind = ChestTable.Kind.SLOT;
             target = e.string("slot");
             if (GearSlot.byId(target) == null) {
-                throw e.error("slot", "emplacement inconnu « " + target + " »");
+                throw e.error("slot", Problem.of("gear_slot_unknown", target));
             }
         } else {
             kind = e.has("item") ? ChestTable.Kind.ITEM : ChestTable.Kind.GEAR;
             String name = kind == ChestTable.Kind.ITEM ? "item" : "gear";
             target = e.string(name);
             if (!Identifiers.isNamespaced(target)) {
-                throw e.error(name, "identifiant complet attendu, reçu « " + target + " »");
+                throw e.error(name, Problem.of("chest_full_id_got", target));
             }
         }
         double weight = e.number("weight");
         if (weight <= 0 || weight > ChestTable.MAX_WEIGHT) {
-            throw e.error("weight", "attendu entre 0 (exclu) et " + ChestTable.MAX_WEIGHT + ", reçu " + weight);
+            throw e.error("weight", Problem.of("gear_weight_range", ChestTable.MAX_WEIGHT, weight));
         }
         ChestTable.Range count = e.has("count") ? e.object("count", r -> range(r, 1, ChestTable.MAX_COUNT))
                 : new ChestTable.Range(1, 1);
         ChestTable.Range rarity = new ChestTable.Range(0, Rarity.values().length - 1);
         if (e.has("rarity")) {
             if (kind == ChestTable.Kind.ITEM) {
-                throw e.error("rarity", "seulement pour une pièce (gear ou slot)");
+                throw e.error("rarity", Problem.of("chest_rarity_piece_only"));
             }
             rarity = e.object("rarity", r -> {
                 Rarity min = rarityOf(r, "min");
                 Rarity max = rarityOf(r, "max");
                 if (max.ordinal() < min.ordinal()) {
-                    throw r.error("max", "rareté maximale sous la minimale");
+                    throw r.error("max", Problem.of("chest_rarity_max_below_min"));
                 }
                 return new ChestTable.Range(min.ordinal(), max.ordinal());
             });
@@ -169,7 +169,7 @@ public final class ChestTableJson {
         String id = r.string(name);
         Rarity rarity = Rarity.byId(id);
         if (rarity == null) {
-            throw r.error(name, "rareté inconnue « " + id + " »");
+            throw r.error(name, Problem.of("gear_rarity_unknown", id));
         }
         return rarity;
     }
@@ -184,12 +184,12 @@ public final class ChestTableJson {
             for (String id : w.strings("styles")) {
                 ChestStyle style = ChestStyle.byId(id);
                 if (style == null) {
-                    throw w.error("styles", "allure inconnue « " + id + " »");
+                    throw w.error("styles", Problem.of("chest_style_unknown", id));
                 }
                 styles |= 1 << style.ordinal();
             }
             if (styles == 0) {
-                throw w.error("styles", "au moins une allure (ou champ absent : toutes)");
+                throw w.error("styles", Problem.of("chest_style_required"));
             }
         }
         return new ChestTable.Condition(depth, styles, players);

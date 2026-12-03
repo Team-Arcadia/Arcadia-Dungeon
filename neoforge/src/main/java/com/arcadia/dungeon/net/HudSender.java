@@ -39,6 +39,8 @@ public final class HudSender implements RunListener {
     private final SkillService skills;
     private final CombatTracker combat;
     private final Map<UUID, long[]> sent = new HashMap<>();
+    /** Zones des actes par partie, pour l'acte du joueur ; oubliées avec la partie. */
+    private final Map<RunInstance, ActZones> acts = new java.util.WeakHashMap<>();
     private BiConsumer<ServerPlayer, CustomPacketPayload> sink;
 
     public HudSender(RunManager runs, SkillService skills, CombatTracker combat) {
@@ -146,7 +148,23 @@ public final class HudSender implements RunListener {
                 state.roomsCleared(), state.roomsTotal(), skill == null ? 0 : (float) skill.energy(),
                 skill == null ? 0 : (float) skill.maxEnergy(), keys, cooldowns, cooldownMax,
                 self.downed() ? self.respawnTicks() : 0, party, run.definition().boss().nameKey(), bossProgress,
-                state.bossInPhaseTwo(), familiar(self.id()));
+                state.bossInPhaseTwo(), familiar(self.id()), act(run, runs.player(self.id())));
+    }
+
+    /** Acte de la pièce où se tient le joueur (zones de la partie calculées une fois), vide sinon. */
+    private String act(RunInstance run, ServerPlayer player) {
+        if (player == null) {
+            return "";
+        }
+        ActZones zones = acts.computeIfAbsent(run, com.arcadia.dungeon.marker.DecorSync::zones);
+        List<ActZones.Zone> list = zones.zones();
+        for (int i = 0; i < list.size(); i++) {
+            ActZones.Zone zone = list.get(i);
+            if (zone.holds(player.getX(), player.getY(), player.getZ())) {
+                return zone.act().length() > RunHud.MAX_ACT ? zone.act().substring(0, RunHud.MAX_ACT) : zone.act();
+            }
+        }
+        return "";
     }
 
     private RunHud.Familiar familiar(UUID owner) {

@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * Réglages d'un serveur public dans {@code arcadia_dungeon-server.toml} (sections {@code performance},
- * {@code commands}, {@code protection}, {@code compat}). Les valeurs sont recopiées au chargement dans des champs
+ * {@code commands}, {@code protection}, {@code compat}, {@code debug}). Les valeurs sont recopiées au chargement dans des champs
  * {@code volatile} : la lecture ne coûte qu'un accès mémoire. Les défauts valent tant qu'aucun fichier n'est lu
  * (GameTests, démarrage).
  */
@@ -34,10 +34,14 @@ public final class ServerSettings {
     private static ModConfigSpec.IntValue fxRangeValue;
     private static ModConfigSpec.IntValue maxEnemiesValue;
     private static ModConfigSpec.IntValue maxPreviewsValue;
+    private static ModConfigSpec.IntValue maxModelsMbValue;
+    private static ModConfigSpec.BooleanValue faceUvValue;
     private static ModConfigSpec.EnumValue<CommandMode> commandModeValue;
     private static ModConfigSpec.ConfigValue<List<? extends String>> allowedValue;
     private static ModConfigSpec.BooleanValue protectValue;
     private static ModConfigSpec.ConfigValue<List<? extends String>> mobNamespacesValue;
+    private static ModConfigSpec.BooleanValue debugCommandsValue;
+    private static ModConfigSpec.BooleanValue debugLootValue;
 
     private static volatile int maxRuns = 8;
     private static volatile int queueSize = 16;
@@ -47,10 +51,14 @@ public final class ServerSettings {
     private static volatile int fxRange = 64;
     private static volatile int maxEnemies = 48;
     private static volatile int maxPreviews = 8;
+    private static volatile int maxModelsMb = 24;
+    private static volatile boolean faceUv;
     private static volatile CommandMode commandMode = CommandMode.DENYLIST;
     private static volatile Set<String> allowed = Set.copyOf(DEFAULT_ALLOWED);
     private static volatile boolean protect = true;
     private static volatile Set<String> mobNamespaces = Set.of();
+    private static volatile boolean debugCommands;
+    private static volatile boolean debugLoot;
     /** GameTests : plafond imposé ({@code -1} : aucun). */
     private static volatile int testMaxRuns = -1;
 
@@ -75,6 +83,14 @@ public final class ServerSettings {
                 .defineInRange("maxLiveEnemiesPerRun", 48, 4, 512);
         maxPreviewsValue = builder.comment("Essais de vagues de l'éditeur en même temps au plus.")
                 .defineInRange("maxSpawnPreviews", 8, 1, 64);
+        maxModelsMbValue = builder.comment("Mémoire (Mio) au plus pour tous les modèles et clips d'animation publiés"
+                + " par l'Atelier ; au-delà, une publication est refusée. Tout est renvoyé à chaque connexion.")
+                .defineInRange("maxPublishedModelsMb", 24, 1, 256);
+        faceUvValue = builder.comment("Accepte la publication de modèles en UV par face. Leur rendu passe par un accès"
+                + " interne au jeu que les mods d'optimisation du rendu des entités (Sodium, Embeddium) peuvent"
+                + " ignorer : les textures seraient fausses chez leurs joueurs. À n'activer qu'après essai avec le"
+                + " pack de mods du serveur ; sinon, garder les modèles en UV boîte.")
+                .define("allowFaceUvModels", false);
         builder.pop();
         builder.push("commands");
         commandModeValue = builder.comment("Commandes des joueurs en donjon : DENYLIST refuse seulement les"
@@ -95,6 +111,18 @@ public final class ServerSettings {
                 + " de minecraft et arcadia_dungeon.").defineListAllowEmpty("extraMobNamespaces", List.of(),
                 () -> "examplemod", o -> o instanceof String s && !s.isBlank() && s.length() <= 64);
         builder.pop();
+        builder.push("debug");
+        debugCommandsValue = builder.comment("Commandes de débogage /arcadia_dungeon debug (téléportation dans une salle,"
+                + " apparition d'ennemis, intro, phase et mort du boss, état) pour qui a la permission"
+                + " arcadia_dungeon.debug. Elles faussent une partie : à laisser éteint sur un serveur de production."
+                + " Les joueurs connectés voient le changement à leur reconnexion.")
+                .define("debugCommands", false);
+        debugLootValue = builder.comment("Faux (par défaut) : un ennemi apparu par /arcadia_dungeon debug spawn ne donne"
+                + " ni butin ni progression de quête, et une partie dont le boss a été tué par /arcadia_dungeon debug"
+                + " boss kill finit en victoire sans butin, expérience, record ni quête. Vrai : butin et progression"
+                + " réels (pour essayer le butin en développement).")
+                .define("debugLoot", false);
+        builder.pop();
     }
 
     public static void load() {
@@ -109,10 +137,14 @@ public final class ServerSettings {
         fxRange = fxRangeValue.get();
         maxEnemies = maxEnemiesValue.get();
         maxPreviews = maxPreviewsValue.get();
+        maxModelsMb = maxModelsMbValue.get();
+        faceUv = faceUvValue.get();
         commandMode = commandModeValue.get();
         allowed = lower(allowedValue.get());
         protect = protectValue.get();
         mobNamespaces = lower(mobNamespacesValue.get());
+        debugCommands = debugCommandsValue.get();
+        debugLoot = debugLootValue.get();
     }
 
     private static Set<String> lower(List<? extends String> values) {
@@ -164,6 +196,16 @@ public final class ServerSettings {
         return maxPreviews;
     }
 
+    /** Vrai si un modèle en UV par face peut être publié (rendu non garanti avec les mods d'optimisation). */
+    public static boolean allowFaceUvModels() {
+        return faceUv;
+    }
+
+    /** Octets au plus pour tous les modèles et clips publiés par l'Atelier. */
+    public static long maxPublishedModelBytes() {
+        return maxModelsMb * 1024L * 1024L;
+    }
+
     public static CommandMode commandMode() {
         return commandMode;
     }
@@ -182,7 +224,27 @@ public final class ServerSettings {
         return mobNamespaces;
     }
 
+    /** Commandes {@code /arcadia_dungeon debug} permises (éteint par défaut). */
+    public static boolean debugCommands() {
+        return debugCommands;
+    }
+
+    /** Butin et progression réels pour ce que les commandes de débogage forcent (éteint par défaut). */
+    public static boolean debugLoot() {
+        return debugLoot;
+    }
+
     // ---------------------------------------------------------------- tests
+
+    /** GameTests : butin des commandes de débogage. */
+    public static void testDebugLoot(boolean value) {
+        debugLoot = value;
+    }
+
+    /** GameTests et auto-test : commandes de débogage allumées ou éteintes. */
+    public static void testDebugCommands(boolean value) {
+        debugCommands = value;
+    }
 
     /** GameTests : plafond de parties ({@code -1} : celui du fichier ; le serveur de tests n'en a alors aucun). */
     public static void testMaxConcurrentRuns(int value) {

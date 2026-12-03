@@ -36,7 +36,7 @@ final class AdminArchiveAnswer {
             default -> "arcadia_dungeon.admin.answer.refused";
         };
         text = state.message().isEmpty() ? Component.translatable(key)
-                : Component.translatable(key).append(" : ").append(Component.literal(state.message()));
+                : Component.translatable(key).append(" : ").append(com.arcadia.dungeon.model.Problems.list(state.message()));
         boolean good = state.answer() == ArchiveState.DONE || state.answer() == ArchiveState.STARTED;
         color = good ? Theme.HEAL : state.answer() == ArchiveState.LIMITED ? Theme.TEXT_DIM : Theme.DANGER;
         at = System.currentTimeMillis();

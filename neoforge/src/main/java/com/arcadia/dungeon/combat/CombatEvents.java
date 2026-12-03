@@ -2,12 +2,15 @@ package com.arcadia.dungeon.combat;
 
 import com.arcadia.dungeon.perf.Probe;
 import com.arcadia.dungeon.ArcadiaDungeon;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -34,6 +37,13 @@ public final class CombatEvents {
         }));
         bus.addListener(EntityTravelToDimensionEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> {
             if (MobSpawner.tokenOf(event.getEntity()) != null) {
+                event.setCanceled(true);
+            }
+        }));
+        bus.addListener(LivingIncomingDamageEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> {
+            // Introduction mise en scène d'un boss : les joueurs de la partie ne prennent aucun dégât.
+            if (event.getEntity() instanceof ServerPlayer player && tracker.shielded(player)
+                    && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 event.setCanceled(true);
             }
         }));

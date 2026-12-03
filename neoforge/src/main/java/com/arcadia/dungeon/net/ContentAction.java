@@ -23,6 +23,9 @@ public record ContentAction(int action, String id, String json) implements Custo
     public static final int SPAWN_TEST = 5;
     /** Retire les ennemis d'essai de l'opérateur. */
     public static final int CLEAR_TESTS = 6;
+    /** Règle l'allure d'un personnage du lieu central ({@code id} : son rôle ; modèle, échelle, boîte). */
+    public static final int SAVE_NPC = 7;
+    public static final int RESTORE_NPC = 8;
 
     /** Définition d'un ennemi ou d'un donjon, au format JSON. */
     public static final int MAX_JSON = 4096;

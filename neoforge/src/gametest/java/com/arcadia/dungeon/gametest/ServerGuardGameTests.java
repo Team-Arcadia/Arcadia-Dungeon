@@ -185,6 +185,7 @@ public final class ServerGuardGameTests {
         BlockPos home = helper.absolutePos(new BlockPos(1, 1, 1));
         ArcadiaDungeon.runs().teleport(traveller, helper.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
                 0, 0);
+        MistGameTests.leave(traveller);
         helper.succeed();
     }
 

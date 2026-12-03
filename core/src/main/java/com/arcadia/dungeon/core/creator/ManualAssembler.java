@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.creator;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.generation.GenerationException;
 import com.arcadia.dungeon.core.generation.GenerationSettings;
 import com.arcadia.dungeon.core.generation.Layout;
@@ -78,14 +79,14 @@ public final class ManualAssembler {
         PieceDefinition start = spec.startPiece().isEmpty() ? firstOf(kit, PieceKind.START)
                 : CreatorSpec.find(kit, spec.startPiece());
         if (start == null || start.kind() != PieceKind.START) {
-            state.problem = "pièce de départ introuvable";
+            state.problem = Problem.of("cr_no_start");
             return state;
         }
         add(state, new PlacedPiece(start, 0, Cell.ZERO, 0, -1), null);
         for (int i = 0; i < spec.steps().size(); i++) {
             String refused = apply(state, spec.steps().get(i), spec);
             if (refused != null) {
-                state.problem = "pièce n°" + (i + 1) + " : " + refused;
+                state.problem = numbered(i + 1, refused);
                 break;
             }
         }
@@ -119,45 +120,54 @@ public final class ManualAssembler {
             throw new GenerationException(state.problem);
         }
         if (!state.boss) {
-            throw new GenerationException("aucune salle de boss posée (elle se pose derrière l'antichambre)");
+            throw new GenerationException(Problem.of("cr_no_boss"));
         }
         while (!state.open.isEmpty()) {
             Door door = state.open.values().iterator().next();
             if (!close(state, door)) {
-                throw new GenerationException("porte impossible à fermer en " + door.target());
+                throw new GenerationException(Problem.of("cr_door_open", door.target()));
             }
         }
         return new Layout(spec.seed(), 0, state.placed);
     }
 
+    /** Refus d'un pas, avec le numéro de la pièce en premier argument. */
+    private static String numbered(int number, String refused) {
+        Problem problem = Problem.decode(refused);
+        List<String> args = new ArrayList<>();
+        args.add(Integer.toString(number));
+        args.addAll(problem.args());
+        return new Problem(problem.code(), args).encode();
+    }
+
     private static String apply(State state, CreatorSpec.Step step, CreatorSpec spec) {
         if (step.parent() >= state.placed.size()) {
-            return "pièce parente inconnue";
+            return "cr_parent";
         }
         PlacedPiece parent = state.placed.get(step.parent());
         List<Exit> exits = parent.worldExits();
         if (step.exit() >= exits.size()) {
-            return "sortie inconnue";
+            return "cr_exit";
         }
         Exit exit = exits.get(step.exit());
         Door door = state.open.get(exit.cell().neighbor(exit.side()));
         if (door == null || door.piece() != step.parent() || door.exit() != step.exit()) {
-            return "porte déjà prise";
+            return "cr_door_taken";
         }
         PieceDefinition piece = CreatorSpec.find(state.kit, step.piece());
         if (piece == null) {
-            return "pièce inconnue " + step.piece();
+            return Problem.of("cr_piece", step.piece());
         }
         boolean bossDoor = parent.definition().kind() == PieceKind.ANTECHAMBER && !state.boss;
         if (!allowed(state, piece, parent.definition(), bossDoor, spec.bossPiece())) {
-            return step.piece() + " n'est pas permise à cette porte";
+            return Problem.of("cr_not_allowed", step.piece());
         }
         if (step.entry() >= piece.exits().size()) {
-            return "entrée inconnue";
+            return "cr_entry";
         }
         PlacedPiece placed = placement(state, door, piece, step.rotation(), step.entry());
         if (placed == null) {
-            return step.piece() + " n'y entre pas (place prise, hors des limites ou sortie bouchée)";
+            return Problem.of("cr_no_room", step.piece());
         }
         add(state, placed, door);
         return null;

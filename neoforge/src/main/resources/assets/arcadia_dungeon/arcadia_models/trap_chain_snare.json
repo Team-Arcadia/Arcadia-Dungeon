@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 64, "height": 64},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "body", "parent": "root", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "seal", "from": [-8, 0, -8], "size": [16, 1, 16], "uv": [0, 0]},
+      {"name": "portal_0", "from": [-7, 1, -7], "size": [2, 1, 2], "uv": [28, 33]},
+      {"name": "portal_1", "from": [5, 1, -7], "size": [2, 1, 2], "uv": [28, 33]},
+      {"name": "portal_2", "from": [-7, 1, 5], "size": [2, 1, 2], "uv": [28, 33]},
+      {"name": "portal_3", "from": [5, 1, 5], "size": [2, 1, 2], "uv": [28, 33]},
+      {"name": "seal_rivet_0", "from": [-3.5, 0.75, -8], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "seal_rivet_1", "from": [2.5, 0.75, -8], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "seal_rivet_2", "from": [-3.5, 0.75, 7], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "seal_rivet_3", "from": [2.5, 0.75, 7], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "seal_rivet_4", "from": [-8, 0.75, -0.5], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "seal_rivet_5", "from": [7, 0.75, -0.5], "size": [1, 1, 1], "inflate": -0.2, "uv": [4, 37]},
+      {"name": "anchor_0", "from": [-6.5, 2, -6.5], "size": [1, 1, 1], "uv": [54, 33]},
+      {"name": "anchor_1", "from": [5.5, 2, -6.5], "size": [1, 1, 1], "uv": [54, 33]},
+      {"name": "anchor_2", "from": [-6.5, 2, 5.5], "size": [1, 1, 1], "uv": [54, 33]},
+      {"name": "anchor_3", "from": [5.5, 2, 5.5], "size": [1, 1, 1], "uv": [54, 33]},
+      {"name": "cage_base", "from": [-3, 1, -3], "size": [6, 1, 6], "uv": [18, 17]},
+      {"name": "cage_post_r", "from": [2, 2, -3], "size": [1, 5, 1], "uv": [36, 26]},
+      {"name": "cage_post_l", "from": [-3, 2, 2], "size": [1, 5, 1], "uv": [36, 26]},
+      {"name": "cage_post_f", "from": [-3, 2, -3], "size": [1, 5, 1], "uv": [36, 26]},
+      {"name": "cage_post_b", "from": [2, 2, 2], "size": [1, 5, 1], "uv": [36, 26]},
+      {"name": "cage_cap", "from": [-2, 7, -2], "size": [4, 1, 4], "uv": [40, 26]},
+      {"name": "cage_finial", "from": [-0.5, 8, -0.5], "size": [1, 1, 1], "uv": [58, 33]},
+      {"name": "lamp_socket", "from": [5, 1, 5], "size": [2, 1, 2], "uv": [20, 33]},
+      {"name": "lamp_hat", "from": [4.5, 4, 4.5], "size": [3, 1, 3], "uv": [0, 33]}
+    ]},
+    {"name": "ring_glow", "parent": "body", "pivot": [0, 1, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "rune_n", "from": [-4, 1, -6], "size": [8, 1, 1], "uv": [36, 33]},
+      {"name": "rune_s", "from": [-4, 1, 5], "size": [8, 1, 1], "uv": [36, 33]},
+      {"name": "rune_e", "from": [5, 1, -4], "size": [1, 1, 8], "uv": [0, 17]},
+      {"name": "rune_w", "from": [-6, 1, -4], "size": [1, 1, 8], "uv": [0, 17]}
+    ]},
+    {"name": "rotor", "parent": "body", "pivot": [0, 1, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "dial", "from": [-3, 1, -3], "size": [6, 1, 6], "uv": [0, 26]}
+    ]},
+    {"name": "core", "parent": "root", "pivot": [0, 4, 0], "rotation": [0, 45, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "crystal", "from": [-1.5, 2.5, -1.5], "size": [3, 3, 3], "uv": [24, 26]},
+      {"name": "crystal_tip", "from": [-0.5, 5.5, -0.5], "size": [1, 1, 1], "uv": [0, 37]}
+    ]},
+    {"name": "lamp", "parent": "root", "pivot": [6, 2, 6], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "lamp_bulb", "from": [5, 2, 5], "size": [2, 2, 2], "uv": [12, 33]}
+    ]}
+  ]
+}

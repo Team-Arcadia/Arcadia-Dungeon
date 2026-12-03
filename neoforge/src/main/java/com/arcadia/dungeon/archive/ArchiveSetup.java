@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.archive;
 
+import com.arcadia.dungeon.net.CommandReplies;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.admin.AdminService;
 import com.arcadia.dungeon.core.archive.PackRemovals;
@@ -106,7 +107,7 @@ public final class ArchiveSetup {
 
     /** Mots acceptés pour chaque catégorie (avec et sans accents). */
     private static final String[][] WORDS = {{"tout"}, {"butin"}, {"ennemis"}, {"donjons"}, {"quêtes", "quetes"},
-            {"créés", "crees"}, {"kits"}};
+            {"créés", "crees"}, {"kits"}, {"modèles", "modeles"}};
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var name = Commands.argument("nom", StringArgumentType.word())
@@ -145,18 +146,20 @@ public final class ArchiveSetup {
 
     private static int started(CommandSourceStack source, String refused, String key) {
         if (refused != null) {
-            source.sendFailure(Component.translatable("arcadia_dungeon.archive.refused", refused));
+            CommandReplies.fail(source, Component.translatable("arcadia_dungeon.archive.refused",
+                    com.arcadia.dungeon.model.Problems.list(refused)));
             return 0;
         }
-        source.sendSuccess(() -> Component.translatable(key), true);
+        CommandReplies.ok(source, () -> Component.translatable(key), true);
         return 1;
     }
 
     private static void answer(CommandSourceStack source, ArchiveService.Done done) {
         if (done.ok()) {
-            source.sendSuccess(() -> Component.translatable("arcadia_dungeon.archive.done", done.message()), true);
+            CommandReplies.ok(source, () -> Component.translatable("arcadia_dungeon.archive.done",
+                    com.arcadia.dungeon.model.Problems.list(done.message())), true);
         } else {
-            source.sendFailure(Component.translatable("arcadia_dungeon.archive.failed", done.message()));
+            CommandReplies.fail(source, Component.translatable("arcadia_dungeon.archive.failed", com.arcadia.dungeon.model.Problems.list(done.message())));
         }
     }
 }

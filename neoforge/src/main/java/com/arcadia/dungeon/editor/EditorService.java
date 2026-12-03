@@ -3,6 +3,7 @@ package com.arcadia.dungeon.editor;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.kit.Kit;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.EditorState;
 import com.arcadia.dungeon.net.RateLimiter;
@@ -329,8 +330,8 @@ public final class EditorService {
         }
         Vec3i size = new Vec3i(piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks());
         if (!template.getSize().equals(size)) {
-            return Opening.refuse(new Result(EditorAnswer.NO_STRUCTURE, piece.structure() + " mesure "
-                    + template.getSize().toShortString() + " au lieu de " + size.toShortString()));
+            return Opening.refuse(new Result(EditorAnswer.NO_STRUCTURE, Problem.of("editor_structure_size", piece.structure(),
+                    template.getSize().toShortString(), size.toShortString())));
         }
         return new Opening(null,
                 new EditorSession(player.getUUID(), kitId, kit.version(), piece, level, origin, slot), template);

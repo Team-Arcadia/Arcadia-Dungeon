@@ -6,6 +6,7 @@ import com.arcadia.dungeon.core.dialogue.DialogueLine;
 import com.arcadia.dungeon.core.dialogue.DialogueNode;
 import com.arcadia.dungeon.core.dialogue.DialogueTree;
 import com.arcadia.dungeon.core.json.DataException;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.quest.QuestDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -88,10 +89,10 @@ public final class AdminStore {
         try {
             Files.copy(file, copy);
             ArcadiaDungeon.LOGGER.warn("admin event=set_aside_file file={} copy={}", file, copy);
-            return "copie gardée dans " + copy.getFileName();
+            return Problem.of("set_aside_copied", copy.getFileName());
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("admin event=set_aside_failed file={} : {}", file, e.getMessage());
-            return "copie impossible : " + e.getMessage();
+            return Problem.of("set_aside_failed", e.getMessage());
         }
     }
 

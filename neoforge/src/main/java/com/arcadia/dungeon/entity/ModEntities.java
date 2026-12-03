@@ -62,6 +62,17 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":rubble"));
+    /** Mannequin de l'Atelier sans entité propre (coffres) : posé par {@code model spawn}, jamais sauvegardé. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ModelDummyEntity>> MODEL_DUMMY =
+            TYPES.register("model_dummy",
+                    () -> EntityType.Builder.<ModelDummyEntity>of(ModelDummyEntity::new, MobCategory.MISC)
+                            .sized(0.9F, 0.9F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .fireImmune()
+                            .noSave()
+                            .noSummon()
+                            .build(ArcadiaDungeon.MOD_ID + ":model_dummy"));
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> DUNGEON_MASTER =
             npc("dungeon_master", NpcRole.DUNGEON_MASTER, 0.7F, 2.1F);
     public static final DeferredHolder<EntityType<?>, EntityType<SanctuaryNpc>> CLASS_MASTER =

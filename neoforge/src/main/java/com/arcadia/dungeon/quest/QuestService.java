@@ -301,7 +301,8 @@ public final class QuestService implements RunListener, DialogueQuests {
 
     /** Un ennemi de donjon tombe sous les coups d'un joueur : compté pour chaque joueur entré de sa partie. */
     public void onKill(LivingEntity dead, DamageSource source) {
-        if (!(source.getEntity() instanceof ServerPlayer killer) || MobSpawner.tokenOf(dead) == null) {
+        if (!(source.getEntity() instanceof ServerPlayer killer) || MobSpawner.tokenOf(dead) == null
+                || com.arcadia.dungeon.server.EntityMarks.debugSpawned(dead)) {
             return;
         }
         RunInstance run = runs.runOf(killer.getUUID()).orElse(null);
@@ -333,7 +334,8 @@ public final class QuestService implements RunListener, DialogueQuests {
     public void ended(RunInstance run, RunResult result) {
         Set<UUID> fell = downed.remove(run);
         MinecraftServer server = run.level().map(level -> level.getServer()).orElse(null);
-        if (server == null) {
+        if (server == null || run.debugForced()) {
+            // Fin forcée par une commande de débogage : aucune progression de quête.
             return;
         }
         for (UUID id : result.rewards().keySet()) {

@@ -12,6 +12,7 @@ import com.arcadia.dungeon.core.enemy.EnemyWriter;
 import com.arcadia.dungeon.core.gear.ChestTable;
 import com.arcadia.dungeon.core.gear.ChestTableJson;
 import com.arcadia.dungeon.core.gear.ChestTableOverrides;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.quest.QuestDefinition;
 import com.arcadia.dungeon.core.quest.QuestWriter;
 import com.arcadia.dungeon.creator.CreatorSetup;
@@ -39,6 +40,7 @@ final class Elements {
                 case ChangeLog.ENEMY -> enemy(target);
                 case ChangeLog.DUNGEON -> dungeon(target);
                 case ChangeLog.CREATED -> created(target);
+                case ChangeLog.NPC -> npc(target);
                 default -> "";
             };
         } catch (RuntimeException e) {
@@ -49,7 +51,7 @@ final class Elements {
     static boolean undoable(String kind, String target) {
         return switch (kind) {
             case ChangeLog.QUEST, ChangeLog.LINE, ChangeLog.LOOT, ChangeLog.ENEMY, ChangeLog.DUNGEON,
-                 ChangeLog.CREATED -> true;
+                 ChangeLog.CREATED, ChangeLog.NPC -> true;
             case ChangeLog.SETTING -> target.equals("reset_hour") || target.equals("daily_count");
             default -> false;
         };
@@ -120,6 +122,11 @@ final class Elements {
         return dungeon == null ? "" : set(DungeonWriter.json(dungeon));
     }
 
+    private static String npc(String role) {
+        com.arcadia.dungeon.core.sanctuary.NpcLook look = com.arcadia.dungeon.sanctuary.NpcLooks.all().get(role);
+        return look == null ? "" : set(look.toJson());
+    }
+
     private static String created(String id) {
         CreatedDungeon dungeon = CreatorSetup.service() == null ? null : CreatorSetup.service().store().all().get(id);
         return dungeon == null ? "" : set(dungeon.toJson());
@@ -151,7 +158,7 @@ final class Elements {
             case ChangeLog.LINE -> {
                 WorldOverrides.LineRef ref = lineRef(target);
                 if (ref == null) {
-                    yield "réplique inconnue";
+                    yield Problem.of("admin_line_unknown");
                 }
                 AdminService.Result result = admin.setLine(server, ref.tree(), ref.node(), ref.line(), state, by);
                 yield result.ok() ? null : result.message();
@@ -179,7 +186,12 @@ final class Elements {
             case ChangeLog.CREATED -> CreatorSetup.service().setCreated(server, target,
                     json == null ? null : CreatedDungeon.fromJson(JsonParser.parseString(json).getAsJsonObject()), by,
                     "save");
-            default -> "modification sans annulation";
+            case ChangeLog.NPC -> {
+                String problem = json != null ? com.arcadia.dungeon.sanctuary.NpcLooks.save(target, json, by)
+                        : com.arcadia.dungeon.sanctuary.NpcLooks.restore(target, by);
+                yield problem.isEmpty() ? null : problem;
+            }
+            default -> Problem.of("undo_no_undo");
         };
     }
 }

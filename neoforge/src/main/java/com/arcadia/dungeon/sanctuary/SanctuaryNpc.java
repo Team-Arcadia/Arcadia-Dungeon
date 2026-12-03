@@ -25,12 +25,113 @@ import net.minecraft.world.level.Level;
  * monde. Il suit du regard les joueurs proches ; un clic droit passe par {@link SanctuaryService#interact}, qui ouvre
  * l'écran de son rôle chez le joueur. Le salut (événement d'entité) ne sert qu'à l'animation.
  */
-public final class SanctuaryNpc extends PathfinderMob {
+public final class SanctuaryNpc extends PathfinderMob implements com.arcadia.dungeon.model.ClipHost {
 
     /** Événement d'entité : le personnage salue (animation cliente). */
     public static final byte GREET = 64;
     /** Couleurs des noms : or des donjons, patine des classes, laiton du marchand. */
     private static final int[] COLORS = {0xF2B544, 0x7FD8C8, 0xE3A25E};
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<String> MODEL =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.STRING);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> BOX_W =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> BOX_H =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+    /** État de clip forcé (mannequin de l'Atelier, commande d'essai) ; vide : aucun. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<String> CLIP =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.STRING);
+    /** Révision des allures appliquée à ce personnage (serveur). */
+    private int looksSeen;
+    /** Mannequin de l'Atelier : jamais sauvegardé, sans dialogue ni allure du rôle. Champ transitoire. */
+    private boolean dummy;
+
+    public void dummy(boolean value) {
+        this.dummy = value;
+    }
+
+    public boolean isDummy() {
+        return this.dummy;
+    }
+
+    /** Habille le personnage d'un autre modèle (vide : celui de son rôle) ; un mannequin le garde. */
+    public void dress(String model) {
+        this.entityData.set(MODEL, model == null ? "" : model);
+    }
+
+    @Override
+    public String clipState() {
+        return this.entityData.get(CLIP);
+    }
+
+    @Override
+    public void playState(String state) {
+        this.entityData.set(CLIP, state == null ? "" : state);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !this.dummy && super.shouldBeSaved();
+    }
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODEL, "");
+        builder.define(BOX_W, 0F);
+        builder.define(BOX_H, 0F);
+        builder.define(CLIP, "");
+    }
+
+    /** Modèle de l'Atelier qui l'habille ; vide : celui de son rôle. Lu par le rendu du client. */
+    public String modelId() {
+        return this.entityData.get(MODEL);
+    }
+
+    /** Boîte de collision réglée (blocs) ; 0 : celle du type. Synchronisée : client et serveur ont la même. */
+    public float boxWidth() {
+        return this.entityData.get(BOX_W);
+    }
+
+    public float boxHeight() {
+        return this.entityData.get(BOX_H);
+    }
+
+    /** Corps réglé avec un modèle personnalisé : échelle (attribut du jeu) et boîte de collision. */
+    public void shape(com.arcadia.dungeon.core.model.BodyShape body) {
+        this.entityData.set(BOX_W, (float) body.width());
+        this.entityData.set(BOX_H, (float) body.height());
+        net.minecraft.world.entity.ai.attributes.AttributeInstance scale =
+                getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (scale != null && scale.getBaseValue() != body.scale()) {
+            scale.setBaseValue(body.scale());
+        }
+        refreshDimensions();
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        net.minecraft.world.entity.EntityDimensions own = super.getDefaultDimensions(pose);
+        float w = boxWidth(), h = boxHeight();
+        if (w <= 0 && h <= 0) {
+            return own;
+        }
+        float width = w > 0 ? w : own.width(), height = h > 0 ? h : own.height();
+        return net.minecraft.world.entity.EntityDimensions.scalable(width, height)
+                .withEyeHeight(own.eyeHeight() * height / own.height());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BOX_W.equals(key) || BOX_H.equals(key)) {
+            refreshDimensions();
+        }
+    }
 
     private final NpcRole role;
     /** Pose du lieu central qui l'a mis là ; 0 : posé à la main (jamais retiré d'office). */
@@ -70,6 +171,23 @@ public final class SanctuaryNpc extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        // Allure réglée par le staff : appliquée quand le registre a changé (une comparaison d'entiers sinon).
+        if (!level().isClientSide && !dummy && looksSeen != NpcLooks.revision()) {
+            looksSeen = NpcLooks.revision();
+            com.arcadia.dungeon.core.sanctuary.NpcLook look = NpcLooks.get(role);
+            this.entityData.set(MODEL, look.model());
+            shape(look.body());
+        }
+        if (!level().isClientSide && tickCount % 20 == 0
+                && getPersistentData().getBoolean(com.arcadia.dungeon.entity.enemy.EnemyBook.TEST_TAG)) {
+            // Marque des entités d'essai : toujours un mannequin (même recréé par un changement de dimension, qui
+            // perd le champ transitoire), et retiré s'il n'est plus suivi par l'Atelier.
+            dummy = true;
+            if (!com.arcadia.dungeon.model.ModelSetup.dummies().isDummy(getUUID())) {
+                discard();
+                return;
+            }
+        }
         if (stamp != 0 && !level().isClientSide && tickCount % 20 == 0 && getServer() != null
                 && SanctuaryStore.get(getServer()).stamp() != stamp) {
             discard();
@@ -86,6 +204,10 @@ public final class SanctuaryNpc extends PathfinderMob {
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         stamp = tag.getLong("sanctuary_stamp");
+        if (getPersistentData().getBoolean(com.arcadia.dungeon.entity.enemy.EnemyBook.TEST_TAG)) {
+            // Mannequin relu (copie d'un changement de dimension) : jamais un vrai personnage sauvegardé.
+            dummy = true;
+        }
     }
 
     @Override
@@ -110,7 +232,7 @@ public final class SanctuaryNpc extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || dummy) {
             return InteractionResult.PASS;
         }
         if (!level().isClientSide && player instanceof ServerPlayer server

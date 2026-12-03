@@ -17,6 +17,7 @@ public final class BuildBudget {
     private static volatile int mistWaitTicks = 180;
     private static volatile int mobsPerTick = 5;
     private static volatile int mobsPerServerTick = 6;
+    private static volatile long mobTickNanos = 2_000_000L;
     private static volatile int repathTicks = 10;
 
     private BuildBudget() {}
@@ -97,6 +98,19 @@ public final class BuildBudget {
 
     public static void mobsPerServerTick(int mobs) {
         mobsPerServerTick = Math.clamp(mobs, 1, 256);
+    }
+
+    /**
+     * Temps d'apparitions par tick, toutes parties confondues, compté depuis la première du tick (2 ms) : au-delà,
+     * les mobs suivants attendent le tick suivant.
+     */
+    public static long mobTickNanos() {
+        return mobTickNanos;
+    }
+
+    /** Impose ce temps (tests : un temps sans limite rend les apparitions indépendantes de l'horloge). */
+    public static void mobTickNanos(long nanos) {
+        mobTickNanos = Math.max(100_000L, nanos);
     }
 
     /** Intervalle de recherche de chemin d'un ennemi (décalé par entité). */

@@ -22,6 +22,10 @@ public final class ChangeLog {
     public static final String ENEMY = "enemy";
     public static final String DUNGEON = "dungeon";
     public static final String CREATED = "created";
+    /** Allure d'un personnage du lieu central (cible : identifiant du rôle). */
+    public static final String NPC = "npc";
+    /** Action sur un modèle de l'Atelier gardée pour mémoire (détachement de tous ses porteurs). */
+    public static final String MODEL = "model";
     public static final String PIECE = "piece";
     public static final String CHEAT = "cheat";
     public static final String PLAYER = "player";

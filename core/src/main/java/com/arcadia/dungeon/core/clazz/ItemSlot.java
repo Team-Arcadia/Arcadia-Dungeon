@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.clazz;
 
 import com.arcadia.dungeon.core.json.DataException;
 
+import com.arcadia.dungeon.core.model.Problem;
 import java.util.Locale;
 
 /**
@@ -35,7 +36,7 @@ public record ItemSlot(Area area, int index) {
 
     public ItemSlot {
         if (index < 0 || index >= area.size) {
-            throw new DataException("emplacement hors limites : " + area.id() + "." + index);
+            throw new DataException(Problem.of("class_slot_out_of_range", area.id() + "." + index));
         }
     }
 
@@ -54,7 +55,7 @@ public record ItemSlot(Area area, int index) {
                 }
             }
         }
-        throw new DataException("emplacement inconnu : « " + text + " »");
+        throw new DataException(Problem.of("class_slot_unknown", text));
     }
 
     /** Numéro à passer à l'inventaire d'un joueur ({@code Inventory#setItem}). */

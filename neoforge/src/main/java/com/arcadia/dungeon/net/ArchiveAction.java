@@ -27,7 +27,7 @@ public record ArchiveAction(int op, String name, String namespace, int category,
     public static final int PAGE = 3;
     public static final int UNDO = 4;
 
-    public static final int CATEGORIES = 7;
+    public static final int CATEGORIES = 8;
     public static final int MAX_NAME = 64;
     public static final int MAX_PAGE = 10_000;
 

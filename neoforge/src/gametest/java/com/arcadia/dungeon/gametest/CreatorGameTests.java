@@ -136,7 +136,7 @@ public final class CreatorGameTests {
             service.onAction(op, action(CreatorAction.PREVIEW, spec.withSteps(steps), "", -1));
             CreatorPlan refused = last(helper, op);
             helper.assertFalse(refused.valid(), "pas refusé");
-            helper.assertTrue(refused.message().contains("porte"), "raison : " + refused.message());
+            helper.assertTrue(refused.message().startsWith("cr_door_taken"), "raison : " + refused.message());
             // Sans boss : incomplet.
             helper.runAfterDelay(CreatorService.PREVIEW_INTERVAL + 1, () -> {
                 service.onAction(op, action(CreatorAction.PREVIEW, spec.withSteps(List.of()), "", 0));

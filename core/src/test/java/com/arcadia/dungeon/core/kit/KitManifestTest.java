@@ -79,7 +79,7 @@ class KitManifestTest {
                 "[ { \"id\": \"lever\", \"type\": \"lever\", \"pos\": [4, 6, 7] } ]"), "treasure");
         KitException e = assertThrows(KitException.class,
                 () -> KitManifest.withMarkers(manifest, "treasure", lonelyLever));
-        assertTrue(e.getMessage().contains("sans lien"), e.getMessage());
+        assertTrue(e.getMessage().contains("marker_needs_link"), e.getMessage());
         assertThrows(KitException.class, () -> KitManifest.withMarkers(manifest, "nope", List.of()));
     }
 

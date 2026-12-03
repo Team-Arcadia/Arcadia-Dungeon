@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.enemy;
 
 import com.arcadia.dungeon.core.json.JsonFields;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.HashSet;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.Set;
 
 /**
  * Lit le JSON d'un ennemi. Toute valeur hors bornes devient une {@code DataException} explicite. Facultatifs : {@code xp}
- * (0), {@code loot_chance} (1) et, par attaque, {@code enabled} (vrai).
+ * (0), {@code loot_chance} (1), {@code model} (vide : modèle d'origine) et, par attaque, {@code enabled} (vrai).
  */
 public final class EnemyParser {
 
@@ -23,7 +24,7 @@ public final class EnemyParser {
             Set<String> names = new HashSet<>();
             for (EnemyAttack attack : attacks) {
                 if (!names.add(attack.id())) {
-                    throw root.error("attacks", "attaque « " + attack.id() + " » en double");
+                    throw root.error("attacks", Problem.of("enemy_attack_duplicate", attack.id()));
                 }
             }
             return new EnemyDefinition(id,
@@ -35,8 +36,18 @@ public final class EnemyParser {
                     bounded(root, "follow_range", 4, 64),
                     attacks,
                     root.has("xp") ? ticks(root, "xp", 0, EnemyDefinition.MAX_XP) : 0,
-                    root.has("loot_chance") ? bounded(root, "loot_chance", 0, 1) : 1);
+                    root.has("loot_chance") ? bounded(root, "loot_chance", 0, 1) : 1,
+                    root.has("model") ? model(root) : "",
+                    com.arcadia.dungeon.core.model.BodyShape.read(root, root.has("model") ? root.string("model") : ""));
         });
+    }
+
+    private static String model(JsonFields root) {
+        String model = root.string("model");
+        if (!model.isEmpty() && !com.arcadia.dungeon.core.model.ModelLimits.usable(model)) {
+            throw root.error("model", Problem.of("enemy_model_invalid", model));
+        }
+        return model;
     }
 
     private static EnemyAttack attack(JsonFields o) {
@@ -55,7 +66,7 @@ public final class EnemyParser {
     private static int ticks(JsonFields o, String name, int min, int max) {
         int value = o.integer(name);
         if (value < min || value > max) {
-            throw o.error(name, "attendu entre " + min + " et " + max + ", reçu " + value);
+            throw o.error(name, Problem.of("json_range", min, max, value));
         }
         return value;
     }
@@ -63,7 +74,7 @@ public final class EnemyParser {
     private static double bounded(JsonFields o, String name, double min, double max) {
         double value = o.number(name);
         if (value < min || value > max) {
-            throw o.error(name, "attendu entre " + min + " et " + max + ", reçu " + value);
+            throw o.error(name, Problem.of("json_range", min, max, value));
         }
         return value;
     }

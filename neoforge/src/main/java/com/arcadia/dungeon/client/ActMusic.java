@@ -14,7 +14,8 @@ import java.util.Map;
 /**
  * Musique par acte : l'acte courant est celui de la pièce où se tient le joueur (zones reçues une fois,
  * {@link ActZones}), relu une fois par seconde. Le morceau est l'événement sonore {@code <kit>.music.<acte>} de
- * l'espace du kit ({@code <kit>.music.boss} pendant le boss) ; absent du registre, la musique habituelle joue.
+ * l'espace du kit ({@code <kit>.music.boss} pendant le boss, une fois son introduction finie : le morceau de l'acte
+ * continue jusque-là) ; absent du registre, la musique habituelle joue.
  */
 public final class ActMusic {
 

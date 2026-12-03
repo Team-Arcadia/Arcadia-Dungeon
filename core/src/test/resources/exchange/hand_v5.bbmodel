@@ -1,0 +1,49 @@
+{
+  "meta": {"format_version": "5.0", "model_format": "modded_entity", "box_uv": true},
+  "name": "hand",
+  "resolution": {"width": 64, "height": 32},
+  "elements": [
+    {"name": "arm", "type": "cube", "uuid": "c0000000-0000-4000-8000-000000000001", "box_uv": true,
+     "from": [4, 12, -2], "to": [8, 24, 2], "origin": [5, 22, 0], "rotation": [0, 0, 0], "uv_offset": [40, 16]}
+  ],
+  "groups": [
+    {"name": "root", "origin": [0, 0, 0], "rotation": [0, 0, 0], "uuid": "b0000000-0000-4000-8000-000000000001"},
+    {"name": "arm_r", "origin": [5, 22, 0], "rotation": [-10, -20, 30],
+     "uuid": "b0000000-0000-4000-8000-000000000002"}
+  ],
+  "outliner": [
+    {"uuid": "b0000000-0000-4000-8000-000000000001", "isOpen": true,
+     "children": [
+       {"uuid": "b0000000-0000-4000-8000-000000000002", "isOpen": true,
+        "children": ["c0000000-0000-4000-8000-000000000001"]}
+     ]}
+  ],
+  "textures": [],
+  "animations": [
+    {"uuid": "a0000000-0000-4000-8000-000000000001", "name": "swing", "loop": "loop", "override": false,
+     "length": 1.0, "snapping": 20,
+     "animators": {
+       "b0000000-0000-4000-8000-000000000002": {
+         "name": "arm_r", "type": "bone",
+         "keyframes": [
+           {"channel": "rotation", "data_points": [{"x": 0, "y": 0, "z": 0}], "time": 0, "interpolation": "linear"},
+           {"channel": "rotation", "data_points": [{"x": -30, "y": 45, "z": 90}], "time": 0.5,
+            "interpolation": "linear"},
+           {"channel": "rotation", "data_points": [{"x": "0", "y": "0", "z": "0"}], "time": 1.0,
+            "interpolation": "linear"},
+           {"channel": "position", "data_points": [{"x": 0, "y": 0, "z": 0}], "time": 0, "interpolation": "step"},
+           {"channel": "position", "data_points": [{"x": -2, "y": 3, "z": -4}], "time": 0.5,
+            "interpolation": "linear"},
+           {"channel": "scale", "data_points": [{"x": 1, "y": 1, "z": 1}], "time": 0, "interpolation": "bezier",
+            "bezier_linked": false,
+            "bezier_left_time": [-0.1, -0.1, -0.1], "bezier_left_value": [0, 0, 0],
+            "bezier_right_time": [0.25, 0.25, 0.25], "bezier_right_value": [0, 0.5, 0]},
+           {"channel": "scale", "data_points": [{"x": 1, "y": 2, "z": 1}], "time": 1.0, "interpolation": "bezier",
+            "bezier_linked": false,
+            "bezier_left_time": [-0.25, -0.25, -0.25], "bezier_left_value": [0, 0, 0],
+            "bezier_right_time": [0.1, 0.1, 0.1], "bezier_right_value": [0, 0, 0]}
+         ]
+       }
+     }}
+  ]
+}

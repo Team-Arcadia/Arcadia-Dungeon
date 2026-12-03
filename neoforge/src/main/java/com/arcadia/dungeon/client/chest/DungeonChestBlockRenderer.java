@@ -39,7 +39,11 @@ public final class DungeonChestBlockRenderer implements BlockEntityRenderer<Dung
         float age = slot >= 0 ? ChestClient.openAge(slot, time, partial) : -1;
         float yaw = 180F - state.getValue(DungeonChestBlock.FACING).toYRot();
         int lit = LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light));
-        models.draw(style, (time % 72000L) + partial, age, 0, yaw, pose, buffers, lit, overlay);
+        String forced = chest.clipState();
+        models.draw(style, (time % 72000L) + partial, age, 0, yaw, forced, pose, buffers, lit, overlay);
+        // Événements du clip joué (ouverture, repos ou état forcé) : sans clip, il n'y a rien à jouer.
+        net.minecraft.core.BlockPos at = chest.getBlockPos();
+        models.events(style, chest, level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
     @Override

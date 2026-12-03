@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.creator;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -39,20 +40,20 @@ public record CreatedDungeon(String id, String name, String template, CreatorSpe
         return slug.isEmpty() ? "" : PREFIX + slug;
     }
 
-    /** Raison de refus du nom, {@code null} s'il convient. */
+    /** Refus codé ({@link Problem}) du nom, {@code null} s'il convient. */
     public static String nameProblem(String name) {
         if (name == null || name.isBlank()) {
-            return "nom vide";
+            return Problem.of("cr_name_empty");
         }
         if (name.length() > MAX_NAME) {
-            return "nom de plus de " + MAX_NAME + " caractères";
+            return Problem.of("cr_name_long", MAX_NAME);
         }
         for (int i = 0; i < name.length(); i++) {
             if (Character.isISOControl(name.charAt(i)) || name.charAt(i) == '§') {
-                return "caractère interdit dans le nom";
+                return Problem.of("cr_name_char");
             }
         }
-        return idFor(name).isEmpty() ? "le nom doit contenir une lettre ou un chiffre" : null;
+        return idFor(name).isEmpty() ? Problem.of("cr_name_blank") : null;
     }
 
     private static char deaccent(char c) {

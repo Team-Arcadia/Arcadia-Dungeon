@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * tourne d'un quart), les loquets sautent ({@value #LATCH}), le coffre tremble, le couvercle s'ouvre avec un rebond
  * ({@value #LID} à {@value #LID_END}) et la lumière monte du fond. Ensuite l'état ouvert reste.
  */
-final class ChestModel {
+public final class ChestModel {
 
     static final int BODY = 0;
     static final int GLOW = 1;
@@ -30,6 +30,8 @@ final class ChestModel {
     /** Angle du couvercle ouvert (degrés). */
     static final float OPEN_ANGLE = 104F;
 
+    /** Conteneur du modèle : c'est lui qui est dessiné (un os mal rangé reste visible, rien ne plante). */
+    private final ModelPart model;
     private final ModelPart root;
     private final ModelPart[] parts;
     private final PartPose[] rest;
@@ -51,16 +53,31 @@ final class ChestModel {
     float glowLevel;
     float innerLevel;
 
-    ChestModel(ModelPart model, String[] names, boolean[] glow, ModelPart[] parts) {
-        this.root = model.getChild("root");
+    /** Clips en données ({@code idle}, {@code open}). */
+    private final com.arcadia.dungeon.client.anim.ClipLibrary.Binding clips;
+    private static com.arcadia.dungeon.core.anim.CompiledClip last;
+
+    /** Clip en données joué à la dernière image par un coffre ({@code null} : l'animation codée). */
+    public static com.arcadia.dungeon.core.anim.CompiledClip lastClip() {
+        return last;
+    }
+
+
+    ChestModel(String id, ModelPart model, String[] names, boolean[] glow, ModelPart[] parts) {
+        this.clips = com.arcadia.dungeon.client.anim.ClipLibrary.bind(id, names);
+        this.model = model;
         this.glow = glow;
         this.parts = parts;
         this.rest = new PartPose[names.length];
-        int[] at = new int[11];
+        int[] at = new int[14];
         java.util.Arrays.fill(at, -1);
         String[] wanted = {"lid", "lock_dial", "lock_gear_r", "lock_gear_l", "latch_r", "latch_l", "inner",
-                "side_gear_r", "side_gear_l", "back_gear", "body"};
+                "side_gear_r", "side_gear_l", "back_gear", "body", "root", "coin", "fly_gear"};
         for (int i = 0; i < names.length; i++) {
+            if (parts[i] == null) {
+                // Os annoncé sans pièce : un os vide, jamais une exception au rendu.
+                parts[i] = new ModelPart(java.util.List.of(), java.util.Map.of());
+            }
             rest[i] = parts[i].getInitialPose();
             for (int k = 0; k < wanted.length; k++) {
                 if (wanted[k].equals(names[i])) {
@@ -79,8 +96,16 @@ final class ChestModel {
         sideL = at[8];
         back = at[9];
         body = at[10];
-        coin = root.getChild("coin");
-        flyGear = root.getChild("fly_gear");
+        // Os cherchés par leur nom, où qu'ils soient rangés : un modèle publié sans root, coin ou fly_gear (ou avec
+        // ces os ailleurs que sous root) se dessine quand même, avec un os vide à la place du manquant.
+        root = at[11] >= 0 ? parts[at[11]] : model;
+        coin = at[12] >= 0 ? parts[at[12]] : child(root, "coin");
+        flyGear = at[13] >= 0 ? parts[at[13]] : child(root, "fly_gear");
+    }
+
+    /** Enfant direct de ce nom, ou un os vide. */
+    private static ModelPart child(ModelPart parent, String name) {
+        return parent.hasChild(name) ? parent.getChild(name) : new ModelPart(java.util.List.of(), java.util.Map.of());
     }
 
     /**
@@ -89,11 +114,49 @@ final class ChestModel {
      * @param vanilla   ouverture vanilla du coffre (0 à 1), pour un coffre de donjon sans ordre du serveur
      */
     void pose(float time, float age, float vanilla) {
+        pose(time, age, vanilla, "");
+    }
+
+    /** Clip de la dernière pose de ce modèle et vrai s'il vient de l'état forcé du porteur. */
+    private com.arcadia.dungeon.core.anim.CompiledClip played;
+
+    /**
+     * Événements (son, effet, secousse, éclair) du clip joué à la dernière pose, suivis par {@code owner} : clip de
+     * l'état forcé du porteur, mais aussi clip d'ouverture ou de repos d'un coffre ordinaire ; rien si la pose
+     * venait du code seul.
+     */
+    void events(Object owner, net.minecraft.world.level.Level level, double x, double y, double z) {
+        if (played != null) {
+            com.arcadia.dungeon.client.anim.ClipEvents.events(owner, level, x, y, z, 1F, played,
+                    clips.time(played));
+        }
+    }
+
+    /** @param forced état forcé synchronisé du porteur ({@code model.ClipHost}) ; vide : aucun */
+    void pose(float time, float age, float vanilla, String forced) {
         for (int i = 0; i < parts.length; i++) {
             parts[i].loadPose(rest[i]);
         }
         coin.visible = false;
         flyGear.visible = false;
+        // État de l'image : ouvert (ordre du serveur) ou fermé ; clip en données s'il existe.
+        com.arcadia.dungeon.core.anim.CompiledClip clip = clips.choose(forced, age >= 0 ? "open" : "idle",
+                age >= 0 ? age : time, time);
+        last = clip;
+        played = clip;
+        if (!clips.hosted && (clip == null || !clip.replace)) {
+            coded(time, age, vanilla);
+        } else {
+            glowLevel = 0.9F;
+            innerLevel = !clips.hosted && age >= 0 ? 0.6F : 0;
+        }
+        if (clip != null) {
+            clips.run(clip, parts, rest, null);
+        }
+    }
+
+    /** Animation codée : engrenages, loquets, couvercle. */
+    private void coded(float time, float age, float vanilla) {
         // Tic-tac des engrenages au repos : un cran toutes les secondes, amorti.
         float step = (float) Math.floor(time / 20F);
         float tick = Mth.clamp((time - step * 20F) / 4F, 0, 1);
@@ -167,7 +230,7 @@ final class ChestModel {
             };
             parts[i].skipDraw = !draw;
         }
-        root.render(pose, buffer, light, overlay, color);
+        model.render(pose, buffer, light, overlay, color);
     }
 
     /** Dessine une pièce volante (pièce d'or ou engrenage) dans le repère courant. */
@@ -179,6 +242,58 @@ final class ChestModel {
         }
         part.render(pose, buffer, light, overlay);
         part.visible = false;
+    }
+
+    /**
+     * Sonde de test : construit le coffre {@code id} sur ce modèle cuit, le pose fermé puis tout au long de son
+     * ouverture, et dessine ses trois passes et ses pièces volantes dans un tampon qui ne fait que compter. Renvoie
+     * le nombre de sommets émis ; une exception ici serait un plantage du rendu chez tous les clients.
+     */
+    public static int probe(String id, com.arcadia.dungeon.client.model.ModelLibrary.Baked baked) {
+        ChestModel chest = new ChestModel(id, baked.root(), baked.names(), baked.glow(), baked.parts());
+        int[] count = {0};
+        VertexConsumer sink = new VertexConsumer() {
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+                count[0]++;
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+                return this;
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+                return this;
+            }
+        };
+        PoseStack pose = new PoseStack();
+        for (float age : new float[] {-1F, 0F, 8F, 12F, LID_END + 20F}) {
+            chest.pose(100F, age, age < 0 ? 0.5F : 0F);
+            for (int pass = BODY; pass <= INNER; pass++) {
+                chest.render(pose, sink, 0xF000F0, 0, pass, 0xFFFFFFFF);
+            }
+            renderFlyer(chest.coin, pose, sink, 0xF000F0, 0);
+            renderFlyer(chest.flyGear, pose, sink, 0xF000F0, 0);
+        }
+        return count[0];
     }
 
     int body() {

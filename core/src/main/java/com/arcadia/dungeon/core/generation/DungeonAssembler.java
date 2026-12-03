@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.generation;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Grid;
 import com.arcadia.dungeon.core.grid.Side;
@@ -52,8 +53,7 @@ public final class DungeonAssembler {
                 return new Layout(seed, attempt, pieces.get());
             }
         }
-        throw new GenerationException("aucun plan valable après " + MAX_ATTEMPTS
-                + " essais (seed " + seed + ") : vérifier les limites et les sorties du kit");
+        throw new GenerationException(Problem.of("cr_no_plan", MAX_ATTEMPTS, seed));
     }
 
     /** Sortie en attente d'une voisine. */

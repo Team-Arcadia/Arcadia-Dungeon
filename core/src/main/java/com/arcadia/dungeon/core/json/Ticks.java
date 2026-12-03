@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.core.json;
 
+import com.arcadia.dungeon.core.model.Problem;
+
 /** Les fichiers de données comptent en secondes, le jeu en ticks. */
 public final class Ticks {
 
@@ -11,7 +13,7 @@ public final class Ticks {
 
     public static int fromSeconds(double seconds, String field) {
         if (!(seconds >= 0 && seconds <= MAX_SECONDS)) {
-            throw new DataException(field + " : durée hors limites (" + seconds + " s)");
+            throw new DataException(field + " : " + Problem.of("ticks_out_of_range", seconds));
         }
         return (int) Math.round(seconds * PER_SECOND);
     }

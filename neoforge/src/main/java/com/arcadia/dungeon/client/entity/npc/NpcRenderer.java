@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity.npc;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.sanctuary.NpcRole;
 import com.arcadia.dungeon.entity.ModEntities;
@@ -33,18 +34,81 @@ public final class NpcRenderer extends MobRenderer<SanctuaryNpc, NpcModel> {
     /** Le nom ne s'affiche qu'à cette distance au plus, en blocs. */
     private static final double NAME_RANGE = 12;
 
-    private final ResourceLocation texture;
+    private ResourceLocation texture;
+    private final String id;
+    private final NpcRole role;
+    /** Compteur du modèle vu à la dernière cuisson. */
+    private int seen;
 
     private NpcRenderer(EntityRendererProvider.Context context, String id, String[] names, boolean[] glow,
                         Function<ModelPart, ModelPart[]> parts, NpcRole role, float shadow) {
-        super(context, model(context.bakeLayer(layer(id)), names, glow, parts, role), shadow);
-        this.texture = ArcadiaDungeon.id("textures/entity/" + id + ".png");
-        addLayer(new GlowLayer(this, RenderType.eyes(this.texture)));
+        super(context, model(id, ModelLibrary.bake(id), role), shadow);
+        this.id = id;
+        this.role = role;
+        this.seen = ModelLibrary.generation(id);
+        this.texture = ModelLibrary.texture(id);
+        addLayer(new GlowLayer(this));
     }
 
-    private static NpcModel model(ModelPart root, String[] names, boolean[] glow, Function<ModelPart, ModelPart[]> parts,
-                                  NpcRole role) {
-        return new NpcModel(root, names, glow, parts.apply(root), role);
+    /** Modèle publié, retiré ou en aperçu depuis la dernière image : ce rendu seul recuit le sien. */
+    private void refresh() {
+        int now = ModelLibrary.generation(id);
+        if (now != seen) {
+            seen = now;
+            own = model(id, ModelLibrary.bake(id), role);
+            ownTexture = ModelLibrary.texture(id);
+            model = own;
+            texture = ownTexture;
+        }
+    }
+
+    private static NpcModel model(String id, ModelLibrary.Baked baked, NpcRole role) {
+        return new NpcModel(id, baked.root(), baked.names(), baked.glow(), baked.parts(), role);
+    }
+
+    /** Modèle et texture d'origine du rôle. */
+    private NpcModel own;
+    private ResourceLocation ownTexture;
+    /** Modèles portés gardés cuits par rôle au plus : au-delà, le moins récemment dessiné est recuit à la demande. */
+    private static final int WORN_KEPT = 8;
+
+    /** Modèle de l'Atelier porté, cuit une fois ({@code model} nul : impossible à cuire, le rendu garde l'origine). */
+    private record Worn(NpcModel model, ResourceLocation texture, int seen) {}
+
+    /**
+     * Modèles de l'Atelier portés (allure réglée par le staff, mannequins), cuits à la demande et gardés par
+     * identifiant : deux personnages du même rôle habillés de deux modèles ne se recuisent pas l'un l'autre à chaque
+     * image. Borné à {@value #WORN_KEPT} modèles, le moins récemment dessiné sort.
+     */
+    private final java.util.LinkedHashMap<String, Worn> worn = new java.util.LinkedHashMap<>(8, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, Worn> eldest) {
+            return size() > WORN_KEPT;
+        }
+    };
+
+    /** Modèle porté par ce personnage : le sien, ou celui de son allure ; absent ou impossible à cuire : l'origine. */
+    private void wear(SanctuaryNpc npc) {
+        String wear = npc.modelId();
+        if (own == null) {
+            own = model;
+            ownTexture = texture;
+        }
+        if (wear.isEmpty() || wear.equals(id)) {
+            model = own;
+            texture = ownTexture;
+            return;
+        }
+        int now = ModelLibrary.generation(wear) * 31 + seen;
+        Worn kept = worn.get(wear);
+        if (kept == null || kept.seen() != now) {
+            ModelLibrary.Baked baked = ModelLibrary.bakeAs(id, wear);
+            kept = new Worn(baked == null ? null : model(wear, baked, role), baked == null ? null : baked.texture(),
+                    now);
+            worn.put(wear, kept);
+        }
+        model = kept.model() != null ? kept.model() : own;
+        texture = kept.model() != null ? kept.texture() : ownTexture;
     }
 
     @Override
@@ -61,17 +125,19 @@ public final class NpcRenderer extends MobRenderer<SanctuaryNpc, NpcModel> {
 
     @Override
     public void render(SanctuaryNpc npc, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        refresh();
+        wear(npc);
         model.glowPass(false);
         super.render(npc, yaw, partial, pose, buffers, light);
     }
 
     /** Os lumineux en pleine lumière, à l'éclat calculé par la pose. */
     private static final class GlowLayer extends RenderLayer<SanctuaryNpc, NpcModel> {
-        private final RenderType type;
+        private final NpcRenderer owner;
 
-        GlowLayer(RenderLayerParent<SanctuaryNpc, NpcModel> parent, RenderType type) {
+        GlowLayer(NpcRenderer parent) {
             super(parent);
-            this.type = type;
+            this.owner = parent;
         }
 
         @Override
@@ -83,7 +149,8 @@ public final class NpcRenderer extends MobRenderer<SanctuaryNpc, NpcModel> {
                 return;
             }
             model.glowPass(true);
-            model.renderToBuffer(pose, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(owner.texture)), LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY,
                     0xFF000000 | g << 16 | g << 8 | g);
             model.glowPass(false);
         }

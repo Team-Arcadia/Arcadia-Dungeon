@@ -224,7 +224,7 @@ public final class EconomyService implements RunListener {
     public static boolean nearMerchant(ServerPlayer player) {
         return !player.serverLevel().getEntitiesOfClass(SanctuaryNpc.class,
                 player.getBoundingBox().inflate(MERCHANT_RANGE),
-                npc -> npc.role() == NpcRole.MERCHANT && npc.isAlive()
+                npc -> npc.role() == NpcRole.MERCHANT && npc.isAlive() && !npc.isDummy()
                         && npc.distanceToSqr(player) <= MERCHANT_RANGE * MERCHANT_RANGE).isEmpty();
     }
 

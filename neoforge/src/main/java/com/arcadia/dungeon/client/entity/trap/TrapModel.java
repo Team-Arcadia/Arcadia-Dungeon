@@ -40,7 +40,11 @@ final class TrapModel {
     float lampLevel;
     float glowLevel;
 
-    TrapModel(ModelPart root, String[] names, boolean[] glow) {
+    /** Clips en données ({@code idle}, {@code warn}, {@code trigger}, {@code off}). */
+    private final com.arcadia.dungeon.client.anim.ClipLibrary.Binding clips;
+
+    TrapModel(String id, ModelPart root, String[] names, boolean[] glow) {
+        this.clips = com.arcadia.dungeon.client.anim.ClipLibrary.bind(id, names);
         this.root = root;
         this.glow = glow;
         this.parts = new ModelPart[names.length];
@@ -70,10 +74,8 @@ final class TrapModel {
     }
 
     private static ModelPart find(ModelPart root, String name) {
-        if ("root".equals(name)) {
-            return root.getChild("root");
-        }
-        return search(root.getChild("root"), name);
+        // Depuis le conteneur : les os racines et les os vides ajoutés par le registre des modèles y sont.
+        return search(root, name);
     }
 
     private static ModelPart search(ModelPart part, String name) {
@@ -99,6 +101,23 @@ final class TrapModel {
             part.xScale = part.yScale = part.zScale = 1F;
             part.visible = true;
         }
+        // État de l'image : annonce, coup, désarmé, sinon repos ; clip en données s'il existe.
+        String name = state == TrapCoreEntity.ACTIVE ? "trigger" : state == TrapCoreEntity.TELEGRAPH ? "warn"
+                : state == TrapCoreEntity.DISARMED || state == TrapCoreEntity.SPENT ? "off" : "idle";
+        com.arcadia.dungeon.core.anim.CompiledClip clip = clips.choose(trap.clipState(), name,
+                "idle".equals(name) ? time : age, time);
+        if (!clips.hosted && (clip == null || !clip.replace)) {
+            coded(trap, time, state, age, span);
+        } else {
+            lampLevel = glowLevel = 1;
+        }
+        if (clip != null) {
+            clips.run(clip, parts, rest, trap);
+        }
+    }
+
+    /** Animation codée du genre de piège. */
+    private void coded(TrapCoreEntity trap, float time, int state, float age, int span) {
         TrapGeometry g = trap.geometry();
         TrapKind kind = trap.kind();
         boolean active = state == TrapCoreEntity.ACTIVE;

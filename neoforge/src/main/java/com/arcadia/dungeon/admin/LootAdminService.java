@@ -12,6 +12,7 @@ import com.arcadia.dungeon.core.gear.LootSource;
 import com.arcadia.dungeon.core.gear.LootTable;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.gear.ChestTables;
 import com.arcadia.dungeon.net.LootAdminAction;
@@ -131,7 +132,7 @@ public final class LootAdminService {
                 case LootAdminAction.SAVE -> save(server, player, action);
                 case LootAdminAction.DELETE -> change(server, player, "delete", id(action.id()), (next, id) -> {
                     if (id.equals(ChestTable.DEFAULT_ID)) {
-                        throw new DataException("la table par défaut ne se supprime pas (Rendre le datapack la rétablit)");
+                        throw new DataException(Problem.of("loot_default_locked_hint"));
                     }
                     next.remove(id, tables.registry().base(id).isPresent());
                 });
@@ -145,7 +146,7 @@ public final class LootAdminService {
                     yield state(problems.isEmpty() ? LootAdminState.SAVED : LootAdminState.REFUSED,
                             String.join(" ; ", problems), null);
                 }
-                default -> light(LootAdminState.REFUSED, "demande inconnue", null);
+                default -> light(LootAdminState.REFUSED, Problem.of("loot_request_unknown"), null);
             };
         } catch (DataException e) {
             ArcadiaDungeon.LOGGER.debug("loot_admin event=refused player={} action={} reason={}", player.getUUID(),
@@ -161,7 +162,7 @@ public final class LootAdminService {
             id = ArcadiaDungeon.MOD_ID + ":" + id;
         }
         if (id.length() > MAX_ID || !Identifiers.isNamespaced(id)) {
-            throw new DataException("identifiant invalide « " + clip(raw) + " » (lettres, chiffres, _ - . /)");
+            throw new DataException(Problem.of("loot_id_invalid", clip(raw)));
         }
         return id;
     }
@@ -196,7 +197,7 @@ public final class LootAdminService {
         } catch (IOException e) {
             ArcadiaDungeon.LOGGER.error("loot_admin event=write_failed file={} : {}", ChestTables.path(server),
                     e.getMessage());
-            return e.getMessage() == null ? "écriture impossible" : e.getMessage();
+            return e.getMessage() == null ? Problem.of("admin_write_failed") : e.getMessage();
         }
         pending.done(server, by, what);
         ArcadiaDungeon.LOGGER.info("loot_admin event={} by={} table={}", what, by, id);
@@ -212,7 +213,7 @@ public final class LootAdminService {
             String id = id(rawId);
             if (json != null) {
                 if (json.length() > ChestTableJson.MAX_JSON) {
-                    return "table trop longue";
+                    return Problem.of("loot_table_too_long");
                 }
                 ChestTable table = ChestTableJson.parse(id, json);
                 List<String> problems = tables.problems(table);
@@ -223,10 +224,10 @@ public final class LootAdminService {
             }
             if (removed) {
                 if (tables.registry().base(id).isEmpty() && !tables.current().tables().containsKey(id)) {
-                    return "table inconnue « " + id + " »";
+                    return Problem.of("loot_table_unknown", id);
                 }
                 if (id.equals(ChestTable.DEFAULT_ID)) {
-                    return "la table par défaut ne se supprime pas";
+                    return Problem.of("loot_default_locked");
                 }
                 return write(server, by, "delete", id, (next, key) -> next.remove(key,
                         tables.registry().base(key).isPresent()));
@@ -269,23 +270,23 @@ public final class LootAdminService {
 
     private Prepared prepare(String id, LootAdminAction action) {
         ChestTable table = action.json().isBlank() ? tables.registry().get(id)
-                .orElseThrow(() -> new DataException("table inconnue « " + id + " »"))
+                .orElseThrow(() -> new DataException(Problem.of("loot_table_unknown", id)))
                 : ChestTableJson.parse(id, action.json());
         if (action.style() < 0 || action.style() >= ChestStyle.values().length) {
-            throw new DataException("allure hors bornes");
+            throw new DataException(Problem.of("loot_style_range"));
         }
         ChestStyle style = ChestStyle.values()[action.style()];
         if (action.depth() < 0 || action.depth() > ChestTable.MAX_DEPTH || action.players() < 1
                 || action.players() > ChestTable.MAX_PLAYERS || action.count() < 1
                 || action.count() > ChestTableRoller.MAX_SIMULATIONS) {
-            throw new DataException("profondeur 0-" + ChestTable.MAX_DEPTH + ", joueurs 1-" + ChestTable.MAX_PLAYERS
-                    + ", ouvertures 1-" + ChestTableRoller.MAX_SIMULATIONS);
+            throw new DataException(Problem.of("loot_sim_range", ChestTable.MAX_DEPTH, ChestTable.MAX_PLAYERS,
+                    ChestTableRoller.MAX_SIMULATIONS));
         }
         LootTable dungeon = null;
         if (!action.dungeon().isBlank()) {
             dungeon = dungeonLoot.get(action.dungeon()).flatMap(loot -> loot.table(LootSource.CHEST))
-                    .orElseThrow(() -> new DataException("donjon sans butin de coffre « " + clip(action.dungeon())
-                            + " »"));
+                    .orElseThrow(() -> new DataException(Problem.of("loot_dungeon_no_chest",
+                            clip(action.dungeon()))));
         }
         return new Prepared(table, dungeon, new ChestTable.Context(action.depth(), style, action.players()));
     }

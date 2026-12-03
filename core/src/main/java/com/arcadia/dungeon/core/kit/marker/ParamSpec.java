@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.core.kit.marker;
 
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -81,7 +82,7 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
             case INTEGER -> {
                 double value = number(element);
                 if (value != Math.rint(value)) {
-                    throw new IllegalArgumentException("un entier est attendu, reçu " + element);
+                    throw new IllegalArgumentException(Problem.of("marker_param_integer", element));
                 }
                 yield (int) bounded(value);
             }
@@ -91,20 +92,19 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
                 if (element instanceof JsonPrimitive p && p.isBoolean()) {
                     yield p.getAsBoolean();
                 }
-                throw new IllegalArgumentException("true ou false est attendu");
+                throw new IllegalArgumentException(Problem.of("marker_param_boolean"));
             }
             case ID -> {
                 String value = text(element);
                 if (!Identifiers.isNamespaced(value)) {
-                    throw new IllegalArgumentException("identifiant complet attendu (namespace:chemin), reçu « "
-                            + value + " »");
+                    throw new IllegalArgumentException(Problem.of("marker_param_full_id", value));
                 }
                 yield value;
             }
             case CHOICE -> {
                 String value = text(element).toLowerCase(Locale.ROOT);
                 if (!choices.contains(value)) {
-                    throw new IllegalArgumentException("valeur « " + value + " » inconnue, attendu " + choices);
+                    throw new IllegalArgumentException(Problem.of("marker_param_choice", value, choices));
                 }
                 yield value;
             }
@@ -115,37 +115,37 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
 
     private double bounded(double value) {
         if (!(value >= min && value <= max)) {
-            throw new IllegalArgumentException("hors limites (" + format(min) + " à " + format(max) + "), reçu "
-                    + format(value));
+            throw new IllegalArgumentException(Problem.of("marker_param_bounds", format(min), format(max),
+                    format(value)));
         }
         return value;
     }
 
     private static List<ItemSpec> items(JsonElement element) {
         if (!element.isJsonArray() || element.getAsJsonArray().isEmpty()) {
-            throw new IllegalArgumentException("une liste non vide d'objets { item, count } est attendue");
+            throw new IllegalArgumentException(Problem.of("marker_param_items_list"));
         }
         if (element.getAsJsonArray().size() > MAX_ITEMS) {
-            throw new IllegalArgumentException("au plus " + MAX_ITEMS + " objets");
+            throw new IllegalArgumentException(Problem.of("marker_param_items_max", MAX_ITEMS));
         }
         List<ItemSpec> result = new ArrayList<>();
         for (JsonElement entry : element.getAsJsonArray()) {
             if (!entry.isJsonObject()) {
-                throw new IllegalArgumentException("chaque objet s'écrit { \"item\": ..., \"count\": ... }");
+                throw new IllegalArgumentException(Problem.of("marker_param_item_format"));
             }
             JsonObject o = entry.getAsJsonObject();
             for (String key : o.keySet()) {
                 if (!key.equals("item") && !key.equals("count")) {
-                    throw new IllegalArgumentException("champ inconnu dans un objet : " + key);
+                    throw new IllegalArgumentException(Problem.of("marker_param_item_field", key));
                 }
             }
             String item = o.has("item") ? text(o.get("item")) : null;
             if (!Identifiers.isNamespaced(item)) {
-                throw new IllegalArgumentException("item doit être un identifiant complet, reçu « " + item + " »");
+                throw new IllegalArgumentException(Problem.of("marker_param_item_id", item));
             }
             double count = o.has("count") ? number(o.get("count")) : 1;
             if (count != Math.rint(count) || count < 1 || count > 64) {
-                throw new IllegalArgumentException("count de " + item + " : entier de 1 à 64 attendu");
+                throw new IllegalArgumentException(Problem.of("marker_param_item_count", item));
             }
             result.add(new ItemSpec(item, (int) count));
         }
@@ -155,25 +155,25 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
     /** {@code [{ "entity", "count", "level" }]} : 1 à {@value #MAX_SPAWN_ENTRIES} entrées, bornes vérifiées. */
     private static List<SpawnEntry> spawns(JsonElement element) {
         if (!element.isJsonArray() || element.getAsJsonArray().isEmpty()) {
-            throw new IllegalArgumentException("une liste non vide d'entrées { entity, count, level } est attendue");
+            throw new IllegalArgumentException(Problem.of("marker_param_entries_list"));
         }
         if (element.getAsJsonArray().size() > MAX_SPAWN_ENTRIES) {
-            throw new IllegalArgumentException("au plus " + MAX_SPAWN_ENTRIES + " entrées");
+            throw new IllegalArgumentException(Problem.of("marker_param_entries_max", MAX_SPAWN_ENTRIES));
         }
         List<SpawnEntry> result = new ArrayList<>();
         for (JsonElement entry : element.getAsJsonArray()) {
             if (!entry.isJsonObject()) {
-                throw new IllegalArgumentException("chaque entrée s'écrit { \"entity\": ..., \"count\": ..., \"level\": ... }");
+                throw new IllegalArgumentException(Problem.of("marker_param_entry_format"));
             }
             JsonObject o = entry.getAsJsonObject();
             for (String key : o.keySet()) {
                 if (!key.equals("entity") && !key.equals("count") && !key.equals("level")) {
-                    throw new IllegalArgumentException("champ inconnu dans une entrée : " + key);
+                    throw new IllegalArgumentException(Problem.of("marker_param_entry_field", key));
                 }
             }
             String entity = o.has("entity") ? text(o.get("entity")) : null;
             if (!Identifiers.isNamespaced(entity)) {
-                throw new IllegalArgumentException("entity doit être un identifiant complet, reçu « " + entity + " »");
+                throw new IllegalArgumentException(Problem.of("marker_param_entity_id", entity));
             }
             result.add(new SpawnEntry(entity, whole(o, "count", entity, MAX_SPAWN_COUNT),
                     whole(o, "level", entity, MAX_LEVEL)));
@@ -184,7 +184,7 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
     private static int whole(JsonObject o, String key, String entity, int max) {
         double value = o.has(key) ? number(o.get(key)) : 1;
         if (value != Math.rint(value) || value < 1 || value > max) {
-            throw new IllegalArgumentException(key + " de " + entity + " : entier de 1 à " + max + " attendu");
+            throw new IllegalArgumentException(Problem.of("marker_param_entry_number", key, entity, max));
         }
         return (int) value;
     }
@@ -196,14 +196,14 @@ public record ParamSpec(String name, Kind kind, double min, double max, Object f
                 return value;
             }
         }
-        throw new IllegalArgumentException("un nombre est attendu, reçu " + element);
+        throw new IllegalArgumentException(Problem.of("marker_param_number", element));
     }
 
     private static String text(JsonElement element) {
         if (element instanceof JsonPrimitive p && p.isString()) {
             return p.getAsString();
         }
-        throw new IllegalArgumentException("un texte est attendu, reçu " + element);
+        throw new IllegalArgumentException(Problem.of("marker_param_text", element));
     }
 
     static int toTicks(double seconds) {

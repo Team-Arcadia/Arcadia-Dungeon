@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.core.generation;
 
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Grid;
 import com.arcadia.dungeon.core.grid.Side;
@@ -43,8 +44,8 @@ final class ActAssembler {
                 return new Layout(seed, attempt, run.placed, run.acts);
             }
         }
-        throw new GenerationException("aucun plan en actes valable après " + DungeonAssembler.MAX_ATTEMPTS
-                + " essais (seed " + seed + ") : vérifier les limites, les séquences et les sorties du kit");
+        throw new GenerationException(Problem.of("cr_no_act_plan",
+                DungeonAssembler.MAX_ATTEMPTS, seed));
     }
 
     /** Une pièce à poser sur le chemin : acte et étape. */

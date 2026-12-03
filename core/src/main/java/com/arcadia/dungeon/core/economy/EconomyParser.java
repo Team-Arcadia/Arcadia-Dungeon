@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.gear.Rarity;
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.json.JsonFields;
 
+import com.arcadia.dungeon.core.model.Problem;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ public final class EconomyParser {
             double[] earn = root.object("earn", o -> {
                 double share = o.number("defeat_share");
                 if (share < 0 || share > 1) {
-                    throw o.error("defeat_share", "attendu entre 0 et 1, reçu " + share);
+                    throw o.error("defeat_share", Problem.of("gear_value_between", 0, 1, share));
                 }
                 return new double[] {bounded(o, "room", MAX_EARN), bounded(o, "victory", MAX_EARN), share};
             });
@@ -32,11 +33,11 @@ public final class EconomyParser {
                     Rarity rarity = Rarity.byId(entry.getKey());
                     double value = entry.getValue();
                     if (rarity == null) {
-                        throw o.error("rarity", "rareté inconnue « " + entry.getKey() + " »");
+                        throw o.error("rarity", Problem.of("gear_rarity_unknown", entry.getKey()));
                     }
                     if (value < 0 || value > Economy.MAX_PRICE || value != Math.rint(value)) {
-                        throw o.error("rarity", "prix entier entre 0 et " + Economy.MAX_PRICE + " attendu pour « "
-                                + entry.getKey() + " »");
+                        throw o.error("rarity", Problem.of("economy_price_expected", Economy.MAX_PRICE,
+                                entry.getKey()));
                     }
                     sellBase.put(rarity, (int) value);
                 }
@@ -45,21 +46,21 @@ public final class EconomyParser {
             List<ShopOffer> offers = root.objects("shop", o -> {
                 String gear = o.string("gear");
                 if (!Identifiers.isNamespaced(gear)) {
-                    throw o.error("gear", "identifiant attendu, reçu « " + gear + " »");
+                    throw o.error("gear", Problem.of("gear_id_expected", gear));
                 }
                 Rarity rarity = Rarity.byId(o.string("rarity"));
                 if (rarity == null) {
-                    throw o.error("rarity", "rareté inconnue");
+                    throw o.error("rarity", Problem.of("gear_rarity_unknown", o.string("rarity")));
                 }
                 int bonus = bounded(o, "item_level_bonus", GearPiece.MAX_ITEM_LEVEL);
                 int price = o.integer("price");
                 if (price < 1 || price > Economy.MAX_PRICE) {
-                    throw o.error("price", "attendu entre 1 et " + Economy.MAX_PRICE + ", reçu " + price);
+                    throw o.error("price", Problem.of("gear_value_between", 1, Economy.MAX_PRICE, price));
                 }
                 return new ShopOffer(gear, rarity, bonus, price);
             });
             if (offers.size() > Economy.MAX_OFFERS) {
-                throw root.error("shop", "au plus " + Economy.MAX_OFFERS + " offres");
+                throw root.error("shop", Problem.of("economy_offers_max", Economy.MAX_OFFERS));
             }
             return new Economy((int) earn[0], (int) earn[1], earn[2], sellBase, perLevel, offers);
         });
@@ -68,7 +69,7 @@ public final class EconomyParser {
     private static int bounded(JsonFields o, String name, int max) {
         int value = o.integer(name);
         if (value < 0 || value > max) {
-            throw o.error(name, "attendu entre 0 et " + max + ", reçu " + value);
+            throw o.error(name, Problem.of("gear_value_between", 0, max, value));
         }
         return value;
     }

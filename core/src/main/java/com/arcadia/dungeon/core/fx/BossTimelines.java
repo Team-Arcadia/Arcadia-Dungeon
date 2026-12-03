@@ -34,6 +34,15 @@ public final class BossTimelines {
     public static final float SLOW_RATE = 0.35f;
     /** Caméra d'intro, au plus 3 s. */
     public static final int INTRO_TICKS = 60;
+    /**
+     * Introduction mise en scène d'un boss qui en a une (caméra libre autour de lui pendant qu'il se relève), à la
+     * place de {@link #SPAWN} ; {@link #INTRO_BRIEF} : version courte des joueurs « droit au but ».
+     */
+    public static final String INTRO_STAGED = "boss_intro_staged";
+    public static final String INTRO_BRIEF = "boss_intro_brief";
+    /** Durée de la mise en scène (8 s) et de sa version courte (2 s). */
+    public static final int STAGED_TICKS = 160;
+    public static final int BRIEF_TICKS = 40;
 
     private BossTimelines() {}
 
@@ -44,6 +53,8 @@ public final class BossTimelines {
             case TELEGRAPH -> TELEGRAPH_TICKS;
             case PHASE_TWO -> PHASE_TWO_TICKS;
             case DEATH -> DEATH_TICKS;
+            case INTRO_STAGED -> STAGED_TICKS;
+            case INTRO_BRIEF -> BRIEF_TICKS;
             default -> 0;
         };
     }

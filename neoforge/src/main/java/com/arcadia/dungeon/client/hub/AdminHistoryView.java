@@ -31,7 +31,7 @@ public final class AdminHistoryView extends AdminView {
             .withZone(ZoneId.systemDefault());
     /** Genres traduits ; un autre genre s'affiche tel quel. */
     private static final Set<String> KINDS = Set.of("quest", "line", "setting", "loot", "enemy", "dungeon", "created",
-            "piece", "cheat", "player", "export", "import");
+            "piece", "cheat", "player", "export", "import", "npc", "model");
 
     private final AdminList list = new AdminList();
     private final AdminArchiveAnswer answer = new AdminArchiveAnswer();
@@ -49,6 +49,12 @@ public final class AdminHistoryView extends AdminView {
     public void filter(String kind, String author, int pageIndex) {
         armed = false;
         HubScreen.send(ArchiveAction.page(kind, author, pageIndex));
+    }
+
+    /** Ouvre l'historique sur un seul genre (raccourci d'une autre section). */
+    public void show(String kind) {
+        requested = true;
+        filter(kind, "", 0);
     }
 
     public void select(long id) {
@@ -211,7 +217,7 @@ public final class AdminHistoryView extends AdminView {
         if (row != null) {
             int tw = w - PAD * 2 - (row.undoable() ? 176 : 0);
             Draw.line(g, font, Component.literal("#" + row.id() + "  ").append(kind(row.kind())).append("  "
-                    + row.target()), x + PAD, dy + 6, tw, Theme.WARM);
+                    + shortId(row.target())), x + PAD, dy + 6, tw, Theme.WARM);
             Draw.line(g, font, Component.translatable("arcadia_dungeon.archive.before", state(row.before())),
                     x + PAD, dy + 19, w - PAD * 2, Theme.TEXT_DIM);
             Draw.line(g, font, Component.translatable("arcadia_dungeon.archive.after", state(row.after())),
@@ -224,7 +230,7 @@ public final class AdminHistoryView extends AdminView {
         if (text.isEmpty()) {
             return Component.translatable("arcadia_dungeon.archive.absent");
         }
-        return text.equals("⊘") ? Component.translatable("arcadia_dungeon.archive.removed") : Component.literal(text);
+        return text.equals("⊘") ? Component.translatable("arcadia_dungeon.archive.removed") : com.arcadia.dungeon.model.Problems.list(text);
     }
 
     @Override

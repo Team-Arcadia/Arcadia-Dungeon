@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.dialogue;
 
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.json.JsonFields;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,15 +36,15 @@ public final class DialogueParser {
                     o.has("when") ? o.objects("when", DialogueParser::condition) : List.of(), simple(o, "node")));
             List<DialogueNode> list = root.objects("nodes", DialogueParser::node);
             if (start.isEmpty()) {
-                throw root.error("start", "au moins une entrée");
+                throw root.error("start", Problem.of("dlg_start_empty"));
             }
             if (list.isEmpty() || list.size() > DialogueTree.MAX_NODES) {
-                throw root.error("nodes", "entre 1 et " + DialogueTree.MAX_NODES + " nœuds");
+                throw root.error("nodes", Problem.of("dlg_nodes_count", DialogueTree.MAX_NODES));
             }
             Map<String, DialogueNode> nodes = new LinkedHashMap<>();
             for (DialogueNode node : list) {
                 if (nodes.put(node.id(), node) != null) {
-                    throw root.error("nodes", "nœud en double « " + node.id() + " »");
+                    throw root.error("nodes", Problem.of("dlg_node_duplicate", node.id()));
                 }
             }
             Set<String> missing = new TreeSet<>();
@@ -53,7 +54,7 @@ public final class DialogueParser {
                 node.choices().forEach(choice -> require(nodes, choice.next(), missing));
             }
             if (!missing.isEmpty()) {
-                throw root.error("nodes", "nœuds inconnus : " + missing);
+                throw root.error("nodes", Problem.of("dlg_nodes_unknown", missing));
             }
             return new DialogueTree(id, speaker, name, voice, start, nodes);
         });
@@ -72,19 +73,19 @@ public final class DialogueParser {
         DialogueVoice voice = o.has("voice") ? o.object("voice", DialogueParser::voice) : null;
         List<DialogueLine> lines = o.objects("lines", DialogueParser::line);
         if (lines.isEmpty() || lines.size() > DialogueTree.MAX_LINES) {
-            throw o.error("lines", "entre 1 et " + DialogueTree.MAX_LINES + " répliques");
+            throw o.error("lines", Problem.of("dlg_lines_count", DialogueTree.MAX_LINES));
         }
         List<DialogueChoice> choices = o.has("choices") ? o.objects("choices", DialogueParser::choice) : List.of();
         if (choices.size() > DialogueTree.MAX_CHOICES) {
-            throw o.error("choices", "au plus " + DialogueTree.MAX_CHOICES + " choix");
+            throw o.error("choices", Problem.of("dlg_choices_max", DialogueTree.MAX_CHOICES));
         }
         String next = o.has("next") ? simple(o, "next") : null;
         if (next != null && !choices.isEmpty()) {
-            throw o.error("next", "un nœud à choix n'a pas de suite directe");
+            throw o.error("next", Problem.of("dlg_next_with_choices"));
         }
         List<DialogueAction> actions = o.has("do") ? o.objects("do", DialogueParser::action) : List.of();
         if (actions.stream().anyMatch(action -> action.type() == DialogueAction.Type.OPEN)) {
-            throw o.error("do", "un écran s'ouvre par un choix, pas à l'arrivée d'un nœud");
+            throw o.error("do", Problem.of("dlg_open_on_node"));
         }
         return new DialogueNode(id, speaker, name, voice, lines, choices, next, actions);
     }
@@ -96,11 +97,11 @@ public final class DialogueParser {
             return DialogueVoice.NONE;
         }
         if (sound.isEmpty() || sound.length() > DialogueVoice.MAX_SOUND || !SIMPLE.matcher(sound).matches()) {
-            throw o.error("sound", "identifiant simple de voix attendu ou « none », reçu « " + sound + " »");
+            throw o.error("sound", Problem.of("dlg_voice_sound", sound));
         }
         double pitch = o.has("pitch") ? o.number("pitch") : 1;
         if (!(pitch >= DialogueVoice.MIN_PITCH && pitch <= DialogueVoice.MAX_PITCH)) {
-            throw o.error("pitch", "attendu entre " + DialogueVoice.MIN_PITCH + " et " + DialogueVoice.MAX_PITCH);
+            throw o.error("pitch", Problem.of("json_between", DialogueVoice.MIN_PITCH, DialogueVoice.MAX_PITCH));
         }
         return new DialogueVoice(sound, (float) pitch);
     }
@@ -112,7 +113,7 @@ public final class DialogueParser {
         if (o.has("expression")) {
             expression = Expression.byId(o.string("expression"));
             if (expression == null) {
-                throw o.error("expression", "attendu neutral, happy, serious ou angry");
+                throw o.error("expression", Problem.of("dlg_expression_unknown"));
             }
         }
         return new DialogueLine(text, fallback, expression);
@@ -126,7 +127,7 @@ public final class DialogueParser {
         String next = o.has("next") ? simple(o, "next") : null;
         DialogueChoice choice = new DialogueChoice(text, fallback, when, actions, next);
         if (choice.opensScreen() && next != null) {
-            throw o.error("next", "un choix qui ouvre un écran termine le dialogue");
+            throw o.error("next", Problem.of("dlg_next_with_screen"));
         }
         return choice;
     }
@@ -135,21 +136,21 @@ public final class DialogueParser {
         String typeId = o.string("type");
         DialogueCondition.Type type = DialogueCondition.Type.byId(typeId);
         if (type == null) {
-            throw o.error("type", "condition inconnue « " + typeId + " »");
+            throw o.error("type", Problem.of("dlg_condition_unknown", typeId));
         }
         boolean negate = o.has("not") && o.bool("not");
         return switch (type) {
             case LEVEL_MIN, LEVEL_MAX -> {
                 int level = o.integer("level");
                 if (level < 0 || level > MAX_LEVEL) {
-                    throw o.error("level", "attendu entre 0 et " + MAX_LEVEL);
+                    throw o.error("level", Problem.of("json_between", 0, MAX_LEVEL));
                 }
                 yield new DialogueCondition(type, "", level, negate);
             }
             case CLASS -> {
                 String clazz = o.string("class");
                 if (!DialogueCondition.NO_CLASS.equals(clazz) && !Identifiers.isNamespaced(clazz)) {
-                    throw o.error("class", "identifiant de classe ou « none » attendu");
+                    throw o.error("class", Problem.of("dlg_class_expected"));
                 }
                 yield new DialogueCondition(type, clazz, 0, negate);
             }
@@ -163,13 +164,13 @@ public final class DialogueParser {
         String typeId = o.string("type");
         DialogueAction.Type type = DialogueAction.Type.byId(typeId);
         if (type == null) {
-            throw o.error("type", "action inconnue « " + typeId + " »");
+            throw o.error("type", Problem.of("dlg_action_unknown", typeId));
         }
         return switch (type) {
             case OPEN -> {
                 String screen = o.string("screen");
                 if (DialogueAction.Screen.byId(screen) == null) {
-                    throw o.error("screen", "écran inconnu « " + screen + " »");
+                    throw o.error("screen", Problem.of("dlg_screen_unknown", screen));
                 }
                 yield new DialogueAction(type, screen);
             }
@@ -181,7 +182,7 @@ public final class DialogueParser {
     private static String quest(JsonFields o) {
         String quest = o.string("quest");
         if (!QUEST.matcher(quest).matches()) {
-            throw o.error("quest", "identifiant de quête attendu, reçu « " + quest + " »");
+            throw o.error("quest", Problem.of("dlg_quest_id", quest));
         }
         return quest;
     }
@@ -192,7 +193,7 @@ public final class DialogueParser {
         }
         String text = o.string("fallback");
         if (text.length() > DialogueTree.MAX_FALLBACK) {
-            throw o.error("fallback", "au plus " + DialogueTree.MAX_FALLBACK + " caractères");
+            throw o.error("fallback", Problem.of("dlg_fallback_max", DialogueTree.MAX_FALLBACK));
         }
         return text;
     }
@@ -200,7 +201,7 @@ public final class DialogueParser {
     private static String simple(JsonFields o, String name) {
         String value = o.string(name);
         if (!SIMPLE.matcher(value).matches()) {
-            throw o.error(name, "identifiant simple attendu (a-z, 0-9, _), reçu « " + value + " »");
+            throw o.error(name, Problem.of("dlg_simple_id", value));
         }
         return value;
     }
@@ -208,7 +209,7 @@ public final class DialogueParser {
     private static String key(JsonFields o, String name) {
         String value = o.string(name);
         if (!KEY.matcher(value).matches()) {
-            throw o.error(name, "clé de traduction attendue, reçu « " + value + " »");
+            throw o.error(name, Problem.of("dlg_key_expected", value));
         }
         return value;
     }

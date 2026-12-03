@@ -70,9 +70,9 @@ class EnemyParserTest {
 
     @Test
     void rejectsDuplicatedAttacksAndUnknownFields() {
-        assertRejected("double", () -> parse(edit(json("sanctum_soldier"), "\"id\": \"sweep\"", "\"id\": \"strike\"")));
+        assertRejected("enemy_attack_duplicate", () -> parse(edit(json("sanctum_soldier"), "\"id\": \"sweep\"", "\"id\": \"strike\"")));
         assertRejected("bonus", () -> parse(edit(json("sanctum_soldier"), "\"health\": 26", "\"health\": 26, \"bonus\": 1")));
-        assertRejected("schema_version", () -> parse(edit(json("sanctum_soldier"), "\"schema_version\": 1",
+        assertRejected("json_schema_unsupported|2", () -> parse(edit(json("sanctum_soldier"), "\"schema_version\": 1",
                 "\"schema_version\": 2")));
     }
 }

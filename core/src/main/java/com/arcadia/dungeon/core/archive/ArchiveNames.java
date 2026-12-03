@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.core.archive;
 
+import com.arcadia.dungeon.core.model.Problem;
+
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Set;
@@ -67,7 +69,7 @@ public final class ArchiveNames {
         Path root = base.toAbsolutePath().normalize();
         Path resolved = root.resolve(child).normalize();
         if (!resolved.startsWith(root) || resolved.equals(root)) {
-            throw new IllegalArgumentException("chemin hors du dossier prévu : " + child);
+            throw new IllegalArgumentException(Problem.of("archive_path_outside", child));
         }
         return resolved;
     }

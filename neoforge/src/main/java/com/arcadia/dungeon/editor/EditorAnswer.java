@@ -49,6 +49,6 @@ public enum EditorAnswer {
     public Component message(String detail) {
         return detail == null || detail.isEmpty()
                 ? Component.translatable(key())
-                : Component.translatable(key()).append(Component.literal(" : " + detail));
+                : Component.translatable(key()).append(" : ").append(com.arcadia.dungeon.model.Problems.list(detail));
     }
 }

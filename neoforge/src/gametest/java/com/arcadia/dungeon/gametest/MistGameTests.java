@@ -67,6 +67,17 @@ public final class MistGameTests {
     private static void done(GameTestHelper helper, ServerPlayer player) {
         OPS.remove(player.getUUID());
         SENT.remove(player.getUUID());
+        leave(player);
+    }
+
+    /**
+     * Le joueur factice de GameTest reste sinon dans le monde jusqu'à l'arrêt : joueur le plus proche de tous les
+     * mobs, il fait disparaître sur-le-champ (trop loin de lui) ceux posés par les tests suivants.
+     */
+    static void leave(ServerPlayer player) {
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+            player.server.getPlayerList().remove(player);
+        }
     }
 
     private static int last(ServerPlayer player) {

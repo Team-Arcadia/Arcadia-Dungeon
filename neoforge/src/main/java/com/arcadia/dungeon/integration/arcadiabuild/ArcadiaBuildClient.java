@@ -37,6 +37,7 @@ public final class ArcadiaBuildClient {
         WindowRegistry.register(new MarkerWindow());
         WindowRegistry.register(new PiecesWindow());
         WindowRegistry.register(new CreatorWindow());
+        WindowRegistry.register(new AtelierWindow());
         EditorModes.register(DungeonEditorMode.INSTANCE);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
     }

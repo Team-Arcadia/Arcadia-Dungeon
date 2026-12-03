@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -22,6 +24,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -128,9 +132,18 @@ final class CombatBoss {
             // Grâce d'intro : le boss ne bouge ni ne frappe tant que les clients le présentent.
             state.bossGraceTicks -= CombatTracker.INTERVAL;
             if (state.bossGraceTicks > 0) {
+                if (state.bossStaged) {
+                    protect(state, level);
+                }
                 return;
             }
             boss.setNoAi(false);
+            if (state.bossStaged) {
+                // Fin de l'introduction mise en scène : le combat commence, la barre revient.
+                state.bossStaged = false;
+                boss.setInvulnerable(false);
+                state.bossBar.setVisible(true);
+            }
         }
         telegraph(state, boss);
     }
@@ -196,22 +209,78 @@ final class CombatBoss {
             return;
         }
         state.boss = new CombatState.Tracked(boss.getUUID(), CombatState.BOSS, boss);
-        if (!state.bossAnnounced) {
+        boolean staged = !state.bossAnnounced && boss instanceof ArcadiaBoss own && own.introTicks(false) > 0;
+        if (staged) {
+            stageIntro(state, level, boss, (ArcadiaBoss) boss);
+        } else if (!state.bossAnnounced) {
             // Dialogue d'intro joué chez les joueurs : le boss attend la fin de la scène.
             state.bossGraceTicks = BossTimelines.INTRO_TICKS + tracker.bossIntro(state);
         }
         if (state.bossGraceTicks > 0) {
             boss.setNoAi(true);
+            // Un boss remis pendant son introduction reste intouchable jusqu'à la fin.
+            boss.setInvulnerable(state.bossStaged);
         }
         if (!state.bossAnnounced) {
             state.bossAnnounced = true;
             state.bossTelegraphCooldown = BossTimelines.TELEGRAPH_COOLDOWN;
-            tracker.bossFx(state, BossTimelines.SPAWN, boss);
+            if (!staged) {
+                tracker.bossFx(state, BossTimelines.SPAWN, boss);
+            }
         }
         if (state.bossBar != null) {
             state.bossBar.setProgress(state.bossHealthFraction);
         }
         CombatLog.info(run, "boss", "entity", definition.entity(), "health", boss.getMaxHealth());
+    }
+
+    /**
+     * Introduction mise en scène (une seule fois par partie, à la première apparition) : le boss fait face au joueur
+     * le plus proche et joue son entrée, figé et invulnérable ; les joueurs sont protégés et la barre cachée jusqu'à
+     * la fin de la grâce. Les joueurs « droit au but » reçoivent la version courte, sans dialogue ; s'ils le sont
+     * tous, le boss joue lui aussi la version courte. Le dialogue suit la mise en scène chez les autres. Un joueur
+     * arrivé après ce moment ne reçoit rien : il voit seulement le boss finir son entrée.
+     */
+    private void stageIntro(CombatState state, ServerLevel level, Mob boss, ArcadiaBoss own) {
+        List<ServerPlayer> full = new ArrayList<>();
+        List<ServerPlayer> brief = new ArrayList<>();
+        ServerPlayer nearest = null;
+        for (ServerPlayer player : state.players) {
+            (tracker.direct(player) ? brief : full).add(player);
+            if (player.level() == level && (nearest == null || player.distanceToSqr(boss) < nearest.distanceToSqr(boss))) {
+                nearest = player;
+            }
+        }
+        if (nearest != null && nearest.distanceToSqr(boss) > 1) {
+            float yaw = (float) (Mth.atan2(nearest.getZ() - boss.getZ(), nearest.getX() - boss.getX()) * Mth.RAD_TO_DEG) - 90;
+            boss.setYRot(yaw);
+            boss.yRotO = yaw;
+            boss.setYBodyRot(yaw);
+            boss.setYHeadRot(yaw);
+        }
+        int ticks = own.introTicks(full.isEmpty());
+        own.intro(ticks);
+        state.bossStaged = true;
+        state.bossBar.setVisible(false);
+        if (!full.isEmpty()) {
+            tracker.fx().bossFx(state.run, full, BossTimelines.INTRO_STAGED, boss.getX(), boss.getY(), boss.getZ(),
+                    boss.getYRot(), boss.getUUID());
+        }
+        if (!brief.isEmpty()) {
+            tracker.fx().bossFx(state.run, brief, BossTimelines.INTRO_BRIEF, boss.getX(), boss.getY(), boss.getZ(),
+                    boss.getYRot(), boss.getUUID());
+        }
+        state.bossGraceTicks = ticks + (full.isEmpty() ? 0 : tracker.bossIntro(state, full));
+        protect(state, level);
+        CombatLog.info(state.run, "boss_intro", "ticks", state.bossGraceTicks, "brief", brief.size(), "full", full.size());
+    }
+
+    /** Protection des joueurs de la partie jusqu'au prochain examen (renouvelée tant que dure l'introduction). */
+    private void protect(CombatState state, ServerLevel level) {
+        long until = level.getGameTime() + CombatTracker.INTERVAL * 2L;
+        for (int i = 0; i < state.players.size(); i++) {
+            tracker.shield(state.players.get(i), until);
+        }
     }
 
     private static void applyPhaseTwo(RunInstance run, Mob boss) {
@@ -221,6 +290,67 @@ final class CombatBoss {
             effect.ifPresent(holder -> boss.addEffect(
                     new MobEffectInstance(holder, MobEffectInstance.INFINITE_DURATION, spec.amplifier())));
         }
+    }
+
+    // ---------------------------------------------------------------- débogage (command.DebugCommand)
+
+    /** Rejoue l'introduction du boss en place : mise en scène du boss du mod, sinon apparition commune. */
+    boolean replayIntro(CombatState state) {
+        ServerLevel level = state.run.level().orElse(null);
+        if (level == null || state.boss == null || state.boss.mob().isRemoved() || state.bossBar == null) {
+            return false;
+        }
+        Mob boss = state.boss.mob();
+        if (boss instanceof ArcadiaBoss own && own.introTicks(false) > 0) {
+            stageIntro(state, level, boss, own);
+        } else {
+            state.bossGraceTicks = BossTimelines.INTRO_TICKS + tracker.bossIntro(state);
+            tracker.bossFx(state, BossTimelines.SPAWN, boss);
+        }
+        boss.setNoAi(true);
+        boss.setInvulnerable(state.bossStaged);
+        return true;
+    }
+
+    /** Phase du boss en place (1 à {@link #phases}), 0 sans boss. */
+    int phase(CombatState state) {
+        if (state.boss == null) {
+            return 0;
+        }
+        return state.boss.mob() instanceof ArcadiaBoss own ? own.phase() : state.run.run().bossInPhaseTwo() ? 2 : 1;
+    }
+
+    /** Nombre de phases du boss en place, 0 sans boss. */
+    int phases(CombatState state) {
+        if (state.boss == null) {
+            return 0;
+        }
+        return state.boss.mob() instanceof ArcadiaBoss own ? own.phaseCount() : 2;
+    }
+
+    /** Force une phase plus lointaine, par le chemin de la partie pour la phase 2 (renforts, effets, HUD). */
+    boolean forcePhase(CombatState state, int phase) {
+        if (state.boss == null || state.boss.mob().isRemoved() || phase < phase(state) || phase > phases(state)) {
+            return false;
+        }
+        if (phase >= 2) {
+            state.run.startBossPhaseTwo();
+        }
+        if (state.boss != null && state.boss.mob() instanceof ArcadiaBoss own) {
+            own.enterPhase(phase);
+        }
+        return true;
+    }
+
+    /** Tue le boss en place : la suite (victoire, butin) passe par l'examen habituel. */
+    boolean kill(CombatState state) {
+        if (state.boss == null || state.boss.mob().isRemoved()) {
+            return false;
+        }
+        Mob boss = state.boss.mob();
+        boss.setInvulnerable(false);
+        boss.kill();
+        return true;
     }
 
     /** Un boss qui ne peut pas venir ne donne jamais la victoire. */

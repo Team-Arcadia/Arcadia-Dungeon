@@ -51,6 +51,8 @@ public final class ChestClient {
                 event.registerBlockEntityRenderer(BlockEntityType.CHEST, DungeonChestRenderer::new));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
                 com.arcadia.dungeon.block.ModBlocks.DUNGEON_CHEST_ENTITY.get(), DungeonChestBlockRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerEntityRenderer(
+                com.arcadia.dungeon.entity.ModEntities.MODEL_DUMMY.get(), ModelDummyRenderer::new));
         ChestLootClient.register();
         FxEngine.register(ChestReveal.FX, new ChestFx());
         FxEngine.ambient(new ChestGlow());

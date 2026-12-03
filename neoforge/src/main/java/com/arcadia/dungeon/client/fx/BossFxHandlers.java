@@ -45,6 +45,8 @@ public final class BossFxHandlers {
         FxEngine.register(id(BossTimelines.TELEGRAPH), new Telegraph());
         FxEngine.register(id(BossTimelines.PHASE_TWO), new PhaseTwo());
         FxEngine.register(id(BossTimelines.DEATH), new Death());
+        FxEngine.register(id(BossTimelines.INTRO_STAGED), new BossIntroFx(false));
+        FxEngine.register(id(BossTimelines.INTRO_BRIEF), new BossIntroFx(true));
         FxEngine.ambient(new Aura());
         BossIntro.register(BossFxHandlers::bossName);
         modBus.addListener((RegisterGuiLayersEvent event) -> {
@@ -59,6 +61,12 @@ public final class BossFxHandlers {
             bossEntity = -1;
             lastName = Component.empty();
         });
+    }
+
+    /** Boss vu à son apparition : son nom pour le bandeau d'intro, son identifiant pour l'aura de phase 2. */
+    static void sawBoss(Entity entity) {
+        lastName = entity.getDisplayName();
+        bossEntity = entity.getId();
     }
 
     private static String id(String event) {
@@ -347,6 +355,7 @@ public final class BossFxHandlers {
             }
             bossEntity = -1;
             BossIntro.stop();
+            com.arcadia.dungeon.client.dialogue.DialogueOverlay.stop();
         }
 
         @Override

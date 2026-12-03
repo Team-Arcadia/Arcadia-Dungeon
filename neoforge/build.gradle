@@ -84,13 +84,20 @@ neoForge {
             programArgument '--nogui'
             gameDirectory = rootProject.file('run/server')
         }
+        // Serveur dédié de l'essai MCP (tools/mcp/dedicated_trial.py) : dossier à part run/mcp-dedicated, préparé par
+        // le script (port et RCON sur la boucle locale, option de débogage du monde d'essai).
+        mcpServer {
+            server()
+            programArgument '--nogui'
+            gameDirectory = rootProject.file('run/mcp-dedicated')
+        }
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = rootProject.file('run/gametest')
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
             // -Pgametests=base (ou main) joue l'espace principal arcadia_dungeon seul.
-            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world']
+            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world', 'models']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',')
                         .collect { it.trim() in ['base', 'main'] ? mod_id : "${mod_id}_${it.trim()}" }.join(',')
@@ -110,8 +117,12 @@ neoForge {
             gameDirectory = rootProject.file('run/selftest')
             sourceSet = sourceSets.selftest
             systemProperty 'arcadia_dungeon.selftest', (project.findProperty('selftest') ?: 'all').toString()
+            // Diagnostic des modèles : -PcompiledModels force les géométries Java compilées (comparaison de captures).
+            if (project.hasProperty('compiledModels')) systemProperty 'arcadia_dungeon.models.compiled', 'true'
             // Pièces du kit peaks montrées par le scénario cimes : -PcimesPieces=great_shaft,great_forge (vide : toutes).
             systemProperty 'cimes.pieces', (project.findProperty('cimesPieces') ?: '').toString()
+            // Essai MCP contre un serveur dédié : -Pselftest=mcp_dedicated -PmcpServer=127.0.0.1:25599.
+            systemProperty 'arcadia_dungeon.selftest.server', (project.findProperty('mcpServer') ?: '127.0.0.1:25599').toString()
             programArguments.addAll '--width', '1280', '--height', '720'
         }
     }

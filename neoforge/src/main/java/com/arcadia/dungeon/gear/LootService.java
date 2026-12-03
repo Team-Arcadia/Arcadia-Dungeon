@@ -135,7 +135,7 @@ public final class LootService implements RunListener {
             state = new RunLoot();
         }
         MinecraftServer server = run.level().map(level -> level.getServer()).orElse(null);
-        if (server != null && result.outcome() == Outcome.VICTORY) {
+        if (server != null && result.outcome() == Outcome.VICTORY && !run.debugForced()) {
             for (UUID id : result.rewards().keySet()) {
                 grant(server, run, state, id, LootSource.BOSS, 0, null);
             }

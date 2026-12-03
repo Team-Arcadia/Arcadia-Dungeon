@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity.trap;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.trap.TrapGeometry;
 import com.arcadia.dungeon.core.trap.TrapKind;
@@ -60,18 +61,34 @@ public final class TrapRenderer extends EntityRenderer<TrapCoreEntity> {
     private final RenderType[] body = new RenderType[SPECS.length];
     private final RenderType[] glow = new RenderType[SPECS.length];
     private final ResourceLocation[] textures = new ResourceLocation[SPECS.length];
+    /** Compteur de chaque modèle vu à sa dernière cuisson. */
+    private final int[] seen = new int[SPECS.length];
     private final Quaternionf facing = new Quaternionf();
 
     private TrapRenderer(EntityRendererProvider.Context context) {
         super(context);
         for (int i = 0; i < SPECS.length; i++) {
-            Spec spec = SPECS[i];
-            models[i] = new TrapModel(context.bakeLayer(LAYERS[i]), spec.names(), spec.glow());
-            textures[i] = ArcadiaDungeon.id("textures/entity/trap/" + spec.id() + ".png");
-            body[i] = RenderType.entityCutoutNoCull(textures[i]);
-            glow[i] = RenderType.eyes(textures[i]);
+            seen[i] = ModelLibrary.generation(IDS[i]);
+            bake(i);
         }
         this.shadowRadius = 0F;
+    }
+
+    /** Identifiants de modèle, par rang de piège (calculés une fois : rien n'est alloué au rendu). */
+    private static final String[] IDS = new String[SPECS.length];
+
+    static {
+        for (int i = 0; i < SPECS.length; i++) {
+            IDS[i] = "trap_" + SPECS[i].id();
+        }
+    }
+
+    private void bake(int i) {
+        ModelLibrary.Baked baked = ModelLibrary.bake(IDS[i]);
+        models[i] = new TrapModel(IDS[i], baked.root(), baked.names(), baked.glow());
+        textures[i] = baked.texture();
+        body[i] = RenderType.entityCutoutNoCull(textures[i]);
+        glow[i] = RenderType.eyes(textures[i]);
     }
 
     public static void register(IEventBus modBus) {
@@ -88,6 +105,12 @@ public final class TrapRenderer extends EntityRenderer<TrapCoreEntity> {
     public void render(TrapCoreEntity trap, float entityYaw, float partial, PoseStack pose, MultiBufferSource buffers,
                        int light) {
         int k = trap.kind().ordinal();
+        int now = ModelLibrary.generation(IDS[k]);
+        if (now != seen[k]) {
+            // Modèle publié, retiré ou en aperçu depuis la dernière image : ce seul modèle est recuit.
+            seen[k] = now;
+            bake(k);
+        }
         TrapModel model = models[k];
         float age = trap.stateAge(partial);
         model.pose(trap, trap.tickCount + partial, trap.state(), age, trap.stateSpan());

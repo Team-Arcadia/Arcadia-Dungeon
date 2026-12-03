@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.sanctuary;
 
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.json.JsonFields;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -44,7 +45,7 @@ public record SanctuaryLayout(String id, String structure, int[] size, Point arr
         return JsonFields.document(json, SCHEMA_VERSION, root -> {
             String structure = root.string("structure");
             if (!Identifiers.isNamespaced(structure)) {
-                throw root.error("structure", "identifiant attendu, reçu « " + structure + " »");
+                throw root.error("structure", Problem.of("sanctuary_id_expected", structure));
             }
             int[] size = root.object("size", o -> new int[] {side(o, "x"), side(o, "y"), side(o, "z")});
             Point arrival = root.object("arrival", o -> point(o, size));
@@ -52,10 +53,10 @@ public record SanctuaryLayout(String id, String structure, int[] size, Point arr
             List<Npc> npcs = root.objects("npcs", o -> {
                 NpcRole role = NpcRole.byId(o.string("role"));
                 if (role == null) {
-                    throw o.error("role", "rôle inconnu");
+                    throw o.error("role", Problem.of("sanctuary_role_unknown"));
                 }
                 if (!seen.add(role)) {
-                    throw o.error("role", "rôle « " + role.id() + " » en double");
+                    throw o.error("role", Problem.of("sanctuary_role_duplicate", role.id()));
                 }
                 return new Npc(role, point(o, size));
             });
@@ -66,7 +67,7 @@ public record SanctuaryLayout(String id, String structure, int[] size, Point arr
     private static int side(JsonFields o, String name) {
         int value = o.integer(name);
         if (value < 1 || value > MAX_SIZE) {
-            throw o.error(name, "attendu entre 1 et " + MAX_SIZE + ", reçu " + value);
+            throw o.error(name, Problem.of("sanctuary_side_range", MAX_SIZE, value));
         }
         return value;
     }
@@ -77,10 +78,10 @@ public record SanctuaryLayout(String id, String structure, int[] size, Point arr
         double z = o.number("z");
         double yaw = o.number("yaw");
         if (x < 0 || y < 0 || z < 0 || x >= size[0] || y >= size[1] || z >= size[2]) {
-            throw o.error("x", "point hors de la structure");
+            throw o.error("x", Problem.of("sanctuary_point_outside"));
         }
         if (yaw < -360 || yaw > 360) {
-            throw o.error("yaw", "attendu entre -360 et 360");
+            throw o.error("yaw", Problem.of("sanctuary_yaw_range"));
         }
         return new Point(x, y, z, (float) yaw);
     }

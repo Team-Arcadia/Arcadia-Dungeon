@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity.enemy;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
 import com.arcadia.dungeon.entity.enemy.ModEnemies;
@@ -32,20 +33,81 @@ import java.util.function.Supplier;
  */
 public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, EnemyModel<T>> {
 
-    private final ResourceLocation texture;
+    private ResourceLocation texture;
+    private final String id;
+    private final EnemyPoses.Poser poser;
+    /** Compteur du modèle vu à la dernière cuisson. */
+    private int seen;
+    /** Modèle et texture d'origine du type (ceux que {@link #refresh} tient à jour). */
+    private EnemyModel<T> own;
+    private ResourceLocation ownTexture;
+    /** Modèles de l'Atelier portés par des ennemis de ce type (champ {@code model}), cuits à la demande. */
+    private final java.util.Map<String, Dressed<T>> dressed = new java.util.HashMap<>();
+
+    private static final class Dressed<T extends EnemyEntity> {
+        EnemyModel<T> model;
+        ResourceLocation texture;
+        int seen;
+    }
 
     private EnemyRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, String[] names,
                           boolean[] glow, Function<ModelPart, ModelPart[]> parts, EnemyPoses.Poser poser,
                           String id, float shadow) {
-        super(context, model(context.bakeLayer(layer), names, glow, parts, poser), shadow);
-        this.texture = ArcadiaDungeon.id("textures/entity/" + id + ".png");
-        addLayer(new GlowLayer<>(this, RenderType.eyes(this.texture)));
+        // Registre des modèles : surcouche du serveur, donnée par défaut, ou géométrie compilée en repli.
+        super(context, model(id, ModelLibrary.bake(id), poser), shadow);
+        this.id = id;
+        this.poser = poser;
+        this.seen = ModelLibrary.generation(id);
+        this.texture = ModelLibrary.texture(id);
+        this.own = this.model;
+        this.ownTexture = this.texture;
+        addLayer(new GlowLayer<>(this));
     }
 
-    private static <T extends EnemyEntity> EnemyModel<T> model(ModelPart root, String[] names, boolean[] glow,
-                                                               Function<ModelPart, ModelPart[]> parts,
-                                                               EnemyPoses.Poser poser) {
-        return new EnemyModel<>(root, names, glow, parts.apply(root), poser);
+    /**
+     * Modèle porté par cet ennemi : le sien, ou celui de l'Atelier que ses réglages lui donnent. Modèle absent ou
+     * impossible à cuire : repli sur le modèle d'origine. Une recherche par image, rien d'alloué hors recuisson.
+     */
+    private void wear(T enemy) {
+        String wear = enemy.modelId();
+        if (wear.isEmpty() || wear.equals(this.id)) {
+            this.model = this.own;
+            this.texture = this.ownTexture;
+            return;
+        }
+        Dressed<T> d = this.dressed.get(wear);
+        int now = ModelLibrary.generation(wear) * 31 + this.seen;
+        if (d == null || d.seen != now) {
+            if (d == null) {
+                if (this.dressed.size() >= 16) {
+                    this.dressed.clear();
+                }
+                d = new Dressed<>();
+                this.dressed.put(wear, d);
+            }
+            d.seen = now;
+            ModelLibrary.Baked baked = ModelLibrary.bakeAs(this.id, wear);
+            d.model = baked == null ? null : new EnemyModel<>(wear, baked.root(), baked.names(), baked.glow(),
+                    baked.parts(), this.poser, !ModelLibrary.missingBones(this.id, ModelLibrary.definition(wear))
+                    .isEmpty());
+            d.texture = baked == null ? null : baked.texture();
+        }
+        this.model = d.model != null ? d.model : this.own;
+        this.texture = d.model != null ? d.texture : this.ownTexture;
+    }
+
+    /** Modèle publié, retiré ou en aperçu depuis la dernière image : ce rendu seul recuit le sien. */
+    private void refresh() {
+        int now = ModelLibrary.generation(this.id);
+        if (now != this.seen) {
+            this.seen = now;
+            this.own = model(this.id, ModelLibrary.bake(this.id), this.poser);
+            this.ownTexture = ModelLibrary.texture(this.id);
+        }
+    }
+
+    private static <T extends EnemyEntity> EnemyModel<T> model(String id, ModelLibrary.Baked baked, EnemyPoses.Poser poser) {
+        return new EnemyModel<>(id, baked.root(), baked.names(), baked.glow(), baked.parts(), poser);
     }
 
     @Override
@@ -60,24 +122,41 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
 
     @Override
     public void render(T enemy, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        refresh();
+        wear(enemy);
         this.model.glowPass(false);
         super.render(enemy, yaw, partial, pose, buffers, light);
     }
 
     /** Os lumineux, en pleine lumière, à l'intensité calculée par la pose. */
     private static final class GlowLayer<T extends EnemyEntity> extends RenderLayer<T, EnemyModel<T>> {
-        private final RenderType type;
+        private final EnemyRenderer<T> owner;
 
-        GlowLayer(RenderLayerParent<T, EnemyModel<T>> parent, RenderType type) {
+        GlowLayer(EnemyRenderer<T> parent) {
             super(parent);
-            this.type = type;
+            this.owner = parent;
         }
 
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T enemy, float swing, float amount,
                            float partial, float age, float headYaw, float headPitch) {
             EnemyModel<T> model = getParentModel();
-            int g = Math.round(model.glowLevel * 255);
+            if (model.split) {
+                // Lueur os par os (filons qui s'éteignent par vagues) : une passe par os encore allumé.
+                for (int i = 0; i < model.parts.length; i++) {
+                    if (model.glows(i) && model.partGlow[i] > 0) {
+                        model.only(i);
+                        pass(model, pose, buffers, model.glowLevel * model.partGlow[i]);
+                    }
+                }
+                model.only(-1);
+                return;
+            }
+            pass(model, pose, buffers, model.glowLevel);
+        }
+
+        private void pass(EnemyModel<T> model, PoseStack pose, MultiBufferSource buffers, float level) {
+            int g = Math.round(Math.min(1, level) * 255);
             if (g <= 0) {
                 return;
             }
@@ -86,7 +165,9 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
             int gr = (tint >> 8 & 0xFF) * g / 255;
             int b = (tint & 0xFF) * g / 255;
             model.glowPass(true);
-            model.renderToBuffer(pose, buffers.getBuffer(this.type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            // Type de rendu mis en cache par le jeu : la texture suit le modèle en cours.
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(this.owner.texture)), LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY,
                     0xFF000000 | r << 16 | gr << 8 | b);
             model.glowPass(false);
         }

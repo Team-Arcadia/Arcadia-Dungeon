@@ -7,9 +7,11 @@ import com.arcadia.dungeon.entity.enemy.PeaksBannerEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksBulwarkEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksChampionEntity;
 import com.arcadia.dungeon.entity.enemy.PeaksEntity;
+import com.arcadia.dungeon.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -168,6 +170,11 @@ final class PeaksFx {
     // ---------------------------------------------------------------- ennemis
 
     static void tickEnemy(EnemyEntity enemy, long gameTime) {
+        if (enemy instanceof PeaksChampionEntity champion && champion.isAlive() && champion.isNoAi()) {
+            // Figé par le combat (entrée, puis dialogue) : ni barre ni musique de boss d'ici la fin, même pour qui
+            // n'a pas vu la caméra.
+            BossIntro.holdBoss(gameTime);
+        }
         if (enemy instanceof PeaksChampionEntity champion && champion.safeRadius() > 0 && champion.isAlive()
                 && gameTime % 3 == 0) {
             // Cailloux et poussière qui tombent le long de la limite de l'éboulement.
@@ -185,7 +192,9 @@ final class PeaksFx {
 
     static void enemy(EnemyEntity enemy, long gameTime, float partial, FxDraw draw) {
         float t = gameTime + partial;
-        if (enemy instanceof PeaksChampionEntity champion && champion.isAlive()) {
+        if (enemy instanceof PeaksChampionEntity champion && champion.deathTime > 0) {
+            dyingDraw(champion, partial, draw);
+        } else if (enemy instanceof PeaksChampionEntity champion && champion.isAlive()) {
             float safe = champion.safeRadius();
             if (safe > 0) {
                 BlockPos c = champion.arenaCenter();
@@ -220,7 +229,7 @@ final class PeaksFx {
         }
     }
 
-    /** Mort : la statue éclate en pierre et en poussière ; le boss y ajoute une colonne d'ambre et une secousse. */
+    /** Mort : la statue éclate en pierre et en poussière ; celle du boss est mise en scène tick par tick. */
     static void dying(PeaksEntity enemy) {
         long seed = enemy.getId() * 7919L;
         double x = enemy.getX();
@@ -228,32 +237,134 @@ final class PeaksFx {
         double z = enemy.getZ();
         float w = enemy.getBbWidth();
         float h = enemy.getBbHeight();
-        boolean boss = enemy instanceof PeaksChampionEntity;
-        SkillFxHandlers.debris(seed, boss ? 60 : Math.round(10 + w * 10), x, y + h * 0.4, z, boss ? 0.6F : 0.3F);
-        SkillFxHandlers.rise(FxParticles.SHARD, seed, 2, boss ? 40 : 10, x, y + 0.3, z, w, 0.1F, 26, 0.22F, DUST);
-        SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 3, boss ? 30 : 8, x, y + 0.2, z, w * 0.6F, 0.1F, 26, 0.6F, HAZE);
-        SkillFxHandlers.sparks(seed, 1, boss ? 140 : 24, x, y + h * 0.55, z, 0.1F, 0.45F, 0.5F, 22, 0.12F, AMBER, 0.04F,
-                y + 0.05);
-        EnemyFx.burst(x, y, z, w + (boss ? 3 : 0.6F), AMBER);
-        if (boss) {
-            Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            ScreenFx.shake(0.9F, (float) camera.distanceTo(enemy.position()));
+        if (enemy instanceof PeaksChampionEntity) {
+            // Coup fatal : l'ambre gicle de son cœur, léger ralenti ; le reste suit sa pose (dyingTick).
+            SkillFxHandlers.sparks(seed, 1, 50, x, y + h * 0.55, z, 0.1F, 0.4F, 0.5F, 22, 0.12F, AMBER, 0.04F, y + 0.05);
+            float distance = distance(enemy);
+            ScreenFx.shake(0.6F, distance);
+            if (distance < 48) {
+                ScreenFx.slowmo(14, 0.45F);
+                ScreenFx.kickFov(0.04F);
+            }
+            return;
+        }
+        SkillFxHandlers.debris(seed, Math.round(10 + w * 10), x, y + h * 0.4, z, 0.3F);
+        SkillFxHandlers.rise(FxParticles.SHARD, seed, 2, 10, x, y + 0.3, z, w, 0.1F, 26, 0.22F, DUST);
+        SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 3, 8, x, y + 0.2, z, w * 0.6F, 0.1F, 26, 0.6F, HAZE);
+        SkillFxHandlers.sparks(seed, 1, 24, x, y + h * 0.55, z, 0.1F, 0.45F, 0.5F, 22, 0.12F, AMBER, 0.04F, y + 0.05);
+        EnemyFx.burst(x, y, z, w + 0.6F, AMBER);
+    }
+
+    private static float distance(Entity entity) {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return (float) camera.distanceTo(entity.position());
+    }
+
+    /** Où l'épée plantée entre dans le sol, devant lui, en blocs par unité d'échelle (la pose de sa mort). */
+    private static final float SWORD = 1.8F;
+
+    /**
+     * Mort du boss, calée sur sa pose et sur le son : l'épée plantée fend la dalle, les genoux soulèvent un anneau
+     * de poussière, l'ambre s'échappe à chaque vague d'extinction, la roche craque, puis il s'effrite de haut en bas
+     * (éclats, gravats et poussière à la hauteur qui tombe) ; l'épée restée seule laisse monter quelques braises
+     * avant de s'effriter à son tour.
+     */
+    static void dyingTick(PeaksChampionEntity boss) {
+        int t = boss.deathTime;
+        float s = boss.getScale();
+        float w = boss.getBbWidth();
+        float yaw = boss.yBodyRot * Mth.DEG_TO_RAD;
+        double x = boss.getX();
+        double y = boss.getY();
+        double z = boss.getZ();
+        double sx = x - Mth.sin(yaw) * SWORD * s;
+        double sz = z + Mth.cos(yaw) * SWORD * s;
+        long seed = boss.getId() * 97L + t;
+        if (t == PeaksChampionEntity.DEATH_PLANT) {
+            SkillFxHandlers.debris(seed, 24, sx, y + 0.2, sz, 0.45F);
+            SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 3, 14, sx, y + 0.15, sz, 0.5F, 0.07F, 22, 0.5F, HAZE);
+            SkillFxHandlers.sparks(seed, 4, 30, sx, y + 0.3, sz, 0.08F, 0.3F, 0.6F, 18, 0.1F, AMBER, 0.04F, y + 0.05);
+            ScreenFx.shake(0.6F, distance(boss));
+            FxSounds.hostile(sx, y, sz, ModSounds.PEAKS_CHAMPION_SWORD.get(), 1.0F, 0.8F);
+        }
+        if (t == PeaksChampionEntity.DEATH_KNEES) {
+            SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 5, 26, x, y + 0.15, z, 0.9F * s, 0.1F, 26, 0.6F, HAZE);
+            SkillFxHandlers.debris(seed, 16, x, y + 0.2, z, 0.35F);
+            ScreenFx.shake(0.9F, distance(boss));
+        }
+        if (t > PeaksChampionEntity.DEATH_KNEES - 8 && t < PeaksChampionEntity.DEATH_CRACK && t % 3 == 0) {
+            SkillFxHandlers.sparks(seed, 7, 14, x, y + 1.6 * s, z, 0.06F, 0.25F, 0.7F, 22, 0.11F, AMBER, 0.03F, y + 0.05);
+        }
+        if (t == PeaksChampionEntity.DEATH_CRACK) {
+            SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 12, 18, x, y + 0.2, z, w * 0.5F, 0.08F, 24, 0.5F, HAZE);
+            SkillFxHandlers.rise(FxParticles.SHARD, seed, 2, 30, x, y + 0.4, z, w, 0.12F, 24, 0.2F, DUST);
+            ScreenFx.shake(1.1F, distance(boss));
+            FxSounds.hostile(x, y, z, ModSounds.PEAKS_ROCK_CRACK.get(), 1.2F, 0.7F);
+        }
+        if (t >= PeaksChampionEntity.DEATH_CRUMBLE && t < PeaksChampionEntity.DEATH_SCENE && t % 2 == 0) {
+            // La hauteur qui s'effrite descend de la couronne aux jambes.
+            float u = (t - PeaksChampionEntity.DEATH_CRUMBLE)
+                    / (float) (PeaksChampionEntity.DEATH_SCENE - PeaksChampionEntity.DEATH_CRUMBLE);
+            double band = y + (2.5F * (1 - u) + 0.3F) * s;
+            for (int i = 0; i < 9; i++) {
+                int n = i * 6;
+                FxParticles.spawn(FxParticles.SHARD, x + FxDraw.signed(seed, n) * w * 0.5, band + FxDraw.signed(seed, n + 1) * 0.3,
+                        z + FxDraw.signed(seed, n + 2) * w * 0.5, FxDraw.signed(seed, n + 3) * 0.12F,
+                        0.04F + FxDraw.unit(seed, n + 4) * 0.1F, FxDraw.signed(seed, n + 5) * 0.12F, 28,
+                        0.16F + 0.12F * FxDraw.unit(seed, n + 4), i % 3 == 0 ? HAZE : DUST, 0.95F, 0.045F, y + 0.05);
+            }
+            SkillFxHandlers.rise(FxParticles.PUFF, seed, 6, 3, x, band - 0.2, z, w * 0.5F, 0.02F, 28, 0.6F, HAZE);
+            SkillFxHandlers.debris(seed, 6, x, y + 0.3, z, 0.3F);
+        }
+        if (t == PeaksChampionEntity.DEATH_SCENE) {
+            SkillFxHandlers.ringOut(FxParticles.PUFF, seed, 8, 30, x, y + 0.15, z, w * 0.5F, 0.12F, 30, 0.7F, HAZE);
+            ScreenFx.shake(0.5F, distance(boss));
+        }
+        if (t > PeaksChampionEntity.DEATH_SCENE && t < PeaksChampionEntity.DEATH_SCENE + 40 && t % 5 == 0) {
+            SkillFxHandlers.rise(FxParticles.EMBER, seed, 9, 2, sx, y + 0.4, sz, 0.3F, 0.03F, 26, 0.1F, AMBER);
+        }
+        if (t == boss.deathLength() - 2) {
+            SkillFxHandlers.rise(FxParticles.SHARD, seed, 10, 18, sx, y + 0.3, sz, 0.4F, 0.1F, 20, 0.16F, DUST);
+            SkillFxHandlers.rise(FxParticles.PUFF, seed, 11, 8, sx, y + 0.2, sz, 0.4F, 0.03F, 24, 0.5F, HAZE);
         }
     }
 
-    /** Agonie du boss : entre la chute à genoux et la dislocation, l'ambre s'échappe par bouffées. */
-    static void dyingTick(PeaksChampionEntity boss) {
-        if (boss.deathTime > 1 && boss.deathTime % 6 == 0) {
-            long seed = boss.getId() * 97L + boss.deathTime;
-            double y = boss.getY() + boss.getBbHeight() * 0.5;
-            SkillFxHandlers.sparks(seed, 7, 24, boss.getX(), y, boss.getZ(), 0.08F, 0.3F, 0.6F, 20, 0.12F, AMBER, 0.04F,
-                    boss.getY() + 0.05);
-            SkillFxHandlers.debris(seed, 10, boss.getX(), boss.getY() + 1, boss.getZ(), 0.3F);
+    /** Mort du boss, dessin : fissures sous lui, anneaux de poussière en volume, dernière lueur de l'épée seule. */
+    private static void dyingDraw(PeaksChampionEntity boss, float partial, FxDraw draw) {
+        float t = boss.deathTime + partial;
+        float s = boss.getScale();
+        float yaw = boss.yBodyRot * Mth.DEG_TO_RAD;
+        double x = boss.getX();
+        double y = boss.getY() + 0.02;
+        double z = boss.getZ();
+        double sx = x - Mth.sin(yaw) * SWORD * s;
+        double sz = z + Mth.cos(yaw) * SWORD * s;
+        float left = FxCurves.clamp((boss.deathLength() - t) / 16F);
+        if (t >= PeaksChampionEntity.DEATH_CRACK) {
+            float in = FxCurves.clamp((t - PeaksChampionEntity.DEATH_CRACK) / 6F);
+            draw.groundCore(x, y, z, (1.5F + 0.7F * in) * s, boss.getId() * 0.7F, FxAtlas.CRACKS,
+                    FxColors.withAlpha(DUST, 0.5F * in * left), 0.3F);
         }
-        if (boss.deathTime == boss.deathLength() * 2 / 5) {
-            EnemyFx.burst(boss.getX(), boss.getY(), boss.getZ(), boss.getBbWidth() + 4, AMBER);
-            Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            ScreenFx.shake(1.2F, (float) camera.distanceTo(boss.position()));
+        dustRing(draw, x, y, z, s, t - PeaksChampionEntity.DEATH_KNEES);
+        dustRing(draw, x, y, z, s, t - PeaksChampionEntity.DEATH_SCENE);
+        if (t >= PeaksChampionEntity.DEATH_PLANT) {
+            // L'ambre de la lame éclaire encore la dalle fendue ; il bat quand elle reste seule, puis s'éteint.
+            float alone = t - PeaksChampionEntity.DEATH_SCENE;
+            float glow = alone < 0 ? 0.5F : (0.6F + 0.4F * Mth.sin(alone * 0.22F))
+                    * (1 - FxCurves.smoothstep(28F, 44F, alone));
+            draw.groundCore(sx, y, sz, 0.8F * s, 0.4F, FxAtlas.CRACKS, FxColors.withAlpha(AMBER, 0.7F * glow), 0.5F);
+            if (alone >= 0) {
+                draw.halo(sx, y + 0.9F * s, sz, 1.3F * s, FxColors.withAlpha(AMBER, 0.22F * glow));
+            }
         }
+    }
+
+    private static void dustRing(FxDraw draw, double x, double y, double z, float s, float since) {
+        if (since < 0 || since >= 10) {
+            return;
+        }
+        float u = since / 10F;
+        FxVolume.wall(draw, x, y, z, s * (0.8F + 1.6F * FxCurves.easeOutExpo(u)), 1.2F * (1 - u),
+                FxColors.withAlpha(HAZE, 0.45F * (1 - u)), 0.15F);
     }
 }

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "texture": {"width": 128, "height": 128},
+  "bones": [
+    {"name": "root", "parent": "", "pivot": [0, 0, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": []},
+    {"name": "body", "parent": "root", "pivot": [0, 3, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "pole", "from": [-1, 3, -1], "size": [2, 41, 2], "uv": [0, 0]},
+      {"name": "bar", "from": [-8, 41, -1], "size": [16, 1, 2], "uv": [38, 51]},
+      {"name": "bar_end_r", "from": [8, 40.5, -1.5], "size": [1, 2, 3], "uv": [112, 43]},
+      {"name": "bar_end_l", "from": [-9, 40.5, -1.5], "size": [1, 2, 3], "uv": [112, 43]},
+      {"name": "socket", "from": [-2, 3, -2], "size": [4, 4, 4], "uv": [108, 0]},
+      {"name": "plinth", "from": [-5, 0, -5], "size": [10, 3, 10], "uv": [8, 0]},
+      {"name": "chunk_a", "from": [-7, 0, -3], "size": [2, 2, 5], "uv": [44, 43]},
+      {"name": "chunk_b", "from": [4, 0, 2], "size": [3, 4, 4], "uv": [0, 43]},
+      {"name": "chunk_c", "from": [-4, 0, -7], "size": [5, 2, 2], "uv": [8, 51]}
+    ]},
+    {"name": "head", "parent": "body", "pivot": [0, 44, 0], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "finial_base", "from": [-1.5, 44, -1.5], "size": [3, 2, 3], "uv": [100, 43]},
+      {"name": "finial_cup", "from": [-2.5, 46, -2.5], "size": [5, 1, 5], "uv": [58, 43]},
+      {"name": "prong_r", "from": [1.5, 47, -0.5], "size": [1, 3, 1], "uv": [30, 51]},
+      {"name": "prong_l", "from": [-2.5, 47, -0.5], "size": [1, 3, 1], "uv": [30, 51]},
+      {"name": "prong_n", "from": [-0.5, 47, -2.5], "size": [1, 2, 1], "uv": [120, 51]},
+      {"name": "prong_s", "from": [-0.5, 47, 1.5], "size": [1, 2, 1], "uv": [120, 51]}
+    ]},
+    {"name": "core", "parent": "head", "pivot": [0, 47, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "core", "from": [-1, 47, -1], "size": [2, 4, 2], "uv": [78, 43]},
+      {"name": "core_tip", "from": [-0.5, 51, -0.5], "size": [1, 2, 1], "uv": [116, 51]}
+    ]},
+    {"name": "cloth1", "parent": "body", "pivot": [0, 41, 1.5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "cloth_top", "from": [-7, 33, 1], "size": [14, 8, 1], "uv": [78, 0]},
+      {"name": "cloth_hem", "from": [-7.5, 40, 0.5], "size": [15, 1, 2], "uv": [74, 51]}
+    ]},
+    {"name": "cloth2", "parent": "cloth1", "pivot": [0, 33, 1.5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "cloth_mid", "from": [-7, 25, 1], "size": [14, 8, 1], "uv": [48, 0]}
+    ]},
+    {"name": "cloth3", "parent": "cloth2", "pivot": [0, 25, 1.5], "rotation": [0, 0, 0], "glow": false, "visible": true, "cubes": [
+      {"name": "cloth_low", "from": [-7, 19, 1], "size": [14, 6, 1], "uv": [14, 43]},
+      {"name": "rag_a", "from": [-7, 15, 1], "size": [3, 4, 1], "uv": [120, 43]},
+      {"name": "rag_b", "from": [-3, 16, 1], "size": [3, 3, 1], "uv": [22, 51]},
+      {"name": "rag_c", "from": [1, 14, 1], "size": [2, 5, 1], "uv": [94, 43]},
+      {"name": "rag_d", "from": [4, 17, 1], "size": [3, 2, 1], "uv": [108, 51]}
+    ]},
+    {"name": "veins_base", "parent": "body", "pivot": [0, 2, 0], "rotation": [0, 0, 0], "glow": true, "visible": true, "cubes": [
+      {"name": "vein_a", "from": [-3, 3, -5.2], "size": [1, 1, 1], "uv": [8, 56]},
+      {"name": "vein_b", "from": [-2, 2, -5.2], "size": [3, 1, 1], "uv": [0, 56]},
+      {"name": "vein_c", "from": [5.2, 1, -1], "size": [1, 3, 1], "uv": [34, 51]}
+    ]},
+    {"name": "shard_a", "parent": "body", "pivot": [3.5, 2, -3.5], "rotation": [12, 0, -18], "glow": false, "visible": true, "cubes": [
+      {"name": "shard_a_a", "from": [2.5, 2, -4.5], "size": [2, 4, 2], "uv": [86, 43]},
+      {"name": "shard_a_b", "from": [3, 6, -4], "size": [1, 2, 1], "uv": [124, 51]}
+    ]},
+    {"name": "shard_b", "parent": "body", "pivot": [-4, 2, 3.5], "rotation": [-14, 0, 16], "glow": false, "visible": true, "cubes": [
+      {"name": "shard_b_a", "from": [-5, 2, 2.5], "size": [2, 3, 2], "uv": [0, 51]},
+      {"name": "shard_b_b", "from": [-4.5, 5, 3], "size": [1, 2, 1], "uv": [124, 51]}
+    ]}
+  ]
+}

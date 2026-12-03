@@ -9,6 +9,7 @@ import com.arcadia.dungeon.core.gear.DungeonLoot;
 import com.arcadia.dungeon.core.generation.GenerationException;
 import com.arcadia.dungeon.core.generation.Layout;
 import com.arcadia.dungeon.core.kit.Kit;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.data.DataRegistry;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.arcadia.dungeon.net.RateLimiter;
@@ -242,7 +243,7 @@ public final class CreatorService {
         } else {
             String problem = CreatedDungeon.nameProblem(dungeon.name());
             if (problem == null && (!id.equals(dungeon.id()) || !id.startsWith(CreatedDungeon.PREFIX))) {
-                problem = "identifiant de donjon créé invalide « " + id + " »";
+                problem = Problem.of("creator_id_invalid", id);
             }
             if (problem == null && dungeons.get(dungeon.template()).isEmpty()) {
                 problem = "arcadia_dungeon.creator.no_template";
@@ -262,7 +263,9 @@ public final class CreatorService {
                 problem = "arcadia_dungeon.creator.write_failed";
             }
             if (problem != null) {
-                return problem;
+                // Rapport d'import ou d'annulation : une clé reste telle quelle, un refus codé devient une phrase.
+                return problem.startsWith("arcadia_dungeon.") ? problem
+                        : com.arcadia.dungeon.model.Problems.list(problem).getString();
             }
             CreatorLayouts.put(id, spec);
         }

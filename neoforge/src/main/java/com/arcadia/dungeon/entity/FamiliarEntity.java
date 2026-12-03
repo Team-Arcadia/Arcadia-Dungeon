@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
  * sauvegardée, jamais invocable par commande, sans butin ni expérience ; les joueurs ne la blessent pas.
  * Le client lit l'instant de la dernière morsure et du dernier bond pour les animations.
  */
-public final class FamiliarEntity extends PathfinderMob {
+public final class FamiliarEntity extends PathfinderMob implements com.arcadia.dungeon.model.ClipHost {
 
     /** Durée de l'animation de morsure et de bond, en ticks. */
     public static final int BITE_TICKS = 8;
@@ -30,6 +30,25 @@ public final class FamiliarEntity extends PathfinderMob {
             SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> RECALLED =
             SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.BOOLEAN);
+    /** État de clip forcé (mannequin de l'Atelier, commande d'essai) ; vide : aucun. */
+    private static final EntityDataAccessor<String> CLIP =
+            SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.STRING);
+
+    @Override
+    public String clipState() {
+        return this.entityData.get(CLIP);
+    }
+
+    @Override
+    public void playState(String state) {
+        this.entityData.set(CLIP, state == null ? "" : state);
+    }
+
+    /** Jamais sauvegardé (le type ne s'écrit pas non plus). */
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
 
     public FamiliarEntity(EntityType<? extends FamiliarEntity> type, Level level) {
         super(type, level);
@@ -56,6 +75,7 @@ public final class FamiliarEntity extends PathfinderMob {
         builder.define(BITE_AT, 0L);
         builder.define(POUNCE_AT, 0L);
         builder.define(RECALLED, false);
+        builder.define(CLIP, "");
     }
 
     // ---------------------------------------------------------------- serveur

@@ -2,6 +2,7 @@ package com.arcadia.dungeon.core.admin;
 
 import com.arcadia.dungeon.core.dialogue.DialogueTree;
 import com.arcadia.dungeon.core.json.DataException;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.core.quest.QuestBoard;
 import com.arcadia.dungeon.core.quest.QuestDefinition;
 import com.arcadia.dungeon.core.quest.QuestParser;
@@ -252,15 +253,15 @@ public final class WorldOverrides {
         try {
             JsonElement element = JsonParser.parseString(text);
             if (!element.isJsonObject()) {
-                throw new DataException("un objet est attendu à la racine");
+                throw new DataException(Problem.of("json_root_object"));
             }
             root = element.getAsJsonObject();
         } catch (JsonParseException e) {
-            throw new DataException("JSON illisible : " + e.getMessage());
+            throw new DataException(Problem.of("json_unreadable", e.getMessage()));
         }
         known(root, ROOT, "");
         if (integer(root, "schema_version", 0, 1000) != SCHEMA_VERSION) {
-            throw new DataException("schema_version non pris en charge (attendu " + SCHEMA_VERSION + ")");
+            throw new DataException(Problem.of("world_schema_unsupported", SCHEMA_VERSION));
         }
         WorldOverrides overrides = new WorldOverrides();
         List<String> problems = new ArrayList<>();
@@ -280,12 +281,12 @@ public final class WorldOverrides {
         if (root.has("quests")) {
             JsonObject questObject = object(root, "quests");
             if (questObject.size() > MAX_QUESTS) {
-                throw new DataException("quests : au plus " + MAX_QUESTS);
+                throw new DataException("quests : " + Problem.of("world_at_most", MAX_QUESTS));
             }
             for (Map.Entry<String, JsonElement> entry : questObject.entrySet()) {
                 try {
                     if (!isQuestId(entry.getKey())) {
-                        throw new DataException("identifiant invalide");
+                        throw new DataException(Problem.of("world_id_invalid"));
                     }
                     overrides.quests.put(entry.getKey(), QuestParser.parse(entry.getKey(), entry.getValue().toString()));
                 } catch (DataException e) {
@@ -299,7 +300,7 @@ public final class WorldOverrides {
             for (JsonElement element : array) {
                 String id = string(element, "removed");
                 if (!isQuestId(id)) {
-                    throw new DataException("removed : identifiant invalide « " + id + " »");
+                    throw new DataException("removed : " + Problem.of("world_id_invalid_value", id));
                 }
                 overrides.removed.add(id);
             }
@@ -308,7 +309,7 @@ public final class WorldOverrides {
             JsonArray array = array(root, "lines", MAX_LINES);
             for (JsonElement element : array) {
                 if (!element.isJsonObject()) {
-                    throw new DataException("lines : objet attendu");
+                    throw new DataException("lines : " + Problem.of("world_object_expected"));
                 }
                 JsonObject line = element.getAsJsonObject();
                 known(line, LINE, "lines.");
@@ -317,7 +318,7 @@ public final class WorldOverrides {
                 int index = integer(line, "line", 0, DialogueTree.MAX_LINES - 1);
                 String value = string(line.get("text"), "lines.text");
                 if (!isQuestId(tree) || !isNode(node) || !isLineText(value)) {
-                    throw new DataException("lines : réplique invalide (" + tree + " " + node + " " + index + ")");
+                    throw new DataException("lines : " + Problem.of("world_line_invalid", tree, node, index));
                 }
                 overrides.lines.put(new LineRef(tree, node, index), value);
             }
@@ -328,7 +329,7 @@ public final class WorldOverrides {
     private static void known(JsonObject object, Set<String> names, String path) {
         for (String key : object.keySet()) {
             if (!names.contains(key)) {
-                throw new DataException(path + key + " : champ inconnu");
+                throw new DataException(path + key + " : " + Problem.of("world_field_unknown"));
             }
         }
     }
@@ -336,7 +337,7 @@ public final class WorldOverrides {
     private static JsonObject object(JsonObject parent, String name) {
         JsonElement element = parent.get(name);
         if (element == null || !element.isJsonObject()) {
-            throw new DataException(name + " : objet attendu");
+            throw new DataException(name + " : " + Problem.of("world_object_expected"));
         }
         return element.getAsJsonObject();
     }
@@ -344,17 +345,17 @@ public final class WorldOverrides {
     private static JsonArray array(JsonObject parent, String name, int max) {
         JsonElement element = parent.get(name);
         if (element == null || !element.isJsonArray()) {
-            throw new DataException(name + " : tableau attendu");
+            throw new DataException(name + " : " + Problem.of("world_array_expected"));
         }
         if (element.getAsJsonArray().size() > max) {
-            throw new DataException(name + " : au plus " + max);
+            throw new DataException(name + " : " + Problem.of("world_at_most", max));
         }
         return element.getAsJsonArray();
     }
 
     private static String string(JsonElement element, String path) {
         if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
-            throw new DataException(path + " : texte attendu");
+            throw new DataException(path + " : " + Problem.of("world_text_expected"));
         }
         return element.getAsString();
     }
@@ -362,11 +363,11 @@ public final class WorldOverrides {
     private static int integer(JsonObject parent, String name, int min, int max) {
         JsonElement element = parent.get(name);
         if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-            throw new DataException(name + " : entier attendu");
+            throw new DataException(name + " : " + Problem.of("world_integer_expected"));
         }
         double value = element.getAsDouble();
         if (value != Math.rint(value) || value < min || value > max) {
-            throw new DataException(name + " : attendu entre " + min + " et " + max);
+            throw new DataException(name + " : " + Problem.of("json_between", min, max));
         }
         return (int) value;
     }

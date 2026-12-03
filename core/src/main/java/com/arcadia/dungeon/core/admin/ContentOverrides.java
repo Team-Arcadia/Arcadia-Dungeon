@@ -8,6 +8,7 @@ import com.arcadia.dungeon.core.enemy.EnemyParser;
 import com.arcadia.dungeon.core.enemy.EnemyWriter;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -134,22 +135,22 @@ public final class ContentOverrides {
         try {
             root = JsonParser.parseString(text);
         } catch (JsonParseException e) {
-            throw new DataException("JSON illisible : " + e.getMessage());
+            throw new DataException(Problem.of("json_unreadable", e.getMessage()));
         }
         if (!root.isJsonObject()) {
-            throw new DataException("un objet est attendu à la racine");
+            throw new DataException(Problem.of("json_root_object"));
         }
         JsonObject object = root.getAsJsonObject();
         JsonElement schema = object.get("schema_version");
         if (schema == null || !schema.isJsonPrimitive() || schema.getAsJsonPrimitive().isString()
                 || schema.getAsInt() != SCHEMA_VERSION) {
-            throw new DataException("schema_version " + SCHEMA_VERSION + " attendu");
+            throw new DataException(Problem.of("json_schema_expected", SCHEMA_VERSION));
         }
         ContentOverrides overrides = new ContentOverrides();
         List<String> problems = new ArrayList<>();
         for (String key : object.keySet()) {
             if (!key.equals("schema_version") && !key.equals("enemies") && !key.equals("dungeons")) {
-                throw new DataException("champ inconnu : " + key);
+                throw new DataException(Problem.of("json_field_unknown", key));
             }
         }
         for (Kind kind : Kind.values()) {
@@ -158,13 +159,13 @@ public final class ContentOverrides {
                 continue;
             }
             if (!entries.isJsonObject()) {
-                throw new DataException(kind.field + " : un objet est attendu");
+                throw new DataException(kind.field + " : " + Problem.of("json_object_expected"));
             }
             for (Map.Entry<String, JsonElement> entry : entries.getAsJsonObject().entrySet()) {
                 String id = entry.getKey();
                 if (!entry.getValue().isJsonObject() || !Identifiers.isNamespaced(id)
                         || overrides.count(kind) >= MAX_ENTRIES) {
-                    problems.add(kind.field + " " + id + " : ignoré (identifiant, objet ou limite)");
+                    problems.add(kind.field + " " + id + " : " + Problem.of("ovr_entry_ignored"));
                     continue;
                 }
                 JsonObject json = entry.getValue().getAsJsonObject();

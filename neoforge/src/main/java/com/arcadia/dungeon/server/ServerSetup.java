@@ -26,6 +26,7 @@ public final class ServerSetup {
         editor.mayEdit(ModPermissions.player(ModPermissions.EDITOR));
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.useOperators(ModPermissions.player(ModPermissions.MIST));
         DimensionGuard.register(bus);
+        CommandTreeSync.install(bus);
         // Avant tous les autres écouteurs d'arrivée : les anciennes marques d'un mob relu du disque deviennent des
         // pièces jointes. Premier test : un booléen ; puis la dimension, par référence.
         bus.addListener(EventPriority.HIGHEST, (EntityJoinLevelEvent event) -> {

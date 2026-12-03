@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.core.dungeon;
 
+import com.arcadia.dungeon.core.model.Problem;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,18 +44,18 @@ public record Atmosphere(String sky, int fogColor, double fogStart, double fogEn
             return problems;
         }
         if (!SKY_NONE.equals(sky) && !SKY_PEAKS.equals(sky)) {
-            problems.add("atmosphere.sky doit être \"peaks\" ou \"none\"");
+            problems.add(Problem.of("dungeon_atmosphere_sky"));
         }
         if (!PARTICLES_NONE.equals(ambientParticles) && !PARTICLES_DUST.equals(ambientParticles)
                 && !PARTICLES_SNOW.equals(ambientParticles)) {
-            problems.add("atmosphere.ambient_particles doit être \"dust\", \"snow\" ou \"none\"");
+            problems.add(Problem.of("dungeon_atmosphere_ambient_particles"));
         }
         if (!(fogStart >= 0 && fogEnd > fogStart && fogEnd <= MAX_FOG)) {
-            problems.add("atmosphere : il faut 0 <= fog_start < fog_end <= " + (int) MAX_FOG);
+            problems.add(Problem.of("dungeon_atmosphere_fog_start_end", (int) MAX_FOG));
         }
         for (int color : new int[] {fogColor, skyTop, skyHorizon}) {
             if (color < 0 || color > 0xFFFFFF) {
-                problems.add("atmosphere : couleur hors de #000000 à #FFFFFF");
+                problems.add(Problem.of("dungeon_atmosphere_color_range"));
                 break;
             }
         }

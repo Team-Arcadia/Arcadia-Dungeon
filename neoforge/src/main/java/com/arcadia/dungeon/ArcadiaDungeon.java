@@ -120,6 +120,7 @@ public final class ArcadiaDungeon {
         Network.register(modBus, NeoForge.EVENT_BUS, NET, EDITOR);
         com.arcadia.dungeon.creator.CreatorSetup.install(modBus, RUNS, KITS, DUNGEONS, LOOT_TABLES);
         com.arcadia.dungeon.archive.ArchiveSetup.install(modBus);
+        com.arcadia.dungeon.model.ModelSetup.install(modBus);
         com.arcadia.dungeon.fragment.FragmentSetup.install(modBus);
         com.arcadia.dungeon.player.PlayerDataSetup.install(modBus, NeoForge.EVENT_BUS,
                 new com.arcadia.dungeon.player.PlayerDataSetup.Services(RUNS, QUESTS, DIALOGUES, ECONOMY, LOOT,
@@ -139,6 +140,7 @@ public final class ArcadiaDungeon {
         SANCTUARY.useDialogues(DIALOGUES);
         DIALOGUES.use(NET::send, SANCTUARY::openScreen);
         COMBAT.useIntro(DIALOGUES::bossIntro);
+        COMBAT.useDirect(DIALOGUES::direct);
         QUESTS.use(NET::send);
         LOOT_ADMIN.use(NET::send, ADMIN::mayAdmin);
         DIALOGUES.useQuests(QUESTS);
@@ -149,6 +151,7 @@ public final class ArcadiaDungeon {
             ADMIN.start(event.getServer());
             CHEST_TABLES.load(event.getServer());
             CONTENT.start(event.getServer());
+            com.arcadia.dungeon.sanctuary.NpcLooks.start(event.getServer());
             if (com.arcadia.dungeon.sanctuary.SanctuaryService.outdated(event.getServer())) {
                 LOGGER.warn("Lieu central d'une version précédente : /arcadia_dungeon sanctuary rebuild le met à jour"
                         + " à sa place (blocs remplacés, personnages reposés).");
@@ -180,6 +183,7 @@ public final class ArcadiaDungeon {
         {
             DungeonCommand.register(event.getDispatcher(), KITS, BUILDER, RUNS, EDITOR, SANCTUARY);
             com.arcadia.dungeon.command.AdminCommand.register(event.getDispatcher(), ADMIN);
+            com.arcadia.dungeon.command.DebugCommand.register(event.getDispatcher(), RUNS, COMBAT, ENEMIES);
             com.arcadia.dungeon.fxlab.SpellLabCommand.register(event.getDispatcher());
             com.arcadia.dungeon.marker.TrapTestCommand.register(event.getDispatcher());
             com.arcadia.dungeon.mist.MistCommand.register(event.getDispatcher());
@@ -287,6 +291,7 @@ public final class ArcadiaDungeon {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
                 CONTENT.stop(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            com.arcadia.dungeon.sanctuary.NpcLooks.stop();
             SANCTUARY.clear();
             DIALOGUES.clear();
             QUESTS.clear();

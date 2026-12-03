@@ -6,6 +6,7 @@ import com.arcadia.dungeon.core.grid.Cell;
 import com.arcadia.dungeon.core.grid.Side;
 import com.arcadia.dungeon.core.kit.marker.Marker;
 import com.arcadia.dungeon.core.kit.marker.MarkerParser;
+import com.arcadia.dungeon.core.model.Problem;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -38,8 +39,8 @@ public final class KitParser {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             int schema = required(root, "schema_version").getAsInt();
             if (schema < OLDEST_SCHEMA || schema > SCHEMA_VERSION) {
-                throw new KitException("schema_version " + schema + " non pris en charge (attendu "
-                        + OLDEST_SCHEMA + " à " + SCHEMA_VERSION + ")");
+                throw new KitException(Problem.of("kit_schema_unsupported", schema,
+                        OLDEST_SCHEMA, SCHEMA_VERSION));
             }
             List<PieceDefinition> pieces = new ArrayList<>();
             for (JsonElement element : required(root, "pieces").getAsJsonArray()) {
@@ -48,7 +49,7 @@ public final class KitParser {
             return new Kit(required(root, "version").getAsInt(), settings(root), pieces, acts(root));
         } catch (JsonParseException | IllegalStateException | UnsupportedOperationException
                  | NumberFormatException e) {
-            throw new KitException("manifeste illisible : " + e.getMessage());
+            throw new KitException(Problem.of("kit_manifest_unreadable", e.getMessage()));
         }
     }
 
@@ -89,7 +90,7 @@ public final class KitParser {
             }
         }
         if (schema == 1 && o.has("points")) {
-            throw new KitException(id + " : points n'existe qu'à partir du schéma 2");
+            throw new KitException(id + " : " + Problem.of("kit_points_schema"));
         }
         List<Marker> markers = schema >= 2 && o.has("markers") ? MarkerParser.parse(o.get("markers"), id) : List.of();
         return new PieceDefinition(
@@ -165,7 +166,7 @@ public final class KitParser {
 
     private static Cell cell(JsonArray array, String context) {
         if (array.size() != 3) {
-            throw new KitException(context + " : trois coordonnées attendues, reçu " + array);
+            throw new KitException(context + " : " + Problem.of("kit_coords_expected", array));
         }
         return new Cell(array.get(0).getAsInt(), array.get(1).getAsInt(), array.get(2).getAsInt());
     }
@@ -174,14 +175,14 @@ public final class KitParser {
         try {
             return Enum.valueOf(type, value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new KitException(context + " : valeur inconnue « " + value + " »");
+            throw new KitException(context + " : " + Problem.of("kit_value_unknown", value));
         }
     }
 
     private static JsonElement required(JsonObject o, String name) {
         JsonElement element = o.get(name);
         if (element == null || element.isJsonNull()) {
-            throw new KitException("champ obligatoire manquant : " + name);
+            throw new KitException(Problem.of("kit_field_missing", name));
         }
         return element;
     }

@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.entity;
 
+import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.core.fx.FxCurves;
 import com.arcadia.dungeon.entity.TurretEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,25 +22,53 @@ final class TurretModel {
     private final ModelPart root;
     private final ModelPart[] parts;
     private final PartPose[] rest;
+    /** Os lumineux, alignés sur {@link #parts} (les os ajoutés par un modèle en données suivent). */
+    private final boolean[] lit;
     /** Intensité de la lueur calculée par {@link #pose} (0 à 1). */
     float glow;
 
-    TurretModel(ModelPart root) {
-        this.root = root;
-        this.parts = TurretGeometry.parts(root);
-        this.rest = new PartPose[COUNT];
-        for (int i = 0; i < COUNT; i++) {
+    /** Clips en données ({@code idle}, {@code deploy}, {@code fold}, {@code shoot}). */
+    private final com.arcadia.dungeon.client.anim.ClipLibrary.Binding clips;
+
+    TurretModel(ModelLibrary.Baked baked) {
+        this.clips = com.arcadia.dungeon.client.anim.ClipLibrary.bind("engineer_turret", baked.names());
+        this.root = baked.root();
+        this.parts = baked.parts();
+        this.lit = baked.glow();
+        this.rest = new PartPose[this.parts.length];
+        for (int i = 0; i < this.parts.length; i++) {
             this.rest[i] = this.parts[i].getInitialPose();
         }
     }
 
     void pose(TurretEntity turret, float partial, float bodyYaw) {
-        for (int i = 0; i < COUNT; i++) {
+        for (int i = 0; i < this.parts.length; i++) {
             ModelPart part = this.parts[i];
             part.loadPose(this.rest[i]);
             part.xScale = part.yScale = part.zScale = 1F;
             part.visible = true;
         }
+        // État de l'image : tir, repli, déploiement, sinon repos ; clip en données s'il existe.
+        float clock = turret.tickCount + partial;
+        float shotAge = turret.shotAge(partial);
+        float deployed = turret.deploy(partial);
+        String state = turret.folded(partial) > 0 ? "fold" : deployed < 1 ? "deploy"
+                : shotAge >= 0 && shotAge < 8 ? "shoot" : "idle";
+        float stateAge = "shoot".equals(state) ? shotAge : "deploy".equals(state) ? clock : clock;
+        com.arcadia.dungeon.core.anim.CompiledClip clip = this.clips.choose(turret.clipState(), state, stateAge,
+                clock);
+        if (!this.clips.hosted && (clip == null || !clip.replace)) {
+            coded(turret, partial, bodyYaw);
+        } else {
+            this.glow = 1;
+        }
+        if (clip != null) {
+            this.clips.run(clip, this.parts, this.rest, turret);
+        }
+    }
+
+    /** Animation codée : trépied, tête, canon, bobines. */
+    private void coded(TurretEntity turret, float partial, float bodyYaw) {
         float time = turret.tickCount + partial;
         float open = FxCurves.easeOutBack(turret.deploy(partial));
         float fold = turret.folded(partial);
@@ -99,8 +128,8 @@ final class TurretModel {
 
     /** Une passe : les os lumineux seulement ({@code glowPass}) ou tout le reste. */
     void render(PoseStack pose, VertexConsumer buffer, int light, boolean glowPass, int color) {
-        for (int i = 0; i < COUNT; i++) {
-            this.parts[i].skipDraw = GLOW[i] != glowPass;
+        for (int i = 0; i < this.parts.length; i++) {
+            this.parts[i].skipDraw = this.lit[i] != glowPass;
         }
         this.root.render(pose, buffer, light, OverlayTexture.NO_OVERLAY, color);
     }

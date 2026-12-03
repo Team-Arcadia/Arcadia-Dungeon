@@ -17,9 +17,16 @@ import java.util.List;
  * @param kits    identifiants des kits connus (choix du kit d'un donjon)
  * @param bosses  entités possibles pour un boss (ennemis du mod)
  * @param tests   ennemis d'essai de l'opérateur encore en vie
+ * @param npcs    personnages du lieu central (identifiant : rôle) et leur allure en vigueur
  */
 public record ContentState(int answer, String message, List<Entry> enemies, List<Entry> dungeons, List<String> kits,
-                           List<String> bosses, int tests) implements CustomPacketPayload {
+                           List<String> bosses, int tests, List<Entry> npcs) implements CustomPacketPayload {
+
+    /** Sans personnage (tests, états partiels). */
+    public ContentState(int answer, String message, List<Entry> enemies, List<Entry> dungeons, List<String> kits,
+                        List<String> bosses, int tests) {
+        this(answer, message, enemies, dungeons, kits, bosses, tests, List.of());
+    }
 
     /** Élément du datapack tel quel. */
     public static final int DATAPACK = 0;
@@ -45,6 +52,7 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
         Wire.list(buf, state.kits, Wire::text);
         Wire.list(buf, state.bosses, Wire::text);
         buf.writeVarInt(state.tests);
+        Wire.list(buf, state.npcs, ContentState::writeEntry);
     }
 
     private static ContentState read(FriendlyByteBuf buf) {
@@ -61,7 +69,11 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
         if (tests < 0 || tests > MAX_TESTS) {
             throw new DecoderException("ennemis d'essai hors bornes " + tests);
         }
-        return new ContentState(answer, message, enemies, dungeons, kits, bosses, tests);
+        List<Entry> npcs = Wire.list(buf, ContentState::readEntry);
+        if (npcs.size() > 8) {
+            throw new DecoderException("trop de personnages " + npcs.size());
+        }
+        return new ContentState(answer, message, enemies, dungeons, kits, bosses, tests, npcs);
     }
 
     private static void writeEntry(FriendlyByteBuf buf, Entry entry) {

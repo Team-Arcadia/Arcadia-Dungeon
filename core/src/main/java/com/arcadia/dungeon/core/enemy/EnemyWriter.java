@@ -19,6 +19,10 @@ public final class EnemyWriter {
         root.addProperty("follow_range", d.followRange());
         root.addProperty("xp", d.xp());
         root.addProperty("loot_chance", d.lootChance());
+        if (!d.model().isEmpty()) {
+            root.addProperty("model", d.model());
+        }
+        d.body().write(root);
         JsonArray attacks = new JsonArray();
         for (EnemyAttack a : d.attacks()) {
             JsonObject o = new JsonObject();

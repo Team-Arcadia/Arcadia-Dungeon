@@ -42,7 +42,18 @@ final class ContentStates {
         }
         String text = message.length() > 256 ? message.substring(0, 253) + "..." : message;
         return new ContentState(answer, text, last.enemyList(), last.dungeonList(), kits(service), last.bosses(),
-                Math.min(ContentState.MAX_TESTS, service.tests(player.getUUID())));
+                Math.min(ContentState.MAX_TESTS, service.tests(player.getUUID())), npcs());
+    }
+
+    /** Trois personnages : relus à chaque état (aucune révision à suivre, trois petites chaînes). */
+    private static List<ContentState.Entry> npcs() {
+        List<ContentState.Entry> out = new ArrayList<>();
+        for (com.arcadia.dungeon.core.sanctuary.NpcRole role : com.arcadia.dungeon.core.sanctuary.NpcRole.values()) {
+            out.add(new ContentState.Entry(role.id(), com.arcadia.dungeon.sanctuary.NpcLooks.overridden(role)
+                    ? ContentState.OVERRIDDEN : ContentState.DATAPACK,
+                    com.arcadia.dungeon.sanctuary.NpcLooks.get(role).formJson()));
+        }
+        return out;
     }
 
     private static Cached lists(ContentService service, ContentOverrides overrides) {
@@ -52,7 +63,7 @@ final class ContentStates {
         List<ContentState.Entry> enemies = new ArrayList<>();
         for (EnemyDefinition enemy : service.enemies().all()) {
             add(enemies, enemy.id(), source(overrides, Kind.ENEMY, enemy.id(),
-                    overrides.enemies().containsKey(enemy.id())), EnemyWriter.write(enemy));
+                    overrides.enemies().containsKey(enemy.id())), enemyJson(enemy));
         }
         List<ContentState.Entry> dungeons = new ArrayList<>();
         for (DungeonDefinition dungeon : service.dungeons().all()) {
@@ -85,6 +96,15 @@ final class ContentStates {
             return ContentState.DATAPACK;
         }
         return applied ? ContentState.OVERRIDDEN : ContentState.SET_ASIDE;
+    }
+
+    /** Le champ {@code model} est toujours envoyé (vide : modèle d'origine) : le formulaire le garde en texte. */
+    private static String enemyJson(com.arcadia.dungeon.core.enemy.EnemyDefinition enemy) {
+        com.google.gson.JsonObject json = EnemyWriter.json(enemy);
+        if (!json.has("model")) {
+            json.addProperty("model", "");
+        }
+        return json.toString();
     }
 
     private static void add(List<ContentState.Entry> list, String id, int source, String json) {

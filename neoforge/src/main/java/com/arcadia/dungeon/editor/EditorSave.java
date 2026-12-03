@@ -11,6 +11,7 @@ import com.arcadia.dungeon.core.kit.KitManifest;
 import com.arcadia.dungeon.core.kit.KitParser;
 import com.arcadia.dungeon.core.kit.PieceDefinition;
 import com.arcadia.dungeon.core.kit.marker.MarkerValidator;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.kit.KitRegistry;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
@@ -52,7 +53,7 @@ final class EditorSave {
                 piece.widthBlocks(), piece.heightBlocks(), piece.depthBlocks()));
         Optional<JsonObject> source = kits.source(session.kit());
         if (source.isEmpty()) {
-            problems.add("manifeste du kit " + session.kit() + " introuvable");
+            problems.add(Problem.of("editor_manifest_missing", session.kit()));
         } else {
             try {
                 KitManifest.withMarkers(source.get(), piece.id(), session.markers());
@@ -77,10 +78,10 @@ final class EditorSave {
                 BlockPos pos = session.world(local);
                 BlockState state = level.getBlockState(pos);
                 if (!state.getCollisionShape(level, pos).isEmpty()) {
-                    problems.add(session.piece().id() + " : porte " + side(exit.side()) + " de la cellule ["
-                            + exit.cell().x() + ", " + exit.cell().y() + ", " + exit.cell().z() + "] bouchée en ["
-                            + local.x() + ", " + local.y() + ", " + local.z() + "] ("
-                            + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + ")");
+                    problems.add(session.piece().id() + " : " + Problem.of("editor_door_blocked", side(exit.side()),
+                            exit.cell().x() + ", " + exit.cell().y() + ", " + exit.cell().z(),
+                            local.x() + ", " + local.y() + ", " + local.z(),
+                            BuiltInRegistries.BLOCK.getKey(state.getBlock())));
                     break;
                 }
             }
@@ -100,7 +101,7 @@ final class EditorSave {
         List<String> problems = problems(kits, session);
         if (!problems.isEmpty()) {
             return new EditorService.Result(EditorAnswer.SAVE_REFUSED, String.join(" ; ", problems.subList(0, Math.min(3, problems.size())))
-                    + (problems.size() > 3 ? " (+" + (problems.size() - 3) + ")" : ""));
+                    + (problems.size() > 3 ? " ; +" + (problems.size() - 3) : ""));
         }
         PieceDefinition piece = session.piece();
         JsonObject manifest;
@@ -138,10 +139,10 @@ final class EditorSave {
         session.clean();
         com.arcadia.dungeon.archive.ChangeLog.note(com.arcadia.dungeon.archive.ChangeLog.PIECE,
                 session.kit() + " " + piece.id(), "save", player.getScoreboardName(), "",
-                "version " + kit.version());
+                Problem.of("editor_version", kit.version()));
         ArcadiaDungeon.LOGGER.info("Éditeur : {} enregistre {} {} (version {}) dans {}", player.getScoreboardName(),
                 session.kit(), piece.id(), kit.version(), pack);
-        return new EditorService.Result(EditorAnswer.SAVED, "version " + kit.version());
+        return new EditorService.Result(EditorAnswer.SAVED, Problem.of("editor_version", kit.version()));
     }
 
     private static String side(Side side) {

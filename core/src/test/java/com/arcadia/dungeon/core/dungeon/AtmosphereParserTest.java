@@ -55,10 +55,10 @@ class AtmosphereParserTest {
 
     @Test
     void rejectsOutOfBounds() {
-        assertRejected("atmosphere.sky", () -> TestData.dungeon(with(PEAKS.replace("\"peaks\"", "\"rain\""))));
+        assertRejected("atmosphere_sky", () -> TestData.dungeon(with(PEAKS.replace("\"peaks\"", "\"rain\""))));
         assertRejected("ambient_particles", () -> TestData.dungeon(with(PEAKS.replace("\"snow\"", "\"ash\""))));
         assertRejected("fog_start", () -> TestData.dungeon(with(PEAKS.replace("\"fog_end\": 180", "\"fog_end\": 10"))));
         assertRejected("fog_start", () -> TestData.dungeon(with(PEAKS.replace("180", "9000"))));
-        assertRejected("couleur", () -> TestData.dungeon(with(PEAKS.replace("#8C96AA", "bleu"))));
+        assertRejected("atmosphere_color", () -> TestData.dungeon(with(PEAKS.replace("#8C96AA", "bleu"))));
     }
 }

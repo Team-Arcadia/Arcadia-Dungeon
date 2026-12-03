@@ -1,6 +1,7 @@
 package com.arcadia.dungeon.editor;
 
 import com.arcadia.dungeon.ArcadiaDungeon;
+import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.world.BuildBudget;
 import com.arcadia.dungeon.world.InstanceChunks;
 import com.arcadia.dungeon.world.TemplatePlacement;
@@ -74,7 +75,7 @@ final class EditorPreparation {
                 }
                 if (!hold.ready(budget)) {
                     if ((System.nanoTime() - started) / 50_000_000L > BuildBudget.chunkWaitTicks()) {
-                        throw new IllegalStateException("chunks de l'atelier non chargés");
+                        throw new IllegalStateException(Problem.of("editor_chunks_unloaded"));
                     }
                     return false;
                 }

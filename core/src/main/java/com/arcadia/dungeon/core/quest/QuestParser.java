@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.gear.Rarity;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.json.JsonFields;
+import com.arcadia.dungeon.core.model.Problem;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -40,17 +41,18 @@ public final class QuestParser {
 
     public static QuestDefinition parse(String id, String json) {
         if (!ID.matcher(id).matches() || QuestLog.DAILY.equals(id)) {
-            throw new DataException("identifiant de quête invalide : " + id);
+            throw new DataException(Problem.of("quest_id_invalid", id));
         }
         return JsonFields.document(json, SCHEMA_VERSION, root -> {
             QuestDefinition.Kind kind = QuestDefinition.Kind.byId(root.string("kind"));
             if (kind == null) {
-                throw root.error("kind", "daily ou permanent attendu");
+                throw root.error("kind", Problem.of("quest_kind_expected"));
             }
             int weight = root.has("weight") ? root.integer("weight") : kind == QuestDefinition.Kind.DAILY ? 10 : 0;
             if (kind == QuestDefinition.Kind.DAILY ? weight < 1 || weight > QuestDefinition.MAX_WEIGHT : weight != 0) {
                 throw root.error("weight", kind == QuestDefinition.Kind.DAILY
-                        ? "attendu entre 1 et " + QuestDefinition.MAX_WEIGHT : "pas de poids pour une quête permanente");
+                        ? Problem.of("json_between", 1, QuestDefinition.MAX_WEIGHT)
+                        : Problem.of("quest_permanent_weight"));
             }
             String title = text(root, "title", MAX_TITLE);
             String description = text(root, "description", MAX_DESCRIPTION);
@@ -63,7 +65,7 @@ public final class QuestParser {
     private static QuestObjective objective(JsonFields o) {
         QuestObjective.Type type = QuestObjective.Type.byId(o.string("type"));
         if (type == null) {
-            throw o.error("type", "kill, dungeon, loot ou skill attendu");
+            throw o.error("type", Problem.of("quest_type_expected"));
         }
         int count = bounded(o, "count", 1, QuestObjective.MAX_COUNT, 1);
         String target = QuestObjective.ANY;
@@ -77,7 +79,7 @@ public final class QuestParser {
             case LOOT -> {
                 rarity = Rarity.byId(o.string("rarity"));
                 if (rarity == null) {
-                    throw o.error("rarity", "rareté inconnue");
+                    throw o.error("rarity", Problem.of("quest_rarity_unknown"));
                 }
             }
         }
@@ -96,8 +98,7 @@ public final class QuestParser {
         String target = o.string("target");
         if (!QuestObjective.ANY.equals(target)
                 && !(namespaced ? Identifiers.isNamespaced(target) : SKILL.matcher(target).matches())) {
-            throw o.error("target", (namespaced ? "identifiant complet" : "effet de compétence")
-                    + " ou « any » attendu, reçu « " + target + " »");
+            throw o.error("target", Problem.of(namespaced ? "quest_target_id" : "quest_target_skill", target));
         }
         return target;
     }
@@ -108,16 +109,16 @@ public final class QuestParser {
         List<ItemReward> items = o.has("items") ? o.objects("items", item -> {
             String id = item.string("item");
             if (!Identifiers.isNamespaced(id)) {
-                throw item.error("item", "identifiant complet attendu, reçu « " + id + " »");
+                throw item.error("item", Problem.of("quest_item_id", id));
             }
             return new ItemReward(id, bounded(item, "count", 1, 64, 1));
         }) : List.of();
         if (items.size() > QuestReward.MAX_ITEMS) {
-            throw o.error("items", "au plus " + QuestReward.MAX_ITEMS + " objets");
+            throw o.error("items", Problem.of("quest_items_max", QuestReward.MAX_ITEMS));
         }
         String title = o.has("title") ? text(o, "title", MAX_TITLE) : "";
         if (coins == 0 && xp == 0 && items.isEmpty() && title.isEmpty()) {
-            throw o.error("coins", "récompense vide");
+            throw o.error("coins", Problem.of("quest_reward_empty"));
         }
         return new QuestReward(coins, xp, items, title);
     }
@@ -132,7 +133,7 @@ public final class QuestParser {
             return value;
         }
         if (!isText(value, max)) {
-            throw o.error(name, "clé de traduction ou texte de 1 à " + max + " caractères attendu");
+            throw o.error(name, Problem.of("quest_text_invalid", max));
         }
         return value;
     }
@@ -157,7 +158,7 @@ public final class QuestParser {
         }
         int value = o.integer(name);
         if (value < min || value > max) {
-            throw o.error(name, "attendu entre " + min + " et " + max + ", reçu " + value);
+            throw o.error(name, Problem.of("json_range", min, max, value));
         }
         return value;
     }

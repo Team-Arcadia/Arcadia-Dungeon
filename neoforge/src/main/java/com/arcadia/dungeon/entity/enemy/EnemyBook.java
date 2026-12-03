@@ -25,6 +25,7 @@ public final class EnemyBook {
 
     private static final Map<UUID, Map<String, EnemyDefinition>> RUNS = new ConcurrentHashMap<>();
     private static volatile Predicate<UUID> tests = id -> false;
+    private static volatile Predicate<UUID> dummies = id -> false;
 
     private EnemyBook() {}
 
@@ -64,8 +65,14 @@ public final class EnemyBook {
         tests = alive == null ? id -> false : alive;
     }
 
+    /** Branche le suivi des mannequins de l'Atelier (même marque, même retrait au chargement). */
+    public static void useDummies(Predicate<UUID> alive) {
+        dummies = alive == null ? id -> false : alive;
+    }
+
     /** Ennemi d'essai qu'aucun opérateur ne suit plus. */
     static boolean strayTest(Entity enemy) {
-        return enemy.getPersistentData().getBoolean(TEST_TAG) && !tests.test(enemy.getUUID());
+        return enemy.getPersistentData().getBoolean(TEST_TAG) && !tests.test(enemy.getUUID())
+                && !dummies.test(enemy.getUUID());
     }
 }

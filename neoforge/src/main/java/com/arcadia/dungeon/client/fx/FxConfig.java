@@ -19,6 +19,10 @@ public final class FxConfig {
     private static volatile boolean npcVoices = true;
     private static final ModConfigSpec.DoubleValue SPELL_CINEMATICS;
     private static volatile float spellCinematics = 1;
+    private static final ModConfigSpec.BooleanValue MCP_ENABLED;
+    private static final ModConfigSpec.IntValue MCP_PORT;
+    private static volatile boolean mcpEnabled = false;
+    private static volatile int mcpPort = 24484;
 
     /** Facteur appliqué aux flashs quand ils sont réduits. */
     public static final float REDUCED_FLASH_FACTOR = 0.3f;
@@ -47,6 +51,13 @@ public final class FxConfig {
         NPC_VOICES = builder.comment("Voix de baragouin des personnages pendant les dialogues (catégorie Voix).")
                 .define("npcVoices", true);
         builder.pop();
+        builder.push("mcp");
+        MCP_ENABLED = builder.comment("Serveur de pilotage MCP (docs/MCP.md) : un assistant local commande ce client."
+                        + " Éteint par défaut ; écoute sur 127.0.0.1 seulement, jeton exigé.")
+                .define("enabled", false);
+        MCP_PORT = builder.comment("Port d'écoute du serveur MCP sur 127.0.0.1.")
+                .defineInRange("port", 24484, 1024, 65535);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -60,6 +71,8 @@ public final class FxConfig {
             bossIntro = BOSS_INTRO.get();
             npcVoices = NPC_VOICES.get();
             spellCinematics = (float) (double) SPELL_CINEMATICS.get();
+            mcpEnabled = MCP_ENABLED.get();
+            mcpPort = MCP_PORT.get();
         }
     }
 
@@ -129,6 +142,22 @@ public final class FxConfig {
         npcVoices = value;
         if (SPEC.isLoaded()) {
             NPC_VOICES.set(value);
+        }
+    }
+
+    /** Serveur de pilotage MCP voulu allumé (éteint par défaut). */
+    public static boolean mcpEnabled() {
+        return mcpEnabled;
+    }
+
+    public static int mcpPort() {
+        return mcpPort;
+    }
+
+    public static void setMcpEnabled(boolean value) {
+        mcpEnabled = value;
+        if (SPEC.isLoaded()) {
+            MCP_ENABLED.set(value);
         }
     }
 

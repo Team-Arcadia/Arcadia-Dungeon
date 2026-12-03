@@ -22,7 +22,7 @@ import java.util.List;
 public final class AdminExportView extends AdminView {
 
     private static final int PAD = 6;
-    private static final String[] CATEGORIES = {"all", "loot", "enemies", "dungeons", "quests", "created", "kits"};
+    private static final String[] CATEGORIES = {"all", "loot", "enemies", "dungeons", "quests", "created", "kits", "models"};
 
     private final AdminList list = new AdminList();
     private final AdminArchiveAnswer answer = new AdminArchiveAnswer();

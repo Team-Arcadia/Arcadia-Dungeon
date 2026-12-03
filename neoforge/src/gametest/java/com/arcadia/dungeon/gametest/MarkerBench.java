@@ -41,6 +41,7 @@ final class MarkerBench {
         this.origin = BASE.offset(64 * index, 0, 0);
         this.box = BoundingBox.fromCorners(origin, origin.offset(15, 15, 15));
         InstanceChunks.force(level, box);
+        GameTestHarness.awaitEntities(level, box);
         for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(15, 12, 15))) {
             int y = pos.getY() - origin.getY();
             level.setBlock(pos, y == 4 || y == 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);

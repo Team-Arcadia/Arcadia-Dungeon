@@ -3,6 +3,7 @@ package com.arcadia.dungeon.core.clazz;
 import com.arcadia.dungeon.core.json.JsonFields;
 import com.arcadia.dungeon.core.json.Ticks;
 
+import com.arcadia.dungeon.core.model.Problem;
 import java.util.Optional;
 
 /** Lit le JSON d'une classe. Toute erreur devient une {@code DataException} explicite. */
@@ -39,14 +40,14 @@ public final class ClassParser {
     private static PassiveDefinition passive(JsonFields o) {
         String id = o.string("effect");
         PassiveEffect effect = PassiveEffect.byId(id)
-                .orElseThrow(() -> o.error("effect", "passif inconnu « " + id + " »"));
+                .orElseThrow(() -> o.error("effect", Problem.of("class_passive_unknown", id)));
         return new PassiveDefinition(effect, o.numbers("params"));
     }
 
     private static BasicAttack basicAttack(JsonFields o) {
         String id = o.string("style");
         AttackStyle style = AttackStyle.byId(id)
-                .orElseThrow(() -> o.error("style", "attaque de base inconnue « " + id + " »"));
+                .orElseThrow(() -> o.error("style", Problem.of("class_attack_unknown", id)));
         return new BasicAttack(style, o.numbers("params"));
     }
 
@@ -54,7 +55,7 @@ public final class ClassParser {
     public static SkillDefinition skill(JsonFields o) {
         String id = o.string("effect");
         SkillEffect effect = SkillEffect.byId(id)
-                .orElseThrow(() -> o.error("effect", "compétence inconnue « " + id + " »"));
+                .orElseThrow(() -> o.error("effect", Problem.of("class_skill_unknown", id)));
         return new SkillDefinition(effect, o.number("cost"),
                 Ticks.fromSeconds(o.number("cooldown_seconds"), "cooldown_seconds"), o.numbers("params"));
     }
