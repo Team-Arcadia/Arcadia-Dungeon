@@ -336,6 +336,10 @@ public final class AtelierImage {
             r[0] = Math.min(r[0], a);
             r[2] = Math.max(r[2], b);
         }
+        if (s.paint.radial > 1) {
+            // Copies tournées : toute l'image peut changer.
+            return new int[] {0, 0, doc.width(), doc.height()};
+        }
         if (symmetryV) {
             int a = doc.height() - r[3], b = doc.height() - r[1];
             r[1] = Math.min(r[1], a);

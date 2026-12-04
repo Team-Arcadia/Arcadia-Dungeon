@@ -194,6 +194,7 @@ final class AtelierScenario {
         AtelierE4ModelScenario.add(s);
         AtelierE4PanelScenario.add(s);
         AtelierE5LookScenario.add(s);
+        AtelierTimelineScenario.add(s, true);
         hub(s);
         s.act("nettoyage", () -> {
             Scenarios.mc().setScreen(null);

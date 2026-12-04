@@ -82,7 +82,8 @@ final class Scenarios {
                 ScepterScenario.build(), FragmentScenario.build(),
                 HallScenario.build(), ChestScenario.build(), VitrineScenario.build(), CreatorScenario.build(),
                 ConfiguratorScenario.build(), SpawnWaveScenario.build(), ExportScenario.build(), DecorScenario.build(),
-                RockfallScenario.build(), CimesScenario.build(), AtelierScenario.build(), AtelierE5LookScenario.build(), McpScenario.build()));
+                RockfallScenario.build(), CimesScenario.build(), AtelierScenario.build(), AtelierE5LookScenario.build(), McpScenario.build(),
+                FxScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
@@ -92,7 +93,7 @@ final class Scenarios {
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
                 && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("sceptre") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine")
                 && !w.equals("creator") && !w.equals("loot") && !w.equals("configurator") && !w.equals("spawnwaves")
-                && !w.equals("export") && !w.equals("peaks") && !w.equals("champion") && !w.equals("decor") && !w.equals("rockfall") && !w.equals("fragments") && !w.equals("cimes") && !w.equals("atelier") && !w.equals("atelier5") && !w.equals("mcp"));
+                && !w.equals("export") && !w.equals("peaks") && !w.equals("champion") && !w.equals("decor") && !w.equals("rockfall") && !w.equals("fragments") && !w.equals("cimes") && !w.equals("atelier") && !w.equals("atelier5") && !w.equals("mcp") && !w.equals("fx"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }
@@ -305,7 +306,8 @@ final class Scenarios {
         try {
             LevelStorageSource src = mc().getLevelSource();
             Path saves = mc().gameDirectory.toPath().toAbsolutePath().normalize().resolve("saves").resolve(WORLD);
-            if (!saves.toString().replace('\\', '/').contains("run/selftest/saves/")) {
+            // run/selftest ou run/selftest-shaders (essai avec un mod de shaders)
+            if (!saves.toString().replace('\\', '/').matches(".*run/selftest(-shaders)?/saves/.*")) {
                 throw new IllegalStateException("dossier inattendu " + saves);
             }
             if (src.levelExists(WORLD)) {

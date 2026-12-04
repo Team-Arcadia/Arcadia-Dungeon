@@ -142,6 +142,10 @@ final class AtelierImageActions {
                 : s.image.tolerance * 2);
         t.put("img.contiguous", () -> s.image.contiguous = !s.image.contiguous);
         t.put("img.symmetry", () -> s.image.symmetryV = !s.image.symmetryV);
+        t.put("img.radial", () -> {
+            s.paint.radial = com.arcadia.dungeon.core.image.RadialSymmetry.next(s.paint.radial);
+            s.say("img.radial", AtelierTheme.TEXT_DIM, s.paint.radial);
+        });
         t.put("img.islands", () -> s.image.showIslands = !s.image.showIslands);
         t.put("img.palette_extract", () -> s.image.ops.extractPalette(16));
         t.put("img.palette_save", () -> s.image.ops.savePalette(s.doc.id));

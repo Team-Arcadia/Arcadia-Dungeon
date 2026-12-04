@@ -19,7 +19,7 @@ import java.util.Map;
 final class AtelierActions extends AtelierPublish {
 
     private final Map<String, Runnable> table = new LinkedHashMap<>();
-    private final List<List<AtelierUi.Menu>> menus = new ArrayList<>(java.util.Arrays.asList(null, null, null));
+    private final List<List<AtelierUi.Menu>> menus = new ArrayList<>(java.util.Arrays.asList(null, null, null, null));
 
     AtelierActions(AtelierScreen screen) {
         super(screen);
@@ -65,7 +65,7 @@ final class AtelierActions extends AtelierPublish {
         table.put("center", () -> s.view.center());
         table.put("frame", () -> s.view.frame());
         table.put("preview", () -> playPreview(!s.preview.active(), s.preview.anim));
-        table.put("mode.next", () -> s.tab((s.tab + 1) % 3));
+        table.put("mode.next", () -> s.tab((s.tab + 1) % AtelierDock.MODES));
         table.put("tab.next", this::nextTab);
         table.put("palette", () -> s.over.palette(true));
         table.put("keys", () -> s.over.keys(true));
@@ -77,7 +77,9 @@ final class AtelierActions extends AtelierPublish {
             s.editing = AtelierScreen.SEARCH;
         });
         table.put("publish", () -> {
-            if (s.tab == 2) {
+            if (AtelierFxTry.motifDoc(doc)) {
+                AtelierFxTry.applyMotif(s);
+            } else if (s.tab == 2) {
                 s.anim.publish();
             } else {
                 publish();
@@ -154,32 +156,6 @@ final class AtelierActions extends AtelierPublish {
         }
     }
 
-    /** Menu Disposition : vues, préréglages, dispositions nommées, réinitialisation. */
-    private List<AtelierUi.Item> layoutMenu() {
-        List<AtelierUi.Item> out = items("views.1", "views.2h", "views.2v", "views.3", "views.4", "views.next", "",
-                "layout.blockbench", "layout.paint_wide", "layout.animation", "");
-        for (String name : s.dock.named()) {
-            out.add(new AtelierUi.Item(s.t("layout.load") + " " + name, () -> {
-                s.dock.loadNamed(name);
-                s.say("dock.loaded", AtelierTheme.TEXT_DIM, name);
-            }));
-        }
-        out.addAll(items("layout.save", "layout.delete", "", "layout.reset", "", "scale.up", "scale.down",
-                "scale.auto"));
-        return out;
-    }
-
-    /** Cases des panneaux du mode : cochées si ouverts ; un clic ferme ou rouvre. */
-    private List<AtelierUi.Item> panelItems() {
-        List<AtelierUi.Item> out = new ArrayList<>();
-        for (String id : AtelierDock.panels(s.tab)) {
-            int slot = s.dock.slotOf(id);
-            out.add(new AtelierUi.Item((s.dock.current().isOpen(id) ? "\u2714 " : "    ") + s.screenTitle(slot),
-                    () -> run("dock." + id), AtelierKeys.def("dock." + id) == null ? "" : "dock." + id));
-        }
-        return out;
-    }
-
     /** Lance {@code action} ; si le document a du travail non publié, demande d'abord dans une fenêtre. */
     private void guard(String message, String button, Runnable action) {
         if (doc.dirty) {
@@ -210,7 +186,7 @@ final class AtelierActions extends AtelierPublish {
 
     /** Exécute une action par son identifiant ; faux si elle n'existe pas. */
     boolean run(String id) {
-        if (s.tab == 2 && s.anim.run(id)) {
+        if (s.tab == 2 && s.anim.run(id) || s.tab == AtelierFx.TAB && s.fx.run(id)) {
             return true;
         }
         Runnable action = table.get(id);
@@ -249,6 +225,9 @@ final class AtelierActions extends AtelierPublish {
     }
 
     List<AtelierUi.Menu> menus() {
+        if (s.tab == AtelierFx.TAB) {
+            return s.fx.menus();
+        }
         if (menus.get(s.tab) != null) {
             return menus.get(s.tab);
         }
@@ -274,10 +253,10 @@ final class AtelierActions extends AtelierPublish {
         }
         List<AtelierUi.Item> view = items("view.0", "view.1", "view.2", "view.3", "", "wire", "background", "player",
                 "center", "frame", "preview", "");
-        view.addAll(panelItems());
+        view.addAll(AtelierMenuLists.panels(s));
         view.addAll(items("", "mode.next", "tab.next"));
         out.add(new AtelierUi.Menu(s.t("menu.view"), view));
-        out.add(new AtelierUi.Menu(s.t("menu.layout"), layoutMenu()));
+        out.add(new AtelierUi.Menu(s.t("menu.layout"), AtelierMenuLists.layout(s)));
         out.add(new AtelierUi.Menu(s.t("menu.ingame"), items("ingame.spawn", "ingame.play", "ingame.rest",
                 "ingame.despawn", "", "ingame.playat", "ingame.stop", "", "ingame.detach")));
         out.add(new AtelierUi.Menu(s.t("menu.help"), items("help", "keys", "palette")));

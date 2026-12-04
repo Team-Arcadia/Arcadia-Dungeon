@@ -82,6 +82,23 @@ public final class ModelSetup {
                     (message, context) -> ClientSink.get().modelChunk(message));
             registrar.playToClient(ModelResult.TYPE, ModelResult.CODEC,
                     (message, context) -> ClientSink.get().modelResult(message));
+            registrar.playToServer(com.arcadia.dungeon.net.FxUpload.TYPE, com.arcadia.dungeon.net.FxUpload.CODEC,
+                    (message, context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            SERVICE.fx().onUpload(player, message);
+                        }
+                    });
+            // Essai d'une action en brouillon (lot FX3) : débit, permission et relecture côté serveur.
+            registrar.playToServer(com.arcadia.dungeon.net.ActionTry.TYPE, com.arcadia.dungeon.net.ActionTry.CODEC,
+                    (message, context) -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            com.arcadia.dungeon.skill.ActionTrials.onTry(player, message);
+                        }
+                    });
+            registrar.playToClient(com.arcadia.dungeon.net.FxSync.TYPE, com.arcadia.dungeon.net.FxSync.CODEC,
+                    (message, context) -> ClientSink.get().fxSync(message));
+            registrar.playToClient(com.arcadia.dungeon.net.FxResult.TYPE, com.arcadia.dungeon.net.FxResult.CODEC,
+                    (message, context) -> ClientSink.get().fxResult(message));
         });
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener((ServerStartedEvent event) -> SERVICE.start(event.getServer()));
@@ -99,9 +116,16 @@ public final class ModelSetup {
                 SERVICE.onLogin(player);
             }
         });
-        game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> SERVICE.onLogout(event.getEntity().getUUID()));
+        game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            SERVICE.onLogout(event.getEntity().getUUID());
+            com.arcadia.dungeon.skill.ActionTrials.forget(event.getEntity().getUUID());
+        });
         game.addListener((ServerTickEvent.Post event) -> SERVICE.tick(event.getServer()));
+        // Actions composées (lot FX3) : exécution serveur bornée par tick.
+        game.addListener((ServerTickEvent.Post event) -> com.arcadia.dungeon.skill.ActionRunner.tick(event.getServer()));
+        game.addListener((ServerStoppedEvent event) -> com.arcadia.dungeon.skill.ActionRunner.clear());
         game.addListener((RegisterCommandsEvent event) -> register(event.getDispatcher()));
+        game.addListener((RegisterCommandsEvent event) -> FxCommand.register(event.getDispatcher(), SERVICE));
     }
 
     private static final ModelDummies DUMMIES = new ModelDummies();

@@ -24,7 +24,9 @@ final class AtelierIcons {
             ONION = 57, IMPORT = 58, MINUS = 59, CHEVRON_LEFT = 60, CHEVRON_UP = 61, BEZIER = 62, TARGET = 63,
             BRUSH = 64, GRADIENT = 65, ELLIPSE = 66, STAMP = 67, SELECT_RECT = 68, SELECT_ELLIPSE = 69, LASSO = 70,
             WAND = 71, FLIP_V = 72, UNWRAP = 73, MERGE_DOWN = 74, BLEND = 75, OPACITY_DOWN = 76, OPACITY_UP = 77,
-            ALPHA_LOCK = 78;
+            ALPHA_LOCK = 78, SPARKLE = 79, RING = 80, RING_DASH = 81, RUNES = 82, POLYGON = 83, STAR = 84,
+            GLYPHS = 85, MOTIF = 86, WAVE = 87, BEAM = 88, SPHERE = 89, COLUMN = 90, ARC = 91, LIGHTNING = 92,
+            PARTICLES = 93, LIGHT = 94, SHAKE = 95, FLASH = 96, SOUND = 97, SPEED = 98, TRY = 99;
 
     private static final int CELL = 32, SHEET_W = 512, SHEET_H = 256, COLS = 16;
 

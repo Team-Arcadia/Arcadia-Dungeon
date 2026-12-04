@@ -302,6 +302,23 @@ final class AtelierOverlays extends AtelierMenus {
         }
     }
 
+    /** Invite de saisie d'un nom : titre, nom tapé, Entrée valide, Échap annule. */
+    void askDraw(GuiGraphics g) {
+        if (s.editing != AtelierScreen.ASK) {
+            return;
+        }
+        Font font = s.font();
+        int w = 220, h = 40, x = (s.width - w) / 2, y = (s.height - h) / 2;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        AtelierUi.soft(g, x - 1, y - 1, w + 2, h + 2, AtelierTheme.BRONZE);
+        AtelierUi.soft(g, x, y, w, h, AtelierTheme.PANEL);
+        AtelierUi.text(g, font, AtelierUi.fit(font, s.askTitle, w - 12), x + 6, y + 6, AtelierTheme.TEXT_DIM);
+        AtelierUi.well(g, x + 6, y + 19, w - 12, 15, 0, 1);
+        AtelierUi.text(g, font, AtelierUi.fit(font, s.buffer + "_", w - 20), x + 10, y + 23, AtelierTheme.TEXT);
+        g.pose().popPose();
+    }
+
     void draw(GuiGraphics g, int mx, int my) {
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);

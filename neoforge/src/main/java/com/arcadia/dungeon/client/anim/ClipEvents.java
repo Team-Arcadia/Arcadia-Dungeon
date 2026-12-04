@@ -30,9 +30,14 @@ public final class ClipEvents {
         /** Tick de la dernière secousse, et du dernier effet de chaque nom de {@link AnimEvents#FX_IDS}. */
         long shake = -1_000_000L;
         final long[] fx = new long[AnimEvents.FX_IDS.size()];
+        /** Tick du dernier effet en données ({@code fx:<id>}), par case tirée du nom. */
+        final long[] dataFx = new long[4];
+        /** Porteur (entité) quand c'en est une : point d'attache des effets en données. */
+        Object owner;
 
         Heard() {
             java.util.Arrays.fill(fx, -1_000_000L);
+            java.util.Arrays.fill(dataFx, -1_000_000L);
         }
         net.minecraft.world.level.Level level;
         double x, y, z;
@@ -99,8 +104,10 @@ public final class ClipEvents {
         heard.y = y;
         heard.z = z;
         heard.height = height;
+        heard.owner = owner;
         clip.events(previous, time, 5, heard);
         heard.level = null;
+        heard.owner = null;
     }
 
     static void trigger(AnimClip.Event event, Heard at) {
@@ -134,6 +141,17 @@ public final class ClipEvents {
             }
             case AnimEvents.FX -> {
                 long now = at.level.getGameTime();
+                if (AnimEvents.dataFx(event.id())) {
+                    // Effet en données : un même nom par source toutes les dix ticks.
+                    int box = (event.id().hashCode() & 0x7FFFFFFF) % at.dataFx.length;
+                    if (!AnimEvents.due(now, at.dataFx[box], AnimEvents.FX_GAP)
+                            || !com.arcadia.dungeon.client.fx.FxBinds.clip(event.id(),
+                            at.owner instanceof Entity entity ? entity : null, at.x, at.y, at.z)) {
+                        return;
+                    }
+                    at.dataFx[box] = now;
+                    break;
+                }
                 int slot = AnimEvents.FX_IDS.indexOf(event.id());
                 boolean flash = AnimEvents.FLASH.equals(event.id());
                 // Un effet de même nom par source toutes les dix ticks ; l'éclair : vingt ticks par source, et un

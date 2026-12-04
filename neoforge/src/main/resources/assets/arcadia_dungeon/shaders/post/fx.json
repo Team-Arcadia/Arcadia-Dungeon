@@ -11,6 +11,16 @@
             "name": "bloom_b",
             "width": 480,
             "height": 270
+        },
+        {
+            "name": "bloom_c",
+            "width": 240,
+            "height": 135
+        },
+        {
+            "name": "bloom_d",
+            "width": 240,
+            "height": 135
         }
     ],
     "passes": [
@@ -81,6 +91,66 @@
             ]
         },
         {
+            "name": "arcadia_dungeon:fx_blur",
+            "intarget": "bloom_a",
+            "outtarget": "bloom_c",
+            "use_linear_filter": true,
+            "uniforms": [
+                {
+                    "name": "BlurDir",
+                    "values": [
+                        1.5,
+                        0.0
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "arcadia_dungeon:fx_blur",
+            "intarget": "bloom_c",
+            "outtarget": "bloom_d",
+            "use_linear_filter": true,
+            "uniforms": [
+                {
+                    "name": "BlurDir",
+                    "values": [
+                        0.0,
+                        1.5
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "arcadia_dungeon:fx_blur",
+            "intarget": "bloom_d",
+            "outtarget": "bloom_c",
+            "use_linear_filter": true,
+            "uniforms": [
+                {
+                    "name": "BlurDir",
+                    "values": [
+                        3.0,
+                        0.0
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "arcadia_dungeon:fx_blur",
+            "intarget": "bloom_c",
+            "outtarget": "bloom_d",
+            "use_linear_filter": true,
+            "uniforms": [
+                {
+                    "name": "BlurDir",
+                    "values": [
+                        0.0,
+                        3.0
+                    ]
+                }
+            ]
+        },
+        {
             "name": "arcadia_dungeon:fx_composite",
             "intarget": "minecraft:main",
             "outtarget": "swap",
@@ -89,6 +159,10 @@
                 {
                     "name": "BloomSampler",
                     "id": "bloom_a"
+                },
+                {
+                    "name": "BloomWideSampler",
+                    "id": "bloom_d"
                 }
             ]
         },

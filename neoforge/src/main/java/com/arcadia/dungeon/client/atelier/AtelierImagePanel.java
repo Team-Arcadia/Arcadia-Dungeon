@@ -165,6 +165,7 @@ final class AtelierImagePanel {
             y += 25;
             y = toggle(s, g, x, y, w, "img.contiguous", im.contiguous);
             y = toggle(s, g, x, y, w, "img.symmetry", im.symmetryV);
+            y = toggle(s, g, x, y, w, "img.radial", s.paint.radial > 1);
             y = toggle(s, g, x, y, w, "img.islands", im.showIslands);
             return y + 4;
         }
@@ -190,6 +191,7 @@ final class AtelierImagePanel {
         y += 14;
         y = toggle(s, g, x, y, w, "img.contiguous", im.contiguous);
         y = toggle(s, g, x, y, w, "img.symmetry", im.symmetryV);
+        y = toggle(s, g, x, y, w, "img.radial", s.paint.radial > 1);
         y = toggle(s, g, x, y, w, "img.islands", im.showIslands);
         return y + 4;
     }

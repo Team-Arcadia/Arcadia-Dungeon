@@ -49,4 +49,8 @@ tasks.named('test') {
     def models = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/arcadia_models')
     systemProperty 'arcadia.testModels', models.absolutePath
     inputs.dir models
+    // Effets en données livrés avec le mod.
+    def effects = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/arcadia_fx')
+    systemProperty 'arcadia.testFx', effects.absolutePath
+    inputs.dir effects
 }

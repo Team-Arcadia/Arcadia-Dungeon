@@ -91,6 +91,10 @@ final class AtelierAnimClip {
     }
 
     final AtelierAnimExtras extras = new AtelierAnimExtras(this);
+    /** Événements du clip sur la ligne de temps : choix, déplacement, presse-papiers. */
+    final AtelierAnimEvents events = new AtelierAnimEvents(this);
+    /** Événements montrés dans la vue (posé par {@link AtelierAnimPose}). */
+    AtelierAnimFx fx;
 
     int layerIndex() {
         return Math.max(0, Math.min(layer, clip.layers.size() - 1));
@@ -448,6 +452,9 @@ final class AtelierAnimClip {
                 playing = loop;
             }
             stamp++;
+        }
+        if (fx != null) {
+            fx.tick();
         }
     }
 

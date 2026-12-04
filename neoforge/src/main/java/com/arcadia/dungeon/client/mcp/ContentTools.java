@@ -332,7 +332,7 @@ final class ContentTools {
             events.addProperty("sound", "ids of the namespace " + AnimEvents.SOUND_SPACE + " only (atelier_event"
                     + " op 'list' returns them); the same sound is not replayed within " + AnimEvents.SOUND_GAP
                     + " ticks");
-            events.add("fx", McpKit.array(AnimEvents.FX_IDS));
+            events.add("fx", McpKit.array(com.arcadia.dungeon.client.fx.FxBinds.clipFxIds()));
             events.add("shake", McpKit.array(AnimEvents.SHAKE_IDS));
             events.addProperty("max_per_clip", AnimJson.MAX_EVENTS);
             out.add("events", events);

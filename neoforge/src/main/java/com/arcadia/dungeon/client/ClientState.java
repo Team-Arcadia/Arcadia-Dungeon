@@ -231,6 +231,16 @@ public final class ClientState implements ClientSink {
     }
 
     @Override
+    public void fxSync(com.arcadia.dungeon.net.FxSync chunk) {
+        com.arcadia.dungeon.client.model.ModelClient.receive(chunk);
+    }
+
+    @Override
+    public void fxResult(com.arcadia.dungeon.net.FxResult result) {
+        com.arcadia.dungeon.client.fx.FxPublish.result(result);
+    }
+
+    @Override
     public void guardNotice(com.arcadia.dungeon.net.GuardNotice notice) {
         ServerReplies.guard(notice);
     }

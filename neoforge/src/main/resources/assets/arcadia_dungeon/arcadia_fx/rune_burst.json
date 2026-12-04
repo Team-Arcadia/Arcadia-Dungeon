@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "label": "Explosion de runes",
+  "length": 40,
+  "color": "caster",
+  "layers": [
+    {
+      "type": "ring",
+      "name": "anneau qui se resserre",
+      "end": 14,
+      "segments": 48,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 3.0
+          },
+          {
+            "t": 12,
+            "v": 0.4,
+            "e": "in"
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.12
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 2,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 10,
+            "v": 1.0
+          },
+          {
+            "t": 14,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "wave",
+      "name": "onde",
+      "start": 12,
+      "repeat": 2,
+      "every": 6,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 20,
+            "v": 6.5,
+            "e": "out"
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 28,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "name": "souffle",
+      "mode": "shock",
+      "start": 12,
+      "end": 30,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.3
+          },
+          {
+            "t": 14,
+            "v": 3.2,
+            "e": "out"
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.8
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 18,
+            "v": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "column",
+      "name": "flamme",
+      "mode": "flame",
+      "start": 12,
+      "end": 34,
+      "keys": {
+        "width": [
+          {
+            "t": 0,
+            "v": 1.6
+          },
+          {
+            "t": 22,
+            "v": 0.2
+          }
+        ],
+        "height": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 6,
+            "v": 5,
+            "e": "out"
+          },
+          {
+            "t": 22,
+            "v": 2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 22,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "name": "éclats",
+      "kind": "shard",
+      "rate": 10,
+      "life": 24,
+      "speed": 0.35,
+      "gravity": 0.03,
+      "start": 12,
+      "end": 15,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.6
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.25
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.4
+          }
+        ]
+      }
+    },
+    {
+      "type": "flash",
+      "name": "éclair d'écran",
+      "start": 12,
+      "end": 13,
+      "ticks": 6,
+      "tint": "caster",
+      "keys": {
+        "intensity": [
+          {
+            "t": 0,
+            "v": 0.35
+          }
+        ]
+      }
+    },
+    {
+      "type": "shake",
+      "name": "secousse",
+      "start": 12,
+      "end": 13,
+      "keys": {
+        "intensity": [
+          {
+            "t": 0,
+            "v": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "type": "sound",
+      "sound": "arcadia_dungeon:mage_impact",
+      "start": 12,
+      "end": 13
+    }
+  ]
+}

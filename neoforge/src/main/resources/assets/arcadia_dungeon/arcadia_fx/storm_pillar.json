@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "label": "Pilier d'orage",
+  "length": 60,
+  "seed": 42,
+  "layers": [
+    {
+      "type": "ring",
+      "name": "cercle au sol",
+      "segments": 48,
+      "dash": 0.2,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 10,
+            "v": 2.2,
+            "e": "out"
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.1
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 60,
+            "v": 180
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 6,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 46,
+            "v": 1.0
+          },
+          {
+            "t": 60,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ff9fd0ff"
+          },
+          {
+            "t": 30,
+            "v": "#ffe0f4ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "column",
+      "name": "colonne électrique",
+      "mode": "electric",
+      "start": 8,
+      "end": 52,
+      "keys": {
+        "width": [
+          {
+            "t": 0,
+            "v": 0.2
+          },
+          {
+            "t": 8,
+            "v": 1.1,
+            "e": "back"
+          }
+        ],
+        "height": [
+          {
+            "t": 0,
+            "v": 7
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 4,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 34,
+            "v": 1.0
+          },
+          {
+            "t": 44,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ff8fc4ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "lightning",
+      "name": "éclairs",
+      "start": 10,
+      "end": 18,
+      "repeat": 4,
+      "every": 9,
+      "segments": 14,
+      "keys": {
+        "height": [
+          {
+            "t": 0,
+            "v": 8
+          }
+        ],
+        "x": [
+          {
+            "t": 0,
+            "v": 0.4
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.12
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffd6f0ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "arc",
+      "name": "arc tournant",
+      "start": 6,
+      "end": 54,
+      "segments": 24,
+      "sweep": 300,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.6
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.6
+          },
+          {
+            "t": 48,
+            "v": 5.5,
+            "e": "smooth"
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.35
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 48,
+            "v": 540
+          }
+        ],
+        "progress": [
+          {
+            "t": 0,
+            "v": 0.2
+          },
+          {
+            "t": 12,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 4,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 36,
+            "v": 1.0
+          },
+          {
+            "t": 48,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffb0e0ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "light",
+      "name": "lueur haute",
+      "start": 8,
+      "end": 52,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 2.5
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 5
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 4,
+            "v": 0.6,
+            "e": "out"
+          },
+          {
+            "t": 34,
+            "v": 0.6
+          },
+          {
+            "t": 44,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ff9fd0ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "name": "étincelles",
+      "kind": "spark",
+      "rate": 3,
+      "life": 16,
+      "speed": 0.2,
+      "gravity": 0.01,
+      "start": 8,
+      "end": 50,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.8
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.12
+          }
+        ]
+      }
+    },
+    {
+      "type": "shake",
+      "start": 10,
+      "end": 11,
+      "keys": {
+        "intensity": [
+          {
+            "t": 0,
+            "v": 0.4
+          }
+        ]
+      }
+    }
+  ]
+}

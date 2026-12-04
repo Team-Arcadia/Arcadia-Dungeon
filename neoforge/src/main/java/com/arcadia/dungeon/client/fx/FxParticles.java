@@ -88,6 +88,16 @@ public final class FxParticles {
         next = 0;
     }
 
+    /** Retire seulement les particules sous la hauteur {@code y} (réserve de l'aperçu de l'Atelier). */
+    static void clearBelow(double y) {
+        for (int i = 0; i < MAX; i++) {
+            if (ALIVE[i] && Y[i] < y) {
+                ALIVE[i] = false;
+                alive--;
+            }
+        }
+    }
+
     /** Un tick de simulation, {@code dt} &lt; 1 pendant un ralenti. */
     static void tick(float dt) {
         if (alive == 0) {

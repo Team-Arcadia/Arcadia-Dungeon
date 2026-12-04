@@ -276,6 +276,7 @@ abstract class AtelierPublish {
         guards();
         s.preview.tick();
         s.anim.advance();
+        s.fx.tick();
         Sel chosen = doc.primary();
         if (s.tab == 2 && chosen != null && !chosen.bone().equals(treeBone)) {
             // Une ligne de l'arbre choisit aussi l'os à animer.

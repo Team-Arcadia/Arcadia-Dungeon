@@ -256,10 +256,13 @@ public final class SkillService implements RunListener {
         }
         state.energy -= skill.cost();
         state.cooldowns[slot] = state.cooldownMax(slot);
-        Vec3 impact = SkillEffects.play(this, state, skill, turrets);
-        fx.skillCast(state.run, player, skill);
-        if (impact != null) {
-            fx.skillImpact(state.run, player, skill, impact.x, impact.y, impact.z);
+        // Action composée liée à la compétence (lot FX3) : en remplacement, ni l'effet codé ni ses visuels.
+        if (!Actions.skillCast(player, state.run, skill.effect().id())) {
+            Vec3 impact = SkillEffects.play(this, state, skill, turrets);
+            fx.skillCast(state.run, player, skill);
+            if (impact != null) {
+                fx.skillImpact(state.run, player, skill, impact.x, impact.y, impact.z);
+            }
         }
         used.accept(player, skill.effect().id());
         return SkillAnswer.OK;

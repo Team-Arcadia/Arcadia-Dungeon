@@ -36,7 +36,9 @@ abstract class AtelierScreenState extends Screen {
     static final String[][] PANELS = {
             {"panel.textures", "panel.uv", "panel.element", "panel.outliner", "panel.timeline", "panel.history"},
             {"panel.textures", "panel.paint", "panel.color", "panel.outliner", "panel.timeline", "panel.history"},
-            {"anim.states", "panel.keyframe", "panel.bone", "panel.outliner", "panel.timeline", "panel.history"}};
+            {"anim.states", "panel.keyframe", "panel.bone", "panel.outliner", "panel.timeline", "panel.history"},
+            {"fx.panel.library", "fx.panel.layers", "fx.panel.props", "fx.panel.circle", "fx.panel.timeline",
+                    "panel.history"}};
 
     final AtelierDoc doc;
     final AtelierView.Camera camera = new AtelierView.Camera();
@@ -180,7 +182,10 @@ abstract class AtelierScreenState extends Screen {
     }
 
     public void tab(int value) {
-        tab = value;
+        if (tab == AtelierFx.TAB && value != AtelierFx.TAB) {
+            com.arcadia.dungeon.client.fx.FxPreview.stop();
+        }
+        tab = Math.max(0, Math.min(AtelierFx.TAB, value));
         editing = -1;
         over.closeMenus();
         if (value != 2 && anim.entityShown()) {
@@ -326,11 +331,15 @@ abstract class AtelierScreenState extends Screen {
     }
 
     public void undo() {
-        act.undo();
+        if (!(tab == AtelierFx.TAB && self().fx.run("undo"))) {
+            act.undo();
+        }
     }
 
     public void redo() {
-        act.redo();
+        if (!(tab == AtelierFx.TAB && self().fx.run("redo"))) {
+            act.redo();
+        }
     }
 
     public void selectAll() {

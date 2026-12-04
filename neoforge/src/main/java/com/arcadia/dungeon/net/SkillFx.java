@@ -14,14 +14,38 @@ import java.util.UUID;
  * @param phase     étape de l'effet ({@link #CAST}, {@link #IMPACT}, {@link #END})
  * @param seed      graine des formes aléatoires (éclairs), identique chez tous les joueurs
  * @param startTick heure de jeu du niveau au départ, pour que tous les clients voient le même âge
+ * @param radius    rayon de l'action en blocs quand le jeu le connaît (0 : inconnu), pour les calques liés au contexte
+ * @param range     portée de l'action en blocs (0 : inconnue)
+ * @param duration  durée de l'action en ticks (0 : inconnue), pour les effets étirés sur elle
  */
 public record SkillFx(String effectId, int phase, double x, double y, double z, float yaw, long seed, UUID casterId,
-                      long startTick) implements CustomPacketPayload {
+                      long startTick, float radius, float range, int duration) implements CustomPacketPayload {
 
     public static final int CAST = 0;
     public static final int IMPACT = 1;
     public static final int END = 2;
     public static final int MAX_PHASE = 15;
+    /** Rayon et portée d'action transmis au plus, en blocs ; durée au plus, en ticks. */
+    public static final float MAX_REACH = 64;
+    public static final int MAX_DURATION = 600;
+
+    /** Effet sans contexte d'action (rayon, portée, durée inconnus). */
+    public SkillFx(String effectId, int phase, double x, double y, double z, float yaw, long seed, UUID casterId,
+                   long startTick) {
+        this(effectId, phase, x, y, z, yaw, seed, casterId, startTick, 0, 0, 0);
+    }
+
+    public SkillFx {
+        // Bornes du contexte (aussi à l'envoi) : rien d'aberrant ne part vers les clients.
+        radius = Float.isFinite(radius) ? Math.max(0, Math.min(MAX_REACH, radius)) : 0;
+        range = Float.isFinite(range) ? Math.max(0, Math.min(MAX_REACH, range)) : 0;
+        duration = Math.max(0, Math.min(MAX_DURATION, duration));
+    }
+
+    /** Même effet avec un contexte d'action. */
+    public SkillFx withContext(float radius, float range, int duration) {
+        return new SkillFx(effectId, phase, x, y, z, yaw, seed, casterId, startTick, radius, range, duration);
+    }
 
     public static final Type<SkillFx> TYPE = new Type<>(ArcadiaDungeon.id("skill_fx"));
     public static final StreamCodec<FriendlyByteBuf, SkillFx> CODEC = StreamCodec.of(SkillFx::write, SkillFx::read);
@@ -41,6 +65,13 @@ public record SkillFx(String effectId, int phase, double x, double y, double z, 
         buf.writeLong(fx.seed);
         buf.writeUUID(fx.casterId);
         buf.writeVarLong(fx.startTick);
+        boolean context = fx.radius > 0 || fx.range > 0 || fx.duration > 0;
+        buf.writeBoolean(context);
+        if (context) {
+            buf.writeFloat(fx.radius);
+            buf.writeFloat(fx.range);
+            buf.writeVarInt(fx.duration);
+        }
     }
 
     private static SkillFx read(FriendlyByteBuf buf) {
@@ -55,6 +86,20 @@ public record SkillFx(String effectId, int phase, double x, double y, double z, 
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
             throw new IllegalArgumentException("Position d'effet invalide");
         }
-        return new SkillFx(id, phase, x, y, z, buf.readFloat(), buf.readLong(), buf.readUUID(), buf.readVarLong());
+        float yaw = buf.readFloat();
+        long seed = buf.readLong();
+        UUID caster = buf.readUUID();
+        long start = buf.readVarLong();
+        if (!buf.readBoolean()) {
+            return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start);
+        }
+        float radius = buf.readFloat();
+        float range = buf.readFloat();
+        int duration = buf.readVarInt();
+        if (!Float.isFinite(radius) || !Float.isFinite(range) || radius < 0 || range < 0 || radius > MAX_REACH
+                || range > MAX_REACH || duration < 0 || duration > MAX_DURATION) {
+            throw new IllegalArgumentException("Contexte d'effet hors bornes");
+        }
+        return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start, radius, range, duration);
     }
 }

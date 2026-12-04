@@ -13,6 +13,10 @@ public final class FxConfig {
     private static final ModConfigSpec.DoubleValue SHAKE;
     private static final ModConfigSpec.BooleanValue REDUCED_FLASHES;
     private static final ModConfigSpec.BooleanValue POST_EFFECTS;
+    private static final ModConfigSpec.DoubleValue DISTORTION;
+    private static volatile float distortion = 1;
+    private static final ModConfigSpec.DoubleValue GLOW;
+    private static volatile float glow = 1;
     private static final ModConfigSpec.BooleanValue BOSS_INTRO;
     private static volatile boolean bossIntro = true;
     private static final ModConfigSpec.BooleanValue NPC_VOICES;
@@ -38,8 +42,13 @@ public final class FxConfig {
                 .defineInRange("shakeIntensity", 1.0, 0.0, 1.0);
         REDUCED_FLASHES = builder.comment("Flashs réduits : opacité x0,3 et durée plafonnée.")
                 .define("reducedFlashes", false);
-        POST_EFFECTS = builder.comment("Effets d'écran (vignette, coup de FOV).")
+        POST_EFFECTS = builder.comment("Effets d'écran (vignette, coup de FOV, lueurs, déformation, images d'impact).")
                 .define("postEffects", true);
+        DISTORTION = builder.comment("Déformation d'écran des effets (ondes de choc, air qui tremble) : 0 = coupée,"
+                        + " 1 = pleine. Coupée aussi sans effets d'écran ou avec un pack de shaders.")
+                .defineInRange("screenDistortion", 1.0, 0.0, 1.0);
+        GLOW = builder.comment("Force des lueurs des effets (halo autour de la lumière) : 0 = aucune, 1 = pleine.")
+                .defineInRange("glowIntensity", 1.0, 0.0, 1.0);
         BOSS_INTRO = builder.comment("Courte caméra d'intro à l'apparition d'un boss (3 s, Échap la passe).")
                 .define("bossIntro", true);
         SPELL_CINEMATICS = builder.comment("Mise en scène des sorts spectaculaires (assombrissement, bandes, flash,"
@@ -68,6 +77,8 @@ public final class FxConfig {
             shake = (float) (double) SHAKE.get();
             reducedFlashes = REDUCED_FLASHES.get();
             postEffects = POST_EFFECTS.get();
+            distortion = clamp01(DISTORTION.get());
+            glow = clamp01(GLOW.get());
             bossIntro = BOSS_INTRO.get();
             npcVoices = NPC_VOICES.get();
             spellCinematics = (float) (double) SPELL_CINEMATICS.get();
@@ -99,6 +110,34 @@ public final class FxConfig {
 
     public static boolean postEffects() {
         return postEffects;
+    }
+
+    /** Force de la déformation d'écran (0 : coupée). */
+    public static float distortion() {
+        return distortion;
+    }
+
+    /** Force des lueurs (0 : aucune). */
+    public static float glow() {
+        return glow;
+    }
+
+    private static float clamp01(double value) {
+        return Double.isFinite(value) ? (float) Math.max(0, Math.min(1, value)) : 1;
+    }
+
+    public static void setDistortion(float value) {
+        distortion = clamp01(value);
+        if (SPEC.isLoaded()) {
+            DISTORTION.set((double) distortion);
+        }
+    }
+
+    public static void setGlow(float value) {
+        glow = clamp01(value);
+        if (SPEC.isLoaded()) {
+            GLOW.set((double) glow);
+        }
     }
 
     // ---------------------------------------------------------------- réglages depuis l'écran Options

@@ -64,11 +64,12 @@ public final class ModelLimits {
 
     /**
      * Identifiant possible pour un modèle personnalisé : {@code [a-z0-9_]}, {@value #MAX_CUSTOM_ID} caractères au
-     * plus, ni celui d'un modèle par défaut, ni un nom de dossier réservé, ni un nom réservé de Windows.
+     * plus, ni celui d'un modèle par défaut, ni un nom de dossier réservé, ni un nom réservé de Windows ({@code fx}
+     * est réservé : les clés de manifeste {@code fx/<id>} désignent les effets en données).
      */
     public static boolean custom(String id) {
         return validName(id) && id.length() <= MAX_CUSTOM_ID && !IDS.contains(id) && !id.equals("history")
-                && !id.equals("anim") && !reservedName(id);
+                && !id.equals("anim") && !id.equals("fx") && !reservedName(id);
     }
 
     /**

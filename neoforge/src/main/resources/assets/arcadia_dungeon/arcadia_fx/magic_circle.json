@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "label": "Cercle magique",
+  "length": 80,
+  "color": "caster",
+  "motifs": [
+    "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAJKklEQVR42u2bbYyU1RXH/3dmFtjd2RWXlDfbqkFUTEnkNbSRaPhSa2kULWkjoPRFjZGalDbpywdDJTaY1gZtakOVmpQ0pECjSY3UfmhVCJG3Vmyrba210Ar2jbaKCAr765f/A6cPz8zOsDu7CExyMzP3ufeel3vuOeeec56kQfoASVLJf5Pb/w1xk6TelBKDgVcaBIKTCeptcn7J82klQ1ILCC9JKqWUjuT6OyRdKqlL0jRJPbmp+yXtlPSGpN+llA7m5ldOhpGDxgCgHHfKBM+UNEfS1ZKmNwEPSTsk/VTSzyVtyxiSSVZK6egpwQDvuLKdAS6T9Fm3Lg/bJukpSS9KekXSS97pXreKx06UdKGkSZKuMgPlsQ9Lejil9EIR3CH5WCyz33OAZzj+WQtcC4ytM/8q4M46z8d6jbVh3WeAOUU4DCbhKdsBYAKwwcj9FViWJxooAZVcGwY8BewD3gOUgbbwvFTAjGWGgWFOCOunwSK+HH7fAfQCbwFfzUlE2S0VzQc+AfwLeA14IL92YHQ5B7NiWG8Z9h1FuLWUeGAksM478SNgTA7BVE9ygG7gj8BG4B7gEDCjHhGeGxk8xrAxLiNbyoQMODAV2G3uL84TXk8cAwPvAd4Angc+43P9s2zH6zAgFTBisXHZDUxtiV4IxE8BDgC/ASYHUU+NWAsjfwFwELgb+AWwAPigd3Jeo7sYmQVMNk4HgCkDyoQAZIoR3wl0FViBbHem+YikyJiwzgbgZSu+rcDn3L8R+C1QjVIU1q0CbcEXyG9Ol3E7GJhQHhAbH3Z+B9BdoAzjuD3AbTmis++rvdPX+v/TPgIl4APA28DSHGHZ3GXAj4Fz6jC32zhGSSj1y9R50T3A7wPxpRrnswNYA+wCJgbRL/mo7AKeCNq9y+YwI2ClLcN58awDlwN/AFbZVJbqbFa3cd3j3ydnIgPw9cBRYFIfWjr6BS8b2VIQ2yVeZ3qRBLn1AH8DVgfF2gk8CWzP/IsGlOwkw1p/UvogLHS7RXZRIwuFc7sAmOldLgHvA/bn7X0NMV5kmDP9vwoszyxOX+c6bFy2zu1N6YOgrd8PHAY2uH9EgTdX1NrCWsP9/aBFe7RFuK1ono/DMOA5YJP7ywGvtgZxGBEU7mHTkhrSBwHgo3ZQqv1UpNO9zo1NzLnUiM/vJ+yqYT9aSwpOcFNTSkeBKyRtkrRU0k8kLZL0H0kjJB2RVM4CHXXglzz2GkmTJX0rjKePG+pRSbd43GrD623gVnvUN8tDkrol/VDSxwx7dkppc0ZjLQaUUkq9wLOSzk8pjQPGO1DRI2mfpKqkLFgxogZiGXNGGPlXJZ3rfhq8pv9b0ihJ7ZJe9zpFc8uSDhtep6/O4yQdkDQ5pbQX2Cdpd0ppVkZjPS1+iZXHXUGpXQ+8Diy1nV1jTTvMYtYZWtVtDPAnW5FzbfI6G2zdbl8x3Mu8ZtEaCXgv8BDwGPBRX5QWBBN9l2m6pKZvELTnSvvWPcHVbbPT8mtgIbAFeBGYW+f8fc1e2fn9OMNdwJ+BtXXGzAM228dYAvzKuJaDPusxTSsLrVnY6aq9qHXxShuU2Ts2Lz3AIw6CZE5NCmbvAnt1X8pdlJpp2YZ83Lt3Rdafg/VNu9EXmhnRhEb815m26gm+RBh0pReYW8Md/Y7NWVcfFmS9d66mJ5YnuI4nWvGO7ggOUwqb1hlM69+B7+dwyWiYa9quPMEihEHLgSPA6JxkZEAzh+bbBZehvL9/Q64/I6Zcy5X1s0rQR9ncGTmHrFww/+vAm3mbH2gYbdqWn3AMAoHbga01/P1yLZc27FaRv1+qgXBHUJgdRdIU5wKr7Sb3BHxL4cgdDkeuXEPBbzWNx52iwKF2c+i+IkXRB5GVGswZFuaPAz7tAOcvrZSyT6/71nrMuDCvzXDO8/FbGRnUyJEL+N1nGtuP0R44PNXI3FTL768j5kX+/jB/X2SzmX32eifuBb7sdq/79oZxa4CLcmsttXKdFDbuI0VHrgYDbvLYqcfGFijA2X3c+qKieyXE4h6MIhrCVUfsjt4NXJy7AE3IIrtByi722EOeuzhYkqqDJo8HKXg+SmMfOM8+QREG7iz1w/F5HRDOWimYofNtFpfYeToKLAlzrvN6qzOfIjybDGwLu70tC7GFMT2eC3Bdzu4DfAi4OX/kQjS6EpW4v8d77vGgS7ivr/DD9np37tyCKxzW3m4zlTGnHXgV2JILmmb5gJ2G9Y4b7huWjQvztnit9qD8nrAk/AX4bl+Rn5yeA1iR6ZfIgOV+2FUQXFjr3fiBfYGqEem253Ugcz5yovZhj2sL680KxJP7PSvnfSavcexo+vk04L/AC3aDk6/rn3IM41ZL5vgcLV1eKzOFbYOfVmrdZ7ikhZJGSnrbl7ZnJe2tmwM9jY5AxWM6wnepkSNw2ijBBnRAoRI8ncxgpeh+0ZcZPOMdoTPbFe7HZWhGLhYwVJehTB+d3GWon9fhNNTX4TCmX9fhZgMinTZZnTkggxYQKRg/HPhHyCo1FRBpJiR2s7m80eGo0hCGxJLDco8Ao1xP1HxIrImg6HPAnT7nm7N8/hAHRec6QLsFuNFm8emc/qgfFG0gLD7PdvkaZ4weCj545xCGxas+ipNsNncAX/A9YWEjYfFmEiOjnODolvSmMz/DnY0ZysRIyZkgSepwQqThxEilRorpi5I2AZ93aux7BamxvlJcA5Ea2+/UWKkBWBSkxjpMw1hJ8xsqDj3TkqMtSY8HfVIZgPR4W84rbG16vJ8FEuVwCVoecneFBRI1fIissGFGsEIzY66vpQUS/SiRSaGkdbvLWjrq5RMKnJ58iUyb+1e57GZCvfDXgJXINFsklavgWOWCpsvzPn3BPWG4TVvG7PtrFElN9Nw1ZmoquPAMbJFUk2Vymfd2jkvZlvVRJjff/29xsWTZ/ke9MrnbTNSUgoDNwJfJnUyhZBDbap2gxHoTUnHwcpf7H3OQs1ah5EgHQ9OgFUq2qFQ2C6XdCnzSEnCDXdXrT7lS2ZMolk4N1PFlwdRv2G9/CXi8Vuwgp5MGv1i6BeXyXY4nPgk8YIk4tcvlW/TCxD8d8r7/XfHCRItemXntXfXKzOn20tQZ/9rc2Rcnz746e/bl6TP79fn/AQEHBwbjTaobAAAAAElFTkSuQmCC"
+  ],
+  "layers": [
+    {
+      "type": "ring",
+      "name": "anneau extérieur",
+      "segments": 72,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.2
+          },
+          {
+            "t": 14,
+            "v": 3.0,
+            "e": "out"
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.16
+          }
+        ],
+        "progress": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 16,
+            "v": 1,
+            "e": "smooth"
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": 90
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 6,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 68,
+            "v": 1.0
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffffff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ring",
+      "name": "anneau pointillé",
+      "segments": 64,
+      "dash": 0.45,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 2.55
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.08
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": -140
+          }
+        ],
+        "progress": [
+          {
+            "t": 4,
+            "v": 0
+          },
+          {
+            "t": 20,
+            "v": 1,
+            "e": "smooth"
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 10,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 68,
+            "v": 1.0
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "runes",
+      "name": "runes",
+      "count": 18,
+      "seed": 7,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 2.75
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.42
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": 60
+          }
+        ],
+        "progress": [
+          {
+            "t": 6,
+            "v": 0
+          },
+          {
+            "t": 26,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 10,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 68,
+            "v": 1.0
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "polygon",
+      "name": "étoile",
+      "sides": 7,
+      "step": 3,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 2.2
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.07
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": -45
+          }
+        ],
+        "progress": [
+          {
+            "t": 8,
+            "v": 0
+          },
+          {
+            "t": 30,
+            "v": 1,
+            "e": "smooth"
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 8,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 68,
+            "v": 1.0
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "glyphs",
+      "name": "inscription",
+      "text": "ARCANA VIA LUX",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.55
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.26
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": 120
+          }
+        ],
+        "progress": [
+          {
+            "t": 14,
+            "v": 0
+          },
+          {
+            "t": 34,
+            "v": 1
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 10,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 68,
+            "v": 1.0
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "motif",
+      "name": "sceau peint",
+      "motif": 0,
+      "tint": "fixed",
+      "keys": {
+        "size": [
+          {
+            "t": 10,
+            "v": 0
+          },
+          {
+            "t": 24,
+            "v": 1.1,
+            "e": "back"
+          }
+        ],
+        "rotation": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 80,
+            "v": -180
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 14,
+            "v": 0.9,
+            "e": "out"
+          },
+          {
+            "t": 66,
+            "v": 0.9
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffe9f1ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "light",
+      "name": "lueur",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 20,
+            "v": 3.2,
+            "e": "out"
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0
+          },
+          {
+            "t": 12,
+            "v": 0.55,
+            "e": "out"
+          },
+          {
+            "t": 60,
+            "v": 0.55
+          },
+          {
+            "t": 80,
+            "v": 0,
+            "e": "in"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "name": "étincelles",
+      "kind": "glyph",
+      "rate": 2,
+      "life": 30,
+      "speed": 0.05,
+      "gravity": -0.004,
+      "start": 12,
+      "end": 66,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 2.8
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.18
+          }
+        ]
+      }
+    },
+    {
+      "type": "sound",
+      "sound": "arcadia_dungeon:mage_cast",
+      "start": 2,
+      "end": 3,
+      "volume": 0.8,
+      "pitch": 0.9
+    }
+  ]
+}

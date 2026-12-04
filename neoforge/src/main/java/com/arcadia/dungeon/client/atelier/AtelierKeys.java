@@ -16,7 +16,7 @@ import java.util.List;
 final class AtelierKeys {
 
     static final int CTRL = 1, SHIFT = 2, ALT = 4;
-    static final int EDIT = 1, PAINT = 2, ANIM = 4, ALL = 7;
+    static final int EDIT = 1, PAINT = 2, ANIM = 4, FX = 8, ALL = 15;
 
     /** Une action : identifiant, touche GLFW par défaut (0 : aucune), modificateurs, modes (bits). */
     record Def(String id, int key, int mods, int tabs) {}

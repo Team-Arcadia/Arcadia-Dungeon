@@ -1,5 +1,7 @@
 package com.arcadia.dungeon.client.atelier;
 
+import com.arcadia.dungeon.core.image.RadialSymmetry;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +30,8 @@ public final class AtelierPaint {
     public int color = 0xFFC8874A;
     public float opacity = 1f;
     public boolean mirror;
+    /** Symétrie radiale : parts égales autour du centre de l'image (0 : aucune), voir {@link RadialSymmetry}. */
+    public int radial;
     public final List<Integer> recents = new ArrayList<>();
     /** Couleur secondaire (échangée avec X dans l'éditeur d'image). */
     public int secondary = 0xFF070A11;
@@ -93,6 +97,16 @@ public final class AtelierPaint {
 
     /** Un coup de pinceau (et son reflet si le miroir est actif). */
     public void stamp(AtelierDoc doc, int x, int y) {
+        mirrored(doc, x, y);
+        if (radial > 1) {
+            int[] copies = RadialSymmetry.copies(x, y, doc.width(), doc.height(), radial);
+            for (int i = 0; i < copies.length; i += 2) {
+                mirrored(doc, copies[i], copies[i + 1]);
+            }
+        }
+    }
+
+    private void mirrored(AtelierDoc doc, int x, int y) {
         dot(doc, x, y);
         if (mirror) {
             dot(doc, doc.width() - 1 - x, y);

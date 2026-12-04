@@ -56,6 +56,7 @@ final class AtelierAnimPose {
     AtelierAnimPose(AtelierAnimClip ed) {
         this.ed = ed;
         this.library = new AtelierPoseLibrary(ed, this);
+        ed.fx = new AtelierAnimFx(ed, this);
     }
 
     Skeleton skeleton() {
@@ -125,10 +126,16 @@ final class AtelierAnimPose {
         AtelierIo.later(() -> AtelierAnimFiles.write(file, text));
     }
 
+    /** Choisit l'os animé ; la ligne de l'arbre (panneau Structure) suit. Les clés choisies tombent s'il change. */
     void selectBone(String name) {
         if (skeleton().index(name) >= 0) {
+            if (!name.equals(ed.bone)) {
+                ed.selected.clear();
+            }
             ed.bone = name;
-            ed.selected.clear();
+            if (ed.doc.model().bone(name) != null) {
+                ed.doc.select(new AtelierDoc.Sel(name, -1), false);
+            }
         }
     }
 
@@ -229,6 +236,37 @@ final class AtelierAnimPose {
             s.world(pose(ed.playhead), worldNow);
         }
         return worldNow;
+    }
+
+    /** Pivot de l'os {@code name} posé à la tête de lecture (repère de l'atelier, pixels) ; {@code null} s'il manque. */
+    double[] bonePoint(String name) {
+        Skeleton s = skeleton();
+        int b = s.index(name);
+        if (b < 0) {
+            return null;
+        }
+        double[] out = new double[3];
+        Skeleton.point(worldNow(), b, 0, 0, 0, out);
+        Skeleton.toModeler(out);
+        return out;
+    }
+
+    private double[] worldPast;
+
+    /** Pivot de l'os {@code name} posé à l'instant {@code time} du clip (pixels) dans {@code out} ; faux s'il manque. */
+    boolean bonePointAt(String name, float time, double[] out) {
+        Skeleton s = skeleton();
+        int b = s.index(name);
+        if (b < 0) {
+            return false;
+        }
+        if (worldPast == null || worldPast.length != s.size() * 12) {
+            worldPast = new double[s.size() * 12];
+        }
+        s.world(pose(Math.max(0, time)), worldPast);
+        Skeleton.point(worldPast, b, 0, 0, 0, out);
+        Skeleton.toModeler(out);
+        return true;
     }
 
     /** Bout d'une chaîne dans le repère de l'atelier (pixels, y vers le haut). */
@@ -352,8 +390,10 @@ final class AtelierAnimPose {
     void renderView(GuiGraphics g, PoseStack pose, AtelierMesh rest) {
         int tint = AtelierTheme.mix(NO_TINT, AtelierTheme.AMBER, 0.6f);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        mesh(rest).draw(pose.last(), g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(AtelierView.TEXTURE)),
+        AtelierMesh posedMesh = mesh(rest);
+        posedMesh.draw(pose.last(), g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(AtelierView.TEXTURE)),
                 q -> q.bone().equals(ed.bone) ? tint : NO_TINT);
+        ed.fx.render(g, posedMesh);
     }
 
     private static boolean near(float[] p, int mx, int my) {
@@ -362,6 +402,7 @@ final class AtelierAnimPose {
 
     /** Par-dessus la vue : pelures d'oignon, poignées de l'os sélectionné, poignées de cinématique inverse. */
     void overlay(GuiGraphics g, AtelierMesh rest, AtelierView.Camera camera, double handle) {
+        ed.fx.overlay(g);
         int mx = ed.screen.mouseX(), my = ed.screen.mouseY();
         if (ed.onion) {
             // Le squelette d'abord : s'il est refait, il vide les pelures, ce qui ne doit pas arriver pendant

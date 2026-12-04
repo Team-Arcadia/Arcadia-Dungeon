@@ -97,17 +97,32 @@ final class AtelierViewport {
             s.preview.render(g, pose, partial);
         } else if (s.tab == 2) {
             s.anim.renderView(g, pose, mesh);
+        } else if (s.tab == AtelierFx.TAB) {
+            // Mannequin : le modèle ouvert, puis l'effet autour de lui.
+            if (!s.wire) {
+                PoseStack body = new PoseStack();
+                body.mulPose(pose.last().pose());
+                body.scale(1 / 16f, 1 / 16f, 1 / 16f);
+                mesh.draw(body.last(), g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(AtelierView.TEXTURE)),
+                        q -> 0xFFB8BCC4);
+            }
+            s.fx.renderView(g, pose, partial);
         } else if (!s.wire) {
             pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
             mesh.draw(pose.last(), g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(AtelierView.TEXTURE)),
                     q -> s.tab == 0 && doc.selection.contains(new Sel(q.bone(), q.cube())) ? 0xFFCFE4FF : 0xFFFFFFFF);
         }
         AtelierView.end(g);
+        if (!s.preview.active() && s.tab == AtelierFx.TAB) {
+            s.fx.distortView();
+        }
         g.enableScissor(vx, vy, vx + vw, vy + vh);
         if (bare) {
             // Capture pilotée : le modèle seul, ni poignées ni arêtes de sélection.
         } else if (!s.preview.active() && s.tab == 2) {
             s.anim.overlay(g, mesh, camera, handle());
+        } else if (s.tab == AtelierFx.TAB) {
+            s.fx.overlay(g);
         } else if (!s.preview.active()) {
             edges(g, mouseX, mouseY);
             if (s.tab == 0) {

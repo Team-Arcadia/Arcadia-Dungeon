@@ -258,7 +258,7 @@ public final class AtelierClient {
     public static List<String> customIds() {
         java.util.TreeSet<String> out = new java.util.TreeSet<>(ModelLibrary.customIds());
         for (String id : draftIds()) {
-            if (ModelLimits.custom(id) && out.size() < 2 * ModelLimits.MAX_CUSTOM) {
+            if (ModelLimits.custom(id) && !AtelierFxTry.motifId(id) && out.size() < 2 * ModelLimits.MAX_CUSTOM) {
                 out.add(id);
             }
         }

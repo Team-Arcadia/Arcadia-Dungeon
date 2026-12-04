@@ -37,10 +37,15 @@ public final class FxClient {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.level != null && !minecraft.isPaused()) {
                 FxEngine.tick(minecraft.level.getGameTime());
+                FxBindWatch.tick();
                 ScreenFx.tick();
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> clear());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> FxPublish.tick());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            clear();
+            FxPublish.clear();
+        });
     }
 
     /** Entrée en donjon : texture et post-effets préparés d'avance, une fois par session. */
@@ -57,6 +62,7 @@ public final class FxClient {
         FxEngine.clear();
         ScreenFx.clear();
         SkillFxHandlers.clear();
+        FxBinds.clear();
         preloaded = false;
     }
 }

@@ -798,6 +798,47 @@ to the next view. Each mode keeps its own layout; named layouts (12 at most) can
 presets "Blockbench", "Wide paint" and "Animation"; "Reset layout". The MCP tool `atelier_layout` reads and sets
 the layout.
 
+## Mode Effets (lot F2, 03/12/2026)
+
+Quatrième mode, à côté d'Édition, Peinture et Animer : créateur d'effets en données (cercles assemblés, motifs peints
+avec symétrie radiale, ligne de temps à clés, aperçu sur le modèle ouvert, essai en jeu, publication). Détails et
+captures : [`EFFETS.md`](EFFETS.md#éditeur--mode-effets-de-latelier-lot-f2-03122026).
+
+Liaisons (lot F3, 03/12/2026) : menu « Liaisons » du mode Effets (lier l'effet ouvert à une compétence, un boss, un
+ennemi, un piège, un coffre, un décor, un personnage, le familier ou la tourelle, ajouter ou remplacer, point
+d'attache) ; en mode Animation, l'événement Effet propose aussi `fx:<id>`. Détails :
+[`EFFETS.md`](EFFETS.md#liaisons--un-effet-utilisable-partout-lot-f3-03122026).
+
+## Nouvelle ligne de temps d'Animer (lot T1, 03/12/2026)
+
+La ligne de temps est refaite (`client/atelier/AtelierAnimTimeline` et ses bandes) ; format des clips et protocole
+inchangés.
+
+- **Barre de lecture** : Clés|Courbes, début, image précédente, lecture, image suivante, fin, boucle, vitesse, durée
+  (clic : saisie, le clip est étiré), fin du clip ; à droite zoom −, « Tout voir » (touche `\`), zoom +.
+- **Règle** : glisser pour parcourir ; repères tirés à la souris (clic : tête de lecture dessus), début de boucle tiré ;
+  tête de lecture avec son tick. Coin gauche : filtre des pistes et œil des pistes vides (masquées par défaut).
+- **Événements**, toujours en haut et repliables : pistes Effets, Sons, Secousse, dédoublées quand des blocs se
+  chevauchent. Un bloc dure le temps réel de l'effet (vie de l'effet en données) ou du son (lu dans le `.ogg`). Blocs
+  tirés (aimantés aux ticks, repères et autres blocs ; Alt sans aimant), choix multiple (Maj, Ctrl, rectangle),
+  Suppr, Ctrl+C/V/D, annuler. Double-clic sur un vide ou « + » : ajout. Touche E : recherche, Entrée pose à la tête.
+- **Bibliothèque** à droite (Effets / Sons), repliable, ouverte d'office sur un dock large : recherche, clic (pose à
+  la tête), glisser sur une piste (à l'instant lâché) ou sur un os de la vue 3D (attache `@bone:<os>`), survol =
+  aperçu sur le modèle (son joué une fois), « Nouvel effet… » (créé dans l'onglet Effets puis posé au retour).
+- **Panneau de gauche** du bloc choisi : effet, attache, os, instant, plus tôt/plus tard, dupliquer, supprimer,
+  « Modifier l'effet » (onglet Effets ; « ◀ Retour au clip » ramène au même état sans rien perdre).
+- **Pistes d'os** : hiérarchie du modèle repliable, résumé des clés (et de celles des enfants quand l'os est replié),
+  canaux Rot/Pos/Éch repliés par défaut, os choisi synchronisé avec Structure. Molette : pistes ; Ctrl+molette : zoom
+  au curseur ; Maj+molette ou clic du milieu : glisser dans le temps. Hauteur : séparateur du dock (150 par défaut).
+- **Clic droit** : vide, clé, bloc, piste d'événements ou règle proposent tous l'ajout d'un événement.
+
+Preuves : `EventLanesTest` (sous-pistes, aimant, décalage borné, durée Ogg) ; étapes « ligne de temps » des auto-tests
+`atelier` et `fx` (ajout par glisser, déplacement, Ctrl+D, Suppr, annuler/rétablir, recherche E, aller-retour
+« Modifier l'effet », aucun débordement). Captures :
+
+![Ligne de temps en 1280 × 720](images/atelier/tl-1280x720.png)
+![Ligne de temps en 1920 × 1080](images/atelier/tl-1920x1080.png)
+
 ## Limites
 
 Ce qui n'est pas fait, toutes passes confondues :

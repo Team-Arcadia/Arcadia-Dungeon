@@ -10,6 +10,8 @@ import com.arcadia.dungeon.core.sync.SyncPack;
 import com.arcadia.dungeon.net.ModelManifest;
 import com.arcadia.dungeon.net.ModelWant;
 import com.arcadia.dungeon.net.AnimSync;
+import com.arcadia.dungeon.net.FxSync;
+import com.arcadia.dungeon.core.fx.FxEffectLimits;
 import com.arcadia.dungeon.net.AnimUpload;
 import com.arcadia.dungeon.net.ModelChunk;
 import com.arcadia.dungeon.net.ModelResult;
@@ -109,7 +111,8 @@ public final class ModelClient {
         manifests++;
         List<SyncManifest.Item> missing = new ArrayList<>();
         for (SyncManifest.Item item : SyncManifest.missing(manifest.items(), APPLIED)) {
-            if (ModelLimits.usable(item.model()) && (!item.clip() || AnimJson.validState(item.state()))) {
+            if (FxEffectLimits.fromKey(item.key()) != null
+                    || ModelLimits.usable(item.model()) && (!item.clip() || AnimJson.validState(item.state()))) {
                 missing.add(item);
             }
         }
@@ -120,7 +123,8 @@ public final class ModelClient {
             List<Hit> hits = new ArrayList<>();
             List<String> wants = new ArrayList<>();
             for (SyncManifest.Item item : missing) {
-                byte[] bytes = store.read(item.sha(), item.clip() ? AnimJson.MAX_JSON_BYTES : 4 + ModelChunk.MAX_RAW);
+                byte[] bytes = store.read(item.sha(), FxEffectLimits.fromKey(item.key()) != null
+                        ? FxEffectLimits.MAX_JSON_BYTES : item.clip() ? AnimJson.MAX_JSON_BYTES : 4 + ModelChunk.MAX_RAW);
                 if (bytes == null) {
                     wants.add(item.key());
                 } else {
@@ -152,7 +156,10 @@ public final class ModelClient {
     private static boolean applyCached(Hit hit) {
         SyncManifest.Item item = hit.item();
         boolean ok;
-        if (item.clip()) {
+        String effect = FxEffectLimits.fromKey(item.key());
+        if (effect != null) {
+            ok = com.arcadia.dungeon.client.fx.FxLibrary.applyPublished(effect, hit.bytes());
+        } else if (item.clip()) {
             ok = ClipLibrary.applyPublished(item.model(), item.state(), hit.bytes());
         } else {
             byte[][] parts = SyncPack.open(hit.bytes(), ModelLimits.MAX_JSON_BYTES, ModelLimits.MAX_PNG_BYTES);
@@ -266,6 +273,41 @@ public final class ModelClient {
             if (json == null) {
                 ArcadiaDungeon.LOGGER.warn("anims event=chunks_refused model={} state={} (flux abîmé)", model, state);
             } else if (ClipLibrary.applyPublished(model, state, json)) {
+                remember(key, json);
+            }
+        }
+    }
+
+    /** Morceau d'un effet publié : appliqué quand il est complet, retiré si {@code total} vaut 0. */
+    public static void receive(FxSync chunk) {
+        String id = chunk.id();
+        if (!FxEffectLimits.validEntry(id)) {
+            return;
+        }
+        String key = FxEffectLimits.key(id);
+        if (chunk.total() == 0) {
+            INCOMING_CLIPS.remove(key);
+            APPLIED.remove(key);
+            com.arcadia.dungeon.client.fx.FxLibrary.applyPublished(id, null);
+            return;
+        }
+        AnimSync.Assembly assembly = INCOMING_CLIPS.get(key);
+        if (assembly == null || chunk.index() == 0 || !assembly.matches(chunk.total(), chunk.rawLength())) {
+            INCOMING_CLIPS.remove(key);
+            if (chunk.index() != 0) {
+                return;
+            }
+            assembly = new AnimSync.Assembly(chunk.total(), chunk.rawLength());
+            INCOMING_CLIPS.put(key, assembly);
+        }
+        if (!assembly.add(chunk.index(), chunk.data())) {
+            INCOMING_CLIPS.remove(key);
+            return;
+        }
+        if (assembly.complete()) {
+            INCOMING_CLIPS.remove(key);
+            byte[] json = assembly.finish();
+            if (json != null && com.arcadia.dungeon.client.fx.FxLibrary.applyPublished(id, json)) {
                 remember(key, json);
             }
         }
@@ -425,6 +467,7 @@ public final class ModelClient {
         manifests = 0;
         lastResult = null;
         ClipLibrary.clearPublished();
+        com.arcadia.dungeon.client.fx.FxLibrary.clearPublished();
         ModelLibrary.clearOverrides();
         ModelLibrary.tick();
     }

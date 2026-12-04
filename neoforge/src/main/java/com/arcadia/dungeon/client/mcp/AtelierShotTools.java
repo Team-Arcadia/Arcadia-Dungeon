@@ -44,7 +44,7 @@ final class AtelierShotTools {
 
     private AtelierShotTools() {}
 
-    private static McpTool.Handler alone(McpTool.Handler shot) {
+    static McpTool.Handler alone(McpTool.Handler shot) {
         return args -> {
             synchronized (SHOTS) {
                 return shot.call(args);
@@ -52,7 +52,7 @@ final class AtelierShotTools {
         };
     }
 
-    private record Cell(int w, int h, int[] pixels) {}
+    record Cell(int w, int h, int[] pixels) {}
 
     /** Ce que la capture dérange et qu'elle remet en place. */
     private record Saved(float yaw, float pitch, float dist, float tx, float ty, float tz, boolean ortho, int tab,
@@ -175,7 +175,7 @@ final class AtelierShotTools {
     // ---------------------------------------------------------------- image
 
     /** Découpe la vue 3D dans la dernière image rendue et la réduit à {@code maxWidth} (thread client). */
-    private static Cell grab(AtelierScreen screen, int maxWidth) {
+    static Cell grab(AtelierScreen screen, int maxWidth) {
         try (NativeImage full = Screenshot.takeScreenshot(mc().getMainRenderTarget())) {
             int[] r = screen.viewRect();
             double k = mc().getWindow().getGuiScale();
@@ -200,7 +200,7 @@ final class AtelierShotTools {
     }
 
     /** Assemble les vignettes en une image ; {@code info.cells} reçoit le rectangle de chacune. */
-    private static McpResult compose(List<Cell> cells, int columns, JsonObject info, JsonArray described) {
+    static McpResult compose(List<Cell> cells, int columns, JsonObject info, JsonArray described) {
         int cw = cells.get(0).w, ch = cells.get(0).h;
         int cols = Math.max(1, Math.min(columns, cells.size()));
         int rows = (cells.size() + cols - 1) / cols;

@@ -368,6 +368,45 @@ public final class SkillGameTests {
     }
 
     /** Une compétence qui touche un zombie collé au joueur : dégâts attribués au joueur. */
+    /**
+     * Action composée liée à une compétence en remplacement (lot FX3) : le soin codé ne joue plus, l'action frappe
+     * l'ennemi de la partie au nom du joueur ; retirée, plus rien n'est lié.
+     */
+    // Lot à part : la liaison publiée est globale et remplacerait le soin des autres tests du lot « skills ».
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "skills_bound")
+    public static void boundActionReplacesSkill(GameTestHelper helper) {
+        RunManager runs = runs(helper);
+        ServerPlayer player = player(helper, runs, MAGE);
+        start(helper, runs, player);
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        AnimTestKit.service();
+        String id = com.arcadia.dungeon.core.fx.FxEffectLimits.action("t4_heal_swap");
+        byte[] json = ("{\"schema_version\": 1, \"length\": 6, \"hits\": [{\"t\": 1, \"form\": \"circle\","
+                + " \"range\": 4, \"amount\": 3}], \"binds\": [{\"hook\": \"skill:healing_circle\","
+                + " \"mode\": \"replace\"}]}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        com.arcadia.dungeon.model.FxService fx = com.arcadia.dungeon.model.ModelSetup.service().fx();
+        helper.assertTrue(fx.publish(server, "test", id, json).isEmpty(), "action refusée");
+        AtomicReference<Zombie> zombie = new AtomicReference<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> inside(helper, runs, player))
+                .thenExecute(() -> {
+                    zombie.set(zombie(helper, player));
+                    player.setHealth(4);
+                    helper.assertTrue(skills().use(player, 1).ok(), "soin refusé");
+                    helper.assertTrue(Math.abs(player.getHealth() - 4) < 0.01, "le soin codé a joué");
+                })
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    helper.assertTrue(zombie.get().getHealth() < zombie.get().getMaxHealth(), "ennemi pas frappé");
+                    helper.assertTrue(zombie.get().getLastHurtByMob() == player, "dégâts non attribués au joueur");
+                    helper.assertTrue(fx.reset(server, "test", id), "retrait refusé");
+                    helper.assertTrue(com.arcadia.dungeon.skill.Actions.get("t4_heal_swap") == null, "action restée");
+                    runs.leave(player, LeaveReason.QUIT);
+                    zombie.get().discard();
+                })
+                .thenSucceed();
+    }
+
     private static void hitsZombie(GameTestHelper helper, String classId, int slot, Check extra) {
         RunManager runs = runs(helper);
         ServerPlayer player = player(helper, runs, classId);

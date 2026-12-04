@@ -95,8 +95,9 @@ final class AtelierClipTools {
                                 + " that tick).", 0, AnimJson.MAX_LENGTH))
                         .opt("type", McpSchema.choice("add: kind of event.", AnimEvents.SOUND, AnimEvents.FX,
                                 AnimEvents.SHAKE))
-                        .opt("id", McpSchema.pattern("add: sound id such as arcadia_dungeon:boss_slam, effect id or"
-                                + " shake strength.", 96, "[a-z0-9_.:/-]{1,96}")), false, AtelierClipTools::event),
+                        .opt("id", McpSchema.pattern("add: sound id such as arcadia_dungeon:boss_slam, effect id (or"
+                                + " fx:<data effect>[@feet|head|weapon|target|bone:<name>]) or shake strength.", 96,
+                                "[A-Za-z0-9_.:/@-]{1,96}")), false, AtelierClipTools::event),
                 tool("atelier_key_curve", "Reads or sets how the clip moves between keys, on the edited layer:"
                         + " interpolation after the key (step, linear, bezier) and its Bezier handles. Handle"
                         + " types: auto_clamped (default, no overshoot), auto, vector (straight), free and aligned"
@@ -315,7 +316,7 @@ final class AtelierClipTools {
             sounds.sort(null);
             JsonObject allowed = new JsonObject();
             allowed.add(AnimEvents.SOUND, McpKit.array(sounds));
-            allowed.add(AnimEvents.FX, McpKit.array(AnimEvents.FX_IDS));
+            allowed.add(AnimEvents.FX, McpKit.array(com.arcadia.dungeon.client.fx.FxBinds.clipFxIds()));
             allowed.add(AnimEvents.SHAKE, McpKit.array(AnimEvents.SHAKE_IDS));
             out.add("allowed", allowed);
         }

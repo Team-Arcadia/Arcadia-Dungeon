@@ -53,15 +53,15 @@ refaire `claude mcp remove arcadia-dungeon` puis la commande ci-dessus. En déve
 
 ## Outils
 
-76 outils. Noms et descriptions en anglais (ce sont eux que l'assistant lit) ; chaque description donne les unités,
+104 outils. Noms et descriptions en anglais (ce sont eux que l'assistant lit) ; chaque description donne les unités,
 les bornes et souvent un exemple d'appel. Les arguments suivent des schémas JSON fermés : toute propriété inconnue,
 tout nombre hors bornes, tout identifiant hors du motif `[a-z0-9_]` est refusé avant d'atteindre le jeu. Unités :
 pixels de modèle (16 par bloc, y vers le haut), pixels de texture depuis le coin haut-gauche, ticks (20 par seconde),
 degrés.
 
-`tools/list` annonce pour chaque outil `readOnlyHint` (il ne change rien : 12 outils de lecture et de capture ; `atelier_filmstrip` et `atelier_uv_check` n'en sont pas, l'un peut changer l'état édité, l'autre l'affichage) et
+`tools/list` annonce pour chaque outil `readOnlyHint` (il ne change rien : 17 outils de lecture et de capture, dont `atelier_action_state` ; `atelier_filmstrip` et `atelier_uv_check` n'en sont pas, l'un peut changer l'état édité, l'autre l'affichage) et
 `destructiveHint` (il supprime ou écrase ce qu'une annulation ne rattrape pas : `model_reset`, `model_detach`, `dungeon_stop`,
-`atelier_state`, `atelier_reset_default`, `atelier_restore`, `admin_history`, `content_import`, `boss_control` : 9 outils). L'outil `help` rend, depuis le mod qui tourne, les os de
+`atelier_state`, `atelier_reset_default`, `atelier_restore`, `admin_history`, `content_import`, `boss_control`, `atelier_fx_restore`, `atelier_fx_delete`, `atelier_fx_preset` : 12 outils). L'outil `help` rend, depuis le mod qui tourne, les os de
 chaque gabarit, les os que visent les animations codées, les états attendus par type de contenu, la liste blanche
 des événements et toutes les limites.
 
@@ -158,6 +158,15 @@ n'arrêtent pas l'attente d'une réponse et ne font pas passer une commande pour
 | `content_import` | Admin : sans nom, liste les packs importables (dossiers et zip des exports du monde) ; avec un nom et `confirm: true`, lance l'import en fond (chaque changement reste annulable par `admin_history`) |
 | `atelier_publish` | Publie le modèle ou le clip en cours (paquets de l'éditeur ; le serveur de jeu valide, son refus est une erreur) |
 | `atelier_reset_default` | Revient au modèle par défaut (supprime un modèle personnalisé publié) |
+| `atelier_fx_state`, `atelier_fx_open` | Mode Effets de l'Atelier : l'effet en cours au format de `EFFETS.md`, calque choisi, temps de l'aperçu, budget, passes d'écran (`post` : `state` `on`, `off_option`, `shader_pack`, `failed`, déformation, lueurs, sources) ; ouvre un effet ou le crée depuis un modèle de départ (`empty`, `circle`, `burst`, `aura`, `fire`, `ice`, `lightning`, `heal`, `impact`, `projectile`, `slash`, `smoke` ou un effet livré) |
+| `atelier_fx_layer`, `atelier_fx_set`, `atelier_fx_key`, `atelier_fx_choice`, `atelier_fx_json` | Calques (ajouter, choisir, dupliquer, supprimer, monter, descendre, masquer, verrouiller), valeurs (`p:`, `k:`, `e:` émetteur libre, `i:` image, `t:` trajectoire : `point`, `x`, `y`, `z`, `loops` ; `r:` traînée : `length`, `width_end`, `fade` ; `s:` forme et modèle : `sides`, `tile_u`, `tile_v`, `scroll_u`, `scroll_v`, `tilt_x`, `tilt_z`, `spin_x`, `spin_y`, `spin_z`, `grow`, `count`, `spacing`, `stagger` ; `z:` zone d'annonce : `angle`, `base`, `edge`, `inner`, `segments` ; `spin` : tours du calque sur sa durée, clés de rotation posées, durée allongée sous 20 ticks), clés et courbes, choix texte (dont `emitter`, `shape`, `facing`, `color_end`, `sprite`, `blend`, `random`, `path`, `path_points`, `smooth`, `closed`, `orient`, `target`, `source`, `bone`, `trail_color_end`, `form`, `model`, `array`, `texture`, `zone_form`, `spawn_fx`, `spawn_at`, `fit`, `fit_time`), effet entier en JSON ; un pas d'annulation chacun |
+| `atelier_fx_play`, `atelier_fx_undo`, `atelier_fx_try`, `atelier_fx_publish` | Lecture de l'aperçu (temps, boucle, vitesse, `radius` et `range` : contexte simulé pour les calques liés), annuler ou rétablir, essai en jeu (ce client seul), publication par les paquets de l'écran (`FxUpload`, permission vérifiée par le serveur) |
+| `atelier_fx_file`, `atelier_fx_stage` | Fichiers d'effet dans le dossier du jeu `arcadia_fx/` seulement (`list`, `export` de l'effet ouvert, qui remplace un fichier du même nom, `import` d'un nom assaini, relu en entier puis ouvert en brouillon, renommé `_2`... si le nom est pris) ; cible d'aperçu au sol (`target`, `x`, `z` en blocs, le lanceur regarde +z) vers laquelle s'étirent les trajectoires « vers la cible » et s'allongent les annonces liées à la portée |
+| `atelier_fx_preset` | Préréglages par calque (`list`, `insert`, `save`, `delete`) : dix livrés (`embers`, `heavy_smoke`, `impact_sparks`, `flames`, `magic_dust`, `frost_mist`, `shockwave`, `ground_cracks`, `falling_shards`, `soft_glow`) insérés après le calque choisi, préréglages personnels `my:<nom>` (calque choisi enregistré avec son motif, 64 au plus). Destructif (`save` remplace, `delete` efface) |
+| `atelier_fx_bind` | Liaisons des effets aux crochets du jeu (`list`, `add`, `remove`) : effet codé (compétence, boss, ennemi...) avec ajouter ou remplacer, aura ou chute d'entité, piège, coffre, décor ; point d'attache ; table publiée par les paquets d'effet (voir `EFFETS.md`, Liaisons). Les clips jouent `fx:<id>[@attache]` (`atelier_event`) |
+| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_publish`, `atelier_action_try` | Compositeur d'actions (volet Actions du mode Effets, lot FX3, voir `EFFETS.md`) : état (action au format, entrée choisie, lecture, cible d'aperçu touchée ou non par le coup choisi, modèles, crochets `skill:` et `enemy:` proposés ; lecture seule) ; ouverture ou création depuis un modèle (`empty`, `slash`, `slam`, `beam`, `shot`) ; gestes (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `undo`, `redo`, nombres ramenés dans leurs bornes, un pas d'annulation chacun) ; lecture de l'aperçu ; publication sous `action.<nom>` (paquets des effets, serveur seul juge) ; essai en jeu (le brouillon part au serveur par `ActionTry`, revérifié, joué depuis le joueur, liaisons ignorées) |
+| `atelier_fx_restore`, `atelier_fx_delete` | Restaurer : oublie le brouillon et rouvre la version publiée (sinon livrée) ; supprimer : oublie le brouillon et retire l'effet publié du serveur (paquet de l'écran, réponse attendue). Destructifs |
+| `atelier_fx_motif`, `atelier_fx_preview`, `atelier_fx_capture`, `atelier_fx_filmstrip`, `atelier_fx_help` | Motif peint ou image du calque choisi (`paint` ouvre l'éditeur d'image, une forme intégrée reçoit d'abord une planche 2 × 2 ; `apply` le rend à l'effet ; `import` pose un PNG en base64 découpé en `cols` × `rows`) ; aperçu en chiffres à un ou plusieurs instants (exemplaires actifs, valeurs animées, couleur) ; PNG de l'aperçu à un instant et bande d'images de la ligne de temps (caméra, onglet et lecture remis) ; aide du format tirée de ses classes |
 | `model_spawn`, `model_despawn`, `model_play` | Pose ou retire un mannequin portant un modèle ; lui fait jouer un état, libre ou non. `model_spawn` prend un état facultatif et un type facultatif (`kind` : `enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`) : tous les modèles par défaut se posent ; refus `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|peaceful\|no_entity\|world_refused>` |
 | `model_play_at` | Fait jouer un état (clip ou état libre) à l'entité réelle ou au coffre que le joueur regarde, à 16 blocs au plus (commande `model playat`) ; sans état : retour au repos. Refus `arcadia_dungeon.model.playat.none`, `arcadia_dungeon.model.play.bad` |
 | `model_detach` | Admin : sans `confirm: true`, dit seulement qui porte le modèle (code `arcadia_dungeon.model.detach.confirm`, args : id, nombre, liste) ; avec, le détache de tous ses porteurs, ennemis et personnages, chacun avec une entrée annulable dans l'historique d'administration. Refus `arcadia_dungeon.model.detach.none`, `arcadia_dungeon.model.unknown` |
@@ -252,7 +261,7 @@ test ; sur un serveur public, ne donner la permission à personne et garder l'op
   de 30 requêtes par seconde après une rafale de 60 (429), compté seulement après la vérification du jeton, 32
   actions en attente au plus. Une connexion qui met plus de 5 s à envoyer ses en-têtes, ou son corps, est coupée :
   des connexions muettes n'occupent pas les fils du serveur.
-- **Liste fermée d'outils** : aucune commande libre, aucune exécution de code, aucun chemin de fichier en argument. Quelques outils de l'Atelier écrivent sous `config/arcadia_dungeon/atelier/` (liste dans « Outils »), rien ailleurs. Les
+- **Liste fermée d'outils** : aucune commande libre, aucune exécution de code, aucun chemin de fichier en argument. Quelques outils de l'Atelier écrivent sous `config/arcadia_dungeon/atelier/` (liste dans « Outils »), `atelier_fx_file` sous `arcadia_fx/` (nom assaini, jamais de chemin), rien ailleurs. Les
   commandes du mod sont composées par le code à partir d'arguments validés par motif ; le serveur de jeu vérifie les
   permissions du joueur comme pour une commande tapée au clavier. Le droit admin est jugé par le serveur de jeu
   seul (nœuds de permission, LuckPerms compris), jamais par le niveau d'opérateur vu du client ; son refus revient
@@ -286,7 +295,7 @@ requête coupée après 5 s) et
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=mcp      # vrai client : chaque outil est appelé au moins une fois
 ```
 
-L'auto-test `mcp` appelle les 76 outils par un client HTTP à lui, vérifie le résultat dans le jeu, puis compare ce
+L'auto-test `mcp` appelle les 104 outils par un client HTTP à lui, vérifie le résultat dans le jeu, puis compare ce
 qu'il a appelé à `tools/list` : un outil ajouté sans étape qui l'exerce fait échouer le scénario. Il écrit
 `run/selftest/mcp-coverage.txt` (outil → étape). Il observe aussi en jeu : renommer un état publié puis publier
 (l'ancien clip reste servi jusqu'à la publication, puis disparaît), l'exclusion du chat d'un autre joueur (seul le
@@ -317,7 +326,7 @@ python tools/mcp/dedicated_trial.py
 
 `tools/mcp/mcp_probe.py` (Python, bibliothèque standard) parle le protocole comme un client MCP quelconque, sans
 rien partager avec le mod : `initialize`, `notifications/initialized`, `ping`, `tools/list` (descriptions, schémas
-fermés, annotations, 76 outils exactement), refus (jeton, origine, Host forgé, corps trop gros 413, rafale d'échecs
+fermés, annotations, 104 outils exactement), refus (jeton, origine, Host forgé, corps trop gros 413, rafale d'échecs
 d'authentification 429, outil inconnu, argument hors schéma), puis des outils de lecture (`help`,
 `game_state`, `atelier_list`, et `atelier_tree`, `atelier_view_sheet` si l'Atelier est ouvert). Il ne change rien au jeu.
 
@@ -401,13 +410,13 @@ The token does not change between restarts: run the command once. After "Regener
 
 ## Tools
 
-76 tools. Each description gives units, bounds and often an example call. Arguments follow closed JSON schemas:
+104 tools. Each description gives units, bounds and often an example call. Arguments follow closed JSON schemas:
 unknown properties, out-of-range numbers and identifiers outside `[a-z0-9_]` are rejected before reaching the game.
 Units: model pixels (16 per block, y up), texture pixels from the top-left corner, ticks (20 per second), degrees.
 
-`tools/list` gives every tool a `readOnlyHint` (it changes nothing: 12 reading and capture tools; `atelier_filmstrip` and `atelier_uv_check` are not among them, one may change the edited state, the other the display) and a
+`tools/list` gives every tool a `readOnlyHint` (it changes nothing: 17 reading and capture tools, `atelier_action_state` among them; `atelier_filmstrip` and `atelier_uv_check` are not among them, one may change the edited state, the other the display) and a
 `destructiveHint` (it deletes or overwrites what an undo cannot bring back: `model_reset`, `model_detach`, `dungeon_stop`,
-`atelier_state`, `atelier_reset_default`, `atelier_restore`, `admin_history`, `content_import`, `boss_control`: 9 tools). The `help` tool returns, from the running mod, the bones
+`atelier_state`, `atelier_reset_default`, `atelier_restore`, `admin_history`, `content_import`, `boss_control`, `atelier_fx_restore`, `atelier_fx_delete`, `atelier_fx_preset`: 12 tools). The `help` tool returns, from the running mod, the bones
 of each template, the bones the coded animations look for, the states expected per kind of content, the event white
 list and every limit.
 
@@ -502,6 +511,15 @@ instructions.
 | `content_import` | Admin: without a name, lists importable packs (folders and zips of the world's exports); with a name and `confirm: true`, starts the import in the background (each change stays undoable through `admin_history`) |
 | `atelier_publish` | Publishes the model or the current clip (editor packets; the game server validates, its refusal is an error) |
 | `atelier_reset_default` | Reverts to the default model (deletes a published custom model) |
+| `atelier_fx_state`, `atelier_fx_open` | Effects mode of the Atelier: the effect being edited in the `EFFETS.md` format, selected layer, preview time, budget, screen passes (`post`: `state` `on`, `off_option`, `shader_pack`, `failed`, distortion, glow, sources); opens an effect or creates it from a starting template (`empty`, `circle`, `burst`, `aura`, `fire`, `ice`, `lightning`, `heal`, `impact`, `projectile`, `slash`, `smoke` or a shipped effect) |
+| `atelier_fx_layer`, `atelier_fx_set`, `atelier_fx_key`, `atelier_fx_choice`, `atelier_fx_json` | Layers (add, select, duplicate, delete, up, down, hide, lock), values (`p:`, `k:`, `e:` free emitter, `i:` image, `t:` path: `point`, `x`, `y`, `z`, `loops`; `r:` trail: `length`, `width_end`, `fade`; `s:` shape and model: `sides`, `tile_u`, `tile_v`, `scroll_u`, `scroll_v`, `tilt_x`, `tilt_z`, `spin_x`, `spin_y`, `spin_z`, `grow`, `count`, `spacing`, `stagger`; `z:` attack zone: `angle`, `base`, `edge`, `inner`, `segments`; `spin`: turns of the layer over its span, rotation keys set, duration stretched below 20 ticks), keys and curves, text choices (including `emitter`, `shape`, `facing`, `color_end`, `sprite`, `blend`, `random`, `path`, `path_points`, `smooth`, `closed`, `orient`, `target`, `source`, `bone`, `trail_color_end`, `form`, `model`, `array`, `texture`, `zone_form`, `spawn_fx`, `spawn_at`, `fit`, `fit_time`), the whole effect as JSON; one undo step each |
+| `atelier_fx_play`, `atelier_fx_undo`, `atelier_fx_try`, `atelier_fx_publish` | Preview playback (time, loop, speed, `radius` and `range`: simulated context for linked layers), undo or redo, try in game (this client only), publishing through the screen's packets (`FxUpload`, permission checked by the server) |
+| `atelier_fx_file`, `atelier_fx_stage` | Effect files in the game folder `arcadia_fx/` only (`list`, `export` of the open effect, replacing a file of the same name, `import` of a sanitized name, fully checked then opened as a draft, renamed `_2`... when taken); preview target on the ground (`target`, `x`, `z` in blocks, the caster faces +z) that target-aimed paths stretch to and range-fitted zones reach |
+| `atelier_fx_preset` | Per-layer presets (`list`, `insert`, `save`, `delete`): ten shipped ones (`embers`, `heavy_smoke`, `impact_sparks`, `flames`, `magic_dust`, `frost_mist`, `shockwave`, `ground_cracks`, `falling_shards`, `soft_glow`) inserted after the selected layer, personal presets `my:<name>` (selected layer saved with its motif, 64 at most). Destructive (`save` replaces, `delete` erases) |
+| `atelier_fx_bind` | Bindings of effects to game hooks (`list`, `add`, `remove`): coded effect (skill, boss, enemy...) with add or replace, entity aura or death, trap, chest, decor; anchor; table published through the effect packets (see `EFFETS.md`, Bindings). Clips play `fx:<id>[@anchor]` (`atelier_event`) |
+| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_publish`, `atelier_action_try` | Action composer (Actions panel of the effects tab, FX3, see `EFFETS.md`): state (action in the data format, selected entry, playback, whether the preview target is touched by the selected hit, templates, `skill:` and `enemy:` hooks offered; read-only); open or create from a template (`empty`, `slash`, `slam`, `beam`, `shot`); edits (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `undo`, `redo`, numbers clamped, one undo step each); preview playback; publishing as `action.<name>` (effect packets, the server decides); try in game (the draft goes to the server through `ActionTry`, checked again, played from the player, binds ignored) |
+| `atelier_fx_restore`, `atelier_fx_delete` | Restore: drops the draft and reopens the published (else shipped) version; delete: drops the draft and removes the published effect from the server (screen packet, answer awaited). Destructive |
+| `atelier_fx_motif`, `atelier_fx_preview`, `atelier_fx_capture`, `atelier_fx_filmstrip`, `atelier_fx_help` | Painted motif or image of the selected layer (`paint` opens the image editor, a built-in sprite first gets a 2 × 2 sheet; `apply` puts it back; `import` sets a base64 PNG cut in `cols` × `rows`); the effect in numbers at one or more moments (running copies, animated values, color); PNG of the preview at a tick and filmstrip of the timeline (camera, tab and playback put back); format reference built from its classes |
 | `model_spawn`, `model_despawn`, `model_play` | Spawns or removes a dummy wearing a model; makes it play a state, free or not. `model_spawn` takes an optional state and an optional `kind` (`enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`): every built-in model can be spawned; refusals `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|peaceful\|no_entity\|world_refused>` |
 | `model_play_at` | Makes the real entity or chest the player is looking at, within 16 blocks, play a state (clip or free state; command `model playat`); without state: back to rest. Refusals `arcadia_dungeon.model.playat.none`, `arcadia_dungeon.model.play.bad` |
 | `model_detach` | Admin: without `confirm: true`, only tells who wears the model (code `arcadia_dungeon.model.detach.confirm`, args: id, count, list); with it, detaches the model from every enemy and character wearing it, each with an undoable entry in the admin history. Refusals `arcadia_dungeon.model.detach.none`, `arcadia_dungeon.model.unknown` |
@@ -612,7 +630,7 @@ capture, then put camera, selection, tab and playback back.
 python tools/mcp/mcp_probe.py --token-file run/config/arcadia_dungeon/mcp-token.txt   # stand-alone MCP client
 ```
 
-The `mcp` self-test calls the 76 tools through its own HTTP client, checks the result in the game, then compares
+The `mcp` self-test calls the 104 tools through its own HTTP client, checks the result in the game, then compares
 what it called with `tools/list`: a tool added without a step that exercises it fails the scenario
 (`run/selftest/mcp-coverage.txt` maps tool to step). `tools/mcp/mcp_probe.py` (Python, standard library only) speaks
 the protocol like any MCP client, shares nothing with the mod and only calls reading tools (it also checks the

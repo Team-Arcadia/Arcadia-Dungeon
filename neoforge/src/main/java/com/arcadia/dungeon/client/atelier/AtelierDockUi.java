@@ -42,6 +42,10 @@ final class AtelierDockUi {
     /** Dessine le panneau d'un emplacement (chaque panneau garde son propre code de dessin). */
     void slot(GuiGraphics g, int slot, int mx, int my) {
         int head = AtelierTheme.HEAD;
+        if (s.tab == AtelierFx.TAB) {
+            s.fx.slot(g, slot, mx, my);
+            return;
+        }
         switch (slot) {
             case 0 -> {
                 if (s.tab != 2) {

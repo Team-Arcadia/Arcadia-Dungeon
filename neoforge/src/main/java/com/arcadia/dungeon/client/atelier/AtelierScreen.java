@@ -78,6 +78,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
         prefs.camera(doc.id, camera);
         act.close();
         anim.close();
+        fx.close();
         preview.stop();
         AtelierView.close();
         closing = true;
@@ -208,18 +209,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
         dockUi.drawDrop(g, mx, my);
         bars.status(g);
         over.draw(g, mx, my);
-        if (editing == ASK) {
-            // Invite de saisie : titre, nom tapé, Entrée valide, Échap annule.
-            int w = 220, h = 40, x = (width - w) / 2, y = (height - h) / 2;
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 400);
-            AtelierUi.soft(g, x - 1, y - 1, w + 2, h + 2, AtelierTheme.BRONZE);
-            AtelierUi.soft(g, x, y, w, h, AtelierTheme.PANEL);
-            AtelierUi.text(g, font, AtelierUi.fit(font, askTitle, w - 12), x + 6, y + 6, AtelierTheme.TEXT_DIM);
-            AtelierUi.well(g, x + 6, y + 19, w - 12, 15, 0, 1);
-            AtelierUi.text(g, font, AtelierUi.fit(font, buffer + "_", w - 20), x + 10, y + 23, AtelierTheme.TEXT);
-            g.pose().popPose();
-        }
+        over.askDraw(g);
     }
 
     // ---------------------------------------------------------------- souris
@@ -260,7 +250,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
 
     /** Suite du clic ; {@code hotFrom} : premier rang des zones à considérer (celles du flottant cliqué). */
     private boolean clicked(double mx, double my, int button, int hotFrom) {
-        if (AtelierImageActions.press(this, mx, my, button)) {
+        if (AtelierImageActions.press(this, mx, my, button) || tab == 2 && button == 2 && anim.middle(mx, my)) {
             return true;
         }
         if (button == 1) {
@@ -275,6 +265,10 @@ public final class AtelierScreen extends AtelierScreenProbes {
                 hot.action().run();
                 return true;
             }
+            if (tab == AtelierFx.TAB && (!inView(mx, my) || fx.act.on() && fx.act.view.press(mx, my)
+                    || fx.stage.press(mx, my) || !fx.act.on() && fx.props.path.press(mx, my))) {
+                return true;
+            }
             if (tab == 2 && anim.click(mx, my, button, mesh, camera, view.handle(), inView(mx, my))
                     || tree.click(mx, my) || uv.press(mx, my) || side.click(mx, my)) {
                 return true;
@@ -283,7 +277,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
         if (!inView(mx, my)) {
             return true;
         }
-        if (button != 0) {
+        if (button != 0 || tab == AtelierFx.TAB) {
             drag = button == 2 || hasShiftDown() ? PAN : ORBIT;
         } else {
             view.click(mx, my);
@@ -296,7 +290,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
         mouseX = (int) mx;
         mouseY = (int) my;
         moved |= Math.abs(mx - startX) + Math.abs(my - startY) > 3;
-        if (tab == 2 && anim.dragged(mx, my, camera)) {
+        if (tab == 2 && anim.dragged(mx, my, camera) || fx.dragged(mx, my)) {
             return true;
         }
         if (drag == 0 && side.fieldPress >= 0 && moved) {
@@ -324,7 +318,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        if (tab == 2 && anim.released()) {
+        if (tab == 2 && anim.released() || fx.released()) {
             return true;
         }
         int was = drag;
@@ -372,7 +366,8 @@ public final class AtelierScreen extends AtelierScreenProbes {
             views.activate(views.at(mx, my));
         }
         try {
-            if (tree.scrolled(mx, my, sy) || tab == 2 && anim.scrolled(mx, my, sy)
+            boolean panel = tab == AtelierFx.TAB ? fx.scrolled(mx, my, sy) : tree.scrolled(mx, my, sy);
+            if (panel || tab == 2 && anim.scrolled(mx, my, sy)
                     || AtelierImageActions.scrolled(this, mx, my, sy)) {
                 return true;
             }
@@ -397,6 +392,10 @@ public final class AtelierScreen extends AtelierScreenProbes {
             rename(buffer);
             return;
         }
+        if (code == AtelierFx.TEXT) {
+            fx.commitText(buffer);
+            return;
+        }
         if (code == ASK) {
             askDone.accept(buffer.length() > 32 ? buffer.substring(0, 32) : buffer);
             return;
@@ -413,7 +412,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
 
     @Override
     public boolean charTyped(char c, int modifiers) {
-        if (over.typed(c)) {
+        if (over.typed(c) || fx.typed(c) || tab == 2 && anim.typed(c)) {
             return true;
         }
         if (editing == SEARCH) {
@@ -441,7 +440,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
         boolean shift = hasShiftDown() || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean alt = hasAltDown() || (modifiers & GLFW.GLFW_MOD_ALT) != 0;
         int mods = (ctrl ? AtelierKeys.CTRL : 0) | (shift ? AtelierKeys.SHIFT : 0) | (alt ? AtelierKeys.ALT : 0);
-        if (over.key(key, mods)) {
+        if (over.key(key, mods) || tab == 2 && !over.blocking() && anim.searchKey(key)) {
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
@@ -465,7 +464,7 @@ public final class AtelierScreen extends AtelierScreenProbes {
             }
             return true;
         }
-        if (tab == 2 && anim.keyPressed(key)) {
+        if (tab == 2 && anim.keyPressed(key) || tab == AtelierFx.TAB && fx.keyPressed(key, mods)) {
             return true;
         }
         if (drag != 0) {

@@ -199,7 +199,11 @@ final class McpToolsScenarioAtelier {
         McpToolsScenarioRig.imports(s);
         McpToolsScenarioImage.image(s);
         McpToolsScenarioLayout.layout(s);
+        McpToolsScenarioFx.fx(s);
         async(s, "export puis import : format du mod, bbmodel, Bedrock, clips", 1200, () -> {
+            // « Essayer en jeu » (mode Effets) rouvre l'Atelier : l'état choisi revient au premier ; le clip de
+            // salute doit avoir survécu (brouillon écrit à la fermeture, relu à l'ouverture) avec sa secousse.
+            ask("atelier_clip", "state", "salute");
             // Onglet Modèle : atelier_undo y défait l'import (sur l'onglet Animer il déferait une étape du clip).
             JsonObject tree = ask("atelier_view", "tab", "model").get("tab").getAsString().equals("model")
                     ? ask("atelier_tree") : new JsonObject();
@@ -215,7 +219,10 @@ final class McpToolsScenarioAtelier {
             }
             if (!files.get("bedrock_animation").contains("salute") || !files.get("geo").contains("1.12.0")
                     || !files.get("clip_json").contains("shake")) {
-                return "contenu exporté inattendu";
+                return "contenu exporté inattendu : salute " + files.get("bedrock_animation").contains("salute")
+                        + ", geo " + files.get("geo").contains("1.12.0") + ", shake "
+                        + files.get("clip_json").contains("shake") + " ; clip " + files.get("clip_json")
+                        .substring(0, Math.min(300, files.get("clip_json").length()));
             }
             JsonObject geo = ask("atelier_import", "format", "geo", "content", files.get("geo"));
             JsonObject undone = ask("atelier_undo");

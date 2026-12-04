@@ -43,7 +43,7 @@ import static com.arcadia.dungeon.client.mcp.McpKit.vec;
  */
 final class AtelierTools {
 
-    static final String[] TABS = {"model", "paint", "animate"};
+    static final String[] TABS = {"model", "paint", "animate", "effects"};
     private static final double COORD = ModelLimits.MAX_COORD;
     private static final String COLOR = "#[0-9a-fA-F]{6}";
     private static final int MAX_POINTS = 4096;

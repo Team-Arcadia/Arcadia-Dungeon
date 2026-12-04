@@ -33,6 +33,27 @@ public final class FxInstance {
     public float lod = 1;
     /** Valeur libre de l'effet (ex. âge de disparition d'une tourelle), -1 au départ. */
     public float aux = -1;
+    /** Donnée propre à l'effet (effet en données lu par {@link DataFx}), {@code null} au départ. */
+    public Object data;
+    /** Porteur suivi par un effet lié ({@link FxBinds}), {@code null} : l'effet reste où il est né. */
+    public net.minecraft.world.entity.Entity follow;
+    /** Point d'attache suivi sur {@link #follow} ({@code feet}, {@code head}, {@code bone:<os>}...). */
+    public String followAt;
+    /** Cible fournie par le jeu (point de l'événement quand l'effet part d'ailleurs), suivie par les trajectoires. */
+    public boolean hasTarget;
+    public double tx;
+    public double ty;
+    public double tz;
+    /** Contexte de l'action fourni par le jeu (0 : inconnu) : rayon et portée en blocs, durée en ticks. */
+    public float ctxRadius;
+    public float ctxRange;
+    public int ctxDuration;
+    /** Positions passées de l'os suivi par une traînée (x, y, z par tick, anneau), voir {@link FxTrails}. */
+    final double[] trailHistory = new double[3 * (com.arcadia.dungeon.core.fx.FxTrail.MAX_LENGTH + 2)];
+    int trailHead;
+    int trailCount;
+    /** Porteur dont l'os est relevé, trouvé au premier relevé. */
+    net.minecraft.world.entity.Entity trailOwner;
 
     void set(SkillFx fx, FxHandler handler) {
         this.handler = handler;
@@ -55,6 +76,16 @@ public final class FxInstance {
         this.dz = 1;
         this.lod = 1;
         this.aux = -1;
+        this.data = null;
+        this.follow = null;
+        this.followAt = null;
+        this.hasTarget = false;
+        this.ctxRadius = fx.radius();
+        this.ctxRange = fx.range();
+        this.ctxDuration = fx.duration();
+        this.trailCount = 0;
+        this.trailHead = 0;
+        this.trailOwner = null;
     }
 
     boolean active() {
@@ -65,5 +96,27 @@ public final class FxInstance {
         handler = null;
         casterId = null;
         effectId = null;
+        data = null;
+        follow = null;
+        followAt = null;
+        trailOwner = null;
+    }
+
+    /** Recale l'effet sur son porteur suivi (perdu ou disparu : l'effet reste où il est). */
+    void track(float partial) {
+        if (follow == null) {
+            return;
+        }
+        if (follow.isRemoved()) {
+            follow = null;
+            return;
+        }
+        FxAnchor.resolve(followAt, follow, x, y, z, partial);
+        x = FxAnchor.x;
+        y = FxAnchor.y;
+        z = FxAnchor.z;
+        ox = x;
+        oy = y;
+        oz = z;
     }
 }

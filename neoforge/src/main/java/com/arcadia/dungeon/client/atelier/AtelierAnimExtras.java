@@ -290,16 +290,7 @@ final class AtelierAnimExtras {
 
     /** Pose un événement à la tête de lecture ; refusé hors de la liste blanche ou au plafond. */
     boolean addEvent(String type, String id) {
-        if (AnimEvents.problem(type, id) != null || ed.clip.events.size() >= AnimJson.MAX_EVENTS) {
-            ed.screen.say("anim.event.refused", AtelierTheme.DANGER);
-            return false;
-        }
-        ed.push();
-        ed.clip.events.add(new AnimClip.Event(ed.tick(), type, id, ed.bone));
-        ed.clip.events.sort((a, b) -> Integer.compare(a.at(), b.at()));
-        ed.changed(true);
-        ed.screen.say("anim.event.added", AtelierTheme.SUCCESS, id, ed.tick());
-        return true;
+        return ed.events.add(type, id, ed.tick(), ed.bone);
     }
 
     /** Retire les événements du tick courant ; rend leur nombre. */
@@ -319,21 +310,43 @@ final class AtelierAnimExtras {
         StringBuilder out = new StringBuilder();
         for (AnimClip.Event e : ed.clip.events) {
             if (e.at() == tick) {
-                out.append(out.isEmpty() ? "" : ", ").append(ed.tr("anim.event.type." + e.type()).getString())
-                        .append(' ').append(e.id());
+                out.append(out.isEmpty() ? "" : ", ").append(ed.fx.text(e));
             }
         }
         return out.toString();
     }
 
+    /** Effets proposés : liste blanche, effets livrés et publiés, puis brouillons locaux. */
+    static List<String> fxIds() {
+        List<String> out = new ArrayList<>(com.arcadia.dungeon.client.fx.FxBinds.clipFxIds());
+        for (String id : AtelierFxSession.ids()) {
+            if (!out.contains(AnimEvents.DATA_FX + id)) {
+                out.add(AnimEvents.DATA_FX + id);
+            }
+        }
+        return out;
+    }
+
+    /** Effet à poser à {@code tick} : un effet en données demande encore son attache (pied, tête, arme, cible, os). */
+    void fxPopup(int tick) {
+        ed.screen.popup("anim.event.fx", fxIds(), id -> {
+            if (!AnimEvents.dataFx(id)) {
+                ed.events.add(AnimEvents.FX, id, tick, ed.bone);
+                return;
+            }
+            java.util.Map<String, String> anchors = ed.fx.anchors();
+            ed.screen.popup("anim.event.anchor", new ArrayList<>(anchors.keySet()), label -> {
+                String at = anchors.getOrDefault(label, com.arcadia.dungeon.core.fx.FxBindings.FEET);
+                ed.events.add(AnimEvents.FX, at.equals(com.arcadia.dungeon.core.fx.FxBindings.FEET) ? id
+                        : id + "@" + at, tick, ed.bone);
+            });
+        });
+    }
+
+    /** Menu « Clip », événements : son, effet, secousse à la tête de lecture, retrait de ceux du tick. */
     List<AtelierUi.Item> eventItems() {
-        List<AtelierUi.Item> out = new ArrayList<>();
-        out.add(item("anim.event.sound", () -> ed.screen.popup("anim.event.sound", sounds(),
-                id -> addEvent(AnimEvents.SOUND, id))));
-        out.add(item("anim.event.fx", () -> ed.screen.popup("anim.event.fx", AnimEvents.FX_IDS,
-                id -> addEvent(AnimEvents.FX, id))));
-        out.add(item("anim.event.shake", () -> ed.screen.popup("anim.event.shake", AnimEvents.SHAKE_IDS,
-                id -> addEvent(AnimEvents.SHAKE, id))));
+        List<AtelierUi.Item> out = new ArrayList<>(AtelierAnimInput.addItems(ed, ed.tick()));
+        out.add(item("anim.event_search", () -> ed.screen.anim.timeline.library.search()));
         out.add(item("anim.event.clear", () -> ed.screen.say("anim.event.cleared", AtelierTheme.TEXT_DIM,
                 clearEvents())));
         return out;

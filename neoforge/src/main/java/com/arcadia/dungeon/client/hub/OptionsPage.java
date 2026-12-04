@@ -64,6 +64,21 @@ final class OptionsPage extends HubPage {
                     dirty = true;
                 }));
         by += step;
+        // Déformation d'écran (0 la coupe) et lueurs, côte à côte : une seule rangée de plus.
+        int half = (bw - 4) / 2;
+        screen.add(new UiSlider(bx, by, half, Theme.ROW, FxConfig.distortion(),
+                value -> Component.translatable("arcadia_dungeon.options.distortion", Math.round(value * 100)),
+                Component.translatable("arcadia_dungeon.options.distortion_tip"), value -> {
+            FxConfig.setDistortion((float) value);
+            dirty = true;
+        }));
+        screen.add(new UiSlider(bx + bw - half, by, half, Theme.ROW, FxConfig.glow(),
+                value -> Component.translatable("arcadia_dungeon.options.glow", Math.round(value * 100)),
+                Component.translatable("arcadia_dungeon.options.glow_tip"), value -> {
+            FxConfig.setGlow((float) value);
+            dirty = true;
+        }));
+        by += step;
         screen.add(new UiToggle(bx, by, bw, Theme.ROW, Component.translatable("arcadia_dungeon.options.boss_intro"),
                 Component.translatable("arcadia_dungeon.options.boss_intro_tip"), FxConfig.bossIntro(),
                 value -> {

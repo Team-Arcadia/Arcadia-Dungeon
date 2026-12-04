@@ -6,12 +6,14 @@ import net.minecraft.client.gui.screens.Screen;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Entrées de l'onglet « Animer » : clics et glissements dans la ligne de temps (tête de lecture, clés, courbes,
- * poignées de Bézier) et dans la vue (os, poignées d'axe, poignées de cinématique inverse), clic droit, et la table
- * des actions à raccourci réassignable.
+ * Entrées de l'onglet « Animer » : table des actions à raccourci réassignables, clics et glissers sur les pistes
+ * d'os (clés) et les courbes (clés, poignées de Bézier), dans la vue (os, poignées d'axe, poignées de cinématique
+ * inverse), et menus contextuels. Le reste de la ligne de temps (règle, événements, bibliothèque, panoramique,
+ * molette) est dans {@link AtelierAnimTrackInput}.
  */
 final class AtelierAnimInput {
 
@@ -31,6 +33,9 @@ final class AtelierAnimInput {
             def("anim.copy", GLFW.GLFW_KEY_C, AtelierKeys.CTRL),
             def("anim.paste", GLFW.GLFW_KEY_V, AtelierKeys.CTRL),
             def("anim.paste_mirror", GLFW.GLFW_KEY_V, AtelierKeys.CTRL | AtelierKeys.SHIFT),
+            def("anim.duplicate", GLFW.GLFW_KEY_D, AtelierKeys.CTRL),
+            def("anim.event_search", GLFW.GLFW_KEY_E, 0),
+            def("anim.view_all", GLFW.GLFW_KEY_BACKSLASH, 0),
             def("anim.copy_pose", 0, 0),
             def("anim.mirror_pose", 0, 0),
             def("anim.loop", 0, 0),
@@ -43,6 +48,7 @@ final class AtelierAnimInput {
     private final AtelierAnimPose poses;
     private final AtelierAnimTimeline tl;
     private final AtelierAnimPanels panels;
+    final AtelierAnimTrackInput track;
     private double lastX, lastY;
     private boolean dragPushed;
     private final Vector3f planeNormal = new Vector3f();
@@ -53,6 +59,7 @@ final class AtelierAnimInput {
         this.poses = poses;
         this.tl = tl;
         this.panels = panels;
+        this.track = new AtelierAnimTrackInput(ed, tl, poses);
     }
 
     private static AtelierKeys.Def def(String id, int key, int mods) {
@@ -61,13 +68,25 @@ final class AtelierAnimInput {
 
     // ---------------------------------------------------------------- actions nommées, clavier
 
+    /** Vrai si Suppr, copier, coller et dupliquer visent les événements choisis plutôt que les clés. */
+    private boolean onEvents() {
+        ed.events.prune();
+        return ed.events.focus && !ed.events.selected.isEmpty();
+    }
+
     /** Exécute une action de {@link #KEYS} ; faux si l'identifiant n'est pas de cet onglet. */
     boolean run(String id) {
         switch (id) {
             case "anim.play" -> ed.playing = !ed.playing;
             case "anim.key" -> ed.keySelected();
             case "anim.curves" -> ed.curves = !ed.curves;
-            case "anim.delete_keys" -> ed.deleteKeys();
+            case "anim.delete_keys" -> {
+                if (onEvents()) {
+                    ed.events.delete();
+                } else {
+                    ed.deleteKeys();
+                }
+            }
             case "anim.first" -> ed.playhead(0);
             case "anim.last" -> ed.playhead(ed.clip.length);
             case "anim.prev_tick" -> ed.playhead(ed.tick() - 1);
@@ -76,11 +95,16 @@ final class AtelierAnimInput {
             case "anim.interp_next" -> ed.interp(-1);
             case "anim.marker" -> ed.marker();
             case "anim.copy" -> {
-                if (ed.copyKeys() == 0) {
+                if (onEvents()) {
+                    ed.events.copy();
+                } else if (ed.copyKeys() == 0) {
                     poses.copyPose();
                 }
             }
             case "anim.paste" -> {
+                if (ed.events.focus && ed.events.paste(ed.tick()) > 0) {
+                    return true;
+                }
                 if (ed.pasteKeys() == 0) {
                     poses.pastePose(false);
                 }
@@ -90,6 +114,9 @@ final class AtelierAnimInput {
                     poses.pastePose(true);
                 }
             }
+            case "anim.duplicate" -> duplicate();
+            case "anim.event_search" -> tl.library.search();
+            case "anim.view_all" -> tl.fit();
             case "anim.copy_pose" -> poses.copyPose();
             case "anim.mirror_pose" -> poses.mirrorPose();
             case "anim.loop" -> ed.loop = !ed.loop;
@@ -102,6 +129,21 @@ final class AtelierAnimInput {
             }
         }
         return true;
+    }
+
+    /** Ctrl+D : copie des événements choisis, ou des clés choisies, juste après elles. */
+    private void duplicate() {
+        if (onEvents()) {
+            ed.events.duplicate();
+            return;
+        }
+        if (ed.selected.isEmpty() || ed.copyKeys() == 0) {
+            return;
+        }
+        float head = ed.playhead;
+        ed.playhead = Math.min(ed.clip.length, ed.selected.last() + 2);
+        ed.pasteKeys();
+        ed.playhead(head);
     }
 
     /**
@@ -121,58 +163,12 @@ final class AtelierAnimInput {
         return true;
     }
 
-    // ---------------------------------------------------------------- cibles sous le curseur
-
-    /** Clé des courbes sous le curseur : {@code {canal, tick}}, ou {@code null}. */
-    private int[] curveKeyAt(double mx, double my) {
-        double[] range = tl.range();
-        AnimCurve[] cs = ed.layer().bones.get(ed.bone);
-        for (int ch = ed.group * 3; cs != null && ch < ed.group * 3 + 3; ch++) {
-            for (AnimCurve.Key k : cs[ch] == null ? List.<AnimCurve.Key>of() : cs[ch].keys()) {
-                if (Math.abs(tl.tickX(k.tick) - mx) < 4 && Math.abs(tl.valueY(k.value, range) - my) < 4) {
-                    return new int[] {ch, k.tick};
-                }
-            }
-        }
-        return null;
-    }
-
-    /** Poignée de Bézier sous le curseur, parmi les clés choisies : {@code {canal, tick, côté}}, ou {@code null}. */
-    private int[] handleAt(double mx, double my) {
-        double[] range = tl.range();
-        AnimCurve[] cs = ed.layer().bones.get(ed.bone);
-        for (int ch = ed.group * 3; cs != null && ch < ed.group * 3 + 3; ch++) {
-            for (int t : ed.selected) {
-                AnimCurve.Key k = cs[ch] == null ? null : cs[ch].at(t);
-                for (int side = 0; k != null && side < 2; side++) {
-                    float[] p = tl.handle(cs[ch], k, side, range);
-                    if (p != null && Math.abs(p[0] - mx) < 4 && Math.abs(p[1] - my) < 4) {
-                        return new int[] {ch, t, side};
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    /** Os de la piste sous le curseur dans la feuille (une sous-piste vaut l'os choisi), ou {@code null}. */
-    private String trackAt(double my) {
-        List<String> lines = tl.lines();
-        int row = tl.rowAt(my, lines);
-        return row < 0 ? null : lines.get(row).startsWith("#") ? ed.bone : lines.get(row);
-    }
-
-    private boolean keyOn(String target, int tick) {
-        AnimCurve[] cs = ed.layer().bones.get(target);
-        for (int ch = 0; cs != null && ch < 9; ch++) {
-            if (cs[ch] != null && cs[ch].at(tick) != null) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // ---------------------------------------------------------------- souris
+
+    /** Os de la piste sous le curseur (une rangée de canaux vaut son os), ou {@code null}. */
+    private AtelierAnimRows.Row rowAt(double my) {
+        return my < tl.bonesTop() ? null : tl.rows.rowAt(my);
+    }
 
     /** Clic dans la ligne de temps ou dans la vue (os, poignée d'axe, poignée IK). Vrai si le clic est pris. */
     boolean click(double mx, double my, int button, AtelierMesh rest, AtelierView.Camera camera, double handle,
@@ -184,19 +180,16 @@ final class AtelierAnimInput {
         lastY = my;
         dragPushed = false;
         if (tl.inside(mx, my)) {
-            int tick = tl.tickAt(mx);
-            if (my < tl.body() || mx < tl.x + tl.labels()) {
-                if (my >= tl.ruler() && mx >= tl.x + tl.labels()) {
-                    ed.drag = 1;
-                    ed.playhead(tick);
-                }
+            if (track.click(mx, my) || my < tl.bonesTop()) {
                 return true;
             }
+            int tick = tl.tickAt(mx);
+            ed.events.focus = false;
             if (ed.curves) {
-                int[] grip = handleAt(mx, my);
-                int[] key = grip == null ? curveKeyAt(mx, my) : null;
+                int[] grip = tl.curvesView.handleAt(mx, my);
+                int[] key = grip == null ? tl.curvesView.keyAt(mx, my) : null;
                 if (grip != null || key != null) {
-                    tl.freeze();
+                    tl.curvesView.freeze();
                     if (key != null) {
                         ed.selectKey(key[1], Screen.hasShiftDown());
                     }
@@ -210,10 +203,10 @@ final class AtelierAnimInput {
                 ed.playhead(tick);
                 return true;
             }
-            String target = trackAt(my);
-            if (target != null && keyOn(target, tick)) {
-                if (!target.equals(ed.bone)) {
-                    poses.selectBone(target);
+            AtelierAnimRows.Row row = rowAt(my);
+            if (row != null && AtelierAnimTrackInput.keyOn(ed, row.bone(), tick)) {
+                if (!row.bone().equals(ed.bone)) {
+                    poses.selectBone(row.bone());
                 }
                 if (!ed.selected.contains(tick)) {
                     ed.selectKey(tick, Screen.hasShiftDown() || Screen.hasControlDown());
@@ -230,6 +223,11 @@ final class AtelierAnimInput {
         if (!inView || ed.entity) {
             return false;
         }
+        return view(mx, my, rest, camera, handle);
+    }
+
+    /** Clic dans la vue : poignée IK, poignée d'axe, sinon l'os sous le curseur. */
+    private boolean view(double mx, double my, AtelierMesh rest, AtelierView.Camera camera, double handle) {
         if (ed.tool == 2) {
             for (IkRig.Chain chain : poses.rig().chains) {
                 double[] t = poses.tip(chain);
@@ -269,6 +267,9 @@ final class AtelierAnimInput {
         if (drag == 0) {
             return false;
         }
+        if (track.dragged(mx, my)) {
+            return true;
+        }
         int tick = tl.tickAt(mx);
         if (drag == 1) {
             ed.playhead(tick);
@@ -297,9 +298,9 @@ final class AtelierAnimInput {
         } else {
             AnimCurve c = ed.layer().curve(ed.bone, ed.dragChannel, false);
             AnimCurve.Key k = c == null ? null : c.at(ed.dragTick);
-            double[] range = tl.range();
+            double[] range = tl.curvesView.range();
             if (k != null && drag == 5) {
-                k.value -= (my - lastY) * (range[1] - range[0]) / tl.span();
+                k.value -= (my - lastY) * (range[1] - range[0]) / tl.curvesView.span();
                 c.recalc();
                 ed.changed(true);
             } else if (k != null) {
@@ -314,8 +315,8 @@ final class AtelierAnimInput {
     /** Poignée de Bézier tirée : la clé passe en poignées libres, le côté tiré suit le curseur sans croiser sa voisine. */
     private void bezier(AnimCurve c, AnimCurve.Key k, double mx, double my, double[] range) {
         int i = c.keys().indexOf(k);
-        double t = (mx - tl.tickX(0)) / tl.perTick() - k.tick;
-        double v = tl.valueAt(my, range) - k.value;
+        double t = tl.tickAtExact(mx) - k.tick;
+        double v = tl.curvesView.valueAt(my, range) - k.value;
         k.handle = AnimCurve.FREE;
         if (ed.dragSide == 0) {
             k.lt = Math.max(i > 0 ? c.keys().get(i - 1).tick - k.tick : 0, Math.min(0, t));
@@ -328,13 +329,21 @@ final class AtelierAnimInput {
     }
 
     boolean released() {
+        if (track.released()) {
+            return true;
+        }
         boolean was = ed.drag != 0;
         ed.drag = 0;
         ed.dragChain = null;
         return was;
     }
 
-    /** Clic droit : menu d'un état de la liste, d'une clé, d'une piste ou de la règle. Vrai si un menu s'ouvre. */
+    // ---------------------------------------------------------------- menus contextuels
+
+    /**
+     * Clic droit : menu d'un état de la liste, de la règle, d'un bloc ou d'une piste d'événements, d'une clé ou d'une
+     * piste d'os. Chaque menu de la ligne de temps propose d'ajouter un événement à l'instant visé.
+     */
     boolean contextClick(double mx, double my) {
         String state = panels.stateAt(mx, my);
         if (state != null) {
@@ -344,10 +353,10 @@ final class AtelierAnimInput {
             ed.screen.contextMenu(panels.stateMenu());
             return true;
         }
-        if (!tl.inside(mx, my) || my < tl.ruler()) {
+        if (!tl.inside(mx, my) || my < tl.ruler() || tl.library.inside(mx, my)) {
             return false;
         }
-        boolean header = mx < tl.x + tl.labels();
+        boolean header = mx < tl.left();
         int tick = tl.tickAt(mx);
         if (my < tl.body()) {
             if (header) {
@@ -357,35 +366,62 @@ final class AtelierAnimInput {
             ed.screen.contextMenu(panels.rulerMenu());
             return true;
         }
+        int type = tl.track.typeAt(my);
+        if (type != -1) {
+            int block = header ? -1 : tl.track.blockAt(mx, my);
+            if (block >= 0) {
+                if (!ed.events.selected.contains(ed.clip.events.get(block))) {
+                    ed.events.select(block, false);
+                }
+                ed.screen.contextMenu(panels.blockMenu(ed.clip.events.get(block).at()));
+            } else {
+                ed.events.focus = true;
+                ed.screen.contextMenu(panels.laneMenu(header ? ed.tick() : tick));
+            }
+            return true;
+        }
         if (ed.curves) {
-            int[] key = header ? null : curveKeyAt(mx, my);
+            int[] key = header ? null : tl.curvesView.keyAt(mx, my);
             if (key != null && !ed.selected.contains(key[1])) {
                 ed.selectKey(key[1], false);
             }
             if (key == null && !header) {
                 ed.playhead(tick);
             }
-            ed.screen.contextMenu(key != null ? panels.keyMenu() : panels.trackMenu());
+            ed.screen.contextMenu(key != null ? panels.keyMenu(key[1]) : panels.trackMenu(tick));
             return true;
         }
-        String target = trackAt(my);
-        if (target == null) {
-            return false;
+        AtelierAnimRows.Row row = rowAt(my);
+        if (row == null) {
+            ed.screen.contextMenu(panels.trackMenu(tick));
+            return true;
         }
-        if (!target.equals(ed.bone)) {
-            poses.selectBone(target);
+        if (!row.bone().equals(ed.bone)) {
+            poses.selectBone(row.bone());
         }
-        if (!header && keyOn(target, tick)) {
+        ed.events.focus = false;
+        if (!header && AtelierAnimTrackInput.keyOn(ed, row.bone(), tick)) {
             if (!ed.selected.contains(tick)) {
                 ed.selectKey(tick, false);
             }
-            ed.screen.contextMenu(panels.keyMenu());
+            ed.screen.contextMenu(panels.keyMenu(tick));
+        } else if (header) {
+            ed.screen.contextMenu(panels.boneMenu(row.bone(), tl.rows));
         } else {
-            if (!header) {
-                ed.playhead(tick);
-            }
-            ed.screen.contextMenu(panels.trackMenu());
+            ed.playhead(tick);
+            ed.screen.contextMenu(panels.trackMenu(tick));
         }
         return true;
+    }
+
+    /** Entrées « ajouter un événement ici » d'un menu de la ligne de temps. */
+    static List<AtelierUi.Item> addItems(AtelierAnimClip ed, int tick) {
+        List<AtelierUi.Item> out = new ArrayList<>();
+        for (int t = 0; t < 3; t++) {
+            int type = t;
+            out.add(new AtelierUi.Item(ed.tr("anim.lane.add." + t).getString(),
+                    () -> ed.screen.anim.input.track.addPopup(type, tick)));
+        }
+        return out;
     }
 }

@@ -21,6 +21,12 @@ public final class AnimEvents {
     public static final String SOUND_SPACE = "arcadia_dungeon";
     /** Effets visuels permis (joués par le client autour de l'entité, sans aucune logique de jeu). */
     public static final List<String> FX_IDS = List.of("flash", "shockwave", "sparks", "smoke", "glow");
+    /**
+     * Effet en données joué par un clip : {@code fx:<id>} ou {@code fx:<id>@<attache>} (attaches de
+     * {@link com.arcadia.dungeon.core.fx.FxBindings} ; pieds par défaut). L'effet est publié ou livré ; inconnu d'un
+     * client, il n'y joue rien.
+     */
+    public static final String DATA_FX = "fx:";
     /** Forces de secousse permises. */
     public static final List<String> SHAKE_IDS = List.of("light", "medium", "strong");
     /** Écart minimal, en ticks, entre deux sons d'une même entité. */
@@ -50,6 +56,18 @@ public final class AnimEvents {
         return FX.equals(type) ? FX_IDS : SHAKE.equals(type) ? SHAKE_IDS : List.of();
     }
 
+    /** Événement d'effet en données bien formé : {@code fx:<id>[@<attache>]}. */
+    public static boolean dataFx(String id) {
+        if (id == null || !id.startsWith(DATA_FX)) {
+            return false;
+        }
+        String body = id.substring(DATA_FX.length());
+        int at = body.indexOf('@');
+        String effect = at < 0 ? body : body.substring(0, at);
+        return com.arcadia.dungeon.core.fx.FxEffectLimits.validId(effect)
+                && (at < 0 || com.arcadia.dungeon.core.fx.FxBindings.anchorProblem(body.substring(at + 1)).isEmpty());
+    }
+
     /** Son permis : {@code arcadia_dungeon:chemin} en {@code [a-z0-9_./]}, 80 caractères au plus. */
     public static boolean sound(String id) {
         String prefix = SOUND_SPACE + ":";
@@ -75,7 +93,8 @@ public final class AnimEvents {
         }
         return switch (type) {
             case SOUND -> sound(id) ? null : Problem.of("event_sound_refused", SOUND_SPACE, id);
-            case FX -> FX_IDS.contains(id) ? null : Problem.of("event_fx_refused", FX_IDS, id);
+            case FX -> FX_IDS.contains(id) || dataFx(id) ? null
+                    : Problem.of("event_fx_refused", FX_IDS + " fx:<id>[@<attache>]", id);
             case SHAKE -> SHAKE_IDS.contains(id) ? null : Problem.of("event_shake_refused", SHAKE_IDS, id);
             default -> null;
         };

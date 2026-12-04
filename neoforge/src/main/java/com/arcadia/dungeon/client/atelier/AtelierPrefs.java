@@ -25,9 +25,9 @@ final class AtelierPrefs {
     int right = 150;
     int dock = 120;
     /** Hauteur voulue du panneau du haut, par mode puis par côté (0 : hauteur par défaut). */
-    int[][] top = new int[3][2];
+    int[][] top = new int[AtelierDock.MODES][2];
     /** Disposition des panneaux de chaque mode (texte de {@code DockLayout}) ; {@code null} : le préréglage. */
-    String[] layouts = new String[3];
+    String[] layouts = new String[AtelierDock.MODES];
     /** Dispositions enregistrées sous un nom (au plus 12). */
     Map<String, String> named = new LinkedHashMap<>();
     /** Échelle d'interface en pixels réels par pixel d'interface ; 0 : automatique. */
@@ -127,17 +127,17 @@ final class AtelierPrefs {
         scale = Math.max(0, Math.min(8, scale));
         space = space == 1 ? 1 : 0;
         // Chaque rangée est vérifiée : une seule rangée absente ou trop courte ferait planter le préréglage.
-        int[][] heights = new int[3][2];
-        for (int i = 0; top != null && i < Math.min(3, top.length); i++) {
+        int[][] heights = new int[AtelierDock.MODES][2];
+        for (int i = 0; top != null && i < Math.min(AtelierDock.MODES, top.length); i++) {
             for (int j = 0; top[i] != null && j < Math.min(2, top[i].length); j++) {
                 heights[i][j] = Math.max(0, Math.min(4000, top[i][j]));
             }
         }
         top = heights;
-        if (layouts == null || layouts.length != 3) {
-            layouts = new String[3];
+        if (layouts == null || layouts.length != AtelierDock.MODES) {
+            layouts = java.util.Arrays.copyOf(layouts == null ? new String[0] : layouts, AtelierDock.MODES);
         }
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < AtelierDock.MODES; i++) {
             if (layouts[i] != null && layouts[i].length() > DockLayout.MAX_TEXT) {
                 layouts[i] = null;
             }

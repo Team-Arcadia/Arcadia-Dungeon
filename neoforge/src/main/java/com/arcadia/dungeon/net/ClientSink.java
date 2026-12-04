@@ -61,6 +61,12 @@ public interface ClientSink {
     /** Morceau d'un clip d'animation publié par le serveur (ou son retrait). */
     default void animSync(AnimSync chunk) {}
 
+    /** Morceau d'un effet en données publié (ou son retrait). */
+    default void fxSync(FxSync chunk) {}
+
+    /** Réponse à la publication ou au retrait d'un effet. */
+    default void fxResult(FxResult result) {}
+
     /** Réponse du serveur à une publication de modèle. */
     default void modelResult(ModelResult result) {}
 

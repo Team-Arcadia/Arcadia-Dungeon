@@ -103,6 +103,32 @@ public final class DecorClient {
         return drawn;
     }
 
+    /** Reçoit un décor proche : sorte ({@link DecorState#KINDS}), centre et clé stable de sa place. */
+    public interface Visitor {
+        void visit(String kind, double x, double y, double z, long key);
+    }
+
+    /** Décors (partie et aperçu de l'éditeur) à moins de {@code range} blocs du point ; rend leur nombre. */
+    public static int near(double x, double y, double z, double range, Visitor visitor) {
+        return near(RUN, x, y, z, range, visitor) + near(PREVIEW, x, y, z, range, visitor);
+    }
+
+    private static int near(DecorStore s, double x, double y, double z, double range, Visitor visitor) {
+        int n = 0;
+        for (int i = 0; i < s.count; i++) {
+            double cx = (s.x0[i] + s.x1[i] + 1) * 0.5;
+            double cy = (s.y0[i] + s.y1[i] + 1) * 0.5 - (s.hangs(i) ? s.length[i] * 0.5 : 0);
+            double cz = (s.z0[i] + s.z1[i] + 1) * 0.5;
+            double dx = cx - x, dy = cy - y, dz = cz - z;
+            if (dx * dx + dy * dy + dz * dz <= range * range && s.kind[i] < DecorState.KINDS.length) {
+                visitor.visit(DecorState.KINDS[s.kind[i]], cx, cy, cz,
+                        BlockPos.asLong(s.x0[i], s.y0[i], s.z0[i]) * 31 + s.kind[i]);
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** Hauteur du joueur dans l'instance, 0 (pied) à 1 ({@value PeaksSky#ALTITUDE_SPAN} blocs au-dessus). */
     static float altitude(double y) {
         double base = BlockPos.of(instance).getY();

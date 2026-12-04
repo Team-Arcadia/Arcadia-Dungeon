@@ -135,14 +135,15 @@ final class AtelierBars {
         g.fill(0, y, s.width, y + h, AtelierTheme.HEADER);
         g.fill(0, y + h - 1, s.width, y + h, AtelierTheme.SEPARATOR);
         // À droite : « Publier » (seul bouton plein), précédé du sélecteur de mode segmenté.
-        String publish = s.t(s.tab == 2 ? "anim.publish" : "publish");
+        String publish = s.t(AtelierFxTry.motifDoc(s.doc) ? "fx.motif.apply" : s.tab == 2 ? "anim.publish"
+                : s.tab == AtelierFx.TAB ? s.fx.act.on() ? "act.publish" : "fx.publish" : "publish");
         int pw = font.width(publish) + 12, right = s.width - 4 - pw;
         AtelierUi.primary(g, right, y + 2, pw, 16, s.ui.hover(publish, right, y + 2, pw, 16));
         g.drawString(font, publish, right + 6, y + 6, AtelierTheme.ON_GOLD, false);
         s.ui.hot(right, y + 2, pw, 16, publish, () -> s.act.run("publish"), publish, "publish");
         right -= 6;
-        String[] modes = {s.t("tab.model"), s.t("tab.paint"), s.t("tab.anim")};
-        for (int i = 2; i >= 0; i--) {
+        String[] modes = {s.t("tab.model"), s.t("tab.paint"), s.t("tab.anim"), s.t("tab.fx")};
+        for (int i = modes.length - 1; i >= 0; i--) {
             int mode = i, w = font.width(modes[i]) + 10;
             right -= w;
             AtelierUi.control(g, right, y + 2, w, 16, s.ui.hover(modes[i], right, y + 2, w, 16), s.tab == i);
@@ -174,6 +175,8 @@ final class AtelierBars {
         } else if (s.tab == 2) {
             s.ui.flowStart(s.ui.flowX() + 8, y + 2, right - 6);
             s.anim.toolbar(g);
+        } else if (s.tab == AtelierFx.TAB) {
+            s.fx.toolbar(g);
         } else if (s.image.on) {
             imageTools(g);
         } else {

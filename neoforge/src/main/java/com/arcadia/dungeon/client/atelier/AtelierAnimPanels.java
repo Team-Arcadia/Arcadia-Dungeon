@@ -48,6 +48,8 @@ final class AtelierAnimPanels {
         s.flowIcon(g, 0, AtelierIcons.MIRROR, ed.tr("anim.mirror_pose"), false, poses::mirrorPose);
         s.flowIcon(g, 8, AtelierIcons.ONION, ed.tr("anim.onion"), ed.onion, () -> ed.onion = !ed.onion);
         s.flowIcon(g, 0, AtelierIcons.PERSON, ed.tr("anim.entity"), ed.entity, () -> ed.entity(!ed.entity));
+        s.flowIcon(g, 0, AtelierIcons.PARTICLES, ed.tr("anim.events_shown"), AtelierAnimFx.shown(),
+                () -> AtelierAnimFx.show(!AtelierAnimFx.shown()));
         s.flow(g, 8, ed.tr("anim.bake"), false, poses::bake);
         s.flow(g, 0, ed.tr("anim.to_code"), false, ed.files::backToCode);
     }
@@ -120,12 +122,21 @@ final class AtelierAnimPanels {
 
     // ---------------------------------------------------------------- menus contextuels
 
-    /** Clic droit sur une clé (feuille ou courbes) : supprimer, copier, coller, interpolation, repère. */
-    List<AtelierUi.Item> keyMenu() {
+    /** Menu « Clip » : couches (mode, poids, masque) puis événements (son, effet, secousse). */
+    List<AtelierUi.Item> menuClip() {
+        List<AtelierUi.Item> out = new ArrayList<>(menuLayers());
+        out.add(AtelierUi.Item.separator());
+        out.addAll(menuEvents());
+        return out;
+    }
+
+    /** Clic droit sur une clé (feuille ou courbes) : supprimer, copier, coller, interpolation, repère, événement. */
+    List<AtelierUi.Item> keyMenu(int tick) {
         List<AtelierUi.Item> out = new ArrayList<>();
         out.add(keyed("anim.delete_keys"));
         out.add(keyed("anim.copy"));
         out.add(keyed("anim.paste"));
+        out.add(keyed("anim.duplicate"));
         out.add(AtelierUi.Item.separator());
         for (int i = 0; i < 3; i++) {
             int interp = i;
@@ -136,12 +147,13 @@ final class AtelierAnimPanels {
         }
         out.add(AtelierUi.Item.separator());
         out.add(keyed("anim.marker"));
+        out.addAll(AtelierAnimInput.addItems(ed, tick));
         return out;
     }
 
-    /** Clic droit sur une piste (ou dans le vide des courbes) : clé ici, coller, poses, repère. */
-    List<AtelierUi.Item> trackMenu() {
-        return List.of(keyed("anim.key"),
+    /** Clic droit sur une piste (ou dans le vide des courbes) : clé ici, coller, poses, repère, événement. */
+    List<AtelierUi.Item> trackMenu(int tick) {
+        List<AtelierUi.Item> out = new ArrayList<>(List.of(keyed("anim.key"),
                 keyed("anim.paste"),
                 AtelierUi.Item.separator(),
                 keyed("anim.copy_pose"),
@@ -149,14 +161,60 @@ final class AtelierAnimPanels {
                 item("anim.paste_mirror", () -> poses.pastePose(true)),
                 keyed("anim.mirror_pose"),
                 AtelierUi.Item.separator(),
-                keyed("anim.marker"));
+                keyed("anim.marker")));
+        out.addAll(AtelierAnimInput.addItems(ed, tick));
+        return out;
     }
 
-    /** Clic droit sur la règle : repère d'impact, clé, boucle. */
+    /** Clic droit sur le nom d'un os : canaux, repli des enfants, pistes vides, puis le menu de piste. */
+    List<AtelierUi.Item> boneMenu(String bone, AtelierAnimRows rows) {
+        List<AtelierUi.Item> out = new ArrayList<>();
+        out.add(item("anim.channels", () -> rows.channels(bone, !rows.opened.contains(bone))));
+        out.add(item(rows.folded.contains(bone) ? "anim.tl_unfold" : "anim.tl_fold", () -> {
+            if (!rows.folded.remove(bone)) {
+                rows.folded.add(bone);
+            }
+        }));
+        out.add(item("anim.tracks_empty", () -> rows.hideEmpty = !rows.hideEmpty));
+        out.add(AtelierUi.Item.separator());
+        out.addAll(trackMenu(ed.tick()));
+        return out;
+    }
+
+    /** Clic droit sur la règle : repère d'impact, clé, boucle, fin du clip, durée, événement. */
     List<AtelierUi.Item> rulerMenu() {
         List<AtelierUi.Item> out = new ArrayList<>(List.of(keyed("anim.marker"), keyed("anim.key"),
-                AtelierUi.Item.separator(), keyed("anim.loop"), AtelierUi.Item.separator()));
-        out.addAll(ed.extras.eventItems());
+                AtelierUi.Item.separator(), keyed("anim.loop"),
+                item("anim.end." + AnimClip.ENDS[ed.clip.end], ed::cycleEnd),
+                item("anim.length_ask", () -> ed.screen.anim.timeline.transport.askLength()),
+                keyed("anim.view_all"), AtelierUi.Item.separator()));
+        out.addAll(AtelierAnimInput.addItems(ed, ed.tick()));
+        return out;
+    }
+
+    /** Clic droit sur un bloc d'événement : modifier l'effet, attache, dupliquer, copier, supprimer, ajouter. */
+    List<AtelierUi.Item> blockMenu(int tick) {
+        AtelierAnimEvents ev = ed.events;
+        List<AtelierUi.Item> out = new ArrayList<>();
+        List<AnimClip.Event> list = ev.selection();
+        if (list.size() == 1 && com.arcadia.dungeon.core.anim.AnimEvents.dataFx(list.get(0).id())) {
+            out.add(item("anim.event.edit_fx", ev::editEffect));
+        }
+        out.add(item("anim.duplicate", ev::duplicate));
+        out.add(item("anim.copy", ev::copy));
+        out.add(item("anim.event.delete", ev::delete));
+        out.add(AtelierUi.Item.separator());
+        out.addAll(AtelierAnimInput.addItems(ed, tick));
+        return out;
+    }
+
+    /** Clic droit dans le vide d'une piste d'événements : ajouter ici, coller, nouvel effet. */
+    List<AtelierUi.Item> laneMenu(int tick) {
+        List<AtelierUi.Item> out = new ArrayList<>(AtelierAnimInput.addItems(ed, tick));
+        out.add(AtelierUi.Item.separator());
+        out.add(new AtelierUi.Item(ed.tr("anim.paste").getString(), () -> ed.events.paste(tick)));
+        out.add(item("anim.library.new_fx", () -> ed.events.newEffect(tick)));
+        out.add(keyed("anim.event_search"));
         return out;
     }
 

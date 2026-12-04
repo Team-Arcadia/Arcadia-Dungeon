@@ -32,6 +32,12 @@ if (!withArcadiaBuild) {
     logger.lifecycle('ArcadiaBuild absent : éditeur de salles non compilé')
 }
 
+// Essai avec un mod de shaders (docs/SHADERS.md), inerte par défaut : -PshaderPack=<zip du dossier shaderMods ou none>
+// lance l'auto-test dans run/selftest-shaders avec Sodium et Iris pris dans -PshaderMods (défaut _temp/shaders-test).
+// Rien n'entre dans le build, le jar ni les autres runs.
+def shaderPack = project.findProperty('shaderPack')?.toString()
+def shaderMods = rootProject.file((project.findProperty('shaderMods') ?: '_temp/shaders-test').toString())
+
 configurations {
     // Mods chargés par runClient seulement (ni build, ni GameTests).
     localRuntime
@@ -97,7 +103,7 @@ neoForge {
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
             // -Pgametests=base (ou main) joue l'espace principal arcadia_dungeon seul.
-            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world', 'models']
+            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world', 'models', 'actions']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',')
                         .collect { it.trim() in ['base', 'main'] ? mod_id : "${mod_id}_${it.trim()}" }.join(',')
@@ -114,7 +120,8 @@ neoForge {
         // quitte seul (code 0 si tout passe, 1 sinon). -Pselftest=markers,pieces pour certains scénarios seulement.
         selfTest {
             client()
-            gameDirectory = rootProject.file('run/selftest')
+            // -PshaderPack=<zip|none> : même auto-test dans run/selftest-shaders avec Sodium + Iris (docs/SHADERS.md).
+            gameDirectory = rootProject.file(shaderPack != null ? 'run/selftest-shaders' : 'run/selftest')
             sourceSet = sourceSets.selftest
             systemProperty 'arcadia_dungeon.selftest', (project.findProperty('selftest') ?: 'all').toString()
             // Diagnostic des modèles : -PcompiledModels force les géométries Java compilées (comparaison de captures).
@@ -124,6 +131,8 @@ neoForge {
             // Essai MCP contre un serveur dédié : -Pselftest=mcp_dedicated -PmcpServer=127.0.0.1:25599.
             systemProperty 'arcadia_dungeon.selftest.server', (project.findProperty('mcpServer') ?: '127.0.0.1:25599').toString()
             programArguments.addAll '--width', '1280', '--height', '720'
+            // Essai shaders : -PnoShaderFallback rend les effets comme avant les replis (docs/SHADERS.md), pour comparer.
+            if (project.hasProperty('noShaderFallback')) systemProperty 'arcadia_dungeon.fx.noShaderFallback', 'true'
         }
     }
 }
@@ -182,8 +191,28 @@ def syncArcadiaBuildSelfTest = tasks.register('syncArcadiaBuildSelfTest', Sync) 
     if (withArcadiaBuild) from arcadiaBuildJar
     preserve { include '**' ; exclude 'arcadiabuild-*.jar' }
 }
+// Dossier de jeu de l'essai shaders : ArcadiaBuild, Sodium, Iris, le pack choisi et la configuration d'Iris.
+def syncShaderTest = tasks.register('syncShaderTest') {
+    onlyIf { shaderPack != null }
+    doLast {
+        def game = rootProject.file('run/selftest-shaders')
+        project.sync {
+            into new File(game, 'mods')
+            if (withArcadiaBuild) from arcadiaBuildJar
+            from(shaderMods) { include 'sodium-*.jar', 'iris-*.jar' }
+        }
+        project.sync {
+            into new File(game, 'shaderpacks')
+            if (shaderPack != 'none') from(shaderMods) { include shaderPack }
+        }
+        def config = new File(game, 'config/iris.properties')
+        config.parentFile.mkdirs()
+        config.text = "enableShaders=${shaderPack != 'none'}\nshaderPack=${shaderPack == 'none' ? '' : shaderPack}\n" +
+                "disableUpdateMessage=true\n"
+    }
+}
 tasks.matching { it.name == 'runSelfTest' }.configureEach {
-    dependsOn syncArcadiaBuildSelfTest
+    dependsOn(shaderPack != null ? syncShaderTest : syncArcadiaBuildSelfTest)
     if (!withArcadiaBuild) {
         doFirst { throw new GradleException('runSelfTest demande ArcadiaBuild dans mavenLocal (voir docs/EDITEUR.md)') }
     }

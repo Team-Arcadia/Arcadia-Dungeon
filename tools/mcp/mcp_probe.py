@@ -7,7 +7,7 @@ assistant (transport « Streamable HTTP », JSON-RPC 2.0). Bibliothèque standar
 
 Le jeu doit tourner, option « Pilotage par un assistant (MCP) » allumée. Le script ne change rien au jeu : il
 n'appelle que des outils de lecture (aide, état, listes, captures de la vue 3D si l'Atelier est ouvert). Il vérifie
-la poignée de main, la liste des outils (76 outils, schémas fermés, annotations), les refus (jeton, origine, Host
+la poignée de main, la liste des outils (98 outils, schémas fermés, annotations), les refus (jeton, origine, Host
 forgé, corps trop gros 413, rafale d'échecs d'authentification 429, outil inconnu, argument hors schéma) et écrit les images reçues dans --out. Code de sortie 0 si tout passe, 1 sinon.
 
 English: stand-alone MCP test client for the mod's assistant-control server (standard library only, read-only
@@ -24,7 +24,7 @@ import urllib.request
 
 PROTOCOL = "2025-06-18"
 # Nombre d'outils du serveur de pilotage (docs/MCP.md) : à tenir à jour avec la liste.
-TOOLS = 76
+TOOLS = 104
 # Plafond du corps d'une requête (McpHttpServer.MAX_BODY) et rafale d'échecs d'authentification (AUTH_BURST, puis
 # AUTH_PER_SECOND par seconde).
 MAX_BODY = 256 * 1024

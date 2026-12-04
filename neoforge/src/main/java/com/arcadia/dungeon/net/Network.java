@@ -17,7 +17,8 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    public static final String VERSION = "30";
+    /** 37 : essai d'une action en brouillon ({@code ActionTry}, lot FX3). */
+    public static final String VERSION = "37";
 
     private Network() {}
 

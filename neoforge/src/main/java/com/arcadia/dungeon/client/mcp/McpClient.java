@@ -183,6 +183,9 @@ public final class McpClient {
             tools.addAll(DebugTools.all());
             tools.addAll(AtelierTools.all());
             tools.addAll(AtelierAnimTools.all());
+            tools.addAll(AtelierFxTools.all());
+            tools.addAll(AtelierFxMoreTools.all());
+            tools.addAll(AtelierActionTools.all());
             tools.addAll(AtelierClipTools.all());
             tools.addAll(AtelierFileTools.all());
             tools.addAll(AtelierShotTools.all());

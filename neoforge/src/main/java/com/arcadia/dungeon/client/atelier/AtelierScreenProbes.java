@@ -14,11 +14,18 @@ abstract class AtelierScreenProbes extends AtelierScreenState {
     /** Dépliage UV à la main (Édition agrandie) et éditeur d'image (Peinture agrandie). */
     final AtelierUvTools uvt;
     final AtelierImage image;
+    /** Mode Effets (onglet 3) : créateur d'effets en données. */
+    final AtelierFx fx;
 
     AtelierScreenProbes(AtelierDoc doc) {
         super(doc);
         uvt = new AtelierUvTools((AtelierScreen) this);
         image = new AtelierImage((AtelierScreen) this);
+        fx = new AtelierFx((AtelierScreen) this);
+    }
+
+    public AtelierFx fx() {
+        return fx;
     }
 
     public AtelierUvTools uvTools() {

@@ -83,12 +83,38 @@ public final class FxEngine {
         return active;
     }
 
-    /** Message reçu du serveur (thread client). Effet inconnu : ignoré. */
-    public static void receive(SkillFx fx) {
+    /** Particules vivantes des émetteurs libres (jeu et aperçu de l'Atelier). */
+    public static int emitterParticles() {
+        return FxEmitters.count();
+    }
+
+    /** Effets codés connus de ce client, triés (crochets proposés par l'Atelier). */
+    public static java.util.List<String> ids() {
+        return new java.util.TreeSet<>(HANDLERS.keySet()).stream().toList();
+    }
+
+    /**
+     * Message reçu du serveur (thread client). Effet inconnu : ignoré. Les effets liés à un effet codé
+     * ({@link FxBinds}) partent avec lui ; une liaison « remplacer » prend sa place. Rend la case prise, ou
+     * {@code null}.
+     */
+    public static FxInstance receive(SkillFx fx) {
+        if (FxBinds.onEffect(fx)) {
+            return null;
+        }
+        return start(fx);
+    }
+
+    /** Joue un effet sans regarder les liaisons (effets liés eux-mêmes). */
+    static FxInstance start(SkillFx fx) {
         FxHandler handler = HANDLERS.get(fx.effectId());
+        if (handler == null && fx.effectId().startsWith(com.arcadia.dungeon.core.fx.FxEffectLimits.EFFECT_PREFIX)) {
+            // Effet en données (fx:<id>) : un seul lecteur pour tous.
+            handler = DataFx.HANDLER;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         if (handler == null || minecraft.level == null) {
-            return;
+            return null;
         }
         checkLevel(minecraft.level);
         long age = minecraft.level.getGameTime() - fx.startTick();
@@ -96,7 +122,7 @@ public final class FxEngine {
         int duration = Math.min(handler.durationTicks(PROBE), MAX_DURATION);
         PROBE.release();
         if (age > STALE_TICKS && age > duration) {
-            return;
+            return null;
         }
         FxInstance slot = SLOTS[next];
         if (!slot.active()) {
@@ -107,6 +133,17 @@ public final class FxEngine {
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         float distance = (float) Math.sqrt(camera.distanceToSqr(fx.x(), fx.y(), fx.z()));
         handler.start(slot, distance);
+        return slot;
+    }
+
+    /** Premier effet actif de cet identifiant (diagnostic, auto-test), {@code null} s'il n'y en a pas. */
+    public static FxInstance active(String effectId) {
+        for (FxInstance fx : SLOTS) {
+            if (fx.active() && effectId.equals(fx.effectId)) {
+                return fx;
+            }
+        }
+        return null;
     }
 
     /** Effet actif de cet identifiant, cette graine et cette phase (appelé à l'arrivée d'un message). */
@@ -146,6 +183,7 @@ public final class FxEngine {
             }
         }
         FxParticles.tick(ScreenFx.timeScale());
+        FxEmitters.tick(ScreenFx.timeScale());
         if (active == 0) {
             return;
         }
@@ -157,6 +195,7 @@ public final class FxEngine {
                     fx.release();
                     active--;
                 } else if (age >= 0) {
+                    fx.track(1);
                     fx.handler.tick(fx, (int) age);
                 }
             }
@@ -170,6 +209,9 @@ public final class FxEngine {
         active = 0;
         next = 0;
         FxParticles.clear();
+        FxEmitters.clear();
+        FxMotifPass.clear();
+        FxModelPass.clear();
     }
 
     static void render(RenderLevelStageEvent event) {
@@ -186,7 +228,7 @@ public final class FxEngine {
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         long gameTime = minecraft.level.getGameTime();
-        boolean world = active > 0 || FxParticles.count() > 0;
+        boolean world = active > 0 || FxParticles.count() > 0 || FxEmitters.count() > 0;
         boolean post = FxPost.needed(world, gameTime, partial);
         if (!world && !ambientOn && !post) {
             return;
@@ -196,8 +238,15 @@ public final class FxEngine {
         VIEW.set(event.getModelViewMatrix());
         PROJECTION.set(event.getProjectionMatrix());
         boolean bloomed = false;
-        if (world || ambientOn) {
-            bloomed = drawWorld(minecraft, camera, cam, gameTime, partial, world && post);
+        // Déformations d'écran posées par les calques de cette image (aucune si la passe ne tournera pas).
+        FxDistort.begin();
+        FxDistort.capturing = post && FxPost.distortionOn();
+        try {
+            if (world || ambientOn) {
+                bloomed = drawWorld(minecraft, camera, cam, gameTime, partial, world && post);
+            }
+        } finally {
+            FxDistort.end();
         }
         if (post) {
             FxPost.process(bloomed, VIEW, PROJECTION, camera.getLeftVector(), cam.x, cam.y, cam.z, gameTime, partial);
@@ -214,6 +263,7 @@ public final class FxEngine {
             if (fx.active()) {
                 float age = (gameTime - fx.startTick) + partial;
                 if (age >= 0 && age <= Math.min(fx.handler.durationTicks(fx), MAX_DURATION)) {
+                    fx.track(partial);
                     fx.handler.render(fx, age, DRAW);
                 }
             }
@@ -224,9 +274,13 @@ public final class FxEngine {
             }
         }
         FxParticles.render(DRAW, partial, ScreenFx.timeScale());
+        FxEmitters.render(DRAW, partial, ScreenFx.timeScale());
         DRAW.end();
         MeshData mesh = buffer.build();
+        // Modèles d'abord (opaques, ils écrivent la profondeur), la lumière additive ensuite.
+        FxModelPass.flush(VIEW, PROJECTION);
         if (mesh == null) {
+            FxMotifPass.flush(VIEW, PROJECTION);
             return false;
         }
         if (vbo == null) {
@@ -242,10 +296,12 @@ public final class FxEngine {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
+        boolean biased = FxCompat.beginDepthBias();
         vbo.bind();
         vbo.upload(mesh);
         // Vue seule (sans translation) : les sommets sont déjà relatifs à la caméra.
         vbo.drawWithShader(VIEW, PROJECTION, shader);
+        FxCompat.endDepthBias(biased);
         boolean bloomed = false;
         if (bloom && FxPost.beginBloomTarget()) {
             RenderSystem.enableBlend();
@@ -257,6 +313,7 @@ public final class FxEngine {
             FxPost.endBloomTarget();
             bloomed = true;
         }
+        FxMotifPass.flush(VIEW, PROJECTION);
         VertexBuffer.unbind();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);

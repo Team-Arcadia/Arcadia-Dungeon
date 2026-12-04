@@ -411,8 +411,14 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
             setDeltaMovement(0, motion.y, 0);
             faceAim();
         }
+        if (this.elapsed == 1) {
+            // Action composée liée à cette attaque (lot FX3) : rien sans liaison publiée.
+            com.arcadia.dungeon.skill.Actions.enemyAttack(this, a.id());
+        }
         if (this.elapsed == a.windupTicks()) {
-            strike(s, a);
+            if (!com.arcadia.dungeon.skill.Actions.replacesStrike(this, a.id())) {
+                strike(s, a);
+            }
         } else if (this.elapsed > a.windupTicks()) {
             follow(s, a, this.elapsed - a.windupTicks());
         }

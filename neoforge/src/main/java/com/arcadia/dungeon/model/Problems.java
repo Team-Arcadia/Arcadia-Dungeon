@@ -77,8 +77,9 @@ public final class Problems {
     /** Le refus entier tient dans un {@code ModelResult} (256 caractères), même enveloppé par un nom de clip. */
     private static final int DETAIL_PARTS = 3;
     public static final String LOOK_INVALID = "look_invalid";
+    public static final String FX_INVALID = "fx_invalid_detail";
     private static final java.util.Set<String> DETAILED = java.util.Set.of(MODEL_INVALID, CLIP_INVALID,
-            LOOK_INVALID);
+            LOOK_INVALID, FX_INVALID);
 
     /**
      * Refus codé à partir du message d'un analyseur de core ({@code DataException}) : le code est traduit chez celui

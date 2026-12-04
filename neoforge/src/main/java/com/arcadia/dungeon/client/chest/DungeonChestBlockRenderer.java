@@ -44,6 +44,9 @@ public final class DungeonChestBlockRenderer implements BlockEntityRenderer<Dung
         // Événements du clip joué (ouverture, repos ou état forcé) : sans clip, il n'y a rien à jouer.
         net.minecraft.core.BlockPos at = chest.getBlockPos();
         models.events(style, chest, level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        // Effets liés aux coffres de cette allure (aura tant que fermé, ouverture) : rien sans liaison.
+        com.arcadia.dungeon.client.fx.FxBinds.chest(at, style, age >= 0, at.getX() + 0.5, at.getY(),
+                at.getZ() + 0.5);
     }
 
     @Override

@@ -26,18 +26,22 @@ public final class AtelierDock {
     static final String[][] SLOT_IDS = {
             {"textures", "plank", "element", "structure", null, "history"},
             {"textures", "plank", "color", "structure", null, "history"},
-            {"animations", "keyframe", "element", "structure", "timeline", "history"}};
+            {"animations", "keyframe", "element", "structure", "timeline", "history"},
+            {"fx_library", "fx_layers", "fx_props", "fx_circle", "fx_timeline", null}};
+    /** Modes de l'Atelier : Édition, Peinture, Animer, Effets. */
+    static final int MODES = 4;
     static final int SLOTS = 6;
     public static final List<String> PRESETS = List.of("blockbench", "paint_wide", "animation");
     public static final List<String> ALL_PANELS = List.of("textures", "plank", "element", "color", "structure",
-            "animations", "keyframe", "timeline", "history");
+            "animations", "keyframe", "timeline", "history", "fx_library", "fx_layers", "fx_props", "fx_circle",
+            "fx_timeline");
     static final int MAX_NAMED = 12;
     public static final String NAME = "[a-z0-9_]{1,32}";
     static final DockLayout.Metrics METRICS = new DockLayout.Metrics(AtelierTheme.GAP, AtelierTheme.HEAD, 90,
             AtelierTheme.HEAD + 26, 120, 80);
 
     private final AtelierScreen s;
-    private final DockLayout[] layouts = new DockLayout[3];
+    private final DockLayout[] layouts = new DockLayout[MODES];
     DockLayout.Frame frame;
     /** Emplacement sans panneau montré (fermé, onglet caché, absent du mode). */
     final boolean[] hidden = new boolean[SLOTS];
@@ -103,9 +107,16 @@ public final class AtelierDock {
     String preset(String name, int tab) {
         String second = tab == 1 ? "color" : "element";
         String views = ";;;1;perspective,front,side,top;0.500,0.500";
+        if (tab == AtelierFx.TAB) {
+            // Effets : bibliothèque et calques à gauche, ligne de temps sous la vue, propriétés et cercle à droite.
+            AtelierPrefs p = s.prefs;
+            return String.format(Locale.ROOT, "H(%d,V(0.42,S(fx_library),S(fx_layers)),H(-%d,V(-%d,C,S(fx_timeline)),"
+                    + "V(0.6,S(fx_props),S(fx_circle))))", p.left, Math.max(170, p.right), Math.max(110, p.dock))
+                    + views;
+        }
         return switch (name) {
             case "paint_wide" -> tab == 2
-                    ? "H(-170,V(-110,C,S(timeline)),V(0.45,S(element,animations),S(keyframe,structure,history)))"
+                    ? "H(-170,V(-150,C,S(timeline)),V(0.45,S(element,animations),S(keyframe,structure,history)))"
                     + ";;;2h;perspective,front,side,top;0.500,0.500"
                     : "H(-170,C,V(0.45,S(" + second + ",textures),S(plank,structure,history)));;;2h;"
                     + "perspective,image,side,top;0.420,0.500";
@@ -119,7 +130,7 @@ public final class AtelierDock {
                 int top0 = p.top[tab][0] > 0 ? p.top[tab][0] : tab == 2 ? s.anim.statesHeight() : 52;
                 int top1 = p.top[tab][1] > 0 ? p.top[tab][1] : tab == 0 ? 138 : tab == 1 ? 156 : 62;
                 String left = tab == 2 ? "S(animations),S(keyframe)" : "S(textures),S(plank)";
-                String center = tab == 2 ? "V(-" + p.dock + ",C,S(timeline))" : "C";
+                String center = tab == 2 ? "V(-" + Math.max(AtelierAnim.DOCK, p.dock) + ",C,S(timeline))" : "C";
                 yield String.format(Locale.ROOT, "H(%d,V(%d,%s),H(-%d,%s,V(%d,S(%s),S(structure))))", p.left, top0,
                         left, p.right, center, top1, second) + views;
             }

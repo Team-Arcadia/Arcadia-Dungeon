@@ -4,6 +4,7 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.archive.ChangeLog;
 import com.arcadia.dungeon.core.model.ModelLimits;
 import com.arcadia.dungeon.core.model.Problem;
+import com.arcadia.dungeon.core.sync.SyncManifest;
 import com.arcadia.dungeon.net.ModelChunk;
 import com.arcadia.dungeon.net.ModelResult;
 import com.arcadia.dungeon.net.ModelUpload;
@@ -47,8 +48,6 @@ public final class ModelService {
 
     /** Morceaux d'avance du limiteur : des paquets groupés par le réseau ou un tick long ne perdent pas l'envoi. */
     public static final int UPLOAD_BURST = 8;
-    /** Ticks entre deux alertes d'échec d'écriture au staff. */
-    private static final int WRITE_ALERT_EVERY = 1200;
 
     record Session(String id, ModelChunk.Assembly assembly, long deadline, long base) {}
 
@@ -60,8 +59,7 @@ public final class ModelService {
     final PacketGuard historyGuard = new PacketGuard("models_history", 10);
     private final PacketGuard openGuard = new PacketGuard("models_open", 10);
     /** Demandes de contenus après un manifeste : une page par message, {@code MAX_PAGES} d'avance. */
-    private final PacketGuard wantGuard = new PacketGuard("models_want", 2,
-            com.arcadia.dungeon.core.sync.SyncManifest.MAX_PAGES).quiet();
+    private final PacketGuard wantGuard = new PacketGuard("models_want", 2, SyncManifest.MAX_PAGES).quiet();
     /** Connexions factices des tests qui veulent tout, comme un client au cache vide. */
     private final Set<UUID> eager = new HashSet<>();
     final Map<UUID, Session> uploads = new HashMap<>();
@@ -73,17 +71,27 @@ public final class ModelService {
     private int epoch;
     /** Change à chaque publication ou retrait : une relecture croisée par l'un d'eux est refaite. */
     private int changes;
-    private long lastWriteAlert = Long.MIN_VALUE / 2;
     private Predicate<ServerPlayer> mayEdit = ModPermissions.player(ModPermissions.MODELS_EDIT);
     private BiConsumer<ServerPlayer, CustomPacketPayload> sender = ModelService::sendIfHeard;
     private boolean loading;
     /** Clips d'animation : même permission, même envoi, mêmes destinataires. */
     private final AnimService anims = new AnimService(this);
+    /** Effets en données : même permission, même envoi, même manifeste. */
+    private final FxService fx = new FxService(this);
     /** Paquets de publication et d'historique reçus des joueurs. */
     private final ModelReception reception = new ModelReception(this);
 
     public AnimService anims() {
         return anims;
+    }
+
+    public FxService fx() {
+        return fx;
+    }
+
+    /** Vrai pour une connexion factice des tests « au cache vide » (elle reçoit tout, sans manifeste). */
+    boolean eager(ServerPlayer player) {
+        return eager.contains(player.getUUID());
     }
 
     /** Change à chaque arrêt : un rappel asynchrone lancé avant l'arrêt se tait. */
@@ -125,27 +133,8 @@ public final class ModelService {
     void start(MinecraftServer server) {
         Path dir = ModelStore.dir(server);
         ModelStore.use(dir);
-        // Échec d'écriture d'un fichier de modèle ou de clip : le staff connecté est prévenu (thread serveur).
-        com.arcadia.dungeon.archive.DeferredFiles.onFailure(file -> {
-            if (file.startsWith(dir)) {
-                server.execute(() -> writeFailed(server, dir.relativize(file).toString()));
-            }
-        });
+        WriteAlerts.install(server, dir.getParent(), () -> mayEdit);
         reload(server, null);
-    }
-
-    private void writeFailed(MinecraftServer server, String file) {
-        long now = server.getTickCount();
-        if (now - lastWriteAlert < WRITE_ALERT_EVERY) {
-            return;
-        }
-        lastWriteAlert = now;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (mayEdit.test(player)) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                        "arcadia_dungeon.model.write_failed", file).withStyle(net.minecraft.ChatFormatting.RED));
-            }
-        }
     }
 
     void stop() {
@@ -161,6 +150,7 @@ public final class ModelService {
         openGuard.clear();
         wantGuard.clear();
         anims.stop();
+        fx.stop();
         ModelStore.clear();
     }
 
@@ -177,6 +167,7 @@ public final class ModelService {
         }
         loading = true;
         anims.reload(server, null);
+        fx.reload(server, null);
         Path dir = ModelStore.dir(server);
         int asked = epoch;
         int seen = changes;
@@ -225,18 +216,17 @@ public final class ModelService {
         sendManifest(player);
     }
 
-    /** Manifeste de tout ce qui est publié (modèles puis clips), en pages bornées. Thread serveur. */
+    /** Manifeste de tout ce qui est publié (modèles, clips, effets), en pages bornées. Thread serveur. */
     void sendManifest(ServerPlayer player) {
-        List<com.arcadia.dungeon.core.sync.SyncManifest.Item> items = new java.util.ArrayList<>();
+        List<SyncManifest.Item> items = new java.util.ArrayList<>();
         for (ModelStore.Entry entry : ModelStore.all()) {
-            items.add(new com.arcadia.dungeon.core.sync.SyncManifest.Item(entry.id(), entry.wire().sha(),
-                    entry.wire().size()));
+            items.add(new SyncManifest.Item(entry.id(), entry.wire().sha(), entry.wire().size()));
         }
         for (AnimStore.Entry entry : AnimStore.all()) {
-            items.add(new com.arcadia.dungeon.core.sync.SyncManifest.Item(
-                    com.arcadia.dungeon.core.sync.SyncManifest.clipKey(entry.model(), entry.state()),
-                    entry.wire().sha(), entry.wire().size()));
+            items.add(new SyncManifest.Item(SyncManifest.clipKey(entry.model(), entry.state()), entry.wire().sha(),
+                    entry.wire().size()));
         }
+        FxStore.manifest(items);
         for (com.arcadia.dungeon.net.ModelManifest page : com.arcadia.dungeon.net.ModelManifest.pages(items)) {
             sender.accept(player, page);
         }
@@ -267,7 +257,10 @@ public final class ModelService {
         }
         for (String key : message.keys()) {
             int slash = key.indexOf('/');
-            if (slash < 0) {
+            String effect = com.arcadia.dungeon.core.fx.FxEffectLimits.fromKey(key);
+            if (effect != null) {
+                fx.want(player, effect);
+            } else if (slash < 0) {
                 ModelStore.Entry entry = ModelStore.get(key);
                 if (entry != null) {
                     queue(player, entry);
@@ -287,6 +280,7 @@ public final class ModelService {
         openGuard.forget(player);
         wantGuard.forget(player);
         anims.onLogout(player);
+        fx.onLogout(player);
     }
 
     // ---------------------------------------------------------------- réception
@@ -334,7 +328,7 @@ public final class ModelService {
 
     /** Vrai si {@code added} octets de plus (en remplaçant {@code replaced}) dépassent le plafond global publié. */
     static boolean overBudget(long added, long replaced) {
-        return ModelStore.bytes() + AnimStore.bytes() - replaced + added
+        return ModelStore.bytes() + AnimStore.bytes() + FxStore.bytes() - replaced + added
                 > com.arcadia.dungeon.server.ServerSettings.maxPublishedModelBytes();
     }
 
@@ -414,6 +408,7 @@ public final class ModelService {
     /** Fin de tick serveur : quelques morceaux par joueur, et les envois abandonnés sont oubliés. */
     void tick(MinecraftServer server) {
         anims.tick(server);
+        fx.tick(server);
         if (!uploads.isEmpty() && server.getTickCount() % 100 == 0) {
             // Envoi commencé puis abandonné (écran fermé) : sa mémoire est rendue à l'échéance, pas à la déconnexion.
             long now = server.getTickCount();
@@ -469,6 +464,7 @@ public final class ModelService {
         eager.add(player.getUUID());
         syncAll(player);
         anims.syncAll(player);
+        fx.syncAll(player);
     }
 
     /** Tests : connexion factice traitée comme une vraie (manifeste seul ; le test répond par {@link #onWant}). */
