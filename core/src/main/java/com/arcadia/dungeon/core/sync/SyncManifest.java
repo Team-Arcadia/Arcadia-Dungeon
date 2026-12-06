@@ -44,10 +44,17 @@ public final class SyncManifest {
         return model + "/" + state;
     }
 
-    /** Vrai si la clé a la forme attendue : {@code [a-z0-9_]+} ou {@code [a-z0-9_]+/[a-z0-9_]+}, dans les longueurs. */
+    /**
+     * Vrai si la clé a la forme attendue : {@code [a-z0-9_]+} ou {@code [a-z0-9_]+/[a-z0-9_]+}, dans les longueurs. Seule
+     * exception au jeu de caractères : le point d'une action publiée ({@code fx/action.<nom>}).
+     */
     public static boolean validKey(String key) {
         if (key == null || key.isEmpty() || key.length() > MAX_KEY) {
             return false;
+        }
+        String effect = com.arcadia.dungeon.core.fx.FxEffectLimits.fromKey(key);
+        if (effect != null && com.arcadia.dungeon.core.fx.FxEffectLimits.isAction(effect)) {
+            return true;
         }
         int slashes = 0;
         int run = 0;

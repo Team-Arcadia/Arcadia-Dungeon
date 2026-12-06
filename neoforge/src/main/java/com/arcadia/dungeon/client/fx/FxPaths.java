@@ -50,35 +50,68 @@ public final class FxPaths {
     }
 
     private static void frame(FxInstance fx, FxPath path) {
+        frame(fx.dx, fx.dz, path.target && fx.hasTarget, fx.tx - fx.x, fx.ty - fx.y, fx.tz - fx.z, path);
+    }
+
+    /** Repère de la courbe : cap {@code (fdx, fdz)}, et vers la cible (écart {@code t*} depuis l'origine) si {@code aim}. */
+    private static void frame(float fdx, float fdz, boolean aim, double tdx, double tdy, double tdz, FxPath path) {
         stretch = 1;
         // Sans cible : devant le lanceur, à l'horizontale ; droite = (-dz, 0, dx).
-        forward(fx.dx, fx.dz);
-        if (path.target && fx.hasTarget) {
-            float dx = (float) (fx.tx - fx.x);
-            float dy = (float) (fx.ty - fx.y);
-            float dz = (float) (fx.tz - fx.z);
-            float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-            float flat = (float) Math.sqrt(dx * dx + dz * dz);
-            if (len > 0.25f && flat > 0.05f) {
-                ax = dx / len;
-                ay = dy / len;
-                az = dz / len;
-                rx = -dz / flat;
-                ry = 0;
-                rz = dx / flat;
-                // Haut = droite × devant (le haut du monde quand la cible est à l'horizontale).
-                ux = ry * az - rz * ay;
-                uy = rz * ax - rx * az;
-                uz = rx * ay - ry * ax;
-                if (uy < 0) {
-                    ux = -ux;
-                    uy = -uy;
-                    uz = -uz;
-                }
-                float reach = path.reach();
-                stretch = reach > 0.5f ? len / reach : 1;
-            }
+        forward(fdx, fdz);
+        if (!aim) {
+            return;
         }
+        float reach = path.reach();
+        if (reach <= 0.5f) {
+            // Courbe fermée ou sans avancée : seulement tournée vers la cible.
+            axes((float) tdx, (float) tdy, (float) tdz);
+            return;
+        }
+        // Le bout de la courbe (écart latéral ex, hauteur ey, avancée reach) doit tomber sur la cible : on vise la
+        // cible moins ces écarts, exprimés dans le repère visé (deux passes suffisent, le repère bouge peu).
+        int last = path.count() - 1;
+        float ex = path.x(last);
+        float ey = path.y(last);
+        float dx = (float) tdx;
+        float dy = (float) tdy;
+        float dz = (float) tdz;
+        for (int pass = 0; pass < 3; pass++) {
+            if (!axes(dx, dy, dz)) {
+                return;
+            }
+            if (pass == 2) {
+                break;
+            }
+            dx = (float) tdx - rx * ex - ux * ey;
+            dy = (float) tdy - ry * ex - uy * ey;
+            dz = (float) tdz - rz * ex - uz * ey;
+        }
+        stretch = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / reach;
+    }
+
+    /** Repère tourné vers {@code (dx, dy, dz)} ; faux (repère inchangé) si la direction est trop courte ou verticale. */
+    private static boolean axes(float dx, float dy, float dz) {
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float flat = (float) Math.sqrt(dx * dx + dz * dz);
+        if (len <= 0.25f || flat <= 0.05f) {
+            return false;
+        }
+        ax = dx / len;
+        ay = dy / len;
+        az = dz / len;
+        rx = -dz / flat;
+        ry = 0;
+        rz = dx / flat;
+        // Haut = droite × devant (le haut du monde quand la cible est à l'horizontale).
+        ux = ry * az - rz * ay;
+        uy = rz * ax - rx * az;
+        uz = rx * ay - ry * ax;
+        if (uy < 0) {
+            ux = -ux;
+            uy = -uy;
+            uz = -uz;
+        }
+        return true;
     }
 
     private static void forward(float dx, float dz) {
@@ -102,6 +135,18 @@ public final class FxPaths {
         out[0] = -path.x(i);
         out[1] = path.y(i);
         out[2] = path.z(i);
+    }
+
+    /**
+     * Point de la courbe telle qu'elle est jouée vers une cible d'aperçu ({@code tx, ty, tz} : écart depuis l'origine de
+     * l'effet, blocs), à l'avancée {@code u}, même repère que {@link #previewPoint}. Thread de rendu, sans allocation.
+     */
+    public static void previewTargetSample(FxPath path, float u, double tx, double ty, double tz, float[] out) {
+        frame(0, 1, path.target, tx, ty, tz, path);
+        path.sample(u, P);
+        out[0] = rx * P[0] + ux * P[1] + ax * P[2] * stretch;
+        out[1] = ry * P[0] + uy * P[1] + ay * P[2] * stretch;
+        out[2] = rz * P[0] + uz * P[1] + az * P[2] * stretch;
     }
 
     /** Point de la courbe à l'avancée {@code u}, même repère que {@link #previewPoint}. */

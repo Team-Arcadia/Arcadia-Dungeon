@@ -8,6 +8,7 @@ import com.arcadia.dungeon.core.generation.PlacedPiece;
 import com.arcadia.dungeon.core.kit.ActInfo;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.data.DataRegistry;
+import com.arcadia.dungeon.entity.enemy.EnemyKey;
 import com.arcadia.dungeon.run.RunInstance;
 import com.arcadia.dungeon.run.RunManager;
 import com.arcadia.dungeon.server.ModPermissions;
@@ -71,16 +72,43 @@ public final class DebugCommand {
                                                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
                                                         rooms(runs, context.getSource()), suggestions))
                                                 .executes(context -> teleport(context.getSource(), runs, combat,
-                                                        StringArgumentType.getString(context, "room"))))))
+                                                        StringArgumentType.getString(context, "room"), false))
+                                                .then(Commands.literal("safe")
+                                                        .executes(context -> teleport(context.getSource(), runs,
+                                                                combat, StringArgumentType.getString(context, "room"),
+                                                                true))))))
+                        .then(Commands.literal("god")
+                                .then(Commands.literal("on")
+                                        .executes(context -> god(context.getSource(), runs, combat, true)))
+                                .then(Commands.literal("off")
+                                        .executes(context -> god(context.getSource(), runs, combat, false))))
+                        .then(Commands.literal("clear")
+                                .executes(context -> clear(context.getSource(), runs, combat, false))
+                                .then(Commands.literal("all")
+                                        .executes(context -> clear(context.getSource(), runs, combat, false)))
+                                .then(Commands.literal("room")
+                                        .executes(context -> clear(context.getSource(), runs, combat, true))))
                         .then(Commands.literal("spawn")
+                                // Ennemi générique : spawn custom <id> [nombre] (clé custom:<id>).
+                                .then(Commands.literal("custom")
+                                        .then(Commands.argument("custom", ResourceLocationArgument.id())
+                                                .suggests((context, suggestions) -> SharedSuggestionProvider
+                                                        .suggestResource(com.arcadia.dungeon.ArcadiaDungeon
+                                                                .customEnemies().ids(), suggestions))
+                                                .executes(context -> spawn(context.getSource(), runs, combat, enemies,
+                                                        EnemyKey.PREFIX + DungeonCommand.id(context, "custom"), 1))
+                                                .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_SPAWN))
+                                                        .executes(context -> spawn(context.getSource(), runs, combat,
+                                                                enemies, EnemyKey.PREFIX + DungeonCommand.id(context, "custom"),
+                                                                IntegerArgumentType.getInteger(context, "count"))))))
                                 .then(Commands.argument("enemy", ResourceLocationArgument.id())
                                         .suggests((context, suggestions) ->
                                                 SharedSuggestionProvider.suggestResource(enemies.ids(), suggestions))
                                         .executes(context -> spawn(context.getSource(), runs, combat, enemies,
-                                                DungeonCommand.id(context, "enemy"), 1))
+                                                DungeonCommand.id(context, "enemy").toString(), 1))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_SPAWN))
                                                 .executes(context -> spawn(context.getSource(), runs, combat, enemies,
-                                                        DungeonCommand.id(context, "enemy"),
+                                                        DungeonCommand.id(context, "enemy").toString(),
                                                         IntegerArgumentType.getInteger(context, "count"))))))
                         .then(Commands.literal("boss")
                                 .then(Commands.literal("intro")
@@ -97,30 +125,37 @@ public final class DebugCommand {
 
     // ---------------------------------------------------------------- commandes
 
-    private static int teleport(CommandSourceStack source, RunManager runs, CombatTracker combat, String room)
-            throws CommandSyntaxException {
+    private static int teleport(CommandSourceStack source, RunManager runs, CombatTracker combat, String room,
+                                boolean safe) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        RunInstance run = run(source, runs, player, "tp room " + room);
+        String line = "tp room " + room + (safe ? " safe" : "");
+        RunInstance run = run(source, runs, player, line);
         if (run == null) {
             return 0;
         }
         int index = roomIndex(run, combat, room);
         if (index < 0) {
-            return refuse(source, player, "tp room " + room, "unknown_room", room);
+            return refuse(source, player, line, "unknown_room", room);
         }
         BlockPos at = spot(run, index);
+        // Option safe : renforts retirés et invulnérable 10 s, pour arriver au milieu d'une salle sans mourir.
+        int cleared = 0;
+        if (safe) {
+            cleared = combat.debugClear(run, -1, mob -> -1);
+            DebugGod.on(player, DebugGod.SAFE_TICKS);
+        }
         runs.teleport(player, run.level().orElseThrow(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5,
                 player.getYRot(), 0);
         String id = pieces(run).get(index).definition().id();
         // Salles sautées : la partie n'est plus une vraie partie.
         combat.debugTouched(run);
-        log(player, "tp room " + room, "room=" + index + " piece=" + id + " forced=" + run.debugForced());
+        log(player, line, "room=" + index + " piece=" + id + " forced=" + run.debugForced() + " cleared=" + cleared);
         com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("teleported", index, id), false);
         return 1;
     }
 
     private static int spawn(CommandSourceStack source, RunManager runs, CombatTracker combat,
-                             DataRegistry<EnemyDefinition> enemies, ResourceLocation enemy, int count)
+                             DataRegistry<EnemyDefinition> enemies, String enemy, int count)
             throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         String line = "spawn " + enemy + " " + count;
@@ -128,18 +163,59 @@ public final class DebugCommand {
         if (run == null) {
             return 0;
         }
-        if (enemies.get(enemy).isEmpty() || EntityType.byString(enemy.toString()).isEmpty()) {
-            return refuse(source, player, line, "unknown_enemy", enemy.toString());
+        // Clé d'ennemi : générique connu (custom:<id>), ou ennemi du mod réglé et enregistré.
+        boolean known = EnemyKey.custom(enemy) ? EnemyKey.definition(enemy) != null
+                : enemies.get(enemy).isPresent() && EntityType.byString(enemy).isPresent();
+        if (!known) {
+            return refuse(source, player, line, "unknown_enemy", enemy);
         }
         int wanted = Math.max(1, Math.min(MAX_SPAWN, count));
-        int spawned = combat.spawnDebug(run, enemy.toString(), around(player), wanted);
+        int spawned = combat.spawnDebug(run, enemy, around(player), wanted);
         if (spawned <= 0) {
-            return refuse(source, player, line, "spawn_failed", enemy.toString());
+            return refuse(source, player, line, "spawn_failed", enemy);
         }
         combat.debugTouched(run);
         log(player, line, "spawned=" + spawned + " loot=" + com.arcadia.dungeon.server.ServerSettings.debugLoot());
-        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("spawned", spawned, enemy.toString()), false);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("spawned", spawned, enemy), false);
         return spawned;
+    }
+
+    private static int god(CommandSourceStack source, RunManager runs, CombatTracker combat, boolean on) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String line = "god " + (on ? "on" : "off");
+        RunInstance run = run(source, runs, player, line);
+        if (run == null) {
+            return 0;
+        }
+        if (on) {
+            DebugGod.on(player, 0);
+            combat.debugTouched(run);
+            log(player, line, "ok");
+            com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("god_on", "run"), false);
+        } else {
+            DebugGod.off(player);
+            log(player, line, "ok");
+            com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("god_off"), false);
+        }
+        return 1;
+    }
+
+    private static int clear(CommandSourceStack source, RunManager runs, CombatTracker combat, boolean here)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String line = here ? "clear room" : "clear all";
+        RunInstance run = run(source, runs, player, line);
+        if (run == null) {
+            return 0;
+        }
+        int room = here ? roomAt(run, player.blockPosition()) : -1;
+        if (here && room < 0) {
+            return refuse(source, player, line, "unknown_room", "-");
+        }
+        int removed = combat.debugClear(run, room, mob -> roomAt(run, mob.blockPosition()));
+        log(player, line, "removed=" + removed);
+        com.arcadia.dungeon.net.CommandReplies.ok(source, () -> message("cleared", removed), false);
+        return 1;
     }
 
     private static int boss(CommandSourceStack source, RunManager runs, CombatTracker combat, String action, int phase)

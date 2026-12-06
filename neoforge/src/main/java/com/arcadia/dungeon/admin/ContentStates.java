@@ -27,7 +27,8 @@ final class ContentStates {
     /** Listes gardées tant que les registres et la configuration du monde ne changent pas. */
     private record Cached(Object enemies, Object dungeons, Object kits, ContentOverrides overrides,
                           List<ContentState.Entry> enemyList, List<ContentState.Entry> dungeonList,
-                          List<String> kitList, List<String> bosses) {}
+                          List<String> kitList, List<String> bosses, Object customs,
+                          List<ContentState.Entry> customList) {}
 
     private static volatile Cached cached;
 
@@ -36,13 +37,15 @@ final class ContentStates {
         Cached last = cached;
         if (last == null || last.enemies() != service.enemies().revision()
                 || last.dungeons() != service.dungeons().revision()
+                || last.customs() != service.customs().revision()
                 || last.overrides() != overrides) {
             last = lists(service, overrides);
             cached = last;
         }
         String text = message.length() > 256 ? message.substring(0, 253) + "..." : message;
         return new ContentState(answer, text, last.enemyList(), last.dungeonList(), kits(service), last.bosses(),
-                Math.min(ContentState.MAX_TESTS, service.tests(player.getUUID())), npcs());
+                Math.min(ContentState.MAX_TESTS, service.tests(player.getUUID())), npcs(),
+                last.customList());
     }
 
     /** Trois personnages : relus à chaque état (aucune révision à suivre, trois petites chaînes). */
@@ -72,12 +75,31 @@ final class ContentStates {
         }
         List<String> bosses = new ArrayList<>();
         for (EntityType<?> type : ModEnemies.enemies()) {
-            if (bosses.size() < Wire.MAX_LIST) {
+            if (bosses.size() < Wire.MAX_LIST && type != ModEnemies.CUSTOM.get()) {
                 bosses.add(EntityType.getKey(type).toString());
             }
         }
+        // Ennemis génériques : en vigueur (datapack ou monde), puis réglages écartés, gardés tels quels.
+        Object customRev = service.customs().revision();
+        List<ContentState.Entry> customs = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition custom : service.customs().all()) {
+            seen.add(custom.id());
+            int source = !overrides.has(Kind.CUSTOM_ENEMY, custom.id()) ? ContentState.DATAPACK
+                    : service.customs().base(custom.id()).isPresent() ? ContentState.OVERRIDDEN : ContentState.CREATED;
+            addCustom(customs, custom.id(), source,
+                    com.arcadia.dungeon.core.enemy.custom.CustomEnemyWriter.json(custom).toString());
+            if (bosses.size() < Wire.MAX_LIST) {
+                bosses.add(custom.key());
+            }
+        }
+        for (String id : overrides.ids(Kind.CUSTOM_ENEMY)) {
+            if (!seen.contains(id)) {
+                addCustom(customs, id, ContentState.SET_ASIDE, overrides.raw(Kind.CUSTOM_ENEMY, id).toString());
+            }
+        }
         return new Cached(enemyRev, dungeonRev, kitRev, overrides, List.copyOf(enemies), List.copyOf(dungeons),
-                List.of(), List.copyOf(bosses));
+                List.of(), List.copyOf(bosses), customRev, List.copyOf(customs));
     }
 
     /** Kits connus (peu nombreux, relus à chaque état : leur registre n'a pas de révision). */
@@ -105,6 +127,14 @@ final class ContentStates {
             json.addProperty("model", "");
         }
         return json.toString();
+    }
+
+    private static void addCustom(List<ContentState.Entry> list, String id, int source, String json) {
+        if (list.size() >= Wire.MAX_LIST || id.length() > Wire.MAX_TEXT || json.length() > ContentAction.MAX_CUSTOM_JSON) {
+            ArcadiaDungeon.LOGGER.warn("admin event=custom_enemy_not_listed id={} length={}", id, json.length());
+            return;
+        }
+        list.add(new ContentState.Entry(id, source, json));
     }
 
     private static void add(List<ContentState.Entry> list, String id, int source, String json) {

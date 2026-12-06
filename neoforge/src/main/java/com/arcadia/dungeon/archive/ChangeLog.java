@@ -21,6 +21,8 @@ public final class ChangeLog {
     public static final String LOOT = "loot";
     public static final String ENEMY = "enemy";
     public static final String DUNGEON = "dungeon";
+    /** Ennemi générique réglé ou créé dans le monde ({@code custom_enemies}). */
+    public static final String CUSTOM_ENEMY = "custom_enemy";
     public static final String CREATED = "created";
     /** Allure d'un personnage du lieu central (cible : identifiant du rôle). */
     public static final String NPC = "npc";

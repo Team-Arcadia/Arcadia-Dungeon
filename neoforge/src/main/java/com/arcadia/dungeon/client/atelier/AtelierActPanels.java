@@ -66,6 +66,12 @@ final class AtelierActPanels {
                     out.add(FxAction.enemyHook(def.id(), attack.id()));
                 }
             }
+            // Ennemis génériques : enemy:custom:<id>@<attaque>.
+            for (var custom : com.arcadia.dungeon.client.hub.AdminCustomEnemiesView.known()) {
+                for (var attack : custom.attacks) {
+                    out.add(FxAction.enemyHook(FxAction.CUSTOM + custom.id, attack.id));
+                }
+            }
         }
         return out;
     }
@@ -134,6 +140,7 @@ final class AtelierActPanels {
         AtelierActSession.create(name, FxActionEdit.template(template, ""));
         act.time(0);
         act.play(true);
+        act.view.frame(false);
         s.say("act.created", AtelierTheme.SUCCESS, name);
         return true;
     }

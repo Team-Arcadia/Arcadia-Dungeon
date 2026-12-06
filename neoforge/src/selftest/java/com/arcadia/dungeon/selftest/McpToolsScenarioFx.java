@@ -212,6 +212,35 @@ final class McpToolsScenarioFx {
             });
             return Scenarios.mc().screen instanceof AtelierScreen ? null : "l'Atelier n'est pas revenu après l'essai";
         });
+        async(s, "actions prêtes : modèle, annonce qui suit le coup, grande vue", 1200, () -> {
+            JsonObject st = ask("atelier_action_open", "name", ACTION + "_r", "template", "cone_breath");
+            JsonObject first = st.getAsJsonArray("hit_announces").get(0).getAsJsonObject();
+            if (st.getAsJsonArray("ready_attacks").size() < 4 || !first.get("state").getAsString().equals("synced")) {
+                return "attaque prête : " + st;
+            }
+            st = ask("atelier_action_edit", "op", "set", "track", "hits", "index", 0, "field", "angle", "value", "120");
+            first = st.getAsJsonArray("hit_announces").get(0).getAsJsonObject();
+            if (!first.get("zone").getAsString().equals("zone_cone_120") || !first.get("state").getAsString()
+                    .equals("synced")) {
+                return "annonce qui ne suit pas : " + first;
+            }
+            ask("atelier_action_edit", "op", "set", "track", "announces", "index", 0, "field", "fx", "value",
+                    "magic_circle");
+            st = ask("atelier_action_edit", "op", "announce", "index", 0);
+            if (!st.getAsJsonArray("hit_announces").get(0).getAsJsonObject().get("state").getAsString()
+                    .equals("synced")) {
+                return "annonce non remise d'accord : " + st;
+            }
+            st = ask("atelier_action_view", "large", true, "now", true);
+            boolean large = st.get("large_view").getAsBoolean();
+            st = ask("atelier_action_view", "large", false, "now", true);
+            Scenarios.mc().execute(() -> {
+                if (Scenarios.mc().screen instanceof AtelierScreen a) {
+                    com.arcadia.dungeon.client.atelier.AtelierActApi.dropDraft(a);
+                }
+            });
+            return large && !st.get("large_view").getAsBoolean() ? null : "grande vue : " + st;
+        });
         async(s, "effets : essai en jeu, suppression, refus", 1200, () -> {
             call("atelier_fx_try", "{}");
             long end = System.currentTimeMillis() + 12000;

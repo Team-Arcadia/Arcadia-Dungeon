@@ -61,6 +61,8 @@ public final class ArcadiaDungeon {
     private static final DataRegistry<ClassDefinition> CLASSES = GameContent.classes();
     private static final DataRegistry<DungeonDefinition> DUNGEONS = GameContent.dungeons();
     private static final DataRegistry<EnemyDefinition> ENEMIES = GameContent.enemies();
+    private static final DataRegistry<com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition> CUSTOM_ENEMIES =
+            GameContent.customEnemies();
     private static final DataRegistry<GearBase> GEAR_BASES = GameContent.gear();
     private static final DataRegistry<DungeonLoot> LOOT_TABLES = GameContent.loot();
     private static final DataRegistry<TalentTree> TALENT_TREES = GameContent.talents();
@@ -100,7 +102,7 @@ public final class ArcadiaDungeon {
             new com.arcadia.dungeon.admin.AdminService(QUESTS, DIALOGUES.trees(), DUNGEONS);
     /** Sections Ennemis et Donjons du menu d'administration (réglages du monde prioritaires sur le datapack). */
     private static final com.arcadia.dungeon.admin.ContentService CONTENT =
-            new com.arcadia.dungeon.admin.ContentService(ADMIN, ENEMIES, DUNGEONS, KITS);
+            new com.arcadia.dungeon.admin.ContentService(ADMIN, ENEMIES, DUNGEONS, CUSTOM_ENEMIES, KITS);
     /** Classe d'intégration, chargée seulement si ArcadiaBuild est présent (absente du jar sans lui à la compilation). */
     private static final String ARCADIA_BUILD = "com.arcadia.dungeon.integration.arcadiabuild.ArcadiaBuildIntegration";
 
@@ -168,6 +170,8 @@ public final class ArcadiaDungeon {
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> {
             event.addListener(KITS);
             event.addListener(CLASSES);
+            // Génériques avant les donjons : un donjon peut en faire son boss (custom:<id>).
+            event.addListener(CUSTOM_ENEMIES);
             event.addListener(DUNGEONS);
             event.addListener(ENEMIES);
             event.addListener(GEAR_BASES);
@@ -197,6 +201,15 @@ public final class ArcadiaDungeon {
         });
         com.arcadia.dungeon.mist.MistTravel.INSTANCE.register(NeoForge.EVENT_BUS);
         com.arcadia.dungeon.marker.SpawnPreviews.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> com.arcadia.dungeon.command.DebugGod.tick(event.getServer()));
+        // Mode dieu de débogage : dégâts annulés en premier, le joueur reste une cible (voir DebugGod).
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, event -> {
+                    if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                            && com.arcadia.dungeon.command.DebugGod.absorbs(player, event.getSource())) {
+                        event.setCanceled(true);
+                    }
+                });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             int probe = Probe.enter(Probe.Site.BUILDER_TICK);
             try {
@@ -279,6 +292,9 @@ public final class ArcadiaDungeon {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event)
                 -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer leaving) {
+                com.arcadia.dungeon.command.DebugGod.forget(leaving);
+            }
             SANCTUARY.forget(event.getEntity().getUUID());
             DIALOGUES.forget(event.getEntity().getUUID());
             QUESTS.forget(event.getEntity().getUUID());
@@ -288,8 +304,10 @@ public final class ArcadiaDungeon {
             com.arcadia.dungeon.marker.TrapPreviews.stop(event.getEntity().getUUID());
         });
         // Ennemis d'essai retirés avant la sauvegarde des mondes.
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
-                CONTENT.stop(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) -> {
+            com.arcadia.dungeon.command.DebugGod.stop(event.getServer());
+            CONTENT.stop(event.getServer());
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             com.arcadia.dungeon.sanctuary.NpcLooks.stop();
             SANCTUARY.clear();
@@ -341,6 +359,11 @@ public final class ArcadiaDungeon {
     /** Caractéristiques des ennemis du mod ({@code dungeon_enemy/<entité>.json}). */
     public static DataRegistry<EnemyDefinition> enemies() {
         return ENEMIES;
+    }
+
+    /** Ennemis génériques en données ({@code dungeon_custom_enemy/<id>.json}, clé {@code custom:<id>}). */
+    public static DataRegistry<com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition> customEnemies() {
+        return CUSTOM_ENEMIES;
     }
 
     public static DataRegistry<DungeonDefinition> dungeons() {

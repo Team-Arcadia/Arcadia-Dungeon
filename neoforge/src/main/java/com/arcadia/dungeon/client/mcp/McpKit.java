@@ -197,6 +197,11 @@ final class McpKit {
         return new Vec3(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble());
     }
 
+    /** Angles en degrés : toute valeur est ramenée dans (-180, 180] au lieu d'être refusée. */
+    static Vec3 angles(JsonObject args, String key, Vec3 fallback) {
+        return args.has(key) ? vec(args, key, fallback).wrapped() : fallback;
+    }
+
     static JsonArray array(Vec3 v) {
         JsonArray out = new JsonArray();
         out.add(round(v.x()));

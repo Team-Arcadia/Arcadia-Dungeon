@@ -67,6 +67,24 @@ public final class ExportTestKit {
     static final String TREASURE = "arcadia_dungeon:treasure";
 
     static final String CREATED = CreatedDungeon.PREFIX + "export_test";
+    /** Ennemi générique créé dans le monde (id absent du datapack). */
+    static final String CUSTOM = "arcadia_dungeon:export_test_custom";
+
+    static String customJson(int health) {
+        return """
+                { "schema_version": 1, "name": "Générique d'export", "model": "sanctum_soldier",
+                  "health": %d, "damage": 4, "armor": 2, "speed": 0.25, "knockback_resistance": 0.2, "follow_range": 24,
+                  "attacks": [ { "id": "hit", "windup_ticks": 10, "recover_ticks": 10, "cooldown_ticks": 40,
+                    "range": [0, 3] } ] }
+                """.formatted(health);
+    }
+
+    static void custom(MinecraftServer server, int health) {
+        AdminService.Result result = ArcadiaDungeon.content().saveCustom(server, CUSTOM, customJson(health), "test");
+        if (!result.ok()) {
+            throw new AssertionError("ennemi générique : " + result.message());
+        }
+    }
 
     static final AtomicInteger NAMES = new AtomicInteger();
 
@@ -102,6 +120,7 @@ public final class ExportTestKit {
         helper.assertTrue(ArcadiaDungeon.lootAdmin().setTable(server, TREASURE, null, true, "test") == null,
                 "table retirée");
         enemy(server, 77);
+        custom(server, 55);
         dungeon(server, 5);
         String refused = CreatorSetup.service().setCreated(server, CREATED, new CreatedDungeon(CREATED, "Export test",
                 SANCTUM, CreatorSpec.of(SANCTUM, 42)), "test", "save");
@@ -139,6 +158,7 @@ public final class ExportTestKit {
         ArcadiaDungeon.lootAdmin().setTable(server, NEW_TABLE, null, false, "test");
         ArcadiaDungeon.lootAdmin().setTable(server, TREASURE, null, false, "test");
         ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.ENEMY, SOLDIER, "test");
+        ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.CUSTOM_ENEMY, CUSTOM, "test");
         ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.DUNGEON, SANCTUM, "test");
         CreatorSetup.service().setCreated(server, CREATED, null, "test", "delete");
     }
@@ -146,7 +166,8 @@ public final class ExportTestKit {
     /** Registres comparés, par dossier. */
     static List<DataRegistry<?>> registries() {
         return List.of(ArcadiaDungeon.quests().definitions(), ArcadiaDungeon.dialogues().trees(),
-                ArcadiaDungeon.lootAdmin().tables().registry(), ArcadiaDungeon.enemies(), ArcadiaDungeon.dungeons());
+                ArcadiaDungeon.lootAdmin().tables().registry(), ArcadiaDungeon.enemies(), ArcadiaDungeon.customEnemies(),
+                ArcadiaDungeon.dungeons());
     }
 
     static Map<String, Map<ResourceLocation, ?>> snapshots() {

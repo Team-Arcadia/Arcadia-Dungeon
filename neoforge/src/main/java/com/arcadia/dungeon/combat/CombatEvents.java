@@ -49,7 +49,9 @@ public final class CombatEvents {
         }));
         bus.addListener(EntityJoinLevelEvent.class, Probe.timed(Probe.Site.COMBAT_EVENT, event -> onJoin(tracker, event)));
         bus.addListener(ServerTickEvent.Post.class, Probe.timed(Probe.Site.COMBAT_LEFTOVERS, event -> tracker.tickLeftovers()));
+        bus.addListener(ServerTickEvent.Post.class, event -> BossBindings.tick());
         bus.addListener((ServerStoppedEvent event) -> tracker.clear());
+        bus.addListener((ServerStoppedEvent event) -> BossBindings.clear());
         ArcadiaDungeon.LOGGER.debug("Événements du combat branchés");
     }
 

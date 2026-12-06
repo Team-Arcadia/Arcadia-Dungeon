@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
+import static com.arcadia.dungeon.client.mcp.McpKit.angles;
 import static com.arcadia.dungeon.client.mcp.McpKit.array;
 import static com.arcadia.dungeon.client.mcp.McpKit.atelier;
 import static com.arcadia.dungeon.client.mcp.McpKit.fail;
@@ -93,7 +94,7 @@ final class AtelierTreeTools {
         }
         List<Bone> bones = new ArrayList<>(model.bones());
         bones.add(new Bone(name, parent, vec(args, "pivot", p == null ? Vec3.ZERO : p.pivot()),
-                vec(args, "rotation", Vec3.ZERO), false, true, List.of()));
+                angles(args, "rotation", Vec3.ZERO), false, true, List.of()));
         apply(doc, order(bones), new Sel(name, -1));
         return McpResult.json(AtelierTools.tree(screen));
     }
@@ -169,7 +170,7 @@ final class AtelierTreeTools {
                 }
                 return new Cube(renamed == null ? c.name() : renamed, vec(args, "from", c.from()),
                         vec(args, "size", c.size()), number(args, "inflate", c.inflate()),
-                        turned ? vec(args, "pivot", c.pivot()) : c.pivot(), vec(args, "rotation", c.rotation()),
+                        turned ? vec(args, "pivot", c.pivot()) : c.pivot(), angles(args, "rotation", c.rotation()),
                         flag(args, "mirror", c.mirror()), u, v, c.faces());
             };
             for (Bone bone : model.bones()) {
@@ -206,7 +207,7 @@ final class AtelierTreeTools {
             for (Bone bone : model.bones()) {
                 if (bone.name().equals(sel.bone())) {
                     bone = new Bone(name, parent == null ? bone.parent() : parent, vec(args, "pivot", bone.pivot()),
-                            vec(args, "rotation", bone.rotation()), flag(args, "glow", bone.glow()),
+                            angles(args, "rotation", bone.rotation()), flag(args, "glow", bone.glow()),
                             flag(args, "visible", bone.visible()), bone.cubes());
                 } else if (bone.parent().equals(sel.bone())) {
                     bone = new Bone(bone.name(), name, bone.pivot(), bone.rotation(), bone.glow(), bone.visible(),

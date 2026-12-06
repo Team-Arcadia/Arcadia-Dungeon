@@ -42,6 +42,10 @@ public final class FxEffectLimits {
     public static final float MAX_SHAKE = 2;
     /** Force d'une déformation d'écran au plus (intensité x opacité). */
     public static final float MAX_DISTORT = 1;
+    /** Taille d'un halo de lumière au plus, en blocs, après l'échelle du contexte. */
+    public static final float MAX_LIGHT_SIZE = 12;
+    /** Somme d'alpha des halos au plus, pour une instance et une image (plusieurs halos s'ajoutent en additif). */
+    public static final float MAX_LIGHT_ALPHA = 1.5f;
     /** Calques de déformation au plus par effet (le client en montre 4 à la fois, tous effets confondus). */
     public static final int MAX_DISTORT_LAYERS = 4;
     /** Effets publiés au plus sur un serveur. */
@@ -66,7 +70,9 @@ public final class FxEffectLimits {
     public static final String KEY_PREFIX = "fx/";
 
     /** Effets livrés avec le mod ({@code assets/arcadia_dungeon/arcadia_fx/<id>.json}). */
-    public static final List<String> BUILTIN = List.of("magic_circle", "rune_burst", "storm_pillar", "class_aura");
+    public static final List<String> BUILTIN = List.of("magic_circle", "rune_burst", "storm_pillar", "class_aura",
+            "zone_circle", "zone_cone", "zone_cone_90", "zone_cone_120", "zone_line", "zone_line_thin", "ready_quake",
+            "ready_breath", "ready_bolt", "ready_thrust");
 
     /** Classes reconnues pour la teinte du lanceur, dans l'ordre de leur code (0 : aucune). */
     public static final List<String> CLASSES = List.of("guardian", "mage", "engineer", "hunter");
@@ -162,6 +168,30 @@ public final class FxEffectLimits {
     /** Son permis : la liste blanche des événements de clip (espace du mod). */
     public static boolean sound(String id) {
         return AnimEvents.sound(id);
+    }
+
+    /** Taille d'un halo ramenée à {@link #MAX_LIGHT_SIZE}. */
+    public static float lightSize(float size) {
+        return Math.min(MAX_LIGHT_SIZE, size);
+    }
+
+    /**
+     * Atténuation d'un halo vu de {@code distance} blocs : nulle au cœur, pleine à une taille de distance
+     * ({@code clamp((distance - 0,5 taille) / (0,5 taille))}).
+     */
+    public static float lightFade(float distance, float size) {
+        float half = size * 0.5f;
+        return half <= 0 ? 1 : Math.max(0, Math.min(1, (distance - half) / half));
+    }
+
+    /** Signalement d'un halo plus grand que le plafond (il sera ramené à {@link #MAX_LIGHT_SIZE}), ou chaîne vide. */
+    public static String lightWarning(FxEffect effect) {
+        for (FxLayer layer : effect.layers()) {
+            if (layer.type == FxLayerType.LIGHT && layer.peak(FxProp.SIZE) > MAX_LIGHT_SIZE) {
+                return Problem.of("fx_light_big", MAX_LIGHT_SIZE);
+            }
+        }
+        return "";
     }
 
     /**

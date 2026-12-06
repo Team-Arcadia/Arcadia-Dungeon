@@ -37,6 +37,25 @@ public record ModelDefinition(int textureWidth, int textureHeight, List<Bone> bo
         public boolean isFinite() {
             return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
         }
+
+        /** Angle en degrés ramené dans (-180, 180] : 450 devient 90, -180 devient 180. */
+        public static double wrapDegrees(double degrees) {
+            if (!Double.isFinite(degrees)) {
+                return degrees;
+            }
+            double d = degrees % 360;
+            if (d > 180) {
+                d -= 360;
+            } else if (d <= -180) {
+                d += 360;
+            }
+            return d;
+        }
+
+        /** Les trois composantes lues comme des angles, ramenées dans (-180, 180]. */
+        public Vec3 wrapped() {
+            return new Vec3(wrapDegrees(x), wrapDegrees(y), wrapDegrees(z));
+        }
     }
 
     /** Faces d'un cube, dans l'ordre d'écriture. */

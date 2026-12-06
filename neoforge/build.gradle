@@ -103,7 +103,7 @@ neoForge {
             // Espaces de tests : arcadia_dungeon (le gros des tests) et arcadia_dungeon_<lot> (lots à part, lançables
             // seuls) ; -Pgametests=mist ne joue que arcadia_dungeon_mist.
             // -Pgametests=base (ou main) joue l'espace principal arcadia_dungeon seul.
-            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world', 'models', 'actions']
+            def lots = ['mist', 'enemies', 'peaks', 'spawnwaves', 'chests', 'configurator', 'creator', 'export', 'playerdata', 'server', 'world', 'models', 'actions', 'fx', 'debug', 'customenemies', 'sanctuary']
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gametests')
                     ? project.property('gametests').toString().split(',')
                         .collect { it.trim() in ['base', 'main'] ? mod_id : "${mod_id}_${it.trim()}" }.join(',')

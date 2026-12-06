@@ -3,6 +3,7 @@ package com.arcadia.dungeon.client.atelier;
 import com.arcadia.dungeon.client.atelier.AtelierActSession.Draft;
 import com.arcadia.dungeon.client.fx.FxLibrary;
 import com.arcadia.dungeon.core.fx.FxAction;
+import com.arcadia.dungeon.core.fx.FxActionAnnounce;
 import com.arcadia.dungeon.core.fx.FxActionEdit;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -20,7 +21,7 @@ import java.util.Locale;
 final class AtelierActProps {
 
     private static final int ROW = AtelierFxUi.ROW;
-    private static final List<String> STATES = List.of("attack_1", "attack_2", "attack_3", "cast", "charge",
+    private static final List<String> STATES = List.of("attack1", "attack2", "attack3", "cast", "charge",
             "slam", "shoot", "idle");
     private final AtelierAct act;
     private final AtelierScreen s;
@@ -141,6 +142,12 @@ final class AtelierActProps {
             y = slider(g, x, y, w, "e:width", s.t("act.field.width"), h.width(), 0.25f, FxAction.MAX_WIDTH, 6,
                     false, v -> set("e:width", "width", v));
         }
+        y = slider(g, x, y, w, "e:yaw", s.t("act.field.yaw"), h.yaw(), -FxAction.MAX_YAW, FxAction.MAX_YAW, 0, true,
+                v -> set("e:yaw", "yaw", v));
+        if (h.form() == FxAction.Form.LINE) {
+            y = row(y) ? AtelierFxUi.toggle(s, g, x, y, w, "act:both_ways", s.t("act.field.both_ways"), h.bothWays(),
+                    () -> put("", "both_ways", h.bothWays() ? "false" : "true")) : y + ROW;
+        }
         if (shot) {
             y = slider(g, x, y, w, "e:speed", s.t("act.field.speed"), h.speed(), FxAction.MIN_SPEED,
                     FxAction.MAX_SPEED, 2, false, v -> set("e:speed", "speed", v));
@@ -149,8 +156,39 @@ final class AtelierActProps {
                 FxAction.MAX_AMOUNT, 20, false, v -> set("e:amount", "amount", v));
         y = row(y) ? AtelierFxUi.toggle(s, g, x, y, w, "act:scale", s.t("act.field.scale"), h.scaled(),
                 () -> put("", "scale", h.scaled() ? "flat" : "attack")) : y + ROW;
-        return slider(g, x, y, w, "e:knock", s.t("act.field.knock"), h.knock(), 0, FxAction.MAX_KNOCK, 3, false,
+        y = slider(g, x, y, w, "e:knock", s.t("act.field.knock"), h.knock(), 0, FxAction.MAX_KNOCK, 3, false,
                 v -> set("e:knock", "knock", v));
+        return announce(g, x, y + 4, w, h);
+    }
+
+    /**
+     * Annonce au sol du coup (lot FX4) : état (d'accord, approchée, à remettre d'accord, aucune) et bouton qui la crée
+     * ou la remet d'accord ({@link FxActionAnnounce}) ; une annonce d'accord suit ensuite le coup toute seule.
+     */
+    private int announce(GuiGraphics g, int x, int y, int w, FxAction.Hit h) {
+        String state = FxActionAnnounce.state(act.draft().action(), act.draft().index);
+        boolean synced = state.equals(FxActionAnnounce.SYNCED);
+        if (row(y)) {
+            String key = synced ? FxActionAnnounce.exact(h) ? "act.announce.synced" : "act.announce.approx"
+                    : "act.announce." + state;
+            int color = synced ? AtelierTheme.SUCCESS : state.equals(FxActionAnnounce.STALE) ? AtelierTheme.WARNING
+                    : AtelierTheme.TEXT_DIM;
+            AtelierIcons.draw(g, synced ? AtelierIcons.CHECK : AtelierIcons.WARNING, x + 2, y + 2, 10, color);
+            g.drawString(s.font(), AtelierUi.fit(s.font(), s.t(key), w - 18), x + 16, y + 3, color, false);
+        }
+        y += ROW;
+        if (synced) {
+            return y;
+        }
+        if (row(y)) {
+            String label = s.t(state.equals(FxActionAnnounce.NONE) ? "act.announce.make" : "act.announce.sync");
+            float hover = s.ui.hover("act:announce", x, y, w, ROW - 1);
+            AtelierUi.control(g, x, y, w, ROW - 1, hover, false);
+            String t = AtelierUi.fit(s.font(), label, w - 8);
+            g.drawString(s.font(), t, x + (w - s.font().width(t)) / 2, y + 2, AtelierTheme.TEXT, false);
+            s.ui.hot(x, y, w, ROW - 1, "act:announce", () -> act.run("act.announce"), label, "");
+        }
+        return y + ROW;
     }
 
     // ---------------------------------------------------------------- rangées

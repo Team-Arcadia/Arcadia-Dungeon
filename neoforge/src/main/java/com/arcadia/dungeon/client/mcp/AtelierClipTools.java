@@ -104,7 +104,8 @@ final class AtelierClipTools {
                         + " (manual). 'left' and 'right' are the handle ends as [ticks, value] offsets from the"
                         + " key (left ticks <= 0, right ticks >= 0); giving one switches the key to 'free' unless"
                         + " 'handle' is given. Without interp, handle, left or right the key is only read."
-                        + " Example: {bone:'arm_r', tick:10, channel:'rx', interp:'bezier', right:[4, 30]}.",
+                        + " Example: {bone:'arm_r', tick:10, channel:'rx', interp:'bezier', right:[4, 30]}."
+                        + " Channel ty is in the game's bone frame: positive = DOWN (geometry y is up).",
                         McpSchema.object()
                                 .req("bone", McpSchema.pattern("Bone name.", 48, NAME))
                                 .req("tick", McpSchema.integer("Tick of an existing key.", 0, AnimJson.MAX_LENGTH))

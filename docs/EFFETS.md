@@ -59,6 +59,7 @@ Rendu (`client/fx/FxEmitters`, `FxMotifPass`) : réserve fixe de 1024 particules
 (mélange normal puis additif, un appel par texture), rien au-delà de 96 blocs, rafale et débit réduits au loin.
 Refus codés `fx_layer_field`, `fx_choice`, `fx_range`, `fx_motif_missing`, `fx_particles`. Preuves : JUnit
 `FxEmitterTest`, auto-test `-Pselftest=fx` (`FxFreeScenario`, captures `fx2-*`).
+Dans l'Atelier, le panneau du calque affiche un bandeau « Rafale ignorée » (rafale posée sur un calque qui n'émet pas de particules) et « Halo trop grand » (lumière au-delà de 12 blocs, ramenée au plafond).
 
 ![Effet libre en jeu](images/fx/fx2-monde-2.png)
 
@@ -150,8 +151,8 @@ Propriétés. Preuves : JUnit `FxShapeTest`, auto-test `-Pselftest=fx` (`FxShape
 des calques libres : `fire` (flammes, braises, fumée, lueur, en boucle), `ice` (couronne de cristaux 3D, cristal
 central, éclats, onde, givre au sol), `lightning` (éclairs répétés, fissures, rayons, étincelles, éclair d'écran,
 secousse), `heal` (deux rubans en hélice, étoiles qui montent, étoile de lumière), `impact` (onde, choc, fissures
-ardentes, débris, poussière, secousse), `projectile` (boule, cœur, traînée et étincelles sur une trajectoire droite,
-éclat à l'arrivée), `slash` (ruban en arc, fil de lame, éclat, étincelles), `smoke` (volutes, fumée sombre, voile au
+ardentes, débris, poussière, secousse), `projectile` (boule, cœur, traînée et étincelles sur une trajectoire droite
+qui vise la cible quand le jeu en fournit une, éclat posé à l'arrivée), `slash` (ruban en arc, fil de lame, éclat, étincelles), `smoke` (volutes, fumée sombre, voile au
 sol, en boucle). Ils ne teintent pas à la couleur du lanceur. Code : `core/fx/FxStarters.java`.
 
 « Tourner » (section Animé, calques qui ont une rotation) pose deux clés de rotation, 0 puis tours × 360°, linéaires
@@ -175,6 +176,19 @@ cercle et se déplie quand il en retrouve un. Preuves : JUnit `FxStartersTest`, 
 ![Menu Ajouter par familles](images/fx/fx2-atelier-ajouter.png)
 
 ![Tourner, en 1920 × 1080](images/fx/fx2-atelier-1080.png)
+
+## Calques courts et lumière (lot L9, 05/12/2026)
+
+- **Calques courts** : quand la ligne de temps est comprimée sur une action courte (`fit_time`, étirement < 1), le
+  moteur ne l'échantillonne que tous les `1 / étirement` ticks. Un calque (ou un exemplaire `repeat`) est désormais
+  tenu pour commencé dès que son début tombe dans l'intervalle franchi (`FxEffect.crossed(prevT, t, start, span)`) :
+  il émet au moins une fois, le débit des particules est multiplié par les ticks de ligne franchis, et sons et éclairs
+  d'écran ne sont plus sautés. La `burst` s'applique à tout calque de particules, avec ou sans émetteur libre.
+- **Lumière** : un calque `light` est un halo face caméra en mélange additif. Taille bornée à `MAX_LIGHT_SIZE`
+  (12 blocs, après l'échelle du contexte `fit`) ; somme d'alpha des halos d'une instance bornée à `MAX_LIGHT_ALPHA`
+  (1,5) par image ; alpha multiplié par `clamp((distance - 0,5 taille) / (0,5 taille))` : la caméra à l'intérieur du
+  halo ne voit plus un écran blanc. `FxEffectLimits.lightWarning` signale une taille au-delà du plafond
+  (`fx_light_big`) sans refuser l'effet.
 
 ## Annonces, effets composés, contexte, préréglages (lot FX3, 04/12/2026)
 
@@ -383,6 +397,44 @@ repli, retrait ; capture `fx-liaison-aura`).
 Restes : la teinte « lanceur » d'un effet lié est blanche (la classe du lanceur n'est pas connue du client pour un
 effet codé) ; l'os suivi est pris au repos ; jamais vu en jeu par une personne.
 
+### Liaisons d'un boss précis et état joué (lot L8, 05/12/2026)
+
+Les effets codés `boss_spawn`, `boss_phase_two` et `boss_death` valent pour **tous** les boss : une liaison
+`effect:arcadia_dungeon:boss_phase_two` s'applique au régent comme à tout autre. La sorte `boss:` cible un seul boss :
+
+| Crochet | Moment |
+|---|---|
+| `boss:<type>` (ou `@aura`) | aura permanente de ce boss (s'ajoute à `entity:<type>`) ; `<type>` vaut `custom:<id>` pour un ennemi générique, comme dans `entity:` |
+| `boss:<type>@spawn` | apparition (`boss_spawn`) |
+| `boss:<type>@phase<N>` (N 0 à 15) | passage de phase (`boss_phase_two` → `phase2`) |
+| `boss:<type>@death` | chute (`boss_death`) |
+
+`<type>` est la clé du type d'entité (`arcadia_dungeon:sanctum_regent`). Côté client, `FxBinds.onEffect` cherche
+d'abord `boss:<type du lanceur>@<moment>`, et seulement s'il n'y en a pas, les crochets généraux `effect:` : une
+liaison propre au boss masque donc la générale pour ce boss. `mode: replace` y est permis (l'effet codé n'est pas joué
+pour ce boss).
+
+**État joué** (problème #12) : une liaison `boss:` peut porter `state` (nom d'état de clip, par exemple `roar`),
+`state_ticks` (1 à 200, 40 par défaut) et `freeze_ticks` (0 à 200 : le boss n'a plus d'IA, donc n'attaque pas,
+pendant ce temps ; sans effet si le boss est déjà figé, par exemple pendant l'introduction). `fx` devient alors
+facultatif. C'est le **serveur** qui la résout (`combat/BossBindings`, appelé par `CombatBoss` à l'apparition, au
+passage en phase 2 et à la chute) : il lit la table dans `FxStore`, appelle `ClipHost.playState(state)` puis rend
+l'état vide après `state_ticks` ; l'état est synchronisé, donc vu par tous. `state` sur une autre sorte est refusé
+(`fx_bind_state`). Rappel (Q3) : `replace` sur une action liée supprime aussi l'anticipation et la suite codées ;
+`add` garde l'ancien sens.
+
+```json
+{"hook": "boss:arcadia_dungeon:sanctum_regent@phase2", "fx": "rune_burst", "state": "roar",
+ "state_ticks": 30, "freeze_ticks": 30}
+```
+
+Atelier : sorte « Boss précis » dans « Lier cet effet… » (sujets : ennemis du mod et génériques `custom:<id>` ;
+moments aura, apparition, phase 2, chute ; ajouter ou remplacer ; attache ; puis « État joué par le boss » : Aucun,
+ou nom de l'état, durée `state_ticks` et gel `freeze_ticks` saisis). MCP : `atelier_fx_bind` accepte `boss:…` et `state`, `state_ticks`,
+`freeze_ticks` (sans `fx`, l'effet ouvert n'est pas lié quand `state` est donné). Preuves : JUnit
+`FxBindingsTest.bossHooksAreAcceptedAndRefused`, `stateOnlyOnBossBindings` ; GameTest
+`FxBindingGameTests.phaseBindingPlaysAState`.
+
 ### Effects mode (English summary)
 
 Fourth Atelier mode: effect library, layers, properties with sliders and an HSV picker, a top-view circle assembler,
@@ -403,7 +455,8 @@ on three axes, growth, copies in a circle or a line with stagger. Network protoc
 A published effect is attached to game hooks by a bindings table published like an effect under the reserved id
 `bindings`: `effect:<coded id>[@phase]` (skills, bosses, enemies, turret, familiar, chests, characters; add or
 replace, falling back to the coded effect when the data effect is unknown), `entity:<type>[@death]`,
-`trap:<kind>[@telegraph|@active|@disarmed]`, `chest:<style>[@open]`, `decor:<kind>`; anchors `target`, `feet`,
+`trap:<kind>[@telegraph|@active|@disarmed]`, `chest:<style>[@open]`, `decor:<kind>`,
+`boss:<type>[@spawn|@phase<N>|@death]` (one boss, checked before `effect:`; may carry `state`/`state_ticks`/`freeze_ticks`, played by the server); anchors `target`, `feet`,
 `head`, `weapon`, `bone:<name>`; optional follow. Animation clips play `fx:<id>[@anchor]` directly. Atelier menu
 "Bindings", MCP tool `atelier_fx_bind`. Network protocol 32.
 

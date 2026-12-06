@@ -47,8 +47,8 @@ public final class DatapackImport {
     /** Octets de modèles (JSON et textures) dans un pack au plus. */
     public static final int MAX_MODEL_TOTAL = 16 * 1024 * 1024;
     private static final Set<String> FOLDERS = Set.of("dungeon_quest", "dungeon_removed", "dungeon_dialogue",
-            "dungeon_chest_loot", "dungeon_enemy", "dungeon", "dungeon_created",
-            com.arcadia.dungeon.sanctuary.NpcLooks.FOLDER);
+            "dungeon_chest_loot", "dungeon_enemy", "dungeon_custom_enemy", "dungeon", "dungeon_created",
+            com.arcadia.dungeon.sanctuary.NpcLooks.FOLDER, DatapackExport.FX_FOLDER);
 
     /** Bilan d'un import. */
     public record Result(int applied, int refused, List<String> problems) {
@@ -137,6 +137,9 @@ public final class DatapackImport {
 
     /** Taille permise d'un fichier du pack : les modèles, leurs textures et les clips ont leurs propres plafonds. */
     private static int limit(String path) {
+        if (path.split("/").length == 4 && path.split("/")[2].equals(DatapackExport.FX_FOLDER)) {
+            return com.arcadia.dungeon.core.fx.FxEffectLimits.MAX_JSON_BYTES;
+        }
         if (clipFile(path)) {
             return com.arcadia.dungeon.core.anim.AnimJson.MAX_JSON_BYTES;
         }
@@ -280,9 +283,18 @@ public final class DatapackImport {
                 String path = parts[3].substring(0, parts[3].length() - ".json".length());
                 parsed.add(new File(parts[2], parts[1] + ":" + path, path, entry.getValue()));
             }
-            // Donjons avant les donjons créés (leur modèle), retraits avant les écritures.
-            for (String folder : List.of("dungeon_enemy", "dungeon", "dungeon_removed", "dungeon_quest",
-                    "dungeon_dialogue", "dungeon_chest_loot", "dungeon_created", ModelStore.FOLDER,
+            // Modèles d'abord (un ennemi peut les nommer), ennemis génériques avant les donjons (boss « custom:<id> »),
+            // donjons avant les donjons créés (leur modèle), retraits avant les écritures.
+            // Effets publiés avant les génériques qui citent leurs actions : effets, puis actions, puis liaisons.
+            for (int rank = 0; rank < 3; rank++) {
+                for (File file : parsed) {
+                    if (file.folder().equals(DatapackExport.FX_FOLDER) && fxRank(file.path()) == rank) {
+                        ordered.add(file);
+                    }
+                }
+            }
+            for (String folder : List.of(ModelStore.FOLDER, "dungeon_enemy", "dungeon_custom_enemy", "dungeon",
+                    "dungeon_removed", "dungeon_quest", "dungeon_dialogue", "dungeon_chest_loot", "dungeon_created",
                     com.arcadia.dungeon.sanctuary.NpcLooks.FOLDER)) {
                 for (File file : parsed) {
                     if (file.folder().equals(folder)) {
@@ -368,6 +380,17 @@ public final class DatapackImport {
             case "dungeon_enemy" -> {
                 return counted(ArcadiaDungeon.content().saveEnemy(server, file.id(), json, by), counts);
             }
+            case DatapackExport.FX_FOLDER -> {
+                String problem = com.arcadia.dungeon.model.ModelSetup.service().fx().publish(server, by, file.path(),
+                        file.json().getBytes(StandardCharsets.UTF_8));
+                return counted(problem.isEmpty() ? null : problem, counts);
+            }
+            case "dungeon_custom_enemy" -> {
+                if (!ArcadiaDungeon.content().mayEditCustom(server, by)) {
+                    return Problem.of("content_custom_denied");
+                }
+                return counted(ArcadiaDungeon.content().saveCustom(server, file.id(), json, by), counts);
+            }
             case "dungeon" -> {
                 return counted(ArcadiaDungeon.content().saveDungeon(server, file.id(), json, by), counts);
             }
@@ -428,6 +451,11 @@ public final class DatapackImport {
                 return Problem.of("import_folder_unknown");
             }
         }
+    }
+
+    private static int fxRank(String id) {
+        return com.arcadia.dungeon.core.fx.FxEffectLimits.BINDINGS.equals(id) ? 2
+                : com.arcadia.dungeon.core.fx.FxEffectLimits.isAction(id) ? 1 : 0;
     }
 
     private static String counted(AdminService.Result result, int[] counts) {

@@ -259,9 +259,12 @@ sans GameTest ; non essayé avec des shaders.
   `AnimBlend` (fondu, masque, additif), `AnimBaker` (cuire une animation codée en clés), `BbAnim` (animations d'un
   `.bbmodel`), `Skeleton`, `IkRig`, `IkSolver` (deux os analytique avec pôle, visée à un os, limites, miroir `_r`/`_l`).
 - Valeurs : écarts au repos dans le repère des os du jeu, angles d'Euler en degrés par canal (`rx ry rz`), pixels
-  (`tx ty tz`), échelles (`sx sy sz`). Un canal sans clé laisse passer l'animation codée.
+  (`tx ty tz` ; `ty` positif = vers le bas, repère des os du jeu, la géométrie ayant y vers le haut), échelles (`sx sy sz`). Un canal sans clé laisse passer l'animation codée.
 - Rendu (`client/anim/ClipLibrary`, branché dans `EnemyModel.setupAnim`) : table d'états `idle`, `walk`, `death`,
-  `hurt`, `intro`, `attack1`… ; ordre de choix : brouillon de l'Atelier, clip publié, clip par défaut
+  `hurt`, `intro`, `attack1`… ; chaque attaque se joue aussi par son état nommé `attack_<id de l'attaque>` (par
+  exemple `attack_slam`, le régent), essayé avant `attack<rang>` : la correspondance rang → attaque est la table
+  `EnemyAttackNames` (classe de l'ennemi), affichée par `content_list` et `help states`, et l'Atelier propose les états
+  nommés dans la liste des états d'un ennemi ; ordre de choix : brouillon de l'Atelier, clip publié, clip par défaut
   (`assets/arcadia_dungeon/arcadia_anims/<modèle>/<état>.json`), sinon le code. Mode `overlay` (le code tourne, le clip
   recouvre ses canaux) ou `replace` (le code de l'état n'est pas appelé). Le temps vient des données d'entité ; le
   repère `strike` est recalé sur l'anticipation du serveur, que le clip ne peut pas changer.
@@ -421,9 +424,13 @@ personnalisé introuvable est refusé à l'enregistrement ; s'il disparaît ensu
 d'origine. L'identifiant voyage par une donnée synchronisée de l'entité, le rendu vient de `ModelLibrary`
 (`EnemyRenderer.wear`).
 
-Animations : les animations codées du type sont jouées quand le modèle a tous les os qu'elles demandent ; sinon il
-reste en pose de repos et l'Atelier affiche à la publication, type par type, les os manquants. Les clips publiés
-pour le modèle sont joués dans tous les cas. Un modèle personnalisé accepte des états libres (nom au choix), joués
+Animations : les animations codées du type sont toujours jouées. Un os qu'elles demandent et que le modèle n'a pas
+devient à la cuisson un os vide (sans cube), rattaché au parent qu'il a dans le modèle par défaut du type (sinon à la
+racine) : seul ce point reste immobile (`ModelLibrary.bakeAs`, `RequiredBones.placeholders`). Le journal le dit une
+fois par couple hôte/modèle (`models event=missing_bones host=… model=… bones=[…]`). À la publication, l'Atelier
+liste les os manquants pour les ennemis qui portent vraiment ce modèle (table de contenu reçue), sinon pour tous les
+ennemis (`ModelHosts`) ; le menu admin et `content_assign` (champ `missing_bones`) donnent la même réponse. Les clips
+publiés pour le modèle sont joués dans tous les cas. Un modèle personnalisé accepte des états libres (nom au choix), joués
 par la commande d'aperçu.
 
 ```
@@ -435,7 +442,7 @@ Depuis la passe 4, le mannequin existe pour tous les types (voir « En jeu » pl
 menu « En jeu » de l'Atelier.
 
 Le mannequin est inoffensif (sans IA, invulnérable, muet), réservé à la permission de l'Atelier, limité à 4 par
-joueur, retiré au bout de 5 minutes, à la déconnexion et à l'arrêt du serveur ; refusé en difficulté paisible.
+joueur, retiré au bout de 5 minutes, à la déconnexion et à l'arrêt du serveur ; il reste en difficulté paisible (l'ennemi mannequin n'y disparaît pas). Un corps donné (`scale`, `box`) ou le réglage de contenu qui porte le modèle fixe son échelle ; rejouer le même état le relance ; `model play` refuse un état sans clip publié.
 
 Preuves : `core` `ModelTemplatesTest` ; GameTests `CustomModelGameTests` ; `-Pselftest=atelier` crée un modèle vide
 (deux cubes, peinture, publication), puis un humanoïde depuis le gabarit (clé d'animation, clip publié), l'attribue
@@ -454,7 +461,10 @@ qu'appelle l'onglet Ennemis) et non par des clics dans le hub.
 - **Échelle et boîte de collision** : champs `scale` (0,25 à 4), `box_width` (0 ou 0,2 à 4) et `box_height` (0 ou
   0,2 à 6) d'un ennemi ou d'un personnage, acceptés seulement avec un modèle personnalisé. Le serveur valide, pose
   l'attribut d'échelle du jeu et synchronise la boîte : client et serveur ont les mêmes dimensions. Un ennemi déjà
-  en place garde son corps ; un personnage en place prend le nouveau réglage au tick suivant.
+  en place garde son corps ; un personnage en place prend le nouveau réglage au tick suivant. La boîte est
+  multipliée par l'échelle (échelle 4 et boîte 4 × 6 : jusqu'à 16 × 24 blocs). Le 1,5 de l'aide n'est qu'un exemple.
+  Pour le boss d'un donjon, l'échelle du donjon (`boss.scale`) se **multiplie** à celle du réglage au lancement de la
+  partie (réglage 3 sur un donjon d'échelle 1,8 : 5,4) ; l'attribut du jeu borne le produit à 16.
 - **Clips pour tout** : personnages (`idle`, `walk`, `talk`), familier (`idle`, `walk`, `bite`, `pounce`,
   `recall`), tourelle (`idle`, `deploy`, `fold`, `shoot`), pièges (`idle`, `warn`, `trigger`, `off`) et coffres
   (`idle`, `open`). Sans clip publié, l'animation codée joue comme avant.
@@ -573,7 +583,7 @@ une commande du mod et lit sa réponse structurée, pas le chat.
 - **Résultats structurés** : le serveur envoie pour chaque commande du mod un `CommandResult` (réussite, clé de
   traduction, arguments) ; l'Atelier affiche ce texte dans la langue du client, en barre d'état et en
   notification (vert ou rouge). Les refus de mannequin sont `arcadia_dungeon.model.spawn.<code>` :
-  `unknown_model`, `bad_state`, `bad_kind`, `kind_unsupported`, `cap`, `peaceful`, `no_entity`, `world_refused`.
+  `unknown_model`, `bad_state`, `bad_kind`, `kind_unsupported`, `cap`, `no_entity`, `world_refused`.
   Sans la permission de l'Atelier, les commandes de modèles ne sont pas dans l'arbre du joueur : le menu le dit
   sans rien envoyer. L'arbre est renvoyé dans la seconde quand une permission ou `debugCommands` change.
 - **Message ignoré** : quand le serveur ignore un message de l'éditeur (`GuardNotice` : `too_soon`, `denied`,

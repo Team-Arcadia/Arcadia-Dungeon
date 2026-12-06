@@ -99,7 +99,9 @@ final class NpcModel extends EntityModel<SanctuaryNpc> {
         boolean walking = !talking && amount > 0.05F;
         com.arcadia.dungeon.core.anim.CompiledClip clip = clips.choose(npc.clipState(),
                 talking ? "talk" : walking ? "walk" : "idle",
-                talking ? greetAge : walking ? swing * 1.5F : age, age);
+                talking ? greetAge : walking ? swing * 1.5F : age,
+                npc.clipState().isEmpty() ? age
+                        : com.arcadia.dungeon.client.anim.ClipClock.since(npc, npc.clipState(), npc.clipSeq(), age));
         if (!clips.hosted && (clip == null || !clip.replace)) {
             coded(npc, age, partial, headYaw, headPitch);
         } else {

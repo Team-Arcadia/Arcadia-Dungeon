@@ -92,7 +92,7 @@ final class DungeonValidator {
     }
 
     private static void checkBoss(BossDefinition boss, List<String> problems) {
-        checkId("dungeon_boss_id_invalid", boss.entity(), problems);
+        checkEnemy("dungeon_boss_id_invalid", boss.entity(), problems);
         if (boss.nameKey().isBlank()) {
             problems.add(Problem.of("dungeon_boss_name_empty"));
         }
@@ -140,7 +140,7 @@ final class DungeonValidator {
     }
 
     private static void checkMobs(String entity, int count, List<String> problems) {
-        checkId("dungeon_entity_id_invalid", entity, problems);
+        checkEnemy("dungeon_entity_id_invalid", entity, problems);
         if (count < 1 || count > MAX_MOBS) {
             problems.add(entity + " : " + Problem.of("dungeon_mob_count_range", MAX_MOBS));
         }
@@ -152,6 +152,14 @@ final class DungeonValidator {
                 problems.add(name + " : " + Problem.of("dungeon_scaling_range"));
                 break;
             }
+        }
+    }
+
+    /** Clé d'ennemi : id d'entité ({@code ns:chemin}) ou ennemi générique ({@code custom:ns:chemin}). */
+    private static void checkEnemy(String code, String id, List<String> problems) {
+        String prefix = com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition.KEY_PREFIX;
+        if (!Identifiers.isNamespaced(id != null && id.startsWith(prefix) ? id.substring(prefix.length()) : id)) {
+            problems.add(Problem.of(code, id));
         }
     }
 

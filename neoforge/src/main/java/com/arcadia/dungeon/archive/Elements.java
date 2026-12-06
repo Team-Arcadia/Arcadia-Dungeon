@@ -39,6 +39,7 @@ final class Elements {
                 case ChangeLog.LOOT -> loot(target);
                 case ChangeLog.ENEMY -> enemy(target);
                 case ChangeLog.DUNGEON -> dungeon(target);
+                case ChangeLog.CUSTOM_ENEMY -> customEnemy(target);
                 case ChangeLog.CREATED -> created(target);
                 case ChangeLog.NPC -> npc(target);
                 default -> "";
@@ -51,7 +52,7 @@ final class Elements {
     static boolean undoable(String kind, String target) {
         return switch (kind) {
             case ChangeLog.QUEST, ChangeLog.LINE, ChangeLog.LOOT, ChangeLog.ENEMY, ChangeLog.DUNGEON,
-                 ChangeLog.CREATED, ChangeLog.NPC -> true;
+                 ChangeLog.CUSTOM_ENEMY, ChangeLog.CREATED, ChangeLog.NPC -> true;
             case ChangeLog.SETTING -> target.equals("reset_hour") || target.equals("daily_count");
             default -> false;
         };
@@ -122,6 +123,12 @@ final class Elements {
         return dungeon == null ? "" : set(DungeonWriter.json(dungeon));
     }
 
+    private static String customEnemy(String id) {
+        com.google.gson.JsonObject json = ArcadiaDungeon.content().store().current()
+                .raw(ContentOverrides.Kind.CUSTOM_ENEMY, id);
+        return json == null ? "" : set(json);
+    }
+
     private static String npc(String role) {
         com.arcadia.dungeon.core.sanctuary.NpcLook look = com.arcadia.dungeon.sanctuary.NpcLooks.all().get(role);
         return look == null ? "" : set(look.toJson());
@@ -181,6 +188,15 @@ final class Elements {
                 } else {
                     result = ArcadiaDungeon.content().restore(server, which, target, by);
                 }
+                yield result.ok() ? null : result.message();
+            }
+            case ChangeLog.CUSTOM_ENEMY -> {
+                if (!ArcadiaDungeon.content().mayEditCustom(server, by)) {
+                    yield Problem.of("content_custom_denied");
+                }
+                AdminService.Result result = json != null
+                        ? ArcadiaDungeon.content().saveCustom(server, target, json, by)
+                        : ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.CUSTOM_ENEMY, target, by);
                 yield result.ok() ? null : result.message();
             }
             case ChangeLog.CREATED -> CreatorSetup.service().setCreated(server, target,

@@ -46,6 +46,11 @@ final class TestEnemies {
 
     /** @return message de refus, vide si posé */
     String spawn(ServerPlayer op, EntityType<?> type) {
+        return spawn(op, type::create);
+    }
+
+    /** Même chose avec une fabrique (ennemi générique : clé {@code custom:<id>}). */
+    String spawn(ServerPlayer op, java.util.function.Function<ServerLevel, Entity> factory) {
         if (ArcadiaDungeon.runs().runOf(op.getUUID()).isPresent()) {
             return Problem.of("test_enemy_in_run");
         }
@@ -57,7 +62,7 @@ final class TestEnemies {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             return Problem.of("test_enemy_peaceful");
         }
-        Entity entity = type.create(level);
+        Entity entity = factory.apply(level);
         if (!(entity instanceof Mob mob)) {
             if (entity != null) {
                 entity.discard();

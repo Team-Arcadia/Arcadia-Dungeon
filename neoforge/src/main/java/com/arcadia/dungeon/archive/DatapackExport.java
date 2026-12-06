@@ -202,10 +202,39 @@ public final class DatapackExport {
                 }
                 counts.put("export_count_enemies", content.enemies().size());
             }
+            // Ennemis génériques du monde : leur clé « custom:<id> » est citée par les donjons, l'id est gardé.
+            if (custom && !content.customEnemies().isEmpty()) {
+                notes.add(Problem.of("export_custom_enemies_custom"));
+                counts.put("export_count_custom_enemies", 0);
+            } else {
+                boolean cites = false;
+                for (com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition enemy
+                        : content.customEnemies().values()) {
+                    put(files, data(enemy.id(), "dungeon_custom_enemy"),
+                            com.arcadia.dungeon.core.enemy.custom.CustomEnemyWriter.json(enemy));
+                    cites |= dependencies(enemy, category, notes);
+                }
+                counts.put("export_count_custom_enemies", content.customEnemies().size());
+                if (cites) {
+                    // Génériques autonomes (audit M-7) : effets, actions composées et liaisons publiés les suivent,
+                    // l'import les publie avant les génériques.
+                    int fx = 0;
+                    for (com.arcadia.dungeon.model.FxStore.Entry entry : com.arcadia.dungeon.model.FxStore.all()) {
+                        files.put("data/" + namespace + "/" + FX_FOLDER + "/" + entry.id() + ".json", entry.json());
+                        fx++;
+                    }
+                    counts.put("export_count_fx", fx);
+                }
+            }
         }
         if (category.has(Category.DUNGEONS)) {
             for (DungeonDefinition dungeon : content.dungeons().values()) {
                 String id = remap(dungeon.id(), namespace, custom);
+                if (custom && DungeonWriter.json(dungeon).toString().contains(
+                        com.arcadia.dungeon.entity.enemy.EnemyKey.PREFIX)) {
+                    // Espace remappé : les génériques ne suivent pas, le donjon qui les cite serait cassé (audit M-7).
+                    notes.add(Problem.of("export_dungeon_cites_custom", dungeon.id()));
+                }
                 put(files, data(id, "dungeon"), DungeonWriter.json(dungeon));
                 if (custom) {
                     renamedDungeons.put(dungeon.id(), id);
@@ -395,6 +424,41 @@ public final class DatapackExport {
     }
 
     /** Fichiers des kits de l'éditeur ({@code .json}, {@code .nbt}) : copiés tels quels. */
+    /**
+     * Dépendances d'un ennemi générique qui ne voyagent pas avec cet export : modèle de l'Atelier (et ses clips) hors
+     * catégorie Modèles, actions (gardées avec les effets du monde, jamais exportées ici).
+     */
+    /** Dossier des effets publiés dans un pack (effets, actions composées, liaisons). */
+    public static final String FX_FOLDER = "dungeon_fx";
+
+    /** Signale les dépendances non exportées ; vrai si le générique cite une action publiée sur ce monde. */
+    private static boolean dependencies(com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition enemy,
+                                        Category category, List<String> notes) {
+        if (com.arcadia.dungeon.core.model.ModelLimits.custom(enemy.model()) && !category.has(Category.MODELS)) {
+            notes.add(Problem.of("export_custom_enemy_model", enemy.id(), enemy.model()));
+        }
+        java.util.Set<String> actions = new java.util.TreeSet<>();
+        for (com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition.Attack attack : enemy.attacks()) {
+            if (attack.hasAction()) {
+                actions.add(attack.action());
+            }
+        }
+        boolean published = false;
+        java.util.Set<String> missing = new java.util.TreeSet<>();
+        for (String action : actions) {
+            if (com.arcadia.dungeon.model.FxStore.get(com.arcadia.dungeon.core.fx.FxEffectLimits.action(action))
+                    != null) {
+                published = true;
+            } else if (com.arcadia.dungeon.skill.Actions.get(action) == null) {
+                missing.add(action);
+            }
+        }
+        if (!missing.isEmpty()) {
+            notes.add(Problem.of("export_custom_enemy_actions", enemy.id(), String.join(",", missing)));
+        }
+        return published;
+    }
+
     private static int kitFiles(Path data, Map<String, Path> copies, List<String> notes) {
         try (Stream<Path> walk = Files.walk(data, 8)) {
             walk.filter(Files::isRegularFile).forEach(file -> {

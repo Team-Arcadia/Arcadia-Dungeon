@@ -33,7 +33,7 @@ public final class PeaksSquireEntity extends PeaksEntity {
     private int slashes;
 
     public PeaksSquireEntity(EntityType<? extends PeaksSquireEntity> type, Level level) {
-        super(type, level, DEFAULTS, "slash", "cleave", "lunge");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_SQUIRE);
     }
 
     @Override

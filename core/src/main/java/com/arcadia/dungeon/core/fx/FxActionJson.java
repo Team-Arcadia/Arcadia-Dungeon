@@ -165,8 +165,10 @@ public final class FxActionJson {
         }
         float knock = bounded(f, "knock", 0, 0, FxAction.MAX_KNOCK);
         float speed = bounded(f, "speed", 1, FxAction.MIN_SPEED, FxAction.MAX_SPEED);
+        float yaw = bounded(f, "yaw", 0, -FxAction.MAX_YAW, FxAction.MAX_YAW);
+        boolean bothWays = f.has("both_ways") && f.bool("both_ways");
         FxAction.Hit hit = new FxAction.Hit(t, form, range, width, angle, offset, amount, scale.equals("attack"), knock,
-                speed);
+                speed, yaw, bothWays);
         if (hit.flight() > FxAction.MAX_FLIGHT) {
             throw f.error("speed", Problem.of("fx_action_flight", FxAction.MAX_FLIGHT));
         }
@@ -227,6 +229,12 @@ public final class FxActionJson {
             o.addProperty("scale", h.scaled() ? "attack" : "flat");
             o.addProperty("knock", h.knock());
             o.addProperty("speed", h.speed());
+            if (h.yaw() != 0) {
+                o.addProperty("yaw", h.yaw());
+            }
+            if (h.bothWays()) {
+                o.addProperty("both_ways", true);
+            }
             hits.add(o);
         }
         put(root, "hits", hits);

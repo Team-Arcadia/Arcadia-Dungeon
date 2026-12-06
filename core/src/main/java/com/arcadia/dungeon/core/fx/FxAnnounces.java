@@ -13,6 +13,13 @@ public final class FxAnnounces {
 
     /** Noms, dans l'ordre du menu « Nouvel effet ». */
     public static final List<String> NAMES = List.of("zone_circle", "zone_cone", "zone_line");
+    /**
+     * Annonces livrées avec le mod (lot FX4) : les trois du menu, plus des cônes de 90 et 120° et une ligne fine,
+     * pour qu'une annonce automatique ait l'ouverture et la largeur de son coup (le jeu ne donne que rayon, portée et
+     * durée). Ouverture et largeur de chacune : {@link #angle}, {@link #width}.
+     */
+    public static final List<String> SHIPPED = List.of("zone_circle", "zone_cone", "zone_cone_90", "zone_cone_120",
+            "zone_line", "zone_line_thin");
 
     /** Rouge d'annonce, et blanc chaud de la frappe. */
     private static final int WARN = 0xFFFF3A24;
@@ -25,8 +32,30 @@ public final class FxAnnounces {
         return switch (name) {
             case "zone_circle" -> announce(FxZone.DEFAULT, 4, 0, "radius");
             case "zone_cone" -> announce(FxZone.DEFAULT.with("form", "cone").with("angle", 60), 6, 0, "range");
+            case "zone_cone_90" -> announce(FxZone.DEFAULT.with("form", "cone").with("angle", 90), 6, 0, "range");
+            case "zone_cone_120" -> announce(FxZone.DEFAULT.with("form", "cone").with("angle", 120), 6, 0, "range");
             case "zone_line" -> announce(FxZone.DEFAULT.with("form", "line"), 8, 2, "range");
+            case "zone_line_thin" -> announce(FxZone.DEFAULT.with("form", "line"), 8, 1, "range");
             default -> null;
+        };
+    }
+
+    /** Ouverture d'une annonce en cône livrée, en degrés ; 0 pour les autres. */
+    public static float angle(String name) {
+        return switch (name) {
+            case "zone_cone" -> 60;
+            case "zone_cone_90" -> 90;
+            case "zone_cone_120" -> 120;
+            default -> 0;
+        };
+    }
+
+    /** Largeur d'une annonce en ligne livrée, en blocs ; 0 pour les autres. */
+    public static float width(String name) {
+        return switch (name) {
+            case "zone_line" -> 2;
+            case "zone_line_thin" -> 1;
+            default -> 0;
         };
     }
 

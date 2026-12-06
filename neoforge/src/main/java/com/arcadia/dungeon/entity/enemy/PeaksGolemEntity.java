@@ -44,7 +44,7 @@ public final class PeaksGolemEntity extends PeaksEntity {
             new EnemyAttack("quake", 22, 18, 60, 4.0, 4.0, 1.3)));
 
     public PeaksGolemEntity(EntityType<? extends PeaksGolemEntity> type, Level level) {
-        super(type, level, DEFAULTS, "hurl", "barrage", "quake");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_GOLEM);
     }
 
     @Override

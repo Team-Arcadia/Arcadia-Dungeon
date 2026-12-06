@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.model;
 
+import com.arcadia.dungeon.core.model.BodyShape;
 import com.arcadia.dungeon.core.model.ModelLimits;
 import com.arcadia.dungeon.net.ClientSink;
 import com.arcadia.dungeon.net.ModelChunk;
@@ -165,7 +166,36 @@ public final class ModelSetup {
                                                         ModelDummies.KINDS, builder))
                                                 .executes(context -> spawn(context,
                                                         StringArgumentType.getString(context, "state"),
-                                                        StringArgumentType.getString(context, "kind")))))))
+                                                        StringArgumentType.getString(context, "kind")))
+                                                .then(Commands.argument("scale", com.mojang.brigadier.arguments
+                                                                .DoubleArgumentType.doubleArg(BodyShape.MIN_SCALE,
+                                                                        BodyShape.MAX_SCALE))
+                                                        .executes(context -> spawn(context,
+                                                                StringArgumentType.getString(context, "state"),
+                                                                StringArgumentType.getString(context, "kind"),
+                                                                new BodyShape(scale(context), 0, 0)))
+                                                        .then(Commands.argument("width", com.mojang.brigadier.arguments
+                                                                        .DoubleArgumentType.doubleArg(BodyShape.MIN_BOX,
+                                                                                BodyShape.MAX_WIDTH))
+                                                                .then(Commands.argument("height",
+                                                                                com.mojang.brigadier.arguments
+                                                                                        .DoubleArgumentType.doubleArg(
+                                                                                                BodyShape.MIN_BOX,
+                                                                                                BodyShape.MAX_HEIGHT))
+                                                                        .executes(context -> spawn(context,
+                                                                                StringArgumentType.getString(context,
+                                                                                        "state"),
+                                                                                StringArgumentType.getString(context,
+                                                                                        "kind"),
+                                                                                new BodyShape(scale(context),
+                                                                                        com.mojang.brigadier.arguments
+                                                                                                .DoubleArgumentType
+                                                                                                .getDouble(context,
+                                                                                                        "width"),
+                                                                                        com.mojang.brigadier.arguments
+                                                                                                .DoubleArgumentType
+                                                                                                .getDouble(context,
+                                                                                                        "height")))))))))))
                         .then(Commands.literal("playat").executes(context -> playAt(context, ""))
                                 .then(Commands.argument("state", StringArgumentType.word())
                                         .executes(context -> playAt(context,
@@ -280,13 +310,23 @@ public final class ModelSetup {
 
     /** {@code state} : état de clip à jouer, {@code -} ou vide pour aucun ; {@code kind} : type du mannequin. */
     private static int spawn(CommandContext<CommandSourceStack> context, String state, String kind) {
+        return spawn(context, state, kind, null);
+    }
+
+    private static double scale(CommandContext<CommandSourceStack> context) {
+        return com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(context, "scale");
+    }
+
+    /** {@code body} : échelle et boîte du mannequin habillé d'un modèle personnalisé, {@code null} : le réglage. */
+    private static int spawn(CommandContext<CommandSourceStack> context, String state, String kind,
+                             com.arcadia.dungeon.core.model.BodyShape body) {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayer();
         String id = StringArgumentType.getString(context, "id");
         if (player == null) {
             return 0;
         }
-        String code = DUMMIES.spawn(player, id, state.equals("-") ? "" : state, kind);
+        String code = DUMMIES.spawn(player, id, state.equals("-") ? "" : state, kind.equals("-") ? "" : kind, body);
         if (!code.isEmpty()) {
             com.arcadia.dungeon.net.CommandReplies.fail(source, Component.translatable(
                     "arcadia_dungeon.model.spawn." + code, id, ModelDummies.MAX_PER_PLAYER));
@@ -376,6 +416,13 @@ public final class ModelSetup {
         }
         if (!state.isEmpty() && !com.arcadia.dungeon.core.anim.AnimJson.validState(state)) {
             com.arcadia.dungeon.net.CommandReplies.fail(source, Component.translatable("arcadia_dungeon.model.play.bad", state));
+            return 0;
+        }
+        String bare = DUMMIES.withoutClip(source.getServer(), player.getUUID(), state);
+        if (!bare.isEmpty()) {
+            // Aucun clip publié : rien ne jouerait, et « fait » serait faux (le brouillon part avec l'écran).
+            com.arcadia.dungeon.net.CommandReplies.fail(source,
+                    Component.translatable("arcadia_dungeon.model.play.no_clip", bare, state));
             return 0;
         }
         int played = DUMMIES.play(source.getServer(), player.getUUID(), state);

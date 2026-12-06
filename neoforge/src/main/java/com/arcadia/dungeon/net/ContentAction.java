@@ -26,18 +26,35 @@ public record ContentAction(int action, String id, String json) implements Custo
     /** Règle l'allure d'un personnage du lieu central ({@code id} : son rôle ; modèle, échelle, boîte). */
     public static final int SAVE_NPC = 7;
     public static final int RESTORE_NPC = 8;
+    /** Crée ou règle un ennemi générique ({@code id} : son identifiant, {@code json} : format {@code dungeon_custom_enemy}). */
+    public static final int SAVE_CUSTOM = 9;
+    /** Supprime le réglage du monde d'un ennemi générique (celui du datapack revient s'il existe). */
+    public static final int DELETE_CUSTOM = 10;
+    /** Fait apparaître l'ennemi générique devant l'opérateur, pour l'essayer. */
+    public static final int TEST_CUSTOM = 11;
 
     /** Définition d'un ennemi ou d'un donjon, au format JSON. */
     public static final int MAX_JSON = 4096;
+    /** Définition d'un ennemi générique (seul genre plus long). */
+    public static final int MAX_CUSTOM_JSON = 8192;
+
+    /** Longueur permise pour le JSON de cette action. */
+    public static int maxJson(int action) {
+        return action == SAVE_CUSTOM ? MAX_CUSTOM_JSON : MAX_JSON;
+    }
 
     public static final Type<ContentAction> TYPE = new Type<>(ArcadiaDungeon.id("content_action"));
     public static final StreamCodec<FriendlyByteBuf, ContentAction> CODEC = StreamCodec.of(
             (buf, value) -> {
                 buf.writeVarInt(value.action);
                 Wire.text(buf, value.id);
-                buf.writeUtf(value.json, MAX_JSON);
+                buf.writeUtf(value.json, maxJson(value.action));
             },
-            buf -> new ContentAction(buf.readVarInt(), Wire.text(buf), buf.readUtf(MAX_JSON)));
+            buf -> {
+                int action = buf.readVarInt();
+                String id = Wire.text(buf);
+                return new ContentAction(action, id, buf.readUtf(maxJson(action)));
+            });
 
     public static ContentAction of(int action) {
         return new ContentAction(action, "", "");

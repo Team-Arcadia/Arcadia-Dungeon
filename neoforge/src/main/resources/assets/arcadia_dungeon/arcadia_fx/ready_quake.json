@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "length": 34,
+  "layers": [
+    {
+      "type": "image",
+      "image": {
+        "sprite": "cracks"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 3.2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.0,
+            "e": "out"
+          },
+          {
+            "t": 4,
+            "v": 0.9
+          },
+          {
+            "t": 23,
+            "v": 0.9,
+            "e": "in"
+          },
+          {
+            "t": 34,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.03
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffff8a3a"
+          }
+        ]
+      }
+    },
+    {
+      "type": "wave",
+      "end": 14,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.3,
+            "e": "out"
+          },
+          {
+            "t": 14,
+            "v": 4.2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 14,
+            "v": 0.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffd9a0"
+          }
+        ]
+      }
+    },
+    {
+      "type": "wave",
+      "start": 4,
+      "end": 20,
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.2,
+            "e": "out"
+          },
+          {
+            "t": 16,
+            "v": 3.2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.8,
+            "e": "out"
+          },
+          {
+            "t": 16,
+            "v": 0.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffff9a48"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 2,
+      "rate": 0,
+      "life": 30,
+      "speed": 0.14,
+      "gravity": -0.002,
+      "emitter": {
+        "shape": "circle",
+        "pitch": 8.0,
+        "spread": 20.0,
+        "outward": 1.0,
+        "drag": 0.1,
+        "size_end": 3.0,
+        "burst": 24
+      },
+      "image": {
+        "sprite": "smoke",
+        "blend": "normal"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.9
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.2
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.7
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#cc8a7b68"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 3,
+      "rate": 0,
+      "life": 24,
+      "speed": 0.3,
+      "gravity": 0.05,
+      "emitter": {
+        "shape": "disc",
+        "pitch": 62.0,
+        "outward": 0.8,
+        "spin": 15.0,
+        "spin_var": 1.0,
+        "size_var": 0.6,
+        "burst": 40
+      },
+      "image": {
+        "sprite": "shard",
+        "blend": "normal"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.55
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.2
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.18
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffc8a880"
+          }
+        ]
+      }
+    },
+    {
+      "type": "image",
+      "end": 8,
+      "plane": "camera",
+      "image": {
+        "sprite": "shock"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.5,
+            "e": "out"
+          },
+          {
+            "t": 8,
+            "v": 3.6
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 8,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.6
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#fffff2d8"
+          }
+        ]
+      }
+    },
+    {
+      "type": "light",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 3.4
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.9,
+            "e": "out"
+          },
+          {
+            "t": 18,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.4
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffa040"
+          }
+        ]
+      }
+    },
+    {
+      "type": "flash",
+      "end": 1,
+      "keys": {
+        "intensity": [
+          {
+            "t": 0,
+            "v": 0.25
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#fffff1c8"
+          }
+        ]
+      }
+    },
+    {
+      "type": "shake",
+      "end": 7,
+      "keys": {
+        "intensity": [
+          {
+            "t": 0,
+            "v": 0.9
+          }
+        ]
+      }
+    }
+  ]
+}

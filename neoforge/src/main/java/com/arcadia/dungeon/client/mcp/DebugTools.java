@@ -33,10 +33,15 @@ final class DebugTools {
         return List.of(
                 debug("dungeon_teleport_room", "Debug. Teleports the player into a room of their current dungeon run"
                                 + " (command 'debug tp room'). Needs the server option debugCommands and the permission"
-                                + " arcadia_dungeon.debug.",
+                                + " arcadia_dungeon.debug. With safe=true the enemies of the run (not the boss) are removed"
+                                + " without loot and the player is invulnerable for 10 seconds, to arrive in a room full"
+                                + " of reinforcements alive.",
                         McpSchema.object().req("room", McpSchema.pattern("Room index in the layout (0 is the start),"
-                                + " a piece id such as captain_hall, or 'boss' for the boss room.", 48, ROOM)),
-                        args -> "tp room " + args.get("room").getAsString()),
+                                + " a piece id such as captain_hall, or 'boss' for the boss room.", 48, ROOM))
+                                .opt("safe", McpSchema.bool("Clear the enemies and be invulnerable for 10 s (default"
+                                        + " false).")),
+                        args -> "tp room " + args.get("room").getAsString()
+                                + (McpKit.flag(args, "safe", false) ? " safe" : "")),
                 debug("dungeon_spawn_enemy", "Debug. Spawns enemies of the mod's catalog next to the player, tracked"
                                 + " and cleaned up like the other enemies of the run and counted in its cap of living"
                                 + " enemies (command 'debug spawn'). Loot: with the server option debugLoot off (the"
@@ -62,6 +67,20 @@ final class DebugTools {
                             }
                             return "boss " + action + (args.has("phase") ? " " + args.get("phase").getAsInt() : "");
                         }).asDestructive(),
+                debug("debug_god", "Debug. God mode for the player during the current run (command 'debug god"
+                                + " on|off'): invulnerable to everything but the void, to test a room without dying."
+                                + " It ends by itself when the player leaves the run, when the run ends and on"
+                                + " disconnection. Marks the run as forced (no loot or progression unless debugLoot"
+                                + " is on). Needs the server option debugCommands and the permission"
+                                + " arcadia_dungeon.debug.",
+                        McpSchema.object().req("on", McpSchema.bool("true to turn it on, false to turn it off.")),
+                        args -> "god " + (args.get("on").getAsBoolean() ? "on" : "off")),
+                debug("debug_clear", "Debug. Removes the run's enemies without loot or experience, reinforcements"
+                                + " included but never the boss (command 'debug clear'): scope 'all' (default) or"
+                                + " 'room' (only those in the room where the player stands). Marks the run as forced."
+                                + " Needs the server option debugCommands and the permission arcadia_dungeon.debug.",
+                        McpSchema.object().opt("scope", McpSchema.choice("Which enemies (default all).", "all", "room")),
+                        args -> "clear " + McpKit.string(args, "scope", "all")),
                 debug("dungeon_debug_state", "Debug. One JSON line from the game server about the player's run:"
                                 + " dungeon, seed, difficulty, act, room, boss phase, living enemies (command 'debug"
                                 + " state'). game_state already gives the act without it.",

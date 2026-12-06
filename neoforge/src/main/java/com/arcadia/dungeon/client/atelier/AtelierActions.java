@@ -63,7 +63,7 @@ final class AtelierActions extends AtelierPublish {
         table.put("background", () -> s.background = (s.background + 1) % 3);
         table.put("player", () -> s.player = !s.player);
         table.put("center", () -> s.view.center());
-        table.put("frame", () -> s.view.frame());
+        table.put("frame", () -> AtelierActView.frameView(s));
         table.put("preview", () -> playPreview(!s.preview.active(), s.preview.anim));
         table.put("mode.next", () -> s.tab((s.tab + 1) % AtelierDock.MODES));
         table.put("tab.next", this::nextTab);
@@ -126,6 +126,7 @@ final class AtelierActions extends AtelierPublish {
         table.put("ingame.playat", () -> game.playAt(false));
         table.put("ingame.stop", () -> game.playAt(true));
         table.put("ingame.detach", game::detach);
+        table.put("ingame.enemy", this::createEnemy);
         AtelierImageActions.register(table, s);
         for (String id : AtelierDock.ALL_PANELS) {
             table.put("dock." + id, () -> s.dock.toggle(id));
@@ -258,7 +259,7 @@ final class AtelierActions extends AtelierPublish {
         out.add(new AtelierUi.Menu(s.t("menu.view"), view));
         out.add(new AtelierUi.Menu(s.t("menu.layout"), AtelierMenuLists.layout(s)));
         out.add(new AtelierUi.Menu(s.t("menu.ingame"), items("ingame.spawn", "ingame.play", "ingame.rest",
-                "ingame.despawn", "", "ingame.playat", "ingame.stop", "", "ingame.detach")));
+                "ingame.despawn", "", "ingame.playat", "ingame.stop", "", "ingame.detach", "", "ingame.enemy")));
         out.add(new AtelierUi.Menu(s.t("menu.help"), items("help", "keys", "palette")));
         menus.set(s.tab, out);
         return out;
@@ -488,6 +489,23 @@ final class AtelierActions extends AtelierPublish {
             s.status(problem, AtelierTheme.DANGER);
         }
         return problem;
+    }
+
+    /**
+     * « Créer un ennemi avec ce modèle » : ouvre la section Génériques du menu d'administration, fiche neuve préremplie
+     * avec ce modèle. Le modèle doit être publié (le serveur refuse sinon).
+     */
+    void createEnemy() {
+        if (com.arcadia.dungeon.client.model.ModelLibrary.definition(doc.id) == null) {
+            s.say("ingame.enemy_unpublished", AtelierTheme.WARNING, doc.id);
+            return;
+        }
+        String model = doc.id;
+        com.arcadia.dungeon.client.hub.HubScreen hub =
+                new com.arcadia.dungeon.client.hub.HubScreen(com.arcadia.dungeon.client.hub.HubScreen.ADMIN);
+        net.minecraft.client.Minecraft.getInstance().setScreen(hub);
+        hub.admin().section(com.arcadia.dungeon.client.hub.AdminPage.CUSTOMS);
+        hub.admin().customsView().create(model);
     }
 
     void export() {

@@ -22,6 +22,24 @@ class FxComposeTest {
     }
 
     @Test
+    void shortLayerIsCrossedExactlyOnceWhenCompressed() {
+        // Calque de 2 ticks commençant au tick 5, ligne comprimée à stretch 0,25 : un échantillon tous les 4 ticks.
+        int crossed = 0;
+        int prev = -1;
+        for (int age = 0; age < 8; age++) {
+            int t = age * 4;
+            if (FxEffect.crossed(prev, t, 5, 2)) {
+                crossed++;
+            }
+            prev = t;
+        }
+        assertEquals(1, crossed);
+        assertTrue(FxEffect.crossed(-1, 0, 0, 2), "un début au tick 0 est franchi au premier échantillon");
+        assertFalse(FxEffect.crossed(0, 4, 0, 2));
+        assertFalse(FxEffect.crossed(-1, 9, 5, 0), "un exemplaire vide n'est jamais franchi");
+    }
+
+    @Test
     void fitScaleMatchesTheContextInBlocks() {
         FxEffect e = parse("{\"type\": \"zone\", \"fit\": \"radius\", \"keys\": {\"size\": [{\"t\": 0, \"v\": 4},"
                 + " {\"t\": 20, \"v\": 5}]}},"

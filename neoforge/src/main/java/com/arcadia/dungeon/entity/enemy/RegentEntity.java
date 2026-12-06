@@ -78,7 +78,7 @@ public final class RegentEntity extends EnemyEntity implements ArcadiaBoss {
     private int rotation;
 
     public RegentEntity(EntityType<? extends RegentEntity> type, Level level) {
-        super(type, level, DEFAULTS, "slam", "charge", "volley", "summon", "eruption", "leap", "cross");
+        super(type, level, DEFAULTS, EnemyAttackNames.REGENT);
     }
 
     @Override

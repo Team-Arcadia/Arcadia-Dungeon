@@ -309,7 +309,7 @@ public final class QuestService implements RunListener, DialogueQuests {
         if (run == null || run.phase() != RunPhase.ACTIVE || !run.hasEntered(killer.getUUID())) {
             return;
         }
-        QuestEvent kill = new QuestEvent.Kill(BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString());
+        QuestEvent kill = new QuestEvent.Kill(com.arcadia.dungeon.entity.enemy.EnemyKey.of(dead));
         for (RunPlayer member : run.run().players()) {
             if (run.hasEntered(member.id())) {
                 record(killer.server, member.id(), kill);

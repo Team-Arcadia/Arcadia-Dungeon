@@ -5,11 +5,13 @@ import com.arcadia.dungeon.client.ServerReplies;
 import com.arcadia.dungeon.client.model.ModelLibrary;
 import com.arcadia.dungeon.core.anim.AnimEvents;
 import com.arcadia.dungeon.core.anim.AnimJson;
+import com.arcadia.dungeon.core.anim.ClipNames;
 import com.arcadia.dungeon.core.mcp.McpResult;
 import com.arcadia.dungeon.core.mcp.McpSchema;
 import com.arcadia.dungeon.core.mcp.McpTool;
 import com.arcadia.dungeon.core.model.ModelLimits;
 import com.arcadia.dungeon.core.model.ModelTemplates;
+import com.arcadia.dungeon.entity.enemy.EnemyAttackNames;
 import com.arcadia.dungeon.net.AdminState;
 import com.arcadia.dungeon.net.ContentAction;
 import com.arcadia.dungeon.net.ContentState;
@@ -45,20 +47,25 @@ final class ContentTools {
                         + " 'overview' (typical workflows, units), 'templates' (bone names of each atelier_new"
                         + " template and the bones the coded animations look for), 'states' (animation states"
                         + " expected per kind of content, and free states), 'events' (clip event white list),"
-                        + " 'limits' (every bound enforced). Default: everything.", McpSchema.object()
+                        + " 'limits' (every bound enforced), 'play_a_run' (class_choose, lobby, start a real run, debug aids). Default: everything.", McpSchema.object()
                         .opt("topic", McpSchema.choice("Section wanted.", "all", "overview", "templates", "states",
-                                "events", "limits")).build(), true, args -> McpResult.json(help(string(args, "topic",
+                                "events", "limits", "play_a_run")).build(), true, args -> McpResult.json(help(string(args, "topic",
                         "all")))),
                 new McpTool("content_list", "Admin only. Lists the enemies and the characters (NPCs of the central"
                         + " place) as the administration menu shows them: id, where the definition comes from"
                         + " (datapack, world override, set aside), and their look: model ('' = the original one),"
-                        + " scale, collision box. Asks the game server, like opening the Enemies section of the"
+                        + " scale, collision box; for an enemy also attacks: slot, attack id, clip state (attack_<id>) and fallback"
+                        + " (attack<slot>). Asks the game server, like opening the Enemies section of the"
                         + " hub.", McpSchema.object().build(), true, args -> McpResult.json(list(request()))),
                 new McpTool("content_assign", "Admin only. Gives an enemy or a character a model of the Atelier,"
                         + " and optionally a scale and a collision box, through the administration menu's own"
                         + " packet; the game server validates and its refusal comes back as a tool error. model ''"
                         + " goes back to the original model. scale and the box are accepted only with a custom"
-                        + " model. Takes effect for the next enemies spawned; characters in place change at once."
+                        + " model. Bounds: scale 0.25 to 4, box width 0.2 to 4, box height 0.2 to 6 (1.5 below is only"
+                        + " an example). The box is multiplied by the scale (scale 4 with a 4 x 6 box gives up to"
+                        + " 16 x 24 blocks), and a dungeon's boss.scale multiplies the enemy's own scale in a run"
+                        + " (scale 3 on a boss of scale 1.8 gives 5.4; the game caps the product at 16)."
+                        + " Takes effect for the next enemies spawned; characters in place change at once."
                         + " Example: {kind:'enemy', id:'arcadia_dungeon:sanctum_soldier', model:'my_knight',"
                         + " scale:1.5}.", McpSchema.object()
                         .req("kind", McpSchema.choice("What to dress.", "enemy", "npc"))
@@ -75,7 +82,7 @@ final class ContentTools {
     // ---------------------------------------------------------------- configurateur
 
     /** Demande l'état au serveur de jeu et attend sa réponse (les opérateurs seuls en reçoivent une). */
-    private static ContentState request() {
+    static ContentState request() {
         return exchange(ContentAction.of(ContentAction.REQUEST));
     }
 
@@ -83,9 +90,9 @@ final class ContentTools {
      * Un échange à la fois avec le configurateur : deux appels concurrents liraient chacun la réponse de l'autre
      * (l'état reçu ne porte pas de numéro de demande).
      */
-    private static final Object EXCHANGES = new Object();
+    static final Object EXCHANGES = new Object();
 
-    private static ContentState exchange(ContentAction action) {
+    static ContentState exchange(ContentAction action) {
         synchronized (EXCHANGES) {
             return exchangeAlone(action);
         }
@@ -110,14 +117,14 @@ final class ContentTools {
 
     private static JsonObject list(ContentState state) {
         JsonObject out = new JsonObject();
-        out.add("enemies", entries(state.enemies()));
-        out.add("npcs", entries(state.npcs()));
+        out.add("enemies", entries(state.enemies(), true));
+        out.add("npcs", entries(state.npcs(), false));
         // Le registre des modèles n'est lu que sur le thread client (cet outil répond depuis un thread HTTP).
         out.add("custom_models", McpKit.array(client(() -> List.copyOf(ModelLibrary.customIds()))));
         return out;
     }
 
-    private static JsonArray entries(List<ContentState.Entry> entries) {
+    private static JsonArray entries(List<ContentState.Entry> entries, boolean enemy) {
         JsonArray out = new JsonArray();
         for (ContentState.Entry entry : entries) {
             JsonObject e = new JsonObject();
@@ -131,12 +138,32 @@ final class ContentTools {
                     e.add(key, json.get(key));
                 }
             }
+            if (enemy) {
+                e.add("attacks", attackTable(entry.id().substring(entry.id().indexOf(':') + 1)));
+            }
             out.add(e);
         }
         return out;
     }
 
-    private static JsonObject parse(ContentState.Entry entry) {
+    /**
+     * Table « rang → attaque → état de clip » d'un type d'ennemi (identifiant sans espace de noms) : l'état nommé
+     * {@code attack_<attaque>} est joué en premier, l'état numéroté {@code attack<rang>} sert de repli.
+     */
+    private static JsonArray attackTable(String type) {
+        JsonArray out = new JsonArray();
+        for (ClipNames.Row row : ClipNames.table(EnemyAttackNames.of(type))) {
+            JsonObject a = new JsonObject();
+            a.addProperty("slot", row.slot());
+            a.addProperty("attack", row.attack());
+            a.addProperty("state", row.state());
+            a.addProperty("fallback_state", row.fallback());
+            out.add(a);
+        }
+        return out;
+    }
+
+    static JsonObject parse(ContentState.Entry entry) {
         try {
             JsonElement root = JsonParser.parseString(entry.json());
             return root.isJsonObject() ? root.getAsJsonObject() : null;
@@ -200,12 +227,32 @@ final class ContentTools {
         }
         JsonObject out = new JsonObject();
         out.addProperty("saved", id);
-        for (JsonElement entry : entries(enemy ? after.enemies() : after.npcs())) {
+        for (JsonElement entry : entries(enemy ? after.enemies() : after.npcs(), enemy)) {
             if (entry.getAsJsonObject().get("id").getAsString().equals(id)) {
                 out.add("entry", entry);
             }
         }
+        // Os requis par les animations codées de ce type que le modèle porté n'a pas (os vides, immobiles).
+        if (enemy) {
+            String host = id.substring(id.indexOf(':') + 1);
+            String model = modelOf(after, id);
+            out.add("missing_bones", McpKit.array(model.isEmpty() ? List.<String>of() : client(() -> {
+                com.arcadia.dungeon.core.model.ModelDefinition def = ModelLibrary.definition(model);
+                return def == null ? List.<String>of() : List.copyOf(ModelLibrary.missingBones(host, def));
+            })));
+        }
         return McpResult.json(out);
+    }
+
+    /** Modèle porté par l'ennemi {@code id} dans l'état reçu, vide sinon. */
+    private static String modelOf(ContentState state, String id) {
+        for (ContentState.Entry entry : state.enemies()) {
+            if (entry.id().equals(id)) {
+                JsonObject json = parse(entry);
+                return json != null && json.has("model") ? json.get("model").getAsString() : "";
+            }
+        }
+        return "";
     }
 
     /**
@@ -251,11 +298,26 @@ final class ContentTools {
     private static JsonObject help(String topic) {
         JsonObject out = new JsonObject();
         boolean all = topic.equals("all");
+        if (all || topic.equals("overview") || topic.equals("play_a_run")) {
+            JsonObject run = new JsonObject();
+            run.addProperty("start", "class_choose {id} -> dungeon_lobby_create {dungeon, seed?} ->"
+                    + " dungeon_lobby_start: this is a real run (lives, rooms, boss, loot). dungeon_generate only"
+                    + " puts a bare dungeon around the player (admin test): no run, no enemies, no boss, no loot.");
+            run.addProperty("inspect", "game_state (run, act, lives), dungeon_debug_state (room, boss phase, living"
+                    + " enemies), screenshot; world_time {time:'noon'} for light; player_look_at {entity|x,y,z}"
+                    + " to aim before model_play_at or atelier_action_try.");
+            run.addProperty("debug", "With the server option debugCommands and the permission arcadia_dungeon.debug:"
+                    + " dungeon_teleport_room {room, safe:true} (clears the enemies and gives 10 s of invulnerability),"
+                    + " debug_god {on} for the whole run, debug_clear {scope} to remove the enemies (not the boss) without"
+                    + " loot. Any of them marks the run as forced: no loot, experience, record or quest progress"
+                    + " (unless debugLoot is on).");
+            out.add("play_a_run", run);
+        }
         if (all || topic.equals("overview")) {
             JsonObject o = new JsonObject();
-            o.addProperty("units", "Model pixels: 16 per block, y up, the model stands on y = 0 around x = z = 0."
-                    + " Texture pixels from the top-left corner. Time in ticks, 20 per second. Angles in degrees."
-                    + " Colours #RRGGBB.");
+            o.addProperty("units", "Model pixels: 16 per block, y up for geometry (from, pivot), the model stands on y = 0 around x = z = 0."
+                    + " Texture pixels from the top-left corner. Time in ticks, 20 per second. Angles in degrees (any angle is brought back into -180..180)."
+                    + " Animation keys use the game's bone frame: ty positive = DOWN. Colours #RRGGBB.");
             o.addProperty("create_model", "atelier_open {} -> atelier_new {id, template} -> atelier_tree ->"
                     + " atelier_add_bone / atelier_add_cube / atelier_edit -> atelier_paint -> atelier_view_sheet"
                     + " to look -> atelier_publish. Every change is one undo step (atelier_undo).");
@@ -300,20 +362,36 @@ final class ContentTools {
             out.add("templates", templates);
             JsonObject required = new JsonObject();
             // Lu sur le thread client : le registre des modèles change pendant le jeu.
-            required.add("humanoid_enemy (as sanctum_soldier)", McpKit.array(client(() -> List.copyOf(
-                    ModelLibrary.requiredBones("sanctum_soldier")))));
-            required.add("quadruped_enemy (as peaks_hound)", McpKit.array(client(() -> List.copyOf(
-                    ModelLibrary.requiredBones("peaks_hound")))));
+            // Tous les ennemis (et non deux hôtes types) : le régent, par exemple, vise aussi gear, plates et core.
+            for (String host : client(com.arcadia.dungeon.client.model.ModelHosts::allEnemies)) {
+                List<String> bones = client(() -> List.copyOf(ModelLibrary.requiredBones(host)));
+                if (!bones.isEmpty()) {
+                    required.add(host, McpKit.array(bones));
+                }
+            }
             out.add("bones_required_by_coded_animations", required);
             out.addProperty("bone_conventions", "Coded animations and inverse kinematics find bones by name. A"
-                    + " custom model worn by an enemy plays the coded animations of that enemy when it has all the"
-                    + " required bones; otherwise it stays in rest pose (published clips still play). Left/right"
+                    + " custom model worn by an enemy plays the coded animations of that enemy; a required bone it"
+                    + " lacks becomes an empty bone attached to its template parent, so only that point stays still"
+                    + " (logged once as models event=missing_bones). content_assign answers missing_bones. Left/right"
                     + " pairs end in _l / _r: symmetry, mirrored poses and IK rely on it. Keep 'root' as the only"
                     + " root bone. atelier_publish lists the missing bones of a built-in model id.");
         }
         if (all || topic.equals("states")) {
             JsonObject states = new JsonObject();
-            states.addProperty("enemy", "idle, walk, attack1..attackN (one per attack of the enemy), death, hurt");
+            states.addProperty("enemy", "idle, walk, attack1..attackN or attack_<attack id> (one per attack of the enemy),"
+                    + " death, hurt");
+            states.addProperty("enemy_attacks", "An attack plays the state attack_<attack id> (for example attack_slam)"
+                    + " when it has a clip, else attack<slot> (slot = rank of the attack, from 1). The slot -> attack"
+                    + " -> state table of each enemy is in attack_states (and in content_list, per enemy).");
+            JsonObject attackStates = new JsonObject();
+            for (String host : client(com.arcadia.dungeon.client.model.ModelHosts::allEnemies)) {
+                JsonArray rows = attackTable(host);
+                if (!rows.isEmpty()) {
+                    attackStates.add(host, rows);
+                }
+            }
+            states.add("attack_states", attackStates);
             states.addProperty("character (npc)", "idle, walk, talk, death");
             states.addProperty("familiar (hunter_familiar)", "idle, bite, pounce, recall, walk, death");
             states.addProperty("turret (engineer_turret)", "idle, deploy, fold, shoot, walk, death");

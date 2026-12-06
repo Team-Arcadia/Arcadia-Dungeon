@@ -54,7 +54,7 @@ public final class SoldierEntity extends EnemyEntity {
     private boolean parried;
 
     public SoldierEntity(EntityType<? extends SoldierEntity> type, Level level) {
-        super(type, level, DEFAULTS, "strike", "sweep", "combo", "bash", "parry");
+        super(type, level, DEFAULTS, EnemyAttackNames.SOLDIER);
     }
 
     @Override

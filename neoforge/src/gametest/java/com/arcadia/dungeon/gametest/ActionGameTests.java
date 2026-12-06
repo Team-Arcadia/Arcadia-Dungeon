@@ -57,6 +57,50 @@ public final class ActionGameTests {
                 + " \"hits\": [" + hits + "]" + (binds.isEmpty() ? "" : ", \"binds\": [" + binds + "]") + "}");
     }
 
+    /**
+     * Audit M-7 : l'export d'un générique qui cite une action publiée emporte l'action ; l'import dans un monde qui ne
+     * l'a pas la publie avant le générique, qui est alors accepté.
+     */
+    @GameTest(template = "empty", batch = "actions_export", timeoutTicks = 200)
+    public static void customEnemyExportCarriesItsActions(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        FxService fx = service();
+        String action = FxEffectLimits.action("t4_export");
+        String generic = "arcadia_dungeon:gt_export_generic";
+        String json = "{ \"schema_version\": 1, \"name\": \"Exporté\", \"model\": \"sanctum_soldier\", \"health\": 50,"
+                + " \"damage\": 4, \"armor\": 2, \"speed\": 0.25, \"knockback_resistance\": 0.2, \"follow_range\": 24,"
+                + " \"attacks\": [ { \"id\": \"hit\", \"action\": \"t4_export\", \"windup_ticks\": 10,"
+                + " \"recover_ticks\": 10, \"cooldown_ticks\": 40, \"range\": [0, 3] } ] }";
+        var content = ArcadiaDungeon.content();
+        try {
+            String hit = "{\"t\": 2, \"form\": \"cone\", \"range\": 5, \"angle\": 90, \"amount\": 4}";
+            helper.assertTrue(fx.publish(server, "test", action, action(hit, "")).isEmpty(), "action refusée");
+            helper.assertTrue(content.saveCustom(server, generic, json, "test").ok(), "générique refusé");
+            var plan = com.arcadia.dungeon.archive.DatapackExport.collect(server, "gt_export_fx",
+                    com.arcadia.dungeon.archive.DatapackExport.DEFAULT_NAMESPACE,
+                    com.arcadia.dungeon.archive.DatapackExport.Category.ENEMIES, "test");
+            String fxPath = "data/" + com.arcadia.dungeon.archive.DatapackExport.DEFAULT_NAMESPACE + "/"
+                    + com.arcadia.dungeon.archive.DatapackExport.FX_FOLDER + "/" + action + ".json";
+            String customPath = "data/arcadia_dungeon/dungeon_custom_enemy/gt_export_generic.json";
+            helper.assertTrue(plan.files().containsKey(fxPath), "action absente de l'export : " + plan.files().keySet());
+            helper.assertTrue(plan.files().containsKey(customPath), "générique absent de l'export");
+            java.util.Map<String, String> pack = new java.util.LinkedHashMap<>();
+            pack.put(customPath, new String(plan.files().get(customPath), java.nio.charset.StandardCharsets.UTF_8));
+            pack.put(fxPath, new String(plan.files().get(fxPath), java.nio.charset.StandardCharsets.UTF_8));
+            content.restore(server, com.arcadia.dungeon.core.admin.ContentOverrides.Kind.CUSTOM_ENEMY, generic, "test");
+            fx.reset(server, "test", action);
+            helper.assertTrue(Actions.get("t4_export") == null, "action encore là avant l'import");
+            var result = com.arcadia.dungeon.archive.DatapackImport.apply(server, pack, "test");
+            helper.assertTrue(result.refused() == 0, "import refusé : " + result.summary());
+            helper.assertTrue(Actions.get("t4_export") != null, "action non publiée par l'import");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(generic).isPresent(), "générique non importé");
+        } finally {
+            content.restore(server, com.arcadia.dungeon.core.admin.ContentOverrides.Kind.CUSTOM_ENEMY, generic, "test");
+            fx.reset(server, "test", action);
+        }
+        helper.succeed();
+    }
+
     /** Publiée par les paquets d'effet, refusée hors bornes, avec un effet inconnu, un crochet pris ou sans droit. */
     @GameTest(template = "empty", batch = "actions_publish", timeoutTicks = 200)
     public static void actionsPublishLikeEffects(GameTestHelper helper) {
@@ -210,6 +254,44 @@ public final class ActionGameTests {
     }
 
     /**
+     * Problème #7 : le cue d'un projectile tiré par un ennemi porte le point visé, en hauteur vers une cible
+     * surélevée (avant le vol et pendant), pour que l'image suive le vrai tir.
+     */
+    @GameTest(template = "empty", batch = "actions_aim", timeoutTicks = 200)
+    public static void enemyProjectileCueCarriesTarget(GameTestHelper helper) {
+        EnemyGameTests.Bench bench = new EnemyGameTests.Bench(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        FxService fx = service();
+        String id = FxEffectLimits.action("t5_aim");
+        List<com.arcadia.dungeon.net.SkillFx> seen = new ArrayList<>();
+        EnemyGameTests.Ref<Zombie> shooter = new EnemyGameTests.Ref<>();
+        bench.ready().thenExecute(() -> {
+            helper.assertTrue(fx.publish(server, "test", id, bytes("{\"schema_version\": 1, \"length\": 10,"
+                    + " \"effects\": [{\"t\": 0, \"fx\": \"rune_burst\", \"hit\": 0},"
+                    + " {\"t\": 3, \"fx\": \"rune_burst\", \"hit\": 0}],"
+                    + " \"hits\": [{\"t\": 1, \"form\": \"projectile\", \"range\": 12, \"width\": 0.5,"
+                    + " \"speed\": 1, \"amount\": 1}]}")).isEmpty(), "action refusée");
+            shooter.set(zombie(bench, 6.5, 2.5));
+            Zombie high = zombie(bench, 6.5, 8.5);
+            high.setNoGravity(true);
+            high.moveTo(high.getX(), high.getY() + 5, high.getZ(), 0, 0);
+            shooter.get().setTarget(high);
+            FxService.playProbe = seen::add;
+            helper.assertTrue(Actions.play(shooter.get(), null, "t5_aim").isEmpty(), "tir refusé");
+        }).thenIdle(6).thenExecute(() -> {
+            FxService.playProbe = null;
+            helper.assertTrue(seen.size() == 2, "cues reçus : " + seen.size());
+            double eye = shooter.get().getEyeY();
+            for (com.arcadia.dungeon.net.SkillFx cue : seen) {
+                helper.assertTrue(cue.hasTarget(), "cue sans cible");
+                helper.assertTrue(cue.ty() > eye + 1, "cue pas tourné vers le haut : " + cue.ty() + " / " + eye);
+                helper.assertTrue(cue.tz() > shooter.get().getZ() + 2, "cue pas tourné vers la cible");
+            }
+            fx.reset(server, "test", id);
+        }).thenExecute(bench::close).thenSucceed();
+    }
+
+    /**
      * Liée à l'estoc du soldat en remplacement : seul le coup de l'action (1,5) touche ; retirée, le coup codé
      * revient.
      */
@@ -242,6 +324,45 @@ public final class ActionGameTests {
                 .thenExecute(() -> {
                     float coded = victim.get().taken - taken.get(0);
                     helper.assertTrue(coded > 0 && Math.abs(coded - 1.5f) > 0.01, "coup codé absent : " + coded);
+                })
+                .thenExecute(bench::close).thenSucceed();
+    }
+
+    /**
+     * Problème #9 : liée en remplacement à la frappe du régent, l'attaque codée ne pose aucune zone pendant
+     * l'anticipation ; retirée, les zones codées reviennent.
+     */
+    @GameTest(template = "empty", batch = "actions_enemy_zones", timeoutTicks = 600)
+    public static void enemyReplaceSilencesCodedWindup(GameTestHelper helper) {
+        EnemyGameTests.Bench bench = new EnemyGameTests.Bench(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        FxService fx = service();
+        String id = FxEffectLimits.action("t7_slam");
+        String hook = "enemy:" + BuiltInRegistries.ENTITY_TYPE.getKey(ModEnemies.REGENT.get()) + "@slam";
+        int windup = com.arcadia.dungeon.entity.enemy.RegentEntity.DEFAULTS.attack("slam").orElseThrow().windupTicks();
+        EnemyGameTests.Ref<com.arcadia.dungeon.entity.enemy.RegentEntity> regent = new EnemyGameTests.Ref<>();
+        EnemyGameTests.Ref<MarkerGameTests.Victim> victim = new EnemyGameTests.Ref<>();
+        bench.ready().thenExecute(() -> {
+            helper.assertTrue(fx.publish(server, "test", id, action("{\"t\": 1, \"form\": \"circle\", \"range\": 2,"
+                    + " \"amount\": 0.5}", "{\"hook\": \"" + hook + "\", \"mode\": \"replace\"}")).isEmpty(),
+                    "action refusée");
+            regent.set(bench.spawn(ModEnemies.REGENT.get(), 12, 12));
+            victim.set(bench.victim(12, 14));
+            regent.get().begin(com.arcadia.dungeon.entity.enemy.RegentEntity.SLAM, victim.get());
+            helper.assertTrue(bench.hazards().isEmpty(), "zone codée au tick 0 : " + bench.hazards().size());
+        }).thenIdle(windup / 2).thenExecute(() ->
+                helper.assertTrue(bench.hazards().isEmpty(), "zone codée pendant l'anticipation : "
+                        + bench.hazards().size()))
+                .thenIdle(windup / 2 + 4)
+                .thenExecute(() -> {
+                    helper.assertTrue(bench.hazards().isEmpty(), "zone codée après le coup : " + bench.hazards().size());
+                    helper.assertTrue(fx.reset(server, "test", id), "retrait refusé");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!regent.get().busy(), "attaque sans fin"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    regent.get().begin(com.arcadia.dungeon.entity.enemy.RegentEntity.SLAM, victim.get());
+                    helper.assertTrue(!bench.hazards().isEmpty(), "zones codées absentes sans liaison");
                 })
                 .thenExecute(bench::close).thenSucceed();
     }

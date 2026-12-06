@@ -83,7 +83,7 @@ final class Scenarios {
                 HallScenario.build(), ChestScenario.build(), VitrineScenario.build(), CreatorScenario.build(),
                 ConfiguratorScenario.build(), SpawnWaveScenario.build(), ExportScenario.build(), DecorScenario.build(),
                 RockfallScenario.build(), CimesScenario.build(), AtelierScenario.build(), AtelierE5LookScenario.build(), McpScenario.build(),
-                FxScenario.build()));
+                FxScenario.build(), CustomEnemyScenario.build(), AdminCustomEnemyScenario.build()));
         if (filter.equals("all") || filter.equals("true")) {
             return all;
         }
@@ -93,7 +93,7 @@ final class Scenarios {
                 && !w.equals("sanctuary") && !w.equals("staff") && !w.equals("dialogue") && !w.equals("quests")
                 && !w.equals("hunter") && !w.equals("traps") && !w.equals("spells") && !w.equals("trapdungeon") && !w.equals("mist") && !w.equals("sceptre") && !w.equals("hall") && !w.equals("chests") && !w.equals("vitrine")
                 && !w.equals("creator") && !w.equals("loot") && !w.equals("configurator") && !w.equals("spawnwaves")
-                && !w.equals("export") && !w.equals("peaks") && !w.equals("champion") && !w.equals("decor") && !w.equals("rockfall") && !w.equals("fragments") && !w.equals("cimes") && !w.equals("atelier") && !w.equals("atelier5") && !w.equals("mcp") && !w.equals("fx"));
+                && !w.equals("export") && !w.equals("peaks") && !w.equals("champion") && !w.equals("decor") && !w.equals("rockfall") && !w.equals("fragments") && !w.equals("cimes") && !w.equals("atelier") && !w.equals("atelier5") && !w.equals("mcp") && !w.equals("fx") && !w.equals("customenemy") && !w.equals("admincustom"));
         all.removeIf(s -> !s.name.equals("world") && !(s.name.equals("mode") && editor) && !want.contains(s.name));
         return all;
     }

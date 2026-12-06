@@ -17,9 +17,11 @@ import java.util.UUID;
  * @param radius    rayon de l'action en blocs quand le jeu le connaît (0 : inconnu), pour les calques liés au contexte
  * @param range     portée de l'action en blocs (0 : inconnue)
  * @param duration  durée de l'action en ticks (0 : inconnue), pour les effets étirés sur elle
+ * @param hasTarget vrai si le jeu connaît le point visé ({@code tx, ty, tz}), suivi par les trajectoires
  */
 public record SkillFx(String effectId, int phase, double x, double y, double z, float yaw, long seed, UUID casterId,
-                      long startTick, float radius, float range, int duration) implements CustomPacketPayload {
+                      long startTick, float radius, float range, int duration, boolean hasTarget, double tx,
+                      double ty, double tz) implements CustomPacketPayload {
 
     public static final int CAST = 0;
     public static final int IMPACT = 1;
@@ -35,16 +37,35 @@ public record SkillFx(String effectId, int phase, double x, double y, double z, 
         this(effectId, phase, x, y, z, yaw, seed, casterId, startTick, 0, 0, 0);
     }
 
+    /** Effet avec contexte d'action, sans point visé. */
+    public SkillFx(String effectId, int phase, double x, double y, double z, float yaw, long seed, UUID casterId,
+                   long startTick, float radius, float range, int duration) {
+        this(effectId, phase, x, y, z, yaw, seed, casterId, startTick, radius, range, duration, false, 0, 0, 0);
+    }
+
     public SkillFx {
         // Bornes du contexte (aussi à l'envoi) : rien d'aberrant ne part vers les clients.
         radius = Float.isFinite(radius) ? Math.max(0, Math.min(MAX_REACH, radius)) : 0;
         range = Float.isFinite(range) ? Math.max(0, Math.min(MAX_REACH, range)) : 0;
         duration = Math.max(0, Math.min(MAX_DURATION, duration));
+        if (!hasTarget || !Double.isFinite(tx) || !Double.isFinite(ty) || !Double.isFinite(tz)) {
+            hasTarget = false;
+            tx = 0;
+            ty = 0;
+            tz = 0;
+        }
+    }
+
+    /** Même effet visant un point. */
+    public SkillFx withTarget(double tx, double ty, double tz) {
+        return new SkillFx(effectId, phase, x, y, z, yaw, seed, casterId, startTick, radius, range, duration, true,
+                tx, ty, tz);
     }
 
     /** Même effet avec un contexte d'action. */
     public SkillFx withContext(float radius, float range, int duration) {
-        return new SkillFx(effectId, phase, x, y, z, yaw, seed, casterId, startTick, radius, range, duration);
+        return new SkillFx(effectId, phase, x, y, z, yaw, seed, casterId, startTick, radius, range, duration,
+                hasTarget, tx, ty, tz);
     }
 
     public static final Type<SkillFx> TYPE = new Type<>(ArcadiaDungeon.id("skill_fx"));
@@ -72,6 +93,12 @@ public record SkillFx(String effectId, int phase, double x, double y, double z, 
             buf.writeFloat(fx.range);
             buf.writeVarInt(fx.duration);
         }
+        buf.writeBoolean(fx.hasTarget);
+        if (fx.hasTarget) {
+            buf.writeDouble(fx.tx);
+            buf.writeDouble(fx.ty);
+            buf.writeDouble(fx.tz);
+        }
     }
 
     private static SkillFx read(FriendlyByteBuf buf) {
@@ -90,16 +117,27 @@ public record SkillFx(String effectId, int phase, double x, double y, double z, 
         long seed = buf.readLong();
         UUID caster = buf.readUUID();
         long start = buf.readVarLong();
-        if (!buf.readBoolean()) {
-            return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start);
+        float radius = 0;
+        float range = 0;
+        int duration = 0;
+        if (buf.readBoolean()) {
+            radius = buf.readFloat();
+            range = buf.readFloat();
+            duration = buf.readVarInt();
         }
-        float radius = buf.readFloat();
-        float range = buf.readFloat();
-        int duration = buf.readVarInt();
         if (!Float.isFinite(radius) || !Float.isFinite(range) || radius < 0 || range < 0 || radius > MAX_REACH
                 || range > MAX_REACH || duration < 0 || duration > MAX_DURATION) {
             throw new IllegalArgumentException("Contexte d'effet hors bornes");
         }
-        return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start, radius, range, duration);
+        if (!buf.readBoolean()) {
+            return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start, radius, range, duration);
+        }
+        double tx = buf.readDouble();
+        double ty = buf.readDouble();
+        double tz = buf.readDouble();
+        if (!Double.isFinite(tx) || !Double.isFinite(ty) || !Double.isFinite(tz)) {
+            throw new IllegalArgumentException("Cible d'effet invalide");
+        }
+        return new SkillFx(id, phase, x, y, z, yaw, seed, caster, start, radius, range, duration, true, tx, ty, tz);
     }
 }

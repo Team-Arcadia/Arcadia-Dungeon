@@ -48,7 +48,7 @@ final class AtelierAnimTools {
                         AtelierAnimTools::clip),
                 tool("atelier_key", "Sets or deletes a key of the clip being edited, on the edited layer"
                         + " (atelier_layer). Channels: rx, ry, rz (rotation, degrees), tx, ty, tz (offset, model"
-                        + " pixels), sx, sy, sz (scale, 1 = rest). Example: {op:'set', bone:'head', channel:'ry',"
+                        + " pixels; ty: positive = DOWN, the game's bone frame, unlike geometry where y is up), sx, sy, sz (scale, 1 = rest). Example: {op:'set', bone:'head', channel:'ry',"
                         + " tick:10, value:25}. New keys are bezier with automatic handles: atelier_key_curve"
                         + " changes that. At most 8192 keys per clip.",
                         McpSchema.object()

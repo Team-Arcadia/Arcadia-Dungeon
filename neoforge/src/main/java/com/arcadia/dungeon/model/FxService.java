@@ -293,8 +293,21 @@ public final class FxService {
      */
     public int playAt(net.minecraft.server.level.ServerLevel level, String id, double x, double y, double z, float yaw,
                       UUID caster, float radius, float range, int duration) {
+        return playAt(level, id, x, y, z, yaw, caster, radius, range, duration, null);
+    }
+
+    /** Comme ci-dessus, avec le point visé ({@code null} : aucun) suivi par les trajectoires côté client. */
+    public int playAt(net.minecraft.server.level.ServerLevel level, String id, double x, double y, double z, float yaw,
+                      UUID caster, float radius, float range, int duration, net.minecraft.world.phys.Vec3 target) {
         SkillFx fx = new SkillFx(FxEffectLimits.effectId(id), 0, x, y, z, yaw,
                 ThreadLocalRandom.current().nextLong(), caster, level.getGameTime(), radius, range, duration);
+        if (target != null) {
+            fx = fx.withTarget(target.x, target.y, target.z);
+        }
+        java.util.function.Consumer<SkillFx> probe = playProbe;
+        if (probe != null) {
+            probe.accept(fx);
+        }
         int sent = 0;
         for (ServerPlayer viewer : models.recipients(level.getServer())) {
             if (viewer.level() == level && viewer.distanceToSqr(x, y, z) <= PLAY_RANGE * PLAY_RANGE) {
@@ -304,6 +317,9 @@ public final class FxService {
         }
         return sent;
     }
+
+    /** Réservé aux tests : reçoit chaque {@link SkillFx} de {@link #playAt}, avant l'envoi. */
+    public static volatile java.util.function.Consumer<SkillFx> playProbe;
 
     // ---------------------------------------------------------------- envoi étalé
 

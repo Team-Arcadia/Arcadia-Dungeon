@@ -66,8 +66,9 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
     /** Réglages de sa partie, figés à son début ; {@code null} hors partie (réglages en vigueur). */
     private EnemyDefinition pinned;
     private boolean resolved;
-    private final String[] names;
-    private final int[] cooldowns;
+    /** Attaques par rang ; fixées par la classe, ou par la définition d'un ennemi générique ({@link #attackNames}). */
+    private String[] names;
+    private int[] cooldowns;
     private int gap;
     private int slot;
     private EnemyAttack attack;
@@ -85,6 +86,16 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         this.names = attackNames;
         this.cooldowns = new int[attackNames.length];
         this.xpReward = 0;
+    }
+
+    /**
+     * Remplace la table des attaques (ennemi générique : celle de sa définition). L'attaque en cours s'arrête, les
+     * recharges repartent de zéro.
+     */
+    protected final void attackNames(String... attackNames) {
+        stopAttack();
+        this.names = attackNames.clone();
+        this.cooldowns = new int[attackNames.length];
     }
 
     public static AttributeSupplier.Builder attributes(EnemyDefinition d) {
@@ -106,9 +117,14 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         builder.define(MOVE_LENGTH, 1);
         builder.define(MODEL, "");
         builder.define(CLIP, "");
+        builder.define(CLIP_SEQ, 0);
         builder.define(BOX_W, 0F);
         builder.define(BOX_H, 0F);
     }
+
+    /** Compteur de relance de l'état de clip forcé : il monte à chaque {@link #playState}. */
+    private static final EntityDataAccessor<Integer> CLIP_SEQ = SynchedEntityData.defineId(EnemyEntity.class,
+            EntityDataSerializers.INT);
 
     private static final EntityDataAccessor<Float> BOX_W = SynchedEntityData.defineId(EnemyEntity.class,
             EntityDataSerializers.FLOAT);
@@ -176,6 +192,17 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
     @Override
     public void playState(String state) {
         this.entityData.set(CLIP, state == null ? "" : state);
+        this.entityData.set(CLIP_SEQ, this.entityData.get(CLIP_SEQ) + 1);
+    }
+
+    @Override
+    public String clipModel() {
+        return modelId();
+    }
+
+    @Override
+    public int clipSeq() {
+        return this.entityData.get(CLIP_SEQ);
     }
 
     /** Mannequin de l'Atelier : jamais sauvegardé, ignoré par les systèmes de partie. Champ transitoire. */
@@ -187,6 +214,12 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
 
     public boolean isDummy() {
         return this.dummy;
+    }
+
+    /** Un mannequin de l'Atelier reste en paisible : il n'est pas un monstre de la partie. */
+    @Override
+    public boolean shouldDespawnInPeaceful() {
+        return !this.dummy && super.shouldDespawnInPeaceful();
     }
 
     @Override
@@ -213,6 +246,22 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         if (com.arcadia.dungeon.core.model.ModelLimits.usable(model)) {
             dress(model);
         }
+    }
+
+    /** Navigation à largeur plafonnée : un gros corps trouve un chemin entre les piliers. */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new BigBodyNavigation(this, level);
+    }
+
+    /**
+     * Un gros corps (au moins {@value BigBodyNavigation#BIG_WIDTH} de large) de plus de 2 blocs de haut franchit un
+     * bloc entier sans sauter ; les autres gardent le pas vanilla (audit M-6).
+     */
+    @Override
+    public float maxUpStep() {
+        float step = super.maxUpStep();
+        return getBbHeight() > 2F && BigBodyNavigation.big(this) ? Math.max(1F, step) : step;
     }
 
     @Override
@@ -282,6 +331,21 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         return 0;
     }
 
+    /** Distance au-delà de laquelle il avance vers la cible (garde de {@link #preferredDistance} non nulle). */
+    protected double approachBeyond() {
+        return preferredDistance() + 2;
+    }
+
+    /** Distance sous laquelle il recule (garde de {@link #preferredDistance} non nulle). */
+    protected double retreatBelow() {
+        return preferredDistance() - 3;
+    }
+
+    /** Dans sa bande de distance, cible en vue : il se tient là (un tireur mobile peut se décaler de côté). */
+    protected void holdDistance(LivingEntity target) {
+        getNavigation().stop();
+    }
+
     /** Vrai si l'attaque déplace elle-même l'ennemi (charge) : le reste du temps, il se plante pour frapper. */
     protected boolean movesDuring(int slot) {
         return false;
@@ -334,6 +398,16 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         beginAt(slot, target, at.x, at.y, at.z);
     }
 
+    /** Cible de l'attaque en cours ({@code null} : aucune), pour les actions composées. */
+    public final LivingEntity attackVictim() {
+        return this.attack == null ? null : this.victim;
+    }
+
+    /** Point visé par l'attaque en cours ({@code null} : aucune attaque). */
+    public final Vec3 attackAim() {
+        return this.attack == null ? null : new Vec3(this.aimX, this.aimY, this.aimZ);
+    }
+
     public final void beginAt(int slot, LivingEntity target, double x, double y, double z) {
         if (level().isClientSide || slot < 1 || slot > this.names.length || isDeadOrDying()) {
             return;
@@ -355,7 +429,33 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         this.entityData.set(MOVE_WINDUP, a.windupTicks());
         this.entityData.set(MOVE_LENGTH, Math.max(1, a.totalTicks()));
         this.entityData.set(MOVE, (byte) slot);
-        windup(slot, a);
+        // Liaison en remplacement : l'action démarre dès le tick 0 et l'attaque codée ne joue rien (ni annonce, ni
+        // coup, ni suite). Refusée, le code joue en entier. En ajout, l'action part au tick 1 comme avant.
+        if (ownAction(slot, a)) {
+            // Action propre à l'attaque (ennemi générique) : elle tient toute l'attaque, rien de codé ne joue.
+            this.actionAtStart = true;
+            this.replaced = true;
+            return;
+        }
+        com.arcadia.dungeon.skill.Actions.Bound bound = com.arcadia.dungeon.skill.Actions.boundFor(this, a.id());
+        this.actionAtStart = bound != null && bound.replace();
+        this.replaced = this.actionAtStart && com.arcadia.dungeon.skill.Actions.enemyAttack(this, a.id());
+        if (!this.replaced) {
+            windup(slot, a);
+        }
+    }
+
+    /** L'action liée en remplacement a démarré : l'attaque codée est entièrement muette. */
+    private boolean replaced;
+    /** L'action liée a déjà été tentée au tick 0 (liaison en remplacement). */
+    private boolean actionAtStart;
+
+    /**
+     * Action propre à l'attaque {@code slot}, démarrée au tick 0 avec sa cible ; vrai si elle a démarré (l'attaque ne
+     * joue alors ni anticipation, ni coup, ni suite codés). Faux par défaut : les liaisons {@code enemy:} décident.
+     */
+    protected boolean ownAction(int slot, EnemyAttack attack) {
+        return false;
     }
 
     /** Début de l'anticipation : sons, zone annoncée. */
@@ -376,6 +476,8 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
             this.attack = null;
             this.slot = 0;
             this.victim = null;
+            this.replaced = false;
+            this.actionAtStart = false;
             this.entityData.set(MOVE, (byte) 0);
             finish(was);
         }
@@ -411,11 +513,13 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
             setDeltaMovement(0, motion.y, 0);
             faceAim();
         }
-        if (this.elapsed == 1) {
+        if (this.elapsed == 1 && !this.actionAtStart) {
             // Action composée liée à cette attaque (lot FX3) : rien sans liaison publiée.
             com.arcadia.dungeon.skill.Actions.enemyAttack(this, a.id());
         }
-        if (this.elapsed == a.windupTicks()) {
+        if (this.replaced) {
+            // Rien de codé : l'action liée tient tout le temps de l'attaque.
+        } else if (this.elapsed == a.windupTicks()) {
             if (!com.arcadia.dungeon.skill.Actions.replacesStrike(this, a.id())) {
                 strike(s, a);
             }
@@ -589,6 +693,16 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         return this.names.length;
     }
 
+    /** Identifiant de l'attaque de rang {@code slot} (1, 2…), vide hors table : donne l'état de clip {@code attack_<id>}. */
+    public final String attackName(int slot) {
+        return slot >= 1 && slot <= this.names.length ? this.names[slot - 1] : "";
+    }
+
+    /** Rang (à partir de 1) de l'attaque qu'un état nommé {@code attack_<id>} désigne ; 0 si ce n'est pas l'une des siennes. */
+    public final int moveOfState(String state) {
+        return com.arcadia.dungeon.core.anim.ClipNames.slotOfNamed(state, java.util.List.of(this.names));
+    }
+
     /**
      * Aperçu de l'Atelier : pose un geste sur une entité du client qui n'est pas dans le monde (durées de la
      * définition, 20 et 40 ticks à défaut). Sans effet côté serveur.
@@ -617,6 +731,36 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
         this.entityData.set(MOVE_WINDUP, windup);
         this.entityData.set(MOVE_LENGTH, length);
         this.entityData.set(MOVE, (byte) slot);
+    }
+
+    /**
+     * Action composée (lot FX4) : joue le geste codé {@code slot} (durées de sa définition) sans son coup, côté
+     * serveur ; vrai s'il est posé. {@code slot} 0 : le geste posé ainsi s'arrête, sauf si une vraie attaque joue.
+     */
+    public final boolean actionMove(int slot) {
+        if (level().isClientSide || slot < 0 || slot > moveCount()) {
+            return false;
+        }
+        if (slot == 0) {
+            if (this.attack == null) {
+                this.entityData.set(MOVE, (byte) 0);
+            }
+            return true;
+        }
+        int windup = 20;
+        int length = 40;
+        try {
+            EnemyAttack a = attack(slot);
+            windup = a.windupTicks();
+            length = a.totalTicks();
+        } catch (RuntimeException ignored) {
+            // Définition absente : durées par défaut.
+        }
+        this.entityData.set(MOVE_START, level().getGameTime());
+        this.entityData.set(MOVE_WINDUP, Math.max(1, windup));
+        this.entityData.set(MOVE_LENGTH, Math.max(1, length));
+        this.entityData.set(MOVE, (byte) slot);
+        return true;
     }
 
     /** Attaque en cours (1, 2…), 0 : aucune. */
@@ -651,7 +795,7 @@ public abstract class EnemyEntity extends Monster implements com.arcadia.dungeon
     /** Ennemi d'essai du menu d'administration resté dans le monde (serveur relancé) : retiré. */
     @Override
     public void checkDespawn() {
-        if (EnemyBook.strayTest(this)) {
+        if (EnemyBook.strayTest(this) || EnemyBook.strayAdd(this)) {
             discard();
         } else {
             super.checkDespawn();

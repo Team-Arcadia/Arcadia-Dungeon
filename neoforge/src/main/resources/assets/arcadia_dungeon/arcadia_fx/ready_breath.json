@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "length": 30,
+  "layers": [
+    {
+      "type": "particles",
+      "start": 4,
+      "end": 22,
+      "rate": 1,
+      "life": 30,
+      "speed": 0.2,
+      "gravity": -0.006,
+      "emitter": {
+        "pitch": 6.0,
+        "spread": 26.0,
+        "spin": 2.0,
+        "spin_var": 1.0,
+        "size_end": 3.0,
+        "fade_in": 0.3
+      },
+      "image": {
+        "sprite": "smoke",
+        "blend": "normal"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.5
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.5
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.4
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.6
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#99302a28"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 18,
+      "rate": 9,
+      "life": 18,
+      "speed": 0.34,
+      "gravity": -0.004,
+      "emitter": {
+        "pitch": -4.0,
+        "spread": 24.0,
+        "speed_var": 0.4,
+        "drag": 0.02,
+        "spin": 6.0,
+        "spin_var": 1.0,
+        "size_end": 3.2,
+        "fade_in": 0.05,
+        "color_end": "#ffc0281a"
+      },
+      "image": {
+        "sprite": "flare"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.45
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.3
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.25
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffc24a"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 18,
+      "rate": 6,
+      "life": 12,
+      "speed": 0.42,
+      "emitter": {
+        "pitch": -4.0,
+        "spread": 10.0,
+        "size_end": 2.2,
+        "fade_out": 0.6,
+        "color_end": "#ffff8a2a"
+      },
+      "image": {},
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.35
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.3
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.15
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#fffff0c0"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 18,
+      "life": 22,
+      "speed": 0.4,
+      "gravity": 0.01,
+      "emitter": {
+        "pitch": 2.0,
+        "spread": 28.0,
+        "speed_var": 0.8,
+        "stretch": 3.0,
+        "facing": "velocity"
+      },
+      "image": {},
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.2
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.3
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.06
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffe07a"
+          }
+        ]
+      }
+    },
+    {
+      "type": "light",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 3.2
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.0,
+            "e": "out"
+          },
+          {
+            "t": 4,
+            "v": 0.8
+          },
+          {
+            "t": 20,
+            "v": 0.8,
+            "e": "in"
+          },
+          {
+            "t": 30,
+            "v": 0.0
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.0
+          }
+        ],
+        "z": [
+          {
+            "t": 0,
+            "v": 1.0,
+            "e": "out"
+          },
+          {
+            "t": 18,
+            "v": 4.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffff8a2a"
+          }
+        ]
+      }
+    }
+  ]
+}

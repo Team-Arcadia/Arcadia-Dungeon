@@ -106,6 +106,10 @@ public final class AtelierPreview {
             if (entity instanceof EnemyEntity enemy) {
                 for (int i = 1; i <= enemy.moveCount(); i++) {
                     anims.add("attack" + i);
+                    String named = com.arcadia.dungeon.core.anim.ClipNames.attackState(enemy.attackName(i));
+                    if (!named.isEmpty()) {
+                        anims.add(named);
+                    }
                 }
             }
             anims.add("death");
@@ -173,6 +177,12 @@ public final class AtelierPreview {
         return n >= 1 && n <= 16 ? n : 0;
     }
 
+    /** Numéro du geste d'un état d'attaque : numéroté ({@code attack2}) ou nommé d'après l'attaque de cet ennemi ({@code attack_slam}). */
+    public static int attackMove(String name, EnemyEntity enemy) {
+        int n = attackMove(name);
+        return n > 0 || enemy == null ? n : enemy.moveOfState(name);
+    }
+
     /** Nom affiché d'un état : « Attaque N », le nom traduit d'un état du type, sinon le nom tel quel (état libre). */
     public static net.minecraft.network.chat.Component label(String name, boolean free) {
         int move = attackMove(name);
@@ -191,8 +201,8 @@ public final class AtelierPreview {
         return label(anims.get(anim), anim >= base);
     }
 
-    private static boolean coded(String name) {
-        return name.equals("idle") || name.equals("walk") || name.equals("death") || attackMove(name) > 0;
+    private static boolean coded(String name, EnemyEntity enemy) {
+        return name.equals("idle") || name.equals("walk") || name.equals("death") || attackMove(name, enemy) > 0;
     }
 
     /**
@@ -239,9 +249,9 @@ public final class AtelierPreview {
         }
         String name = anims.get(anim);
         if (entity instanceof EnemyEntity enemy) {
-            enemy.previewMove(attackMove(name));
+            enemy.previewMove(attackMove(name, enemy));
             // État libre : joué par son nom, comme le mannequin de la commande.
-            enemy.playState(coded(name) ? "" : name);
+            enemy.playState(coded(name, enemy) ? "" : name);
         } else {
             // Autres rendus : l'état nommé est forcé chez ce client ; sans clip, l'animation codée continue.
             com.arcadia.dungeon.client.anim.ClipLibrary.force(id, name);
@@ -262,9 +272,9 @@ public final class AtelierPreview {
             } else if (name.equals("death")) {
                 int length = entity instanceof EnemyEntity enemy ? enemy.deathLength() : 20;
                 living.deathTime = (int) Math.min(length, clock % (length + 30));
-            } else if (attackMove(name) > 0 && entity instanceof EnemyEntity enemy
+            } else if (entity instanceof EnemyEntity enemy && attackMove(name, enemy) > 0
                     && enemy.moveAge(0) > enemy.moveLength() + 12) {
-                enemy.previewMove(attackMove(name));
+                enemy.previewMove(attackMove(name, enemy));
             }
         } else if (entity != null) {
             entity.tickCount = (int) clock;

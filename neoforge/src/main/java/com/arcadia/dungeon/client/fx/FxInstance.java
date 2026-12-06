@@ -79,7 +79,10 @@ public final class FxInstance {
         this.data = null;
         this.follow = null;
         this.followAt = null;
-        this.hasTarget = false;
+        this.hasTarget = fx.hasTarget();
+        this.tx = fx.tx();
+        this.ty = fx.ty();
+        this.tz = fx.tz();
         this.ctxRadius = fx.radius();
         this.ctxRange = fx.range();
         this.ctxDuration = fx.duration();

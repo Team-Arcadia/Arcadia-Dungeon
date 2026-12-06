@@ -85,7 +85,26 @@ public final class AtelierDock {
         return layout(s.tab);
     }
 
+    /**
+     * Grande vue du compositeur d'actions (lot FX4) : la vue 3D sur toute la largeur, la ligne de temps dessous ;
+     * disposition à part, jamais gardée dans les réglages.
+     */
+    static final String THEATER = "V(-118,C,S(fx_timeline));;;1;perspective,front,side,top;0.500,0.500";
+    private DockLayout theater;
+
+    private boolean theaterOn(int tab) {
+        return tab == AtelierFx.TAB && s.fx != null && s.fx.act.on() && AtelierAct.theater;
+    }
+
     DockLayout layout(int tab) {
+        if (theaterOn(tab)) {
+            if (theater == null) {
+                theater = DockLayout.parse(THEATER, allowed(tab));
+            }
+            if (theater != null) {
+                return theater;
+            }
+        }
         if (layouts[tab] == null) {
             String saved = s.prefs.layouts == null ? null : s.prefs.layouts[tab];
             DockLayout read = DockLayout.parse(saved, allowed(tab));
@@ -96,6 +115,11 @@ public final class AtelierDock {
 
     /** Garde la disposition du mode dans les réglages et refait les menus (cases des panneaux). */
     void changed() {
+        if (theaterOn(s.tab)) {
+            // La grande vue n'est jamais gardée : la disposition du mode reste celle de l'utilisateur.
+            s.act.dropMenus();
+            return;
+        }
         s.prefs.layouts[s.tab] = current().save();
         s.prefs.save();
         s.act.dropMenus();

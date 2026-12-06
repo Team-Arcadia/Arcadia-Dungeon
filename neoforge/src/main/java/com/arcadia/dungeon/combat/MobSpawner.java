@@ -5,7 +5,6 @@ import net.minecraft.core.Holder;
 import com.arcadia.dungeon.server.EntityMarks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -26,11 +25,12 @@ public final class MobSpawner {
     /**
      * Prépare un mob sans l'ajouter au monde.
      *
+     * @param entityId clé d'ennemi ({@link com.arcadia.dungeon.entity.enemy.EnemyKey}) : id d'entité, ou
+     *                 {@code custom:<id>} pour un ennemi générique (sa définition est posée avant sa préparation)
      * @return {@code null} si le type est inconnu ou n'est pas un mob
      */
     static Mob create(ServerLevel level, String entityId, BlockPos at, UUID token) {
-        EntityType<?> type = EntityType.byString(entityId).orElse(null);
-        Entity entity = type == null ? null : type.create(level);
+        Entity entity = com.arcadia.dungeon.entity.enemy.EnemyKey.create(level, entityId, token);
         if (!(entity instanceof Mob mob)) {
             if (entity != null) {
                 entity.discard();

@@ -59,7 +59,7 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 - **Écrit** : `<monde>/datapacks/<nom>/` (pack.mcmeta au `pack_format` de la version, 48 pour 1.21.1 ; `arcadia_dungeon_export.json` qui le marque comme export) et `arcadia_dungeon_exports/<nom>.zip` à la racine du serveur. Un dossier `datapacks/<nom>` qui n'est pas un export du mod n'est jamais remplacé ; un export du même nom l'est (préparé à côté puis déplacé).
 - **Contenu**, au format des dossiers que le mod lit :
   - quêtes du monde : `data/<ns>/dungeon_quest/<nom>.json` ; répliques réécrites : l'arbre du datapack avec la clé `arcadia_dungeon_admin.line` et le texte en `fallback` (`dungeon_dialogue`) ;
-  - tables de butin des coffres : `dungeon_chest_loot` ; ennemis : `dungeon_enemy` ; donjons : `dungeon` ;
+  - tables de butin des coffres : `dungeon_chest_loot` ; ennemis : `dungeon_enemy` et génériques `dungeon_custom_enemy` (effets, actions et liaisons publiés suivent dans `dungeon_fx` quand un générique cite une action ; import : `arcadia_dungeon.enemies.edit` exigé de l'auteur connecté) ; donjons : `dungeon` ;
   - quêtes et tables retirées : `data/<ns>/dungeon_removed/<nom du pack>.json` (`{"schema_version": 1, "quests": [...], "chest_loot": [...]}`), nouveau dossier lu par le mod : ce qu'il nomme est ôté des autres packs ;
   - donjons créés : `data/<ns>/dungeon_created/<nom>.json` (réglages du Créateur, sans identifiant : le donjon s'appelle `<ns>:created/<nom>`), nouveau dossier lu par le mod, à côté de ceux du monde (le monde passe devant) ;
   - kits modifiés par l'éditeur : les fichiers de `datapacks/arcadia_dungeon_kits/data` copiés tels quels ;
@@ -99,6 +99,7 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 - **Bornes** : ennemi : PV 1 à 4 096, dégâts 0 à 256, armure 0 à 30, vitesse 0,05 à 1, recul 0 à 1, suivi 4 à 64, XP 0 à 1 000, chance de butin 0 à 1 ; attaque : alerte 6 à 400 ticks, reprise 0 à 400 (au moins 26 pour l'enchaînement, 14 pour l'onde et la saisie, 16 pour le bond et la croix), recharge 0 à 400, portée 0,5 à 48, rayon 0,25 à 16, dégâts 0 à 16. Donjon : joueurs 1 à 4, vies 1 à 99, difficulté 0,1 à 10, salles 3 à 60 et profondeur du boss 2 à salles max − 1, boss PV 1 à 1 024, taille 0,0625 à 16, objets 1 à 99.
 - **Parties suivantes** : un donjon est lu à la création de la partie ; les ennemis d'une partie lisent les réglages figés au début de son combat (`EnemyBook`). Un ennemi hors partie (essai, œuf) lit les réglages en vigueur.
 - **Difficulté** : × PV et × dégâts multiplient vie et dégâts des ennemis et du boss (en plus des parts par joueur et par profondeur) ; × butin multiplie l'XP et les objets de fin, et le nombre de tirages de butin d'un ennemi vaincu (avec sa chance de butin ; partie décimale : chance d'un tirage de plus, tirée selon la seed).
+- **Ennemis génériques** (`custom_enemies`, voir [ENNEMIS.md](ENNEMIS.md)) : créés ou réglés entiers (JSON de 8 192 caractères au plus), même lecture stricte que `dungeon_custom_enemy` puis contenu publié (modèle, actions, renforts) ; nœud `arcadia_dungeon.enemies.edit` en plus de l'administration (par défaut : qui a `arcadia_dungeon.admin`). Journal `admin event=custom_save|custom_delete|custom_enemy_test|custom_enemy_denied`.
 - **Journal** : `admin event=enemy_save|enemy_restore|dungeon_save|dungeon_restore|enemy_test by=<opérateur> target=<id>` ; un non-opérateur : `admin event=content_denied`.
 
 ## Fichier
@@ -115,12 +116,13 @@ Ajouté le 29/11/2026. Un onglet du hub, réservé aux opérateurs, règle les q
 
 `reset_hour` et `daily_count` absents : valeurs du fichier `arcadia_dungeon-server.toml`.
 
-Ennemis et donjons : `serverconfig/arcadia_dungeon-content.json` du monde, mêmes règles (écriture par fichier temporaire, relu au démarrage, élément faux écarté avec sa raison mais gardé tel quel, fichier illisible copié à côté). 64 ennemis et 64 donjons réglés au plus.
+Ennemis et donjons : `serverconfig/arcadia_dungeon-content.json` du monde, mêmes règles (écriture par fichier temporaire, relu au démarrage, élément faux écarté avec sa raison mais gardé tel quel, fichier illisible copié à côté). 64 ennemis, 64 donjons et 64 ennemis génériques (`custom_enemies`, ids neufs permis) réglés au plus.
 
 ```json
 { "schema_version": 1,
   "enemies": { "arcadia_dungeon:sanctum_soldier": { "schema_version": 1, "health": 40, "xp": 5, "...": "..." } },
-  "dungeons": { "arcadia_dungeon:sanctum": { "schema_version": 1, "difficulty": { "health": 1.5, "damage": 1, "loot": 2 }, "...": "..." } } }
+  "dungeons": { "arcadia_dungeon:sanctum": { "schema_version": 1, "difficulty": { "health": 1.5, "damage": 1, "loot": 2 }, "...": "..." } },
+  "custom_enemies": { "arcadia_dungeon:astral_colossus": { "schema_version": 1, "name": "Colosse astral", "...": "..." } } }
 ```
 
 ## Réseau (version 13, puis 17 et 18)

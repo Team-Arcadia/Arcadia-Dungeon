@@ -34,6 +34,8 @@ public final class ServerSettings {
     private static ModConfigSpec.IntValue fxRangeValue;
     private static ModConfigSpec.IntValue maxEnemiesValue;
     private static ModConfigSpec.IntValue maxPreviewsValue;
+    private static ModConfigSpec.IntValue maxCustomValue;
+    private static volatile int maxCustom = 8;
     private static ModConfigSpec.IntValue maxModelsMbValue;
     private static ModConfigSpec.BooleanValue faceUvValue;
     private static ModConfigSpec.EnumValue<CommandMode> commandModeValue;
@@ -81,6 +83,9 @@ public final class ServerSettings {
                 .defineInRange("fxRange", 64, 16, 256);
         maxEnemiesValue = builder.comment("Ennemis vivants au plus par partie (vagues et renforts compris).")
                 .defineInRange("maxLiveEnemiesPerRun", 48, 4, 512);
+        maxCustomValue = builder.comment("Ennemis génériques (custom_enemy, définis en données) vivants au plus par"
+                + " partie, boss compris ; ils comptent aussi dans maxLiveEnemiesPerRun.")
+                .defineInRange("maxLiveCustomEnemiesPerRun", 8, 1, 64);
         maxPreviewsValue = builder.comment("Essais de vagues de l'éditeur en même temps au plus.")
                 .defineInRange("maxSpawnPreviews", 8, 1, 64);
         maxModelsMbValue = builder.comment("Mémoire (Mio) au plus pour tous les modèles et clips d'animation publiés"
@@ -137,6 +142,7 @@ public final class ServerSettings {
         fxRange = fxRangeValue.get();
         maxEnemies = maxEnemiesValue.get();
         maxPreviews = maxPreviewsValue.get();
+        maxCustom = maxCustomValue.get();
         maxModelsMb = maxModelsMbValue.get();
         faceUv = faceUvValue.get();
         commandMode = commandModeValue.get();
@@ -190,6 +196,11 @@ public final class ServerSettings {
 
     public static int maxLiveEnemiesPerRun() {
         return maxEnemies;
+    }
+
+    /** Ennemis génériques vivants au plus par partie. */
+    public static int maxLiveCustomEnemiesPerRun() {
+        return maxCustom;
     }
 
     public static int maxSpawnPreviews() {

@@ -7,9 +7,9 @@ import com.arcadia.dungeon.core.fx.FxEffectLimits;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.model.Problem;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
+import com.arcadia.dungeon.entity.enemy.EnemyKey;
 import com.arcadia.dungeon.model.FxStore;
 import com.arcadia.dungeon.run.RunInstance;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -25,7 +25,7 @@ import java.util.Map;
 public final class Actions {
 
     /** Action liée à un crochet. */
-    record Bound(String name, FxAction action, boolean replace) {}
+    public record Bound(String name, FxAction action, boolean replace) {}
 
     private static final Map<String, Bound> INDEX = new HashMap<>();
     private static final Map<String, FxAction> PARSED = new HashMap<>();
@@ -121,16 +121,45 @@ public final class Actions {
         return started && bound.replace();
     }
 
-    /** Début d'une attaque d'ennemi (ou de boss) : joue l'action liée s'il y en a une. */
-    public static void enemyAttack(EnemyEntity enemy, String attack) {
+    /** Liaison de cette attaque d'ennemi ({@code null} : aucune). Lecture seule, ne démarre rien. */
+    public static Bound boundFor(EnemyEntity enemy, String attack) {
+        return bound(FxAction.enemyHook(EnemyKey.of(enemy), attack));
+    }
+
+    /**
+     * Attaque d'un ennemi générique liée par sa définition à l'action publiée {@code action} : elle démarre en
+     * remplacement (crochet {@code enemy:custom:<id>@<attaque>}), avec la cible de l'attaque. Vrai si elle a démarré ;
+     * sinon (action retirée, lanceur occupé) l'ennemi joue son coup au contact générique.
+     */
+    public static boolean customAttack(EnemyEntity enemy, String action, String attack) {
+        if (!REPLACING.isEmpty()) {
+            REPLACING.remove(enemy);
+        }
+        FxAction parsed = get(action);
+        if (parsed == null) {
+            return false;
+        }
+        String hook = FxAction.enemyHook(EnemyKey.of(enemy), attack);
+        boolean started = ActionRunner.start(enemy, null, action, parsed, hook, true).isEmpty();
+        if (started) {
+            REPLACING.put(enemy, attack);
+        }
+        return started;
+    }
+
+    /**
+     * Début d'une attaque d'ennemi (ou de boss) : joue l'action liée s'il y en a une. Vrai si une liaison en
+     * remplacement a bien démarré (l'attaque codée ne doit alors rien jouer).
+     */
+    public static boolean enemyAttack(EnemyEntity enemy, String attack) {
         if (!REPLACING.isEmpty()) {
             REPLACING.remove(enemy);
         }
         index();
         if (INDEX.isEmpty()) {
-            return;
+            return false;
         }
-        String hook = FxAction.enemyHook(BuiltInRegistries.ENTITY_TYPE.getKey(enemy.getType()).toString(), attack);
+        String hook = FxAction.enemyHook(EnemyKey.of(enemy), attack);
         Bound bound = INDEX.get(hook);
         if (bound != null) {
             boolean started = ActionRunner.start(enemy, null, bound.name(), bound.action(), hook, bound.replace())
@@ -138,7 +167,9 @@ public final class Actions {
             if (started && bound.replace()) {
                 REPLACING.put(enemy, attack);
             }
+            return started && bound.replace();
         }
+        return false;
     }
 
     /**

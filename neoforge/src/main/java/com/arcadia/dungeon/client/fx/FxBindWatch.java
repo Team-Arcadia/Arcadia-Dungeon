@@ -46,8 +46,11 @@ final class FxBindWatch {
 
     private static final Map<Entity, Seen> ENTITIES = new WeakHashMap<>();
     private static final Map<Long, Seen> DECORS = new HashMap<>();
-    /** Crochets d'aura et de chute par sorte d'entité (bornés par le registre). */
-    private static final Map<net.minecraft.world.entity.EntityType<?>, String[]> HOOKS = new HashMap<>();
+    /**
+     * Crochets d'aura et de chute par sorte d'entité (bornés par le registre), ou par définition d'ennemi générique
+     * (clé {@code custom:<id>}, bornées par les définitions du serveur).
+     */
+    private static final Map<Object, String[]> HOOKS = new HashMap<>();
     /** Crochet d'aura par sorte de décor (bornées par {@code DecorState.KINDS}). */
     private static final Map<String, String> DECOR_HOOKS = new HashMap<>();
     private static int lit;
@@ -63,7 +66,8 @@ final class FxBindWatch {
     static void tick() {
         FxBindings table = FxBinds.current();
         Minecraft mc = Minecraft.getInstance();
-        boolean entities = table.uses(FxBindings.ENTITY) || table.uses(FxBindings.TRAP);
+        boolean entities = table.uses(FxBindings.ENTITY) || table.uses(FxBindings.TRAP)
+                || table.uses(FxBindings.BOSS);
         boolean decors = table.uses(FxBindings.DECOR);
         if (mc.level == null || mc.isPaused() || !entities && !decors || mc.level.getGameTime() % PERIOD != 0) {
             return;
@@ -98,12 +102,21 @@ final class FxBindWatch {
             return;
         }
         // Crochets de la sorte, faits une fois : une entité sans liaison ne coûte ni texte ni suivi.
-        String[] hooks = HOOKS.computeIfAbsent(entity.getType(), t -> {
-            String type = BuiltInRegistries.ENTITY_TYPE.getKey(t).toString();
+        Object sort = entity instanceof com.arcadia.dungeon.entity.enemy.CustomEnemyEntity custom
+                && !custom.definitionId().isEmpty() ? custom.definitionId() : entity.getType();
+        String[] hooks = HOOKS.computeIfAbsent(sort, t -> {
+            String type = com.arcadia.dungeon.entity.enemy.EnemyKey.of(entity);
             return new String[] {FxBindings.hook(FxBindings.ENTITY, type, FxBindings.AURA),
-                    FxBindings.hook(FxBindings.ENTITY, type, "death")};
+                    FxBindings.hook(FxBindings.ENTITY, type, "death"), FxBindings.bossHook(type, FxBindings.AURA)};
         });
         List<FxBinding> aura = table.forHook(hooks[0]);
+        List<FxBinding> bossAura = table.forHook(hooks[2]);
+        if (!bossAura.isEmpty()) {
+            // Aura d'un boss précis ({@code boss:<type>}) : s'ajoute à celle de la sorte d'entité.
+            List<FxBinding> both = new java.util.ArrayList<>(aura);
+            both.addAll(bossAura);
+            aura = both;
+        }
         if (aura.isEmpty() && table.forHook(hooks[1]).isEmpty()) {
             return;
         }

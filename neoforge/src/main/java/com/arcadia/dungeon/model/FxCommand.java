@@ -79,7 +79,10 @@ public final class FxCommand {
         return seen;
     }
 
-    /** Essai d'une action composée publiée (lot FX3) : jouée par le serveur depuis le joueur, comme en combat. */
+    /**
+     * Essai d'une action composée publiée (lot FX3) : jouée par le serveur comme en combat, depuis le mannequin de
+     * l'Atelier regardé (lot FX4, il joue son animation), sinon depuis le joueur.
+     */
     private static int action(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         String name = StringArgumentType.getString(context, "name");
@@ -88,8 +91,9 @@ public final class FxCommand {
             CommandReplies.fail(source, Component.translatable("arcadia_dungeon.fx.unknown", name));
             return 0;
         }
-        String problem = com.arcadia.dungeon.skill.Actions.play(player,
-                com.arcadia.dungeon.ArcadiaDungeon.runs().runOf(player.getUUID()).orElse(null), name);
+        net.minecraft.world.entity.LivingEntity caster = com.arcadia.dungeon.skill.ActionTrials.caster(player);
+        String problem = com.arcadia.dungeon.skill.Actions.play(caster, caster == player
+                ? com.arcadia.dungeon.ArcadiaDungeon.runs().runOf(player.getUUID()).orElse(null) : null, name);
         if (!problem.isEmpty()) {
             CommandReplies.fail(source, Problems.component(problem));
             return 0;

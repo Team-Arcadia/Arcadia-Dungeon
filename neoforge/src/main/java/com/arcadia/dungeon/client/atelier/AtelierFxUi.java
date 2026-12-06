@@ -221,8 +221,23 @@ final class AtelierFxUi {
         }
         int bx = x + lw;
         int bw = Math.max(12, (w - lw - 2) / names.length);
+        // Sous le titre : largeurs selon les libellés (« Projectile » entier à côté de « Cône »), le reste partagé.
+        int spare = w - lw - 2;
+        int text = 0;
+        if (lw == 2) {
+            for (String name : names) {
+                text += font.width(name);
+            }
+            spare -= text + 8 * names.length;
+        }
         for (int i = 0; i < names.length; i++) {
             int n = i;
+            if (lw == 2 && spare >= 0) {
+                bw = font.width(names[i]) + 8 + spare / names.length;
+            } else if (lw == 2 && text > 0) {
+                // Trop étroit même ainsi : largeurs proportionnelles aux libellés, marges réduites.
+                bw = Math.max(12, font.width(names[i]) + (w - 4 - text) / names.length);
+            }
             String id = "fxseg:" + label + ":" + i;
             float hover = s.ui.hover(id, bx, y, bw - 1, ROW - 1);
             AtelierUi.control(g, bx, y, bw - 1, ROW - 1, hover, current == i);
@@ -230,7 +245,7 @@ final class AtelierFxUi {
                 AtelierIcons.draw(g, icons[i], bx + (bw - 1 - 10) / 2, y + 1, 10,
                         current == i ? AtelierTheme.TEXT : AtelierTheme.TEXT_DIM);
             } else {
-                String t = AtelierUi.fit(font, names[i], bw - 4);
+                String t = AtelierUi.fit(font, names[i], bw - 2);
                 g.drawString(font, t, bx + (bw - 1 - font.width(t)) / 2, y + 2,
                         current == i ? AtelierTheme.TEXT : AtelierTheme.TEXT_DIM, false);
             }

@@ -19,17 +19,21 @@ public final class FxActionEdit {
             HITS = "hits";
     /** Pistes de la ligne de temps, dans l'ordre affiché. */
     public static final List<String> TRACKS = List.of(ANIMS, EFFECTS, SOUNDS, ANNOUNCES, HITS);
-    /** Modèles de départ (noms neutres) : vide, coup en cône, frappe en cercle, rayon en ligne, tir. */
-    public static final List<String> TEMPLATES = List.of("empty", "slash", "slam", "beam", "shot");
+    /**
+     * Modèles de départ (noms neutres) : vide, coup en cône, frappe en cercle, rayon en ligne, tir, puis les attaques
+     * prêtes de {@link FxActionReady}.
+     */
+    public static final List<String> TEMPLATES = List.of("empty", "slash", "slam", "beam", "shot", "ground_slam",
+            "cone_breath", "bolt_volley", "line_thrust", "bolt_rain", "cross");
     /** Champs réglables par piste. */
     public static final List<String> ANIM_FIELDS = List.of("t", "state");
     public static final List<String> CUE_FIELDS = List.of("t", "fx", "at", "hit");
     public static final List<String> SOUND_FIELDS = List.of("t", "sound", "volume", "pitch");
     public static final List<String> HIT_FIELDS = List.of("t", "form", "range", "width", "angle", "offset", "amount",
-            "scale", "knock", "speed");
+            "scale", "knock", "speed", "yaw", "both_ways");
     /** Valeurs par défaut des entrées neuves : effets livrés (connus de tout serveur) et sons du mod. */
     public static final String DEFAULT_FX = "rune_burst", DEFAULT_ANNOUNCE = "magic_circle",
-            DEFAULT_SOUND = "arcadia_dungeon:sword_swing", DEFAULT_STATE = "attack_1";
+            DEFAULT_SOUND = "arcadia_dungeon:sword_swing", DEFAULT_STATE = "attack1";
 
     private FxActionEdit() {}
 
@@ -38,13 +42,17 @@ public final class FxActionEdit {
     /** Action de départ {@code name} (voir {@link #TEMPLATES}) ; inconnu : vide. */
     public static FxAction template(String name, String label) {
         String l = label == null ? "" : label;
+        FxAction ready = name == null ? null : FxActionReady.of(name, l);
+        if (ready != null) {
+            return ready;
+        }
         return switch (name == null ? "" : name) {
             case "slash" -> new FxAction(l, 20, List.of(new FxAction.Anim(0, DEFAULT_STATE)),
                     List.of(new FxAction.Cue(10, DEFAULT_FX, FxAction.AT_HIT, 0)),
                     List.of(new FxAction.Sound(9, DEFAULT_SOUND, 1, 1)),
                     List.of(new FxAction.Cue(0, DEFAULT_ANNOUNCE, FxAction.AT_CASTER, 0)),
                     List.of(hit(10, FxAction.Form.CONE, 3.5f, 1, 90, 0, 5, 0.4f, 1)), List.of());
-            case "slam" -> new FxAction(l, 30, List.of(new FxAction.Anim(0, "attack_2")),
+            case "slam" -> new FxAction(l, 30, List.of(new FxAction.Anim(0, "attack2")),
                     List.of(new FxAction.Cue(16, DEFAULT_FX, FxAction.AT_HIT, 0)),
                     List.of(new FxAction.Sound(0, "arcadia_dungeon:telegraph", 1, 1),
                             new FxAction.Sound(16, "arcadia_dungeon:guardian_slam", 1, 1)),
@@ -136,7 +144,7 @@ public final class FxActionEdit {
 
     private static FxAction.Hit withT(FxAction.Hit h, int t) {
         return new FxAction.Hit(t, h.form(), h.range(), h.width(), h.angle(), h.offset(), h.amount(), h.scaled(),
-                h.knock(), h.speed());
+                h.knock(), h.speed(), h.yaw(), h.bothWays());
     }
 
     // ---------------------------------------------------------------- entrées
@@ -218,7 +226,8 @@ public final class FxActionEdit {
             case HITS -> l.hits.set(i, hit(a.hits().get(i), field, value, a.length()));
             default -> throw new IllegalArgumentException(Problem.of("fx_action_edit", track));
         }
-        return l.build(a);
+        // Un coup réglé garde l'annonce qui l'épousait (lot FX4).
+        return track.equals(HITS) ? FxActionAnnounce.follow(a, l.build(a), i) : l.build(a);
     }
 
     private static FxAction.Anim anim(FxAction.Anim x, String field, String value, int n) {
@@ -285,7 +294,8 @@ public final class FxActionEdit {
         FxAction.Form form = h.form();
         float range = h.range(), width = h.width(), angle = h.angle(), offset = h.offset(), amount = h.amount();
         float knock = h.knock(), speed = h.speed();
-        boolean scaled = h.scaled();
+        float yaw = h.yaw();
+        boolean scaled = h.scaled(), bothWays = h.bothWays();
         switch (field) {
             case "t" -> t = tick(value, n);
             case "form" -> {
@@ -301,6 +311,8 @@ public final class FxActionEdit {
             case "amount" -> amount = clamp(value, 0, FxAction.MAX_AMOUNT);
             case "knock" -> knock = clamp(value, 0, FxAction.MAX_KNOCK);
             case "speed" -> speed = clamp(value, FxAction.MIN_SPEED, FxAction.MAX_SPEED);
+            case "yaw" -> yaw = clamp(value, -FxAction.MAX_YAW, FxAction.MAX_YAW);
+            case "both_ways" -> bothWays = value.equals("true") || value.equals("1");
             case "scale" -> {
                 if (!value.equals("flat") && !value.equals("attack")) {
                     throw new IllegalArgumentException(Problem.of("fx_action_scale"));
@@ -312,7 +324,7 @@ public final class FxActionEdit {
         if (form == FxAction.Form.PROJECTILE && Math.ceil(range / speed) > FxAction.MAX_FLIGHT) {
             speed = Math.min(FxAction.MAX_SPEED, (float) Math.ceil(range / FxAction.MAX_FLIGHT * 100) / 100);
         }
-        return new FxAction.Hit(t, form, range, width, angle, offset, amount, scaled, knock, speed);
+        return new FxAction.Hit(t, form, range, width, angle, offset, amount, scaled, knock, speed, yaw, bothWays);
     }
 
     // ---------------------------------------------------------------- liaisons

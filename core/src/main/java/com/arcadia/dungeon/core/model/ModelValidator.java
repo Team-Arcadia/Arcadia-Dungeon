@@ -57,8 +57,11 @@ public final class ModelValidator {
             if (!seen.add(name)) {
                 add(out, Problem.of("bone_duplicate", name));
             }
-            if (!bounded(bone.pivot()) || !bounded(bone.rotation())) {
+            if (!bounded(bone.pivot())) {
                 add(out, Problem.of("bone_pivot_range", name));
+            }
+            if (!bounded(bone.rotation())) {
+                add(out, Problem.of("bone_rotation_range", name));
             }
             for (Cube cube : bone.cubes()) {
                 cube(out, name, cube, w, h);

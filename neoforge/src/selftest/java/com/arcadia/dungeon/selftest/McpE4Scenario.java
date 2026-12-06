@@ -91,7 +91,7 @@ final class McpE4Scenario {
             return almost != null && almost.contains("integer expected") && count != null
                     && count.contains("integer expected") ? null : "réponses : " + almost + " / " + count;
         });
-        async(s, "E4 m45 m49 : descriptions propres, annotations exactes, 104 outils", () -> {
+        async(s, "E4 m45 m49 : descriptions propres, annotations exactes, 105 outils", () -> {
             JsonArray tools = rpc("tools/list", null).getAsJsonArray("tools");
             int readOnly = 0, destructive = 0;
             StringBuilder wrong = new StringBuilder();
@@ -115,7 +115,7 @@ final class McpE4Scenario {
             }
             SelfTest.note("mcp E4 : " + tools.size() + " outils, " + readOnly + " en lecture seule, " + destructive
                     + " destructifs");
-            return wrong.length() == 0 && tools.size() == 104 && readOnly == 17 && destructive == 12 ? null
+            return wrong.length() == 0 && tools.size() == 105 && readOnly == 17 && destructive == 12 ? null
                     : tools.size() + " outils, " + readOnly + " lecture seule, " + destructive + " destructifs,"
                     + wrong;
         });

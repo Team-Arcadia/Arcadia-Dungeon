@@ -42,7 +42,7 @@ public final class PeaksBulwarkEntity extends PeaksEntity {
             new EnemyAttack("ward", 16, 20, 240, 12, 5.0, 0)));
 
     public PeaksBulwarkEntity(EntityType<? extends PeaksBulwarkEntity> type, Level level) {
-        super(type, level, DEFAULTS, "shove", "quake", "ward");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_BULWARK);
     }
 
     @Override

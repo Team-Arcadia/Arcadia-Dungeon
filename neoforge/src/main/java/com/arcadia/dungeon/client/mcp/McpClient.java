@@ -190,6 +190,7 @@ public final class McpClient {
             tools.addAll(AtelierFileTools.all());
             tools.addAll(AtelierShotTools.all());
             tools.addAll(ContentTools.all());
+            tools.addAll(EnemyTools.all());
             tools.addAll(AtelierRigTools.all());
             tools.addAll(AtelierImageTools.all());
             tools.addAll(AtelierUvFaceTools.all());

@@ -53,6 +53,7 @@ import static com.arcadia.dungeon.gametest.ExportTestKit.snapshots;
 import static com.arcadia.dungeon.gametest.ExportTestKit.stopOverlays;
 import static com.arcadia.dungeon.gametest.ExportTestKit.testDir;
 import static com.arcadia.dungeon.gametest.ExportTestKit.undoChanges;
+import static com.arcadia.dungeon.gametest.ExportTestKit.CUSTOM;
 
 /**
  * Export en datapack et historique : aller-retour (le pack exporté, rechargé seul, surcouches vidées, redonne
@@ -96,6 +97,7 @@ public final class ExportGameTests {
             helper.assertTrue(meta.get("pack_format").getAsInt() == 48, "pack_format " + meta.get("pack_format"));
             for (String expected : List.of("data/arcadia_dungeon/dungeon_quest/export_test_quest.json",
                     "data/arcadia_dungeon/dungeon_enemy/sanctum_soldier.json", "data/arcadia_dungeon/dungeon/sanctum.json",
+                    "data/arcadia_dungeon/dungeon_custom_enemy/export_test_custom.json",
                     "data/arcadia_dungeon/dungeon_chest_loot/export_test_table.json",
                     "data/arcadia_dungeon/dungeon_dialogue/merchant.json",
                     "data/arcadia_dungeon/dungeon_created/export_test.json",
@@ -314,6 +316,39 @@ public final class ExportGameTests {
     }
 
     /** Rotation : le fichier courant plein devient {@code .1}, l'ancien {@code .1} est oublié ; relu à l'identique. */
+    /**
+     * Ennemi générique créé puis réglé : chaque modification est gardée avec l'état d'avant ; annuler le réglage rend
+     * l'état précédent, annuler la création le retire du registre.
+     */
+    @GameTest(template = "empty", batch = "export")
+    public static void customEnemyHistoryUndoes(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ArchiveService service = ArchiveSetup.service();
+        HistoryLog log = service.history();
+        helper.assertTrue(log != null, "historique non branché");
+        String key = CUSTOM;
+        try {
+            ExportTestKit.custom(server, 41);
+            HistoryEntry created = latest(log, ChangeLog.CUSTOM_ENEMY, key);
+            helper.assertTrue(created != null && created.undoable() && created.before().isEmpty(),
+                    "création non gardée : " + created);
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(key).orElseThrow().health() == 41, "non appliqué");
+            ExportTestKit.custom(server, 42);
+            HistoryEntry changed = latest(log, ChangeLog.CUSTOM_ENEMY, key);
+            helper.assertTrue(service.undo(server, "test_undo", changed.id()) == null, "annulation du réglage refusée");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(key).orElseThrow().health() == 41,
+                    "réglage non annulé");
+            ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.CUSTOM_ENEMY, key, "test");
+            HistoryEntry deleted = latest(log, ChangeLog.CUSTOM_ENEMY, key);
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(key).isEmpty(), "non supprimé");
+            helper.assertTrue(service.undo(server, "test_undo", deleted.id()) == null, "annulation de la suppression");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(key).orElseThrow().health() == 41, "non rendu");
+        } finally {
+            ArcadiaDungeon.content().restore(server, ContentOverrides.Kind.CUSTOM_ENEMY, key, "test");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = "export")
     public static void historyRotates(GameTestHelper helper) {
         Path dir = testDir(helper.getLevel().getServer(), "rotation");

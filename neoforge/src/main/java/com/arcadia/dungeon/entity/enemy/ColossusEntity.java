@@ -49,7 +49,7 @@ public final class ColossusEntity extends EnemyEntity {
     private Player held;
 
     public ColossusEntity(EntityType<? extends ColossusEntity> type, Level level) {
-        super(type, level, DEFAULTS, "charge", "stomp", "wave", "grab");
+        super(type, level, DEFAULTS, EnemyAttackNames.COLOSSUS);
     }
 
     @Override

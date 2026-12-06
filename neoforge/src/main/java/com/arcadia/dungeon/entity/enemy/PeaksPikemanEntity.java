@@ -43,7 +43,7 @@ public final class PeaksPikemanEntity extends PeaksEntity {
     private double hopStep;
 
     public PeaksPikemanEntity(EntityType<? extends PeaksPikemanEntity> type, Level level) {
-        super(type, level, DEFAULTS, "thrust", "sweep", "backstep");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_PIKEMAN);
     }
 
     @Override

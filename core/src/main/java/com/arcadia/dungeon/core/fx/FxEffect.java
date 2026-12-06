@@ -52,6 +52,15 @@ public record FxEffect(String label, int length, boolean loop, int life, int see
         return Math.min(s, FxEffectLimits.MAX_TICKS / (float) life);
     }
 
+    /**
+     * Vrai si un exemplaire commence entre deux échantillons de la ligne de temps : {@code start} dans
+     * {@code ]prevT, t]}. Avec une ligne comprimée sur une action courte, l'échantillon saute des ticks : un calque
+     * de quelques ticks ne doit pas être manqué pour autant. Un exemplaire vide ({@code span <= 0}) n'est jamais franchi.
+     */
+    public static boolean crossed(float prevT, float t, float start, int span) {
+        return span > 0 && start > prevT && start <= t;
+    }
+
     /** Quads par image au plus (tous les exemplaires de tous les calques). */
     public int cost() {
         int total = 0;

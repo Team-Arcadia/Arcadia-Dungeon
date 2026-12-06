@@ -78,6 +78,17 @@ public final class ModEnemies {
                     .noSummon()
                     .build(ArcadiaDungeon.MOD_ID + ":peaks_rock"));
 
+    /**
+     * Ennemi générique entièrement en données ({@code dungeon_custom_enemy}) : petite taille de base, la vraie vient de
+     * sa définition (boîte et échelle).
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<CustomEnemyEntity>> CUSTOM = TYPES.register(
+            "custom_enemy", () -> EntityType.Builder.<CustomEnemyEntity>of(CustomEnemyEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.6F)
+                    .clientTrackingRange(10)
+                    .build(ArcadiaDungeon.MOD_ID + ":custom_enemy"));
+
     private ModEnemies() {}
 
     private static <T extends EnemyEntity> DeferredHolder<EntityType<?>, EntityType<T>> monster(
@@ -89,7 +100,7 @@ public final class ModEnemies {
                 .build(ArcadiaDungeon.MOD_ID + ":" + name));
     }
 
-    /** Types des ennemis du mod (zones et traits exclus). */
+    /** Types des ennemis codés du mod (zones, traits et ennemi générique exclus). */
     public static List<EntityType<? extends EnemyEntity>> enemies() {
         return List.of(SOLDIER.get(), MARKSMAN.get(), ARCANIST.get(), COLOSSUS.get(), REGENT.get(),
                 PEAKS_SQUIRE.get(), PEAKS_BULWARK.get(), PEAKS_PIKEMAN.get(), PEAKS_HOUND.get(),
@@ -112,6 +123,7 @@ public final class ModEnemies {
             event.put(PEAKS_CAPTAIN.get(), EnemyEntity.attributes(PeaksCaptainEntity.DEFAULTS).build());
             event.put(PEAKS_BANNER.get(), EnemyEntity.attributes(PeaksBannerEntity.DEFAULTS).build());
             event.put(PEAKS_CHAMPION.get(), EnemyEntity.attributes(PeaksChampionEntity.DEFAULTS).build());
+            event.put(CUSTOM.get(), EnemyEntity.attributes(CustomEnemyEntity.DEFAULTS).build());
         });
     }
 }

@@ -131,4 +131,45 @@ class FxActionTest {
         assertEquals(8, projectile.contextRange());
         assertEquals(3, circle.contextRadius());
     }
+
+    @Test
+    void rotatedLineHitsTheDiagonal() {
+        // Lacet du lanceur 0 (avant = +z) : une ligne sans rotation ne touche pas la diagonale (3, 3).
+        FxAction.Hit straight = new FxAction.Hit(0, FxAction.Form.LINE, 8, 2, 60, 0, 1, false, 0, 1);
+        assertFalse(FxAction.inside(straight, 3, 0, 3, 0, 0));
+        // Rotation de -45 degrés (même sens qu'un lacet Minecraft : positif = vers -x) : la branche suit (+x, +z).
+        FxAction.Hit diagonal = new FxAction.Hit(0, FxAction.Form.LINE, 8, 2, 60, 0, 1, false, 0, 1, -45, false);
+        assertTrue(FxAction.inside(diagonal, 3, 0, 3, 0, 0));
+        assertFalse(FxAction.inside(diagonal, 3, 0, 0, 0, 0));
+        assertFalse(FxAction.inside(diagonal, -3, 0, 3, 0, 0));
+        // +45 : l'autre diagonale avant ; la rotation s'ajoute au lacet du lanceur (90 + -45 = 45).
+        FxAction.Hit left = new FxAction.Hit(0, FxAction.Form.LINE, 8, 2, 60, 0, 1, false, 0, 1, 45, false);
+        assertTrue(FxAction.inside(left, -3, 0, 3, 0, 0));
+        assertTrue(FxAction.inside(diagonal, -3, 0, 3, 90, 0));
+        // Une ligne simple ne touche rien derrière ; dans les deux sens, elle le touche.
+        assertFalse(FxAction.inside(diagonal, -3, 0, -3, 0, 0));
+        FxAction.Hit both = new FxAction.Hit(0, FxAction.Form.LINE, 8, 2, 60, 0, 1, false, 0, 1, -45, true);
+        assertTrue(FxAction.inside(both, 3, 0, 3, 0, 0));
+        assertTrue(FxAction.inside(both, -3, 0, -3, 0, 0));
+        assertFalse(FxAction.inside(both, 3, 0, -3, 0, 0));
+        assertFalse(FxAction.inside(both, -9, 0, -9, 0, 0));
+    }
+
+    @Test
+    void yawAndBothWaysSurviveTheFileAndStayOptional() {
+        FxAction a = FxActionEdit.template("cross", "");
+        a = FxActionEdit.set(a, FxActionEdit.HITS, 1, "yaw", "-45");
+        a = FxActionEdit.set(a, FxActionEdit.HITS, 1, "both_ways", "true");
+        assertEquals(-45, a.hits().get(1).yaw());
+        assertTrue(a.hits().get(1).bothWays());
+        FxAction back = FxActionJson.parse(FxActionJson.write(a));
+        assertEquals(a, back);
+        // Rotation bornée à +-180 ; une action publiée sans ces champs se lit avec 0 et faux.
+        a = FxActionEdit.set(a, FxActionEdit.HITS, 1, "yaw", "400");
+        assertEquals(180, a.hits().get(1).yaw());
+        String old = "{\"schema_version\":1,\"length\":10,\"hits\":[{\"t\":2,\"form\":\"line\"}]}";
+        FxAction.Hit h = FxActionJson.parse(old.getBytes(java.nio.charset.StandardCharsets.UTF_8)).hits().get(0);
+        assertEquals(0, h.yaw());
+        assertFalse(h.bothWays());
+    }
 }

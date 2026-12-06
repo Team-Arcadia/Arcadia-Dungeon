@@ -310,6 +310,74 @@ public final class DummyGameTests {
         }
     }
 
+    /** En paisible un mannequin ennemi reste en place (lot L10, problème 17). */
+    @GameTest(template = "empty", batch = "models_dummy_peaceful", timeoutTicks = 200)
+    public static void enemyDummyStaysInPeaceful(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        net.minecraft.world.Difficulty before = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+        ModelDummies dummies = ModelSetup.dummies();
+        ServerPlayer player = player(helper);
+        spawn(helper, dummies, player, "merchant", "", ModelDummies.ENEMY);
+        spawn(helper, dummies, player, "sanctum_soldier", "", "");
+        List<Entity> found = dummies.entities(server, player.getUUID());
+        helper.assertTrue(found.size() == 2, "mannequins posés : " + found.size());
+        helper.runAfterDelay(100, () -> {
+            boolean alive = true;
+            for (Entity entity : found) {
+                alive &= entity.isAlive();
+            }
+            server.setDifficulty(before, true);
+            dummies.clear(server, player.getUUID());
+            helper.assertTrue(alive, "un mannequin a disparu en paisible");
+            helper.succeed();
+        });
+    }
+
+    /** L'échelle et la boîte données au mannequin habillé d'un modèle sont appliquées (ennemi et personnage). */
+    @GameTest(template = "empty", batch = "models_dummy_shape", timeoutTicks = 200)
+    public static void dummyTakesGivenScale(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ModelDummies dummies = ModelSetup.dummies();
+        ServerPlayer player = player(helper);
+        String first = dummies.spawn(player, "merchant", "", ModelDummies.ENEMY,
+                new com.arcadia.dungeon.core.model.BodyShape(2.5, 3, 5));
+        String second = dummies.spawn(player, "sanctum_soldier", "", ModelDummies.NPC,
+                new com.arcadia.dungeon.core.model.BodyShape(2.5, 0, 0));
+        helper.assertTrue(first.isEmpty() && second.isEmpty(), "refus : " + first + " / " + second);
+        List<Entity> found = dummies.entities(server, player.getUUID());
+        helper.assertTrue(found.get(0) instanceof EnemyEntity enemy && enemy.getScale() == 2.5F
+                && enemy.boxWidth() == 3F && enemy.boxHeight() == 5F, "échelle de l'ennemi pas appliquée");
+        helper.assertTrue(found.get(1) instanceof SanctuaryNpc npc && npc.getScale() == 2.5F,
+                "échelle du personnage pas appliquée");
+        dummies.clear(server, player.getUUID());
+        helper.succeed();
+    }
+
+    /** Rejouer le même état relance le clip : le compteur synchronisé monte à chaque appel. */
+    @GameTest(template = "empty", batch = "models_dummy_replay", timeoutTicks = 200)
+    public static void samePlayedStateRestarts(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ModelDummies dummies = ModelSetup.dummies();
+        ServerPlayer player = player(helper);
+        spawn(helper, dummies, player, "merchant", "", ModelDummies.ENEMY);
+        spawn(helper, dummies, player, "sanctum_soldier", "", ModelDummies.NPC);
+        List<Entity> found = dummies.entities(server, player.getUUID());
+        int[] seen = new int[found.size()];
+        for (int i = 0; i < seen.length; i++) {
+            seen[i] = ((ClipHost) found.get(i)).clipSeq();
+        }
+        helper.assertTrue(dummies.play(server, player.getUUID(), "salut") == 2, "premier jeu");
+        helper.assertTrue(dummies.play(server, player.getUUID(), "salut") == 2, "second jeu");
+        for (int i = 0; i < seen.length; i++) {
+            ClipHost host = (ClipHost) found.get(i);
+            helper.assertTrue(host.clipState().equals("salut") && host.clipSeq() == seen[i] + 2,
+                    "compteur de relance : " + seen[i] + " -> " + host.clipSeq());
+        }
+        dummies.clear(server, player.getUUID());
+        helper.succeed();
+    }
+
     private static void spawn(GameTestHelper helper, ModelDummies dummies, ServerPlayer player, String id,
                               String state, String kind) {
         String problem = dummies.spawn(player, id, state, kind);

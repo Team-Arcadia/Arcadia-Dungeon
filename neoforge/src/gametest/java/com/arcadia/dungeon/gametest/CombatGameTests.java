@@ -72,6 +72,72 @@ public final class CombatGameTests {
 
     // ---------------------------------------------------------------- F6 : boss
 
+    private static final java.util.concurrent.atomic.AtomicBoolean SCALED_BOSS = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicBoolean SCALE_LAYERS = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Remet les couches à zéro même si le test échoue : le drapeau ne doit pas fausser les autres combats. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "combat_scale")
+    public static void afterScaleBatch(net.minecraft.server.level.ServerLevel level) {
+        SCALED_BOSS.set(false);
+        ArcadiaDungeon.enemies().merge();
+        ArcadiaDungeon.dungeons().merge();
+    }
+
+    /**
+     * L'échelle du réglage de l'ennemi (3) se multiplie à celle du donjon (1,8) au lancement de la partie : 5,4, et la
+     * boîte (1 × 2 blocs) suit. Couches des registres actives le temps du test seulement.
+     */
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "combat_scale")
+    public static void bossScaleMultipliesTuningScale(GameTestHelper helper) {
+        String soldier = "arcadia_dungeon:sanctum_soldier";
+        if (SCALE_LAYERS.compareAndSet(false, true)) {
+            ArcadiaDungeon.enemies().addLayer(map -> {
+                if (SCALED_BOSS.get()) {
+                    var id = net.minecraft.resources.ResourceLocation.parse(soldier);
+                    var base = map.get(id);
+                    if (base != null) {
+                        map.put(id, new com.arcadia.dungeon.core.enemy.EnemyDefinition(base.id(), base.health(),
+                                base.damage(), base.armor(), base.speed(), base.knockback(), base.followRange(),
+                                base.attacks(), base.xp(), base.lootChance(), "scaletest",
+                                new com.arcadia.dungeon.core.model.BodyShape(3, 1, 2)));
+                    }
+                }
+                return map;
+            });
+            ArcadiaDungeon.dungeons().addLayer(map -> {
+                if (SCALED_BOSS.get()) {
+                    var json = com.google.gson.JsonParser.parseString(testDungeonJson()).getAsJsonObject();
+                    json.getAsJsonObject("boss").addProperty("entity", soldier);
+                    map.put(net.minecraft.resources.ResourceLocation.parse(DUNGEON),
+                            com.arcadia.dungeon.core.dungeon.DungeonParser.parse(DUNGEON, json.toString()));
+                }
+                return map;
+            });
+        }
+        SCALED_BOSS.set(true);
+        ArcadiaDungeon.enemies().merge();
+        ArcadiaDungeon.dungeons().merge();
+        Fixture f = start(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertInside(helper, f))
+                .thenExecute(() -> enterBoss(f))
+                .thenWaitUntil(() -> helper.assertTrue(f.combat.boss(f.run()).isPresent(), "boss absent"))
+                .thenExecute(() -> {
+                    Mob mob = f.combat.boss(f.run()).orElseThrow();
+                    double scale = mob.getAttributeValue(Attributes.SCALE);
+                    helper.assertTrue(Math.abs(scale - 5.4) < 0.001, "échelle " + scale + " au lieu de 5,4");
+                    helper.assertTrue(Math.abs(mob.getBbHeight() - 10.8) < 0.01 && Math.abs(mob.getBbWidth() - 5.4) < 0.01,
+                            "boîte " + mob.getBbWidth() + " x " + mob.getBbHeight() + " au lieu de 5,4 x 10,8");
+                    f.runs.stop(f.player.getUUID());
+                })
+                .thenExecute(() -> {
+                    SCALED_BOSS.set(false);
+                    ArcadiaDungeon.enemies().merge();
+                    ArcadiaDungeon.dungeons().merge();
+                })
+                .thenSucceed();
+    }
+
     /** Le boss apparaît au marqueur, avec ses PV, sa taille, son nom et sa barre ; phase 2 ; victoire à sa mort. */
     @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "combat")
     public static void bossHasTwoPhasesAndBar(GameTestHelper helper) {

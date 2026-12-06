@@ -15,6 +15,8 @@ import com.arcadia.dungeon.core.enemy.EnemyDefinition;
 import com.arcadia.dungeon.core.enemy.EnemyWriter;
 import com.arcadia.dungeon.entity.enemy.EnemyBook;
 import com.arcadia.dungeon.entity.enemy.EnemyEntity;
+import com.arcadia.dungeon.entity.enemy.EnemyKey;
+import com.arcadia.dungeon.admin.AdminService.Result;
 import com.arcadia.dungeon.net.AdminState;
 import com.arcadia.dungeon.net.ContentAction;
 import com.arcadia.dungeon.net.ContentState;
@@ -295,6 +297,177 @@ public final class ConfiguratorGameTests {
         longJson.writeUtf(SOLDIER);
         longJson.writeUtf("y".repeat(ContentAction.MAX_JSON + 10), ContentAction.MAX_JSON * 2);
         helper.assertTrue(fails(() -> ContentAction.CODEC.decode(longJson)), "JSON trop long accepté");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- ennemis génériques (lot L15)
+
+    private static final String GENERIC = "arcadia_dungeon:gt_admin_generic";
+
+    private static String generic(String name, int health) {
+        return """
+                { "schema_version": 1, "name": "%s", "model": "sanctum_soldier",
+                  "health": %d, "damage": 4, "armor": 2, "speed": 0.25, "knockback_resistance": 0.2, "follow_range": 24,
+                  "attacks": [ { "id": "hit", "windup_ticks": 10, "recover_ticks": 10, "cooldown_ticks": 40,
+                    "range": [0, 3] } ] }
+                """.formatted(name, health);
+    }
+
+    /**
+     * Administrateur sans le nœud {@code enemies.edit} : création, suppression et essai refusés, rien d'écrit. Avec le
+     * nœud : créé (id neuf), listé aux admins, puis supprimé.
+     */
+    @GameTest(template = "empty", batch = "configurator", timeoutTicks = 200)
+    public static void customEnemyNeedsItsPermission(GameTestHelper helper) {
+        ContentService content = ArcadiaDungeon.content();
+        ServerPlayer op = player(helper, true);
+        MinecraftServer server = op.server;
+        try {
+            content.mayEditEnemies(player -> false);
+            helper.assertTrue(content.onAction(op, new ContentAction(ContentAction.SAVE_CUSTOM, GENERIC,
+                    generic("Refusé", 50))) == Answer.DENIED, "sans permission : créé");
+            helper.assertTrue(!content.store().current().has(Kind.CUSTOM_ENEMY, GENERIC), "réglage gardé");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).isEmpty(), "appliqué");
+            content.forget(server, op.getUUID());
+            helper.assertTrue(content.onAction(op, ContentAction.on(ContentAction.TEST_CUSTOM, GENERIC))
+                    == Answer.DENIED, "sans permission : essai");
+            content.forget(server, op.getUUID());
+            content.mayEditEnemies(player -> true);
+            helper.assertTrue(content.onAction(op, new ContentAction(ContentAction.SAVE_CUSTOM, GENERIC,
+                    generic("Accepté", 50))) == Answer.OK, "avec permission : " + lastMessage(op));
+            ContentState state = last(op);
+            helper.assertTrue(state != null && state.customs().stream().anyMatch(e -> e.id().equals(GENERIC)
+                    && e.source() == ContentState.CREATED), "absent de l'état admin");
+            helper.assertTrue(state.bosses().contains("custom:" + GENERIC), "absent des boss possibles");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).orElseThrow().health() == 50, "non appliqué");
+            content.forget(server, op.getUUID());
+            helper.assertTrue(content.onAction(op, ContentAction.on(ContentAction.DELETE_CUSTOM, GENERIC))
+                    == Answer.OK, "suppression refusée");
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).isEmpty(), "non supprimé");
+        } finally {
+            content.mayEditEnemies(null);
+            content.restore(server, Kind.CUSTOM_ENEMY, GENERIC, "test");
+        }
+        helper.succeed();
+    }
+
+    /** Audit M-4 : l'import d'un pack par un admin connecté sans {@code enemies.edit} n'écrit aucun générique. */
+    @GameTest(template = "empty", batch = "configurator", timeoutTicks = 200)
+    public static void customEnemyImportNeedsItsPermission(GameTestHelper helper) {
+        ContentService content = ArcadiaDungeon.content();
+        ServerPlayer op = player(helper, true);
+        MinecraftServer server = op.server;
+        String by = op.getGameProfile().getName();
+        String path = "data/arcadia_dungeon/dungeon_custom_enemy/gt_admin_generic.json";
+        content.authors((s, name) -> name.equals(by) ? op : null);
+        try {
+            content.mayEditEnemies(player -> false);
+            helper.assertFalse(content.mayEditCustom(server, by), "auteur connecté sans le nœud accepté");
+            com.arcadia.dungeon.archive.DatapackImport.Result refused = com.arcadia.dungeon.archive.DatapackImport
+                    .apply(server, Map.of(path, generic("Importé", 50)), by);
+            helper.assertTrue(refused.refused() == 1, "import sans permission : " + refused.summary());
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).isEmpty(), "générique importé");
+            content.mayEditEnemies(player -> true);
+            helper.assertTrue(content.mayEditCustom(server, by) && content.mayEditCustom(server, "console_gt"),
+                    "avec le nœud / hors ligne : refusé");
+        } finally {
+            content.authors(null);
+            content.mayEditEnemies(null);
+            content.restore(server, Kind.CUSTOM_ENEMY, GENERIC, "test");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Redémarrage (audit H-1) : un donjon réglé dont le boss est un générique du monde reste appliqué après
+     * {@code stop}/{@code start} (registres vidés comme à froid). Batch à part : l'arrêt vide toute la couche admin.
+     */
+    @GameTest(template = "empty", batch = "configurator_restart", timeoutTicks = 200)
+    public static void dungeonWithWorldCustomBossSurvivesRestart(GameTestHelper helper) {
+        ContentService content = ArcadiaDungeon.content();
+        MinecraftServer server = helper.getLevel().getServer();
+        String boss = "custom:" + GENERIC;
+        try {
+            helper.assertTrue(content.saveCustom(server, GENERIC, generic("Colosse", 120), "test").ok(),
+                    "générique refusé");
+            String json = dungeon(o -> o.getAsJsonObject("boss").addProperty("entity", boss));
+            helper.assertTrue(content.saveDungeon(server, SANCTUM, json, "test").ok(), "boss générique refusé");
+            content.stop(server);
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).isEmpty(), "arrêt : générique resté");
+            List<String> problems = content.start(server);
+            helper.assertTrue(problems.isEmpty(), "problèmes au démarrage : " + problems);
+            helper.assertTrue(ArcadiaDungeon.customEnemies().get(GENERIC).isPresent(), "générique perdu");
+            helper.assertTrue(content.store().current().has(Kind.DUNGEON, SANCTUM), "donjon écarté");
+            helper.assertTrue(ArcadiaDungeon.dungeons().get(SANCTUM).orElseThrow().boss().entity().equals(boss),
+                    "boss du datapack revenu");
+            // Audit M-5 : suppression refusée tant que le donjon le cite ; une partie ouverte avant garde sa copie.
+            Result used = content.deleteCustom(server, GENERIC, "test");
+            helper.assertTrue(!used.ok() && used.message().contains(SANCTUM), "suppression d'un boss cité : "
+                    + used.message());
+            UUID run = UUID.randomUUID();
+            EnemyBook.open(run);
+            try {
+                helper.assertTrue(content.restore(server, Kind.DUNGEON, SANCTUM, "test").ok(), "donjon non rendu");
+                helper.assertTrue(content.deleteCustom(server, GENERIC, "test").ok(), "suppression libre refusée");
+                helper.assertTrue(EnemyKey.create(helper.getLevel(), boss) == null, "créé sans définition");
+                Entity pinned = EnemyKey.create(helper.getLevel(), boss, run);
+                helper.assertTrue(pinned instanceof com.arcadia.dungeon.entity.enemy.CustomEnemyEntity,
+                        "partie ouverte : générique supprimé non recréé");
+                pinned.discard();
+            } finally {
+                EnemyBook.close(run);
+            }
+        } finally {
+            content.restore(server, Kind.DUNGEON, SANCTUM, "test");
+            content.restore(server, Kind.CUSTOM_ENEMY, GENERIC, "test");
+        }
+        helper.succeed();
+    }
+
+    /** JSON hors bornes (trop long, valeurs, id, modèle absent, action non publiée) : refusé, rien ne change. */
+    @GameTest(template = "empty", batch = "configurator", timeoutTicks = 200)
+    public static void customEnemyOutOfBoundsIsRefused(GameTestHelper helper) {
+        ContentService content = ArcadiaDungeon.content();
+        MinecraftServer server = helper.getLevel().getServer();
+        String ok = generic("Bornes", 50);
+        List<String> refused = List.of(
+                ok.replace("\"health\": 50", "\"health\": 999999"),
+                ok.replace("\"windup_ticks\": 10", "\"windup_ticks\": 1"),
+                ok.replace("\"range\": [0, 3]", "\"range\": [0, 99]"),
+                ok.replace("sanctum_soldier", "modele_inexistant_gt"),
+                ok.replace("\"id\": \"hit\",", "\"id\": \"hit\", \"action\": \"action_inexistante_gt\","),
+                ok.replace("\"schema_version\": 1,", "\"schema_version\": 1, \"inconnu\": 1,"),
+                ok + " ".repeat(ContentAction.MAX_CUSTOM_JSON));
+        try {
+            for (String json : refused) {
+                helper.assertTrue(content.saveCustom(server, GENERIC, json, "test").answer() == Answer.INVALID,
+                        "accepté : " + json.substring(0, Math.min(200, json.length())));
+            }
+            helper.assertTrue(content.saveCustom(server, "pas un id", ok, "test").answer() == Answer.INVALID,
+                    "id invalide accepté");
+            helper.assertTrue(!content.store().current().has(Kind.CUSTOM_ENEMY, GENERIC), "réglage gardé");
+            // Plus long que la limite des autres genres, sous la sienne : accepté.
+            String padded = ok + " ".repeat(ContentAction.MAX_JSON);
+            helper.assertTrue(padded.length() > ContentAction.MAX_JSON && padded.length() < ContentAction.MAX_CUSTOM_JSON,
+                    "taille d'essai");
+            helper.assertTrue(content.saveCustom(server, GENERIC, padded, "test").ok(), "JSON long valide refusé");
+            // Décodage : 8192 pour SAVE_CUSTOM seulement.
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            ContentAction.CODEC.encode(buf, new ContentAction(ContentAction.SAVE_CUSTOM, GENERIC, padded));
+            helper.assertTrue(ContentAction.CODEC.decode(buf).json().equals(padded), "paquet long relu différent");
+            FriendlyByteBuf other = new FriendlyByteBuf(Unpooled.buffer());
+            other.writeVarInt(ContentAction.SAVE_DUNGEON);
+            other.writeUtf(SANCTUM);
+            other.writeUtf(padded, ContentAction.MAX_CUSTOM_JSON);
+            helper.assertTrue(fails(() -> ContentAction.CODEC.decode(other)), "autre genre : JSON long accepté");
+            FriendlyByteBuf tooLong = new FriendlyByteBuf(Unpooled.buffer());
+            tooLong.writeVarInt(ContentAction.SAVE_CUSTOM);
+            tooLong.writeUtf(GENERIC);
+            tooLong.writeUtf("z".repeat(ContentAction.MAX_CUSTOM_JSON + 1), ContentAction.MAX_CUSTOM_JSON * 2);
+            helper.assertTrue(fails(() -> ContentAction.CODEC.decode(tooLong)), "générique trop long accepté");
+        } finally {
+            content.restore(server, Kind.CUSTOM_ENEMY, GENERIC, "test");
+        }
         helper.succeed();
     }
 

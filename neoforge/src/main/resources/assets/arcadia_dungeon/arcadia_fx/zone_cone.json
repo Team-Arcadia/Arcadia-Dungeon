@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "length": 40,
+  "fit_time": true,
+  "layers": [
+    {
+      "type": "zone",
+      "end": 34,
+      "fit": "range",
+      "zone": {
+        "form": "cone"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 6.0
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.0,
+            "e": "out"
+          },
+          {
+            "t": 4,
+            "v": 0.9
+          },
+          {
+            "t": 34,
+            "v": 1.0
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 2.0
+          }
+        ],
+        "progress": [
+          {
+            "t": 0,
+            "v": 0.0
+          },
+          {
+            "t": 34,
+            "v": 1.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffff3a24"
+          }
+        ]
+      }
+    },
+    {
+      "type": "zone",
+      "start": 34,
+      "fit": "range",
+      "zone": {
+        "form": "cone",
+        "base": 1.0,
+        "edge": 0.15
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 6.0
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0.9,
+            "e": "out"
+          },
+          {
+            "t": 6,
+            "v": 0.0
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 2.0
+          }
+        ],
+        "progress": [
+          {
+            "t": 0,
+            "v": 0.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffe2c0"
+          }
+        ]
+      }
+    }
+  ]
+}

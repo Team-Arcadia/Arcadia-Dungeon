@@ -45,6 +45,10 @@ public final class SanctuaryNpc extends PathfinderMob implements com.arcadia.dun
     private static final net.minecraft.network.syncher.EntityDataAccessor<String> CLIP =
             net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
                     net.minecraft.network.syncher.EntityDataSerializers.STRING);
+    /** Compteur de relance de l'état de clip forcé : il monte à chaque {@link #playState}. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> CLIP_SEQ =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SanctuaryNpc.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** Révision des allures appliquée à ce personnage (serveur). */
     private int looksSeen;
     /** Mannequin de l'Atelier : jamais sauvegardé, sans dialogue ni allure du rôle. Champ transitoire. */
@@ -71,6 +75,17 @@ public final class SanctuaryNpc extends PathfinderMob implements com.arcadia.dun
     @Override
     public void playState(String state) {
         this.entityData.set(CLIP, state == null ? "" : state);
+        this.entityData.set(CLIP_SEQ, this.entityData.get(CLIP_SEQ) + 1);
+    }
+
+    @Override
+    public String clipModel() {
+        return modelId();
+    }
+
+    @Override
+    public int clipSeq() {
+        return this.entityData.get(CLIP_SEQ);
     }
 
     @Override
@@ -85,6 +100,7 @@ public final class SanctuaryNpc extends PathfinderMob implements com.arcadia.dun
         builder.define(BOX_W, 0F);
         builder.define(BOX_H, 0F);
         builder.define(CLIP, "");
+        builder.define(CLIP_SEQ, 0);
     }
 
     /** Modèle de l'Atelier qui l'habille ; vide : celui de son rôle. Lu par le rendu du client. */

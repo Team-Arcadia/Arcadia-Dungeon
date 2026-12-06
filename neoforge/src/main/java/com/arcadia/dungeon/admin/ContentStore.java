@@ -110,6 +110,21 @@ public final class ContentStore {
         return pack;
     }
 
+    /**
+     * Ennemis génériques du monde, en couche sur le registre {@code dungeon_custom_enemy} : remplacent un id du datapack
+     * ou en créent un neuf.
+     */
+    Map<ResourceLocation, com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition> customEnemies(
+            Map<ResourceLocation, com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition> pack) {
+        current.customEnemies().forEach((id, enemy) -> {
+            ResourceLocation location = ResourceLocation.tryParse(id);
+            if (location != null) {
+                pack.put(location, enemy);
+            }
+        });
+        return pack;
+    }
+
     private static <T> void replace(Map<ResourceLocation, T> pack, String id, T value) {
         ResourceLocation location = ResourceLocation.tryParse(id);
         if (location != null && pack.containsKey(location)) {

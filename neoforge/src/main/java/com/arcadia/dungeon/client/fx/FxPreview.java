@@ -48,6 +48,7 @@ public final class FxPreview {
 
     /** Contexte d'action de l'aperçu (rayon, portée en blocs ; 0 : inconnu, échelle 1). */
     private static float ctxRadius, ctxRange;
+    private static int ctxDuration;
 
     /** Cible d'aperçu (blocs, origine au pied du mannequin) ; hors service : l'effet part en avant. */
     private static boolean target;
@@ -83,8 +84,17 @@ public final class FxPreview {
      * simulée : la ligne de temps de l'éditeur reste celle de l'effet.
      */
     public static void context(float radius, float range) {
+        context(radius, range, 0);
+    }
+
+    /**
+     * Même contexte, avec la durée d'action donnée par le jeu (lot FX4 : annonce d'une action composée, étirée
+     * jusqu'à son coup comme en jeu ; 0 : aucune).
+     */
+    public static void context(float radius, float range, int duration) {
         ctxRadius = Float.isFinite(radius) ? Math.max(0, Math.min(64, radius)) : 0;
         ctxRange = Float.isFinite(range) ? Math.max(0, Math.min(64, range)) : 0;
+        ctxDuration = Math.max(0, Math.min(com.arcadia.dungeon.core.fx.FxEffectLimits.MAX_TICKS, duration));
     }
 
     public static float contextRadius() {
@@ -128,7 +138,7 @@ public final class FxPreview {
         FX.data = compiled;
         FX.ctxRadius = ctxRadius;
         FX.ctxRange = ctxRange;
-        FX.ctxDuration = 0;
+        FX.ctxDuration = ctxDuration;
         FX.hasTarget = target;
         if (target) {
             // Cible à hauteur de poitrine. Le mannequin et l'effet gardent leur cap (+z) : poignées et courbes de

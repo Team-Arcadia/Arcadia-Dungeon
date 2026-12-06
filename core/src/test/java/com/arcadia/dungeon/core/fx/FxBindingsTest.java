@@ -35,8 +35,9 @@ class FxBindingsTest {
                         + "{\"hook\": \"trap:saw_rail\", \"fx\": \"magic_circle\"},"
                         + "{\"hook\": \"chest:legendary@open\", \"fx\": \"rune_burst\"},"
                         + "{\"hook\": \"chest:epic\", \"fx\": \"class_aura\"},"
-                        + "{\"hook\": \"decor:embers\", \"fx\": \"class_aura\", \"at\": \"weapon\"}")));
-        assertEquals(9, t.all().size());
+                        + "{\"hook\": \"decor:embers\", \"fx\": \"class_aura\", \"at\": \"weapon\"},"
+                        + "{\"hook\": \"boss:arcadia_dungeon:sanctum_regent@phase2\", \"fx\": \"rune_burst\"}")));
+        assertEquals(10, t.all().size());
         for (String kind : FxBindings.KINDS) {
             assertTrue(t.uses(kind), kind);
         }
@@ -112,6 +113,49 @@ class FxBindingsTest {
         for (String bad : new String[] {"fx:", "fx:Bad", "fx:a@elbow", "fx:a@bone:", "fx:bindings", "fx:../x",
                 "magic_circle"}) {
             assertTrue(AnimEvents.problem(AnimEvents.FX, bad) != null, bad);
+        }
+    }
+
+    @Test
+    void bossHooksAreAcceptedAndRefused() {
+        for (String ok : new String[] {"boss:arcadia_dungeon:sanctum_regent@phase2", "boss:arcadia_dungeon:colosse",
+                "boss:arcadia_dungeon:x@spawn", "boss:arcadia_dungeon:x@death", "boss:arcadia_dungeon:x@phase0",
+                "boss:arcadia_dungeon:x@phase15"}) {
+            assertEquals("", FxBindings.hookProblem(ok), ok);
+        }
+        for (String bad : new String[] {"boss:arcadia_dungeon:x@2", "boss:arcadia_dungeon:x@phase16",
+                "boss:arcadia_dungeon:x@phase", "boss:arcadia_dungeon:x@open", "boss:../x@spawn", "boss:",
+                "boss:arcadia_dungeon:x@"}) {
+            assertFalse(FxBindings.hookProblem(bad).isEmpty(), bad);
+        }
+        assertEquals("spawn", FxBindings.bossEvent("boss_spawn"));
+        assertEquals("phase2", FxBindings.bossEvent("arcadia_dungeon:boss_phase_two"));
+        assertEquals("death", FxBindings.bossEvent("boss_death"));
+        assertEquals("", FxBindings.bossEvent("bolt"));
+    }
+
+    @Test
+    void stateOnlyOnBossBindings() {
+        FxBindings t = FxBindings.parse(bytes(table(
+                "{\"hook\": \"boss:arcadia_dungeon:sanctum_regent@phase2\", \"state\": \"roar\","
+                        + " \"state_ticks\": 30, \"freeze_ticks\": 30},"
+                        + "{\"hook\": \"boss:arcadia_dungeon:sanctum_regent@spawn\", \"fx\": \"rune_burst\","
+                        + " \"mode\": \"replace\", \"state\": \"intro\"}")));
+        FxBinding roar = t.forHook("boss:arcadia_dungeon:sanctum_regent@phase2").get(0);
+        assertEquals("roar", roar.state());
+        assertEquals(30, roar.stateTicks());
+        assertFalse(roar.hasFx());
+        assertEquals(FxBinding.DEFAULT_STATE_TICKS,
+                t.forHook("boss:arcadia_dungeon:sanctum_regent@spawn").get(0).stateTicks());
+        assertEquals(t.all(), FxBindings.parse(t.bytes()).all());
+        for (String bad : new String[] {
+                "{\"hook\": \"entity:arcadia_dungeon:familiar\", \"fx\": \"a\", \"state\": \"roar\"}",
+                "{\"hook\": \"boss:arcadia_dungeon:x@spawn\", \"state\": \"roar\", \"state_ticks\": 0}",
+                "{\"hook\": \"boss:arcadia_dungeon:x@spawn\", \"state\": \"roar\", \"state_ticks\": 201}",
+                "{\"hook\": \"boss:arcadia_dungeon:x@spawn\", \"state\": \"Bad State\"}",
+                "{\"hook\": \"boss:arcadia_dungeon:x@spawn\", \"fx\": \"a\", \"freeze_ticks\": 5}",
+                "{\"hook\": \"boss:arcadia_dungeon:x@spawn\"}"}) {
+            assertThrows(DataException.class, () -> FxBindings.parse(bytes(table(bad))), bad);
         }
     }
 }

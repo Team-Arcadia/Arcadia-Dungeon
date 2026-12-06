@@ -119,9 +119,9 @@ class ModelParityTest {
                 near(p[0], pose.x(), where);
                 near(p[1], pose.y(), where);
                 near(p[2], pose.z(), where);
-                near(p[3], pose.rx(), where);
-                near(p[4], pose.ry(), where);
-                near(p[5], pose.rz(), where);
+                nearAngle(p[3], pose.rx(), where);
+                nearAngle(p[4], pose.ry(), where);
+                nearAngle(p[5], pose.rz(), where);
                 assertEquals(expected.cubes().size(), bone.cubes().size(), where + " : nombre de cubes");
                 for (int c = 0; c < bone.cubes().size(); c++) {
                     Cube cube = bone.cubes().get(c);
@@ -151,6 +151,13 @@ class ModelParityTest {
             count++;
         }
         return count;
+    }
+
+    /** Un angle vaut le même à un tour près : les données ramènent les degrés dans (-180, 180]. */
+    private static void nearAngle(float expected, float actual, String where) {
+        double turn = 2 * Math.PI;
+        double diff = ((expected - actual) % turn + turn) % turn;
+        assertEquals(0, Math.min(diff, turn - diff), 1.0E-3, where);
     }
 
     /** Les générateurs arrondissent à quatre décimales. */

@@ -88,8 +88,7 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
             d.seen = now;
             ModelLibrary.Baked baked = ModelLibrary.bakeAs(this.id, wear);
             d.model = baked == null ? null : new EnemyModel<>(wear, baked.root(), baked.names(), baked.glow(),
-                    baked.parts(), this.poser, !ModelLibrary.missingBones(this.id, ModelLibrary.definition(wear))
-                    .isEmpty());
+                    baked.parts(), this.poser, false); // os manquants : vides à la cuisson, plus de pose figée
             d.texture = baked == null ? null : baked.texture();
         }
         this.model = d.model != null ? d.model : this.own;
@@ -238,6 +237,8 @@ public final class EnemyRenderer<T extends EnemyEntity> extends MobRenderer<T, E
             event.registerEntityRenderer(ModEnemies.PEAKS_ROCK.get(), PeaksRockRenderer::new);
             event.registerEntityRenderer(ModEnemies.HAZARD.get(), Nothing::new);
             event.registerEntityRenderer(ModEnemies.BOLT.get(), Nothing::new);
+            // Ennemi générique : modèle et clips en données seulement.
+            event.registerEntityRenderer(ModEnemies.CUSTOM.get(), CustomEnemyRenderer::new);
         });
     }
 

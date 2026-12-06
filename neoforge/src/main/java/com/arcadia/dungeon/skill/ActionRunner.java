@@ -41,8 +41,8 @@ import java.util.UUID;
  * recherches d'entités) ; ce qui dépasse attend le tick suivant. Cibles : celles des règles de combat existantes
  * ({@link SkillEffects#isEnemy} pour un joueur en partie, un monstre hostile hors partie ; pour un ennemi, les joueurs
  * qu'il peut frapper, {@link EnemyEntity#canHit}). Jamais un allié, jamais un bloc : les blocs arrêtent seulement les
- * projectiles. La piste d'animation est lue et bornée mais pas encore jouée (l'ennemi lié garde l'animation de son
- * attaque).
+ * projectiles. La piste d'animation est jouée sur le lanceur ({@link ActionAnims} : geste codé d'un ennemi, état
+ * forcé d'un porteur du mod, bras d'un joueur) et rendue à la fin.
  */
 public final class ActionRunner {
 
@@ -63,7 +63,12 @@ public final class ActionRunner {
         final boolean[] sounds;
         final boolean[] announces;
         final boolean[] hits;
+        final boolean[] anims;
+        final ActionAnims.Applied applied = new ActionAnims.Applied();
         final List<Flight> flights = new ArrayList<>(2);
+        /** Cible vivante suivie ({@code null} : aucune) et dernier point visé ({@code null} : droit devant). */
+        LivingEntity target;
+        Vec3 aim;
         int age = -1;
 
         Live(LivingEntity caster, RunInstance run, String name, FxAction action, String hook, boolean replace) {
@@ -77,7 +82,46 @@ public final class ActionRunner {
             this.sounds = new boolean[action.sounds().size()];
             this.announces = new boolean[action.announces().size()];
             this.hits = new boolean[action.hits().size()];
+            this.anims = new boolean[action.anims().size()];
+            // Cible au démarrage : celle du mob, sinon celle de l'attaque ennemie, sinon le regard du joueur.
+            if (caster instanceof Mob mob && mob.getTarget() != null) {
+                this.target = mob.getTarget();
+            } else if (caster instanceof EnemyEntity enemy) {
+                this.target = enemy.attackVictim();
+                Vec3 at = enemy.attackAim();
+                // Point visé au sol : relevé à mi-corps pour ne pas tirer dans le sol.
+                this.aim = at == null ? null : at.add(0, 1, 0);
+            } else if (caster instanceof Player) {
+                this.aim = caster.getEyePosition().add(caster.getLookAngle().scale(LOOK_REACH));
+            }
+            refreshAim(this);
         }
+    }
+
+    /** Portée du point visé quand seul le regard est connu, en blocs. */
+    static final double LOOK_REACH = 16;
+
+    /** Met à jour le point visé sur la cible si elle vit encore ; sinon garde le dernier. */
+    static void refreshAim(Live live) {
+        LivingEntity t = live.target;
+        if (t != null && t.isAlive() && !t.isRemoved() && t.level() == live.caster.level()) {
+            live.aim = t.getBoundingBox().getCenter();
+        } else if (live.caster instanceof Mob mob && mob.getTarget() != null && mob.getTarget().isAlive()) {
+            live.target = mob.getTarget();
+            live.aim = live.target.getBoundingBox().getCenter();
+        }
+    }
+
+    /** Direction de tir : vers le point visé, sinon le regard (joueur) ou droit devant à plat. */
+    static Vec3 aimDir(Live live) {
+        LivingEntity c = live.caster;
+        Vec3 dir = live.aim != null ? live.aim.subtract(c.getEyePosition())
+                : c instanceof Player ? c.getLookAngle()
+                : new Vec3(FxAction.forwardX(c.getYRot()), 0, FxAction.forwardZ(c.getYRot()));
+        if (!(dir.lengthSqr() > 1e-6)) {
+            dir = new Vec3(FxAction.forwardX(c.getYRot()), 0, FxAction.forwardZ(c.getYRot()));
+        }
+        return dir.normalize();
     }
 
     /** Projectile simulé : un point qui avance, sans entité ni bloc touché. */
@@ -137,6 +181,11 @@ public final class ActionRunner {
     }
 
     public static void clear() {
+        for (Live live : LIVE.values()) {
+            if (live.caster.isAlive()) {
+                ActionAnims.restore(live.caster, live.applied);
+            }
+        }
         LIVE.clear();
     }
 
@@ -158,6 +207,7 @@ public final class ActionRunner {
             }
             live.age++;
             if (step(live, budget) && live.age >= live.action.span()) {
+                ActionAnims.restore(live.caster, live.applied);
                 it.remove();
             }
         }
@@ -170,6 +220,13 @@ public final class ActionRunner {
         FxAction a = live.action;
         ServerLevel level = (ServerLevel) live.caster.level();
         boolean done = true;
+        for (int i = 0; i < live.anims.length; i++) {
+            FxAction.Anim anim = a.anims().get(i);
+            if (!live.anims[i] && anim.t() <= live.age) {
+                live.anims[i] = true;
+                ActionAnims.play(live.caster, anim, live.applied);
+            }
+        }
         for (int i = 0; i < live.effects.length; i++) {
             done &= cue(live, level, a.effects().get(i), live.effects, i, false, budget);
         }
@@ -236,7 +293,8 @@ public final class ActionRunner {
         }
         FxAction.Hit hit = cue.hit() >= 0 ? live.action.hits().get(cue.hit()) : null;
         LivingEntity c = live.caster;
-        float yaw = c.getYRot();
+        // L'image d'un coup tourné (croix, branche à 45 degrés) est tournée comme lui.
+        float yaw = hit == null ? c.getYRot() : hit.aim(c.getYRot());
         double x = c.getX();
         double z = c.getZ();
         if (hit != null && cue.at().equals(FxAction.AT_HIT) && hit.form() == FxAction.Form.CIRCLE) {
@@ -246,7 +304,23 @@ public final class ActionRunner {
         float radius = hit == null ? 0 : hit.contextRadius();
         float range = hit == null ? 0 : hit.contextRange();
         int duration = announce && hit != null ? Math.max(0, hit.t() - cue.t()) : 0;
-        ModelSetup.service().fx().playAt(level, cue.fx(), x, c.getY(), z, yaw, c.getUUID(), radius, range, duration);
+        refreshAim(live);
+        Vec3 target = live.aim;
+        if (hit != null && hit.form() == FxAction.Form.PROJECTILE) {
+            // L'image suit le projectile réel : sa direction s'il vole déjà, sinon celle qu'il prendra.
+            Vec3 dir = null;
+            for (Flight f : live.flights) {
+                if (f.hit == hit) {
+                    dir = f.step.normalize();
+                }
+            }
+            if (dir == null) {
+                dir = turned(aimDir(live), hit);
+            }
+            target = c.getEyePosition().add(0, -0.2, 0).add(dir.scale(Math.max(1, hit.contextRange())));
+        }
+        ModelSetup.service().fx().playAt(level, cue.fx(), x, c.getY(), z, yaw, c.getUUID(), radius, range, duration,
+                target);
         return true;
     }
 
@@ -269,14 +343,17 @@ public final class ActionRunner {
         AABB box = new AABB(c.getX() - reach, c.getY() - 2, c.getZ() - reach, c.getX() + reach, c.getY() + 4,
                 c.getZ() + reach);
         float yaw = c.getYRot();
+        float aim = hit.aim(yaw);
         int count = 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> hostile(live, e))) {
             double dx = target.getX() - c.getX();
             double dy = target.getY() - c.getY();
             double dz = target.getZ() - c.getZ();
             if (FxAction.inside(hit, dx, dy, dz, yaw, target.getBbWidth() / 2)) {
-                double px = hit.form() == FxAction.Form.LINE ? FxAction.forwardX(yaw) : dx;
-                double pz = hit.form() == FxAction.Form.LINE ? FxAction.forwardZ(yaw) : dz;
+                // Une ligne pousse le long de son axe ; dans les deux sens, du côté où se trouve la cible.
+                double side = hit.bothWays() && dx * FxAction.forwardX(aim) + dz * FxAction.forwardZ(aim) < 0 ? -1 : 1;
+                double px = hit.form() == FxAction.Form.LINE ? FxAction.forwardX(aim) * side : dx;
+                double pz = hit.form() == FxAction.Form.LINE ? FxAction.forwardZ(aim) * side : dz;
                 strike(live, target, hit, px, pz);
                 if (++count >= MAX_TARGETS) {
                     return;
@@ -287,19 +364,14 @@ public final class ActionRunner {
 
     private static void launch(Live live, FxAction.Hit hit) {
         LivingEntity c = live.caster;
-        Vec3 dir;
-        if (c instanceof Mob mob && mob.getTarget() != null) {
-            dir = mob.getTarget().getBoundingBox().getCenter().subtract(c.getEyePosition()).normalize();
-        } else if (c instanceof Player) {
-            dir = c.getLookAngle();
-        } else {
-            dir = new Vec3(FxAction.forwardX(c.getYRot()), 0, FxAction.forwardZ(c.getYRot()));
-        }
-        if (!(dir.lengthSqr() > 1e-6)) {
-            dir = new Vec3(FxAction.forwardX(c.getYRot()), 0, FxAction.forwardZ(c.getYRot()));
-        }
-        live.flights.add(new Flight(hit, c.getEyePosition().add(0, -0.2, 0), dir.normalize().scale(hit.speed()),
-                hit.flight()));
+        refreshAim(live);
+        live.flights.add(new Flight(hit, c.getEyePosition().add(0, -0.2, 0),
+                turned(aimDir(live), hit).scale(hit.speed()), hit.flight()));
+    }
+
+    /** Direction tournée autour de la verticale de la rotation propre du coup (aucun changement à 0). */
+    private static Vec3 turned(Vec3 dir, FxAction.Hit hit) {
+        return hit.yaw() == 0 ? dir : dir.yRot((float) -Math.toRadians(hit.yaw()));
     }
 
     /** Un pas de projectile ; vrai s'il est fini (cible touchée, bloc, portée). */

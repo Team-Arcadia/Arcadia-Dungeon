@@ -3,6 +3,7 @@ package com.arcadia.dungeon.model;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.anim.AnimJson;
 import com.arcadia.dungeon.core.gear.ChestStyle;
+import com.arcadia.dungeon.core.model.BodyShape;
 import com.arcadia.dungeon.core.model.ModelLimits;
 import com.arcadia.dungeon.core.sanctuary.NpcRole;
 import com.arcadia.dungeon.core.trap.TrapKind;
@@ -23,7 +24,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -66,7 +66,6 @@ public final class ModelDummies {
     public static final String UNKNOWN_MODEL = "unknown_model";
     public static final String BAD_STATE = "bad_state";
     public static final String CAP = "cap";
-    public static final String PEACEFUL = "peaceful";
     public static final String NO_ENTITY = "no_entity";
     public static final String WORLD_REFUSED = "world_refused";
     public static final String BAD_KIND = "bad_kind";
@@ -128,10 +127,19 @@ public final class ModelDummies {
      * @param kind type voulu parmi {@link #KINDS}, vide : déduit du modèle. Un autre type que le naturel n'est
      *             possible que là où l'entité sait porter un autre modèle (ennemi, personnage).
      * @return code de refus, vide si le mannequin est posé : {@code unknown_model}, {@code bad_state},
-     *         {@code bad_kind}, {@code kind_unsupported}, {@code cap}, {@code peaceful}, {@code no_entity},
+     *         {@code bad_kind}, {@code kind_unsupported}, {@code cap}, {@code no_entity},
      *         {@code world_refused}
      */
     public String spawn(ServerPlayer player, String id, String state, String kind) {
+        return spawn(player, id, state, kind, null);
+    }
+
+    /**
+     * Comme {@link #spawn(ServerPlayer, String, String, String)} avec un corps donné (échelle et boîte de collision)
+     * pour l'ennemi ou le personnage habillé d'un modèle personnalisé ; {@code null} : le réglage de contenu qui
+     * porte ce modèle s'il y en a un, sinon la taille du type.
+     */
+    public String spawn(ServerPlayer player, String id, String state, String kind, BodyShape body) {
         if (!ModelLimits.usable(id) || ModelLimits.custom(id) && ModelStore.get(id) == null) {
             return UNKNOWN_MODEL;
         }
@@ -153,14 +161,11 @@ public final class ModelDummies {
             return CAP;
         }
         ServerLevel level = player.serverLevel();
-        if (wanted.equals(ENEMY) && level.getDifficulty() == Difficulty.PEACEFUL) {
-            // Un monstre disparaît d'un monde en paisible.
-            return PEACEFUL;
-        }
+        // En paisible, un mannequin ennemi reste : EnemyEntity.shouldDespawnInPeaceful l'épargne.
         float yaw = player.getYRot() + 180;
         Entity entity = switch (wanted) {
-            case ENEMY -> enemy(level, id, own);
-            case NPC -> npc(level, id, own);
+            case ENEMY -> enemy(level, id, own, body);
+            case NPC -> npc(level, id, own, body);
             case FAMILIAR -> familiar(level);
             case TURRET -> turret(level, yaw);
             case TRAP -> trap(level, id, yaw);
@@ -205,7 +210,7 @@ public final class ModelDummies {
     }
 
     /** Ennemi de son type, ou soldat habillé du modèle. */
-    private static Entity enemy(ServerLevel level, String id, boolean own) {
+    private static Entity enemy(ServerLevel level, String id, boolean own, BodyShape given) {
         EntityType<?> type = own ? BuiltInRegistries.ENTITY_TYPE.getOptional(
                 ResourceLocation.fromNamespaceAndPath(ArcadiaDungeon.MOD_ID, id)).orElse(null) : null;
         boolean native_ = type != null && ModEnemies.enemies().contains(type);
@@ -215,11 +220,15 @@ public final class ModelDummies {
         }
         dummy.dummy(true);
         dummy.dress(native_ ? "" : id);
+        BodyShape body = native_ ? null : given != null ? given : enemyBody(id);
+        if (body != null && !body.isDefault()) {
+            dummy.shape(body);
+        }
         return dummy;
     }
 
     /** Personnage du rôle dont c'est le modèle, ou maître des donjons habillé du modèle. */
-    private static Entity npc(ServerLevel level, String id, boolean own) {
+    private static Entity npc(ServerLevel level, String id, boolean own, BodyShape given) {
         NpcRole role = own ? NpcRole.byId(id) : NpcRole.DUNGEON_MASTER;
         SanctuaryNpc dummy = role == null ? null : ModEntities.npc(role).create(level);
         if (dummy == null) {
@@ -227,7 +236,32 @@ public final class ModelDummies {
         }
         dummy.dummy(true);
         dummy.dress(own ? "" : id);
+        BodyShape body = own ? null : given != null ? given : npcBody(id);
+        if (body != null && !body.isDefault()) {
+            dummy.shape(body);
+        }
         return dummy;
+    }
+
+    /** Corps du premier réglage d'ennemi qui porte ce modèle (échelle et boîte réglées pour lui), sinon aucun. */
+    private static BodyShape enemyBody(String model) {
+        for (var definition : ArcadiaDungeon.enemies().all()) {
+            if (model.equals(definition.model()) && !definition.body().isDefault()) {
+                return definition.body();
+            }
+        }
+        return null;
+    }
+
+    /** Corps de l'allure d'un rôle qui porte ce modèle, sinon aucun. */
+    private static BodyShape npcBody(String model) {
+        for (NpcRole role : NpcRole.values()) {
+            var look = com.arcadia.dungeon.sanctuary.NpcLooks.get(role);
+            if (model.equals(look.model()) && !look.body().isDefault()) {
+                return look.body();
+            }
+        }
+        return null;
     }
 
     /** Familier sans maître : {@code skill.Familiars} ne le connaît pas, il ne suit ni ne mord. */
@@ -288,6 +322,23 @@ public final class ModelDummies {
             }
         }
         return played;
+    }
+
+    /**
+     * Modèle personnalisé porté par un mannequin du joueur qui n'a aucun clip publié pour {@code state} (un brouillon
+     * de l'Atelier ne compte pas : il disparaît avec l'écran) ; vide si tout peut jouer ou si l'état est vide.
+     */
+    public String withoutClip(MinecraftServer server, UUID player, String state) {
+        if (state.isEmpty()) {
+            return "";
+        }
+        for (Entity entity : entities(server, player)) {
+            String model = entity instanceof ClipHost host ? host.clipModel() : "";
+            if (!model.isEmpty() && ModelLimits.custom(model) && AnimStore.get(model, state) == null) {
+                return model;
+            }
+        }
+        return "";
     }
 
     /** Entités des mannequins du joueur encore dans le monde (commandes, tests). */

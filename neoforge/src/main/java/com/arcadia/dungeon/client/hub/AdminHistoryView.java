@@ -30,7 +30,7 @@ public final class AdminHistoryView extends AdminView {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm")
             .withZone(ZoneId.systemDefault());
     /** Genres traduits ; un autre genre s'affiche tel quel. */
-    private static final Set<String> KINDS = Set.of("quest", "line", "setting", "loot", "enemy", "dungeon", "created",
+    private static final Set<String> KINDS = Set.of("quest", "line", "setting", "loot", "enemy", "custom_enemy", "dungeon", "created",
             "piece", "cheat", "player", "export", "import", "npc", "model");
 
     private final AdminList list = new AdminList();

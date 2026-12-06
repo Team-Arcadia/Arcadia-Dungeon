@@ -131,6 +131,11 @@ class SyncTest {
     void manifestKeysAndItems() {
         assertTrue(SyncManifest.validKey("peaks_champion"));
         assertTrue(SyncManifest.validKey("peaks_champion/idle"));
+        assertTrue(SyncManifest.validKey("fx/action.bolt_rain"));
+        assertTrue(SyncManifest.validKey("fx/action." + "a".repeat(32)));
+        assertFalse(SyncManifest.validKey("fx/action."));
+        assertFalse(SyncManifest.validKey("fx/action.a.b"));
+        assertFalse(SyncManifest.validKey("fx/other.name"));
         assertFalse(SyncManifest.validKey("peaks_champion/"));
         assertFalse(SyncManifest.validKey("/idle"));
         assertFalse(SyncManifest.validKey("a/b/c"));

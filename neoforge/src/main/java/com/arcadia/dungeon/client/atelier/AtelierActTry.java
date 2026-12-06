@@ -24,6 +24,11 @@ final class AtelierActTry {
 
     /** Lance l'essai ; rend le refus local (hors partie, trop gros) ou une chaîne vide. */
     static String start(AtelierScreen s, FxAction action) {
+        return start(s, action, "");
+    }
+
+    /** Comme {@link #start(AtelierScreen, FxAction)} avec le lanceur voulu (voir {@link ActionTry#caster()}). */
+    static String start(AtelierScreen s, FxAction action, String caster) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.getConnection() == null) {
             return Problem.of("fx_action_caster");
@@ -39,7 +44,7 @@ final class AtelierActTry {
         until = mc.level.getGameTime() + action.span() + 30;
         back = s.doc;
         mc.setScreen(null);
-        PacketDistributor.sendToServer(new ActionTry(json));
+        PacketDistributor.sendToServer(new ActionTry(json, caster));
         return "";
     }
 

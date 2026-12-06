@@ -53,7 +53,7 @@ refaire `claude mcp remove arcadia-dungeon` puis la commande ci-dessus. En déve
 
 ## Outils
 
-104 outils. Noms et descriptions en anglais (ce sont eux que l'assistant lit) ; chaque description donne les unités,
+105 outils. Noms et descriptions en anglais (ce sont eux que l'assistant lit) ; chaque description donne les unités,
 les bornes et souvent un exemple d'appel. Les arguments suivent des schémas JSON fermés : toute propriété inconnue,
 tout nombre hors bornes, tout identifiant hors du motif `[a-z0-9_]` est refusé avant d'atteindre le jeu. Unités :
 pixels de modèle (16 par bloc, y vers le haut), pixels de texture depuis le coin haut-gauche, ticks (20 par seconde),
@@ -108,13 +108,13 @@ n'arrêtent pas l'attente d'une réponse et ne font pas passer une commande pour
 | `atelier_view_capture` | Image de la seule vue 3D de l'Atelier sous un angle donné, modèle cadré ; la caméra de l'éditeur est remise ensuite |
 | `atelier_view_sheet` | Planche : la vue 3D sous plusieurs angles dans une seule image (par défaut quatre autour du modèle et une de dessus) |
 | `atelier_filmstrip` | Bande de vignettes : le modèle posé à plusieurs instants d'un état, pour juger une animation image par image |
-| `close_screen` | Ferme l'écran ouvert (comme Échap) |
+| `close_screen` | Ferme l'écran ouvert (comme Échap). Fermer l'Atelier abandonne ses brouillons : publier les clips avant `model_play` |
 | `atelier_list` | Modèles ouvrables (personnalisés, brouillons, modèles du mod), onglets, gabarits |
 | `atelier_open` | Ouvre l'Atelier sur un modèle, ou sur la liste (commande `/arcadia_dungeon atelier`) |
 | `atelier_new` | Crée un modèle depuis un gabarit (vide, humanoïde, quadrupède, volant, objet, bloc), par l'assistant « Nouveau modèle » |
 | `atelier_tree` | Lit l'arbre : os, cubes, UV, sélection, problèmes de validation |
 | `atelier_add_bone`, `atelier_add_cube` | Ajoute un os, un cube |
-| `atelier_edit` | Modifie un os (nom, parent, pivot, rotation, visible, lumineux) ou un cube (nom, position, taille, rotation, pivot, gonflement, UV, miroir) |
+| `atelier_edit` | Modifie un os (nom, parent, pivot, rotation, visible, lumineux) ou un cube (nom, position, taille, rotation, pivot, gonflement, UV, miroir). Tout angle est ramené dans -180..180 (450 devient 90) au lieu d'être refusé ; `atelier_tree` écrit toujours `rotation` |
 | `atelier_move` | Déplace un os (avec ses cubes et ses enfants) ou un cube |
 | `atelier_delete` | Supprime un cube, ou un os et ce qu'il porte |
 | `atelier_paint` | Peint la texture : pixels, ligne, rectangle (plein ou contour), remplissage ; gomme |
@@ -126,7 +126,7 @@ n'arrêtent pas l'attente d'une réponse et ne font pas passer une commande pour
 | `atelier_undo` | Annule ou rétablit des étapes de l'onglet ouvert |
 | `atelier_clips` | États du modèle et clip en cours, avec toutes ses clés |
 | `atelier_clip` | Choisit l'état édité (clip créé vide au besoin), règle durée et fin |
-| `atelier_key` | Pose, modifie ou supprime une clé (rotation, déplacement, échelle d'un os) |
+| `atelier_key` | Pose, modifie ou supprime une clé (rotation, déplacement, échelle d'un os). Repère des os du jeu : `ty` positif = vers le bas (la géométrie, elle, a y vers le haut) |
 | `atelier_play` | Joue ou met en pause un état, déplace la tête de lecture |
 | `atelier_state` | États libres : créer, renommer (le clip publié sous l'ancien nom reste sur le serveur jusqu'à la publication du nouveau nom, puis il est retiré), supprimer (`confirm_published: true` exigé si un clip est publié : il est retiré du serveur). Le champ `server` du résultat dit ce qui a été retiré ou ce qui attend la publication |
 | `atelier_layer` | Couches d'animation : ajouter, choisir, régler (poids, remplace ou ajoute, muette, masque d'os), retirer |
@@ -164,22 +164,32 @@ n'arrêtent pas l'attente d'une réponse et ne font pas passer une commande pour
 | `atelier_fx_file`, `atelier_fx_stage` | Fichiers d'effet dans le dossier du jeu `arcadia_fx/` seulement (`list`, `export` de l'effet ouvert, qui remplace un fichier du même nom, `import` d'un nom assaini, relu en entier puis ouvert en brouillon, renommé `_2`... si le nom est pris) ; cible d'aperçu au sol (`target`, `x`, `z` en blocs, le lanceur regarde +z) vers laquelle s'étirent les trajectoires « vers la cible » et s'allongent les annonces liées à la portée |
 | `atelier_fx_preset` | Préréglages par calque (`list`, `insert`, `save`, `delete`) : dix livrés (`embers`, `heavy_smoke`, `impact_sparks`, `flames`, `magic_dust`, `frost_mist`, `shockwave`, `ground_cracks`, `falling_shards`, `soft_glow`) insérés après le calque choisi, préréglages personnels `my:<nom>` (calque choisi enregistré avec son motif, 64 au plus). Destructif (`save` remplace, `delete` efface) |
 | `atelier_fx_bind` | Liaisons des effets aux crochets du jeu (`list`, `add`, `remove`) : effet codé (compétence, boss, ennemi...) avec ajouter ou remplacer, aura ou chute d'entité, piège, coffre, décor ; point d'attache ; table publiée par les paquets d'effet (voir `EFFETS.md`, Liaisons). Les clips jouent `fx:<id>[@attache]` (`atelier_event`) |
-| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_publish`, `atelier_action_try` | Compositeur d'actions (volet Actions du mode Effets, lot FX3, voir `EFFETS.md`) : état (action au format, entrée choisie, lecture, cible d'aperçu touchée ou non par le coup choisi, modèles, crochets `skill:` et `enemy:` proposés ; lecture seule) ; ouverture ou création depuis un modèle (`empty`, `slash`, `slam`, `beam`, `shot`) ; gestes (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `undo`, `redo`, nombres ramenés dans leurs bornes, un pas d'annulation chacun) ; lecture de l'aperçu ; publication sous `action.<nom>` (paquets des effets, serveur seul juge) ; essai en jeu (le brouillon part au serveur par `ActionTry`, revérifié, joué depuis le joueur, liaisons ignorées) |
+| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_view`, `atelier_action_publish`, `atelier_action_try` | Compositeur d'actions (volet Actions du mode Effets, lots FX3 et FX4, voir `ACTIONS.md`) : état (action au format, entrée choisie, lecture, cible d'aperçu touchée ou non par le coup choisi, modèles, attaques prêtes `ready_attacks`, annonce au sol de chaque coup `hit_announces` (`none`, `synced`, `stale`, annonce livrée qui l'épouse, exacte ou approchée), `large_view`, crochets `skill:` et `enemy:` proposés ; lecture seule) ; ouverture ou création depuis un modèle (`empty`, `slash`, `slam`, `beam`, `shot`) ou une attaque prête (`ground_slam`, `cone_breath`, `bolt_volley`, `line_thrust`, `bolt_rain`) ; gestes (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `announce` (crée ou remet d'accord l'annonce au sol du coup `index`), `announce_all`, `undo`, `redo`, nombres ramenés dans leurs bornes, un pas d'annulation chacun) ; lecture de l'aperçu ; vue (grande vue, cadrage sur le lanceur et ses coups, tout de suite pour une capture) ; publication sous `action.<nom>` (paquets des effets, serveur seul juge) ; essai en jeu (le brouillon part au serveur par `ActionTry`, revérifié, joué depuis le lanceur choisi par `caster` : `looked` (défaut : le mannequin de l'Atelier regardé à 24 blocs au plus, sinon le joueur, simple geste du bras), `nearest_dummy` ou l'UUID d'un mannequin (refusé si ce n'est pas un mannequin, s'il est mort ou à plus de 24 blocs) ; la réponse dit qui a lancé : `caster` `player` ou `dummy` ; liaisons ignorées) |
 | `atelier_fx_restore`, `atelier_fx_delete` | Restaurer : oublie le brouillon et rouvre la version publiée (sinon livrée) ; supprimer : oublie le brouillon et retire l'effet publié du serveur (paquet de l'écran, réponse attendue). Destructifs |
 | `atelier_fx_motif`, `atelier_fx_preview`, `atelier_fx_capture`, `atelier_fx_filmstrip`, `atelier_fx_help` | Motif peint ou image du calque choisi (`paint` ouvre l'éditeur d'image, une forme intégrée reçoit d'abord une planche 2 × 2 ; `apply` le rend à l'effet ; `import` pose un PNG en base64 découpé en `cols` × `rows`) ; aperçu en chiffres à un ou plusieurs instants (exemplaires actifs, valeurs animées, couleur) ; PNG de l'aperçu à un instant et bande d'images de la ligne de temps (caméra, onglet et lecture remis) ; aide du format tirée de ses classes |
-| `model_spawn`, `model_despawn`, `model_play` | Pose ou retire un mannequin portant un modèle ; lui fait jouer un état, libre ou non. `model_spawn` prend un état facultatif et un type facultatif (`kind` : `enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`) : tous les modèles par défaut se posent ; refus `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|peaceful\|no_entity\|world_refused>` |
+| `model_spawn`, `model_despawn`, `model_play` | Pose ou retire un mannequin portant un modèle ; lui fait jouer un état, libre ou non. `model_spawn` prend un état facultatif et un type facultatif (`kind` : `enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`) : tous les modèles par défaut se posent, aussi en difficulté paisible ; `scale` (0,25 à 4) et `box` `[largeur, hauteur]` donnent la taille d'un ennemi ou d'un personnage habillé d'un modèle (sinon : le réglage de contenu qui porte ce modèle, sinon la taille du type) ; refus `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|no_entity\|world_refused>`. `model_play` refuse (`arcadia_dungeon.model.play.no_clip`) un état sans clip publié pour un modèle personnalisé ; jouer deux fois le même état le relance |
 | `model_play_at` | Fait jouer un état (clip ou état libre) à l'entité réelle ou au coffre que le joueur regarde, à 16 blocs au plus (commande `model playat`) ; sans état : retour au repos. Refus `arcadia_dungeon.model.playat.none`, `arcadia_dungeon.model.play.bad` |
 | `model_detach` | Admin : sans `confirm: true`, dit seulement qui porte le modèle (code `arcadia_dungeon.model.detach.confirm`, args : id, nombre, liste) ; avec, le détache de tous ses porteurs, ennemis et personnages, chacun avec une entrée annulable dans l'historique d'administration. Refus `arcadia_dungeon.model.detach.none`, `arcadia_dungeon.model.unknown` |
 | `model_reset` | Supprime un modèle personnalisé publié, ou remet un modèle du mod à son défaut ; avec un état : retire un seul clip. Modèle encore porté : refus `arcadia_dungeon.model.in_use` (passer par `model_detach`) |
-| `content_list` | Admin : ennemis et personnages du lieu central, avec leur modèle, leur échelle et leur boîte de collision |
-| `content_assign` | Admin : attribue un modèle, une échelle, une boîte de collision à un ennemi ou à un personnage (paquet du configurateur) |
+| `content_list` | Admin : ennemis et personnages du lieu central, avec leur modèle, leur échelle et leur boîte de collision ; pour un ennemi, la table `attacks` (rang, attaque, état de clip `attack_<attaque>`, repli `attack<rang>`) |
+| `content_assign` | Admin : attribue un modèle, une échelle, une boîte de collision à un ennemi ou à un personnage (paquet du configurateur) ; pour un ennemi, renvoie `missing_bones` (os requis absents du modèle, devenus des os vides immobiles) |
+| `enemy_list`, `enemy_get` | Admin : ennemis génériques (`custom:<id>`) avec source, modèle, attaques (rang, action, clip, crochet `enemy:custom:<id>@<attaque>`) et clips publiés du modèle ; définition entière |
+| `enemy_create`, `enemy_edit`, `enemy_delete` | Admin + `arcadia_dungeon.enemies.edit` : crée (JSON `dungeon_custom_enemy` entier, 8 192 caractères au plus), retouche (champs de premier niveau remplacés), supprime la version du monde ; refus du serveur rendu en erreur |
+| `enemy_test` | Admin + `enemies.edit` : ennemi d'essai à 4 blocs devant le joueur, tourné vers lui (retiré seul) ; `debug_god` avant pour rester en vie |
+| `dungeon_set_boss` | Admin : boss d'un donjon (`ns:id` ou `custom:<id>`), pour les parties suivantes |
 | `content_export` | Admin : lance un export datapack du contenu du monde (commande `export <nom> [catégorie]`) ; la catégorie `models` contient les modèles publiés et les allures de personnages (`dungeon_npc_look`). L'export tourne en fond : sa fin arrive dans `messages` ; cette commande ne répond que par le chat |
 | `dungeon_lobby_create`, `dungeon_lobby_start`, `dungeon_leave` | Lobby d'un donjon avec seed, lancement, sortie |
+| `player_look_at` | Tourne la vue du joueur local vers une `entity` (UUID) ou un point `x`, `y`, `z` de la dimension (côté client ; le serveur l'apprend au prochain paquet de mouvement) |
+| `world_time` | `time` (`day`, `noon`, `night`, `midnight`) ou `ticks` : commande vanilla `time set`, permission d'opérateur jugée par le serveur de jeu |
+| `class_choose` | Choisit la classe d'aventure (commande `class`) avant `dungeon_lobby_create` |
 | `dungeon_generate`, `dungeon_stop` | Admin : génère un donjon par seed et y téléporte ; arrête la partie du joueur |
-| `dungeon_teleport_room` | Débogage : téléporte le joueur dans une salle de sa partie (indice, identifiant de pièce, ou `boss`) |
+| `dungeon_teleport_room` | Débogage : téléporte le joueur dans une salle de sa partie (indice, identifiant de pièce, ou `boss`) ; `safe: true` retire d'abord les ennemis et donne 10 s d'invulnérabilité |
 | `dungeon_spawn_enemy` | Débogage : fait apparaître 1 à 8 ennemis du catalogue près du joueur, suivis et retirés comme ceux de la partie ; sans butin ni quête tant que `debugLoot` est faux |
 | `boss_control` | Débogage : rejoue l'intro du boss, force une phase plus lointaine, ou le tue (victoire et fin de partie par le chemin normal ; **sans butin ni progression** tant que `debugLoot` est faux, voir plus bas) |
 | `dungeon_debug_state` | Débogage : ligne JSON du serveur (donjon, seed, difficulté, acte, salle, phase du boss, ennemis vivants) |
+| `debug_god`, `debug_clear` | Débogage : mode dieu allumé ou éteint (`on`) pour la partie ; retire sans butin les ennemis de la partie (`scope` `all` ou `room`, jamais le boss) |
+
+Jouer une vraie partie : `class_choose`, puis `dungeon_lobby_create`, puis `dungeon_lobby_start` (la section `help` `play_a_run` le dit). `dungeon_generate` ne pose qu'un donjon nu autour du joueur : ni partie, ni ennemis, ni boss, ni butin.
 
 Chaque modification de l'Atelier est une étape d'annulation de l'éditeur. Un changement qui rendrait le modèle
 invalide (limites de `ModelValidator`) est refusé, ou défait aussitôt.
@@ -198,7 +208,7 @@ et lecture comme ils étaient.
 
 ## Débogage du donjon
 
-Les quatre outils « Débogage » tapent des commandes du mod comme le joueur. Ces commandes existent côté serveur du
+Les outils « Débogage » tapent des commandes du mod comme le joueur. Ces commandes existent côté serveur du
 mod, derrière deux verrous :
 
 - l'option `debugCommands` de `serverconfig/arcadia_dungeon-server.toml` (dossier du monde), section `[debug]`,
@@ -217,10 +227,14 @@ commandes au joueur (protocole réseau en version 29). Il n'y a plus à se recon
 | --- | --- |
 | `/arcadia_dungeon debug tp room <indice\|id\|boss>` | Téléporte l'appelant dans une salle de sa partie : indice du plan (0 : le départ), identifiant de pièce (la première du plan), ou `boss` |
 | `/arcadia_dungeon debug spawn <ennemi> [nombre]` | 1 à 8 ennemis du catalogue (`dungeon_enemy`) près de lui ; comptés dans le plafond de la partie, retirés à sa fin ; sans butin ni avancée de quête si `debugLoot` est faux |
+| `/arcadia_dungeon debug spawn custom <id> [nombre]` | pareil pour un ennemi générique (`dungeon_custom_enemy`, clé `custom:<id>`) |
 | `/arcadia_dungeon debug boss intro` | Rejoue l'introduction du boss en place |
 | `/arcadia_dungeon debug boss phase <n>` | Force la phase `n` (1 à 3) si elle est devant le boss et qu'il en a autant ; la phase 2 passe par le chemin de la partie (renforts, effets, HUD) |
 | `/arcadia_dungeon debug boss kill` | Tue le boss en place : victoire et fin de partie par le chemin normal ; si `debugLoot` est faux, la partie est marquée forcée : ni butin du boss, ni expérience, ni record, ni quête |
 | `/arcadia_dungeon debug state` | Une ligne JSON : `dungeon`, `seed`, `difficulty`, `act`, `room`, `room_id`, `rooms`, `rooms_cleared`, `boss_room`, `boss_phase`, `boss_phases`, `enemies` |
+| `/arcadia_dungeon debug god on\|off` | Mode dieu de l'appelant pendant la partie : dégâts annulés (sauf le vide) sans rendre le joueur invulnérable, pour que les ennemis et le boss continuent de l'attaquer ; il survit à une réapparition ; retiré à la main, au départ du joueur de la partie, à la fin de la partie, à la déconnexion (avant la sauvegarde du joueur) et à l'arrêt du serveur ; marque la partie comme forcée |
+| `/arcadia_dungeon debug clear [all\|room]` | Retire sans butin les ennemis de la partie, renforts compris, jamais le boss ; `room` se limite à la salle où se tient l'appelant ; marque la partie comme forcée |
+| `/arcadia_dungeon debug tp room <salle> safe` | Comme `tp room`, après un `clear all` et avec 10 secondes d'invulnérabilité, pour arriver dans une salle pleine de renforts sans mourir |
 
 Chaque commande n'agit que sur la partie en cours de l'appelant, et seulement s'il s'y trouve ; hors donjon, elle
 refuse. Elle ne touche jamais la partie d'autres joueurs, sauf la sienne s'il joue en groupe. Arguments validés et
@@ -295,7 +309,7 @@ requête coupée après 5 s) et
 ./gradlew :neoforge:runSelfTest --offline -Pselftest=mcp      # vrai client : chaque outil est appelé au moins une fois
 ```
 
-L'auto-test `mcp` appelle les 104 outils par un client HTTP à lui, vérifie le résultat dans le jeu, puis compare ce
+L'auto-test `mcp` appelle les 105 outils par un client HTTP à lui, vérifie le résultat dans le jeu, puis compare ce
 qu'il a appelé à `tools/list` : un outil ajouté sans étape qui l'exerce fait échouer le scénario. Il écrit
 `run/selftest/mcp-coverage.txt` (outil → étape). Il observe aussi en jeu : renommer un état publié puis publier
 (l'ancien clip reste servi jusqu'à la publication, puis disparaît), l'exclusion du chat d'un autre joueur (seul le
@@ -326,7 +340,7 @@ python tools/mcp/dedicated_trial.py
 
 `tools/mcp/mcp_probe.py` (Python, bibliothèque standard) parle le protocole comme un client MCP quelconque, sans
 rien partager avec le mod : `initialize`, `notifications/initialized`, `ping`, `tools/list` (descriptions, schémas
-fermés, annotations, 104 outils exactement), refus (jeton, origine, Host forgé, corps trop gros 413, rafale d'échecs
+fermés, annotations, 105 outils exactement), refus (jeton, origine, Host forgé, corps trop gros 413, rafale d'échecs
 d'authentification 429, outil inconnu, argument hors schéma), puis des outils de lecture (`help`,
 `game_state`, `atelier_list`, et `atelier_tree`, `atelier_view_sheet` si l'Atelier est ouvert). Il ne change rien au jeu.
 
@@ -410,7 +424,7 @@ The token does not change between restarts: run the command once. After "Regener
 
 ## Tools
 
-104 tools. Each description gives units, bounds and often an example call. Arguments follow closed JSON schemas:
+105 tools. Each description gives units, bounds and often an example call. Arguments follow closed JSON schemas:
 unknown properties, out-of-range numbers and identifiers outside `[a-z0-9_]` are rejected before reaching the game.
 Units: model pixels (16 per block, y up), texture pixels from the top-left corner, ticks (20 per second), degrees.
 
@@ -461,13 +475,13 @@ instructions.
 | `atelier_view_capture` | Image of the Atelier's 3D view alone from a given angle, model fitted; the editor camera is put back |
 | `atelier_view_sheet` | Contact sheet: the 3D view from several angles in one image (default: four around the model and one from above) |
 | `atelier_filmstrip` | Strip of thumbnails: the model posed at several moments of a state, to judge an animation frame by frame |
-| `close_screen` | Closes the open screen (like Escape) |
+| `close_screen` | Closes the open screen (like Escape). Closing the Atelier drops its drafts: publish the clips before `model_play` |
 | `atelier_list` | Models that can be opened, open tabs, templates |
 | `atelier_open` | Opens the Atelier on a model or on the model list (`/arcadia_dungeon atelier` command) |
 | `atelier_new` | Creates a model from a template (empty, humanoid, quadruped, flyer, object, block) through the "New model" wizard |
 | `atelier_tree` | Reads bones, cubes, UVs, selection, validation problems |
 | `atelier_add_bone`, `atelier_add_cube` | Adds a bone, a cube |
-| `atelier_edit` | Changes a bone (name, parent, pivot, rotation, visible, glow) or a cube (name, position, size, rotation, pivot, inflate, UV, mirror) |
+| `atelier_edit` | Changes a bone (name, parent, pivot, rotation, visible, glow) or a cube (name, position, size, rotation, pivot, inflate, UV, mirror). Any angle is brought back into -180..180 (450 becomes 90) instead of being refused; `atelier_tree` always writes `rotation` |
 | `atelier_move` | Moves a bone (with its cubes and children) or a cube |
 | `atelier_delete` | Deletes a cube, or a bone with what it carries |
 | `atelier_paint` | Paints the texture: pixels, line, rectangle (filled or outline), flood fill; eraser |
@@ -479,7 +493,7 @@ instructions.
 | `atelier_undo` | Undoes or redoes steps of the open tab |
 | `atelier_clips` | States of the model and the clip being edited, with all its keys |
 | `atelier_clip` | Selects the edited state (empty clip created if needed), sets length and end mode |
-| `atelier_key` | Sets, changes or deletes a key (rotation, offset, scale of a bone) |
+| `atelier_key` | Sets, changes or deletes a key (rotation, offset, scale of a bone). Game bone frame: `ty` positive = down (geometry has y up) |
 | `atelier_play` | Plays or pauses a state, moves the playhead |
 | `atelier_state` | Free states: create, rename (the clip published under the old name stays on the server until the new name is published, then it is removed), delete (`confirm_published: true` required when a clip is published: it is removed from the server). The `server` field of the result says what was removed or what waits for the publication |
 | `atelier_layer` | Animation layers: add, select, set (weight, replace or additive, mute, bone mask), remove |
@@ -517,26 +531,36 @@ instructions.
 | `atelier_fx_file`, `atelier_fx_stage` | Effect files in the game folder `arcadia_fx/` only (`list`, `export` of the open effect, replacing a file of the same name, `import` of a sanitized name, fully checked then opened as a draft, renamed `_2`... when taken); preview target on the ground (`target`, `x`, `z` in blocks, the caster faces +z) that target-aimed paths stretch to and range-fitted zones reach |
 | `atelier_fx_preset` | Per-layer presets (`list`, `insert`, `save`, `delete`): ten shipped ones (`embers`, `heavy_smoke`, `impact_sparks`, `flames`, `magic_dust`, `frost_mist`, `shockwave`, `ground_cracks`, `falling_shards`, `soft_glow`) inserted after the selected layer, personal presets `my:<name>` (selected layer saved with its motif, 64 at most). Destructive (`save` replaces, `delete` erases) |
 | `atelier_fx_bind` | Bindings of effects to game hooks (`list`, `add`, `remove`): coded effect (skill, boss, enemy...) with add or replace, entity aura or death, trap, chest, decor; anchor; table published through the effect packets (see `EFFETS.md`, Bindings). Clips play `fx:<id>[@anchor]` (`atelier_event`) |
-| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_publish`, `atelier_action_try` | Action composer (Actions panel of the effects tab, FX3, see `EFFETS.md`): state (action in the data format, selected entry, playback, whether the preview target is touched by the selected hit, templates, `skill:` and `enemy:` hooks offered; read-only); open or create from a template (`empty`, `slash`, `slam`, `beam`, `shot`); edits (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `undo`, `redo`, numbers clamped, one undo step each); preview playback; publishing as `action.<name>` (effect packets, the server decides); try in game (the draft goes to the server through `ActionTry`, checked again, played from the player, binds ignored) |
+| `atelier_action_state`, `atelier_action_open`, `atelier_action_edit`, `atelier_action_play`, `atelier_action_view`, `atelier_action_publish`, `atelier_action_try` | Action composer (Actions panel of the effects tab, FX3 and FX4, see `ACTIONS.md`): state (action in the data format, selected entry, playback, whether the preview target is touched by the selected hit, templates, `ready_attacks`, the ground warning of each hit `hit_announces` (`none`, `synced`, `stale`, the shipped warning that fits it, exact or closest), `large_view`, `skill:` and `enemy:` hooks offered; read-only); open or create from a template (`empty`, `slash`, `slam`, `beam`, `shot`) or a ready-made attack (`ground_slam`, `cone_breath`, `bolt_volley`, `line_thrust`, `bolt_rain`); edits (`add`, `select`, `remove`, `set`, `move`, `length`, `label`, `bind`, `unbind`, `announce` (creates or resyncs the ground warning of hit `index`), `announce_all`, `undo`, `redo`, numbers clamped, one undo step each); preview playback; view (large view, framing on the caster and its hits, at once for a capture); publishing as `action.<name>` (effect packets, the server decides); try in game (the draft goes to the server through `ActionTry`, checked again, played from the caster chosen by `caster`: `looked` (default: the Atelier dummy looked at within 24 blocks, else the player, arm swing only), `nearest_dummy` or a dummy UUID (refused when it is not a dummy, is dead or farther than 24 blocks); the answer says who cast: `caster` `player` or `dummy`; binds ignored) |
 | `atelier_fx_restore`, `atelier_fx_delete` | Restore: drops the draft and reopens the published (else shipped) version; delete: drops the draft and removes the published effect from the server (screen packet, answer awaited). Destructive |
 | `atelier_fx_motif`, `atelier_fx_preview`, `atelier_fx_capture`, `atelier_fx_filmstrip`, `atelier_fx_help` | Painted motif or image of the selected layer (`paint` opens the image editor, a built-in sprite first gets a 2 × 2 sheet; `apply` puts it back; `import` sets a base64 PNG cut in `cols` × `rows`); the effect in numbers at one or more moments (running copies, animated values, color); PNG of the preview at a tick and filmstrip of the timeline (camera, tab and playback put back); format reference built from its classes |
-| `model_spawn`, `model_despawn`, `model_play` | Spawns or removes a dummy wearing a model; makes it play a state, free or not. `model_spawn` takes an optional state and an optional `kind` (`enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`): every built-in model can be spawned; refusals `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|peaceful\|no_entity\|world_refused>` |
+| `model_spawn`, `model_despawn`, `model_play` | Spawns or removes a dummy wearing a model; makes it play a state, free or not. `model_spawn` takes an optional state and an optional `kind` (`enemy`, `npc`, `familiar`, `turret`, `trap`, `chest`): every built-in model can be spawned, in peaceful difficulty too; `scale` (0.25 to 4) and `box` `[width, height]` size an enemy or character wearing a model (otherwise the content setting that carries the model, otherwise the type's size); refusals `arcadia_dungeon.model.spawn.<unknown_model\|bad_state\|bad_kind\|kind_unsupported\|cap\|no_entity\|world_refused>`. `model_play` refuses (`arcadia_dungeon.model.play.no_clip`) a state without a published clip on a custom model; playing the same state twice restarts it |
 | `model_play_at` | Makes the real entity or chest the player is looking at, within 16 blocks, play a state (clip or free state; command `model playat`); without state: back to rest. Refusals `arcadia_dungeon.model.playat.none`, `arcadia_dungeon.model.play.bad` |
 | `model_detach` | Admin: without `confirm: true`, only tells who wears the model (code `arcadia_dungeon.model.detach.confirm`, args: id, count, list); with it, detaches the model from every enemy and character wearing it, each with an undoable entry in the admin history. Refusals `arcadia_dungeon.model.detach.none`, `arcadia_dungeon.model.unknown` |
 | `model_reset` | Deletes a published custom model, or reverts a built-in model to its default; with a state: removes one clip. Model still worn: refusal `arcadia_dungeon.model.in_use` (use `model_detach` first) |
-| `content_list` | Admin: enemies and characters of the central place, with their model, scale and collision box |
-| `content_assign` | Admin: gives an enemy or a character a model, a scale, a collision box (configurator packet) |
+| `content_list` | Admin: enemies and characters of the central place, with their model, scale and collision box; for an enemy, the `attacks` table (slot, attack, clip state `attack_<attack>`, fallback `attack<slot>`) |
+| `content_assign` | Admin: gives an enemy or a character a model, a scale, a collision box (configurator packet); for an enemy, answers `missing_bones` (required bones the model lacks, now still empty bones) |
+| `enemy_list`, `enemy_get` | Admin: generic enemies (`custom:<id>`) with source, model, attacks (slot, action, clip, hook `enemy:custom:<id>@<attack>`) and the model's published clips; whole definition |
+| `enemy_create`, `enemy_edit`, `enemy_delete` | Admin + `arcadia_dungeon.enemies.edit`: creates (whole `dungeon_custom_enemy` JSON, 8192 characters at most), patches (top-level fields replaced), removes the world's version; the server's refusal comes back as an error |
+| `enemy_test` | Admin + `enemies.edit`: test enemy 4 blocks in front of the player, facing them (removed by itself); call `debug_god` first |
+| `dungeon_set_boss` | Admin: a dungeon's boss (`ns:id` or `custom:<id>`), for the next runs |
 | `content_export` | Admin: starts a datapack export of the world's content (command `export <name> [category]`); category `models` holds published models and character looks (`dungeon_npc_look`). The export runs in the background: its outcome comes in `messages`; this command only answers by chat |
 | `dungeon_lobby_create`, `dungeon_lobby_start`, `dungeon_leave` | Lobby for a dungeon with a seed, start, leave |
+| `player_look_at` | Turns the local player's view to an `entity` (UUID) or a point `x`, `y`, `z` inside the dimension (client side; the server learns it with the next movement packet) |
+| `world_time` | `time` (`day`, `noon`, `night`, `midnight`) or `ticks`: vanilla `time set`, operator permission judged by the game server |
+| `class_choose` | Chooses the adventure class (command `class`) before `dungeon_lobby_create` |
 | `dungeon_generate`, `dungeon_stop` | Admin: generates a dungeon from a seed and teleports into it; stops the player's run |
-| `dungeon_teleport_room` | Debug: teleports the player into a room of their run (index, piece id, or `boss`) |
+| `dungeon_teleport_room` | Debug: teleports the player into a room of their run (index, piece id, or `boss`); `safe: true` first clears the enemies and gives 10 s of invulnerability |
 | `dungeon_spawn_enemy` | Debug: spawns 1 to 8 catalog enemies next to the player, tracked and removed like the run's own; no loot or quest progress while `debugLoot` is false |
 | `boss_control` | Debug: replays the boss intro, forces a later phase, or kills it (victory and end of run through the normal path; **no loot or progression** while `debugLoot` is false, see below) |
 | `dungeon_debug_state` | Debug: one JSON line from the server (dungeon, seed, difficulty, act, room, boss phase, living enemies) |
+| `debug_god`, `debug_clear` | Debug: god mode on or off (`on`) for the run; removes the run's enemies without loot (`scope` `all` or `room`, never the boss) |
+
+Playing a real run: `class_choose`, then `dungeon_lobby_create`, then `dungeon_lobby_start` (the `help` topic `play_a_run` says so). `dungeon_generate` only puts a bare dungeon around the player: no run, no enemies, no boss, no loot.
 
 ## Dungeon debugging
 
-The four "Debug" tools type mod commands as the player. These commands exist on the mod's server side, behind two
+The "Debug" tools type mod commands as the player. These commands exist on the mod's server side, behind two
 locks:
 
 - the `debugCommands` option of `serverconfig/arcadia_dungeon-server.toml` (world folder), section `[debug]`,
@@ -555,10 +579,14 @@ player by itself (network protocol version 29). Reconnecting is no longer needed
 | --- | --- |
 | `/arcadia_dungeon debug tp room <index\|id\|boss>` | Teleports the caller into a room of their run: layout index (0 is the start), piece id (first one in the layout), or `boss` |
 | `/arcadia_dungeon debug spawn <enemy> [count]` | 1 to 8 catalog enemies (`dungeon_enemy`) next to the caller; counted in the run's cap, removed when it ends; no loot or quest progress when `debugLoot` is false |
+| `/arcadia_dungeon debug spawn custom <id> [count]` | same for a generic enemy (`dungeon_custom_enemy`, key `custom:<id>`) |
 | `/arcadia_dungeon debug boss intro` | Replays the intro of the boss in place |
 | `/arcadia_dungeon debug boss phase <n>` | Forces phase `n` (1 to 3) if it is ahead of the boss and the boss has that many; phase 2 goes through the run's own path (reinforcements, effects, HUD) |
 | `/arcadia_dungeon debug boss kill` | Kills the boss in place: victory and end of run through the normal path; when `debugLoot` is false the run is marked forced: no boss loot, experience, record or quest |
 | `/arcadia_dungeon debug state` | One JSON line: `dungeon`, `seed`, `difficulty`, `act`, `room`, `room_id`, `rooms`, `rooms_cleared`, `boss_room`, `boss_phase`, `boss_phases`, `enemies` |
+| `/arcadia_dungeon debug god on|off` | God mode for the caller during the run: incoming damage cancelled (except the void) without making the player invulnerable, so enemies and the boss keep attacking; survives a respawn; lifted by hand, when the player leaves the run, when the run ends, on disconnection (before the player is saved) and on server stop; marks the run as forced |
+| `/arcadia_dungeon debug clear [all|room]` | Removes the run's enemies without loot, reinforcements included, never the boss; `room` limits it to the room where the caller stands; marks the run as forced |
+| `/arcadia_dungeon debug tp room <room> safe` | Same as `tp room`, after a `clear all` and with 10 seconds of invulnerability, to arrive in a room full of reinforcements alive |
 
 Each command only acts on the caller's current run, and only while they are inside it; outside a dungeon it refuses.
 It never touches other players' runs, except the caller's own party. Arguments are validated and bounded, ids are
@@ -630,7 +658,7 @@ capture, then put camera, selection, tab and playback back.
 python tools/mcp/mcp_probe.py --token-file run/config/arcadia_dungeon/mcp-token.txt   # stand-alone MCP client
 ```
 
-The `mcp` self-test calls the 104 tools through its own HTTP client, checks the result in the game, then compares
+The `mcp` self-test calls the 105 tools through its own HTTP client, checks the result in the game, then compares
 what it called with `tools/list`: a tool added without a step that exercises it fails the scenario
 (`run/selftest/mcp-coverage.txt` maps tool to step). `tools/mcp/mcp_probe.py` (Python, standard library only) speaks
 the protocol like any MCP client, shares nothing with the mod and only calls reading tools (it also checks the

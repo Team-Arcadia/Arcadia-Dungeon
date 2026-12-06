@@ -30,6 +30,8 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
     public static final float MAX_RANGE = 16;
     public static final float MAX_WIDTH = 8;
     public static final float MAX_OFFSET = 8;
+    /** Rotation propre d'un coup, en degrés (de -MAX_YAW à +MAX_YAW). */
+    public static final float MAX_YAW = 180;
     public static final float MIN_ANGLE = 10;
     public static final float MAX_ANGLE = 360;
     /** Dégâts au plus d'un coup, en points de vie (multiplicateur au plus quand {@code scale} = {@code attack}). */
@@ -47,6 +49,8 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
     public static final List<String> ATS = List.of(AT_CASTER, AT_HIT);
     public static final String SKILL = "skill:";
     public static final String ENEMY = "enemy:";
+    /** Préfixe de la clé d'un ennemi générique dans un crochet ({@code enemy:custom:<id>@<attaque>}). */
+    public static final String CUSTOM = "custom:";
 
     /** Forme d'un moment de dégâts. */
     public enum Form {
@@ -81,10 +85,23 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
      * Moment de dégâts. {@code range} : rayon (cercle), portée (cône, ligne, projectile) ; {@code width} : largeur
      * (ligne, projectile) ; {@code angle} : ouverture du cône ; {@code offset} : centre avancé devant le lanceur
      * (cercle) ; {@code amount} : points de vie, ou multiplicateur de l'attaque du lanceur quand {@code scaled} (un
-     * ennemi) ; {@code knock} : recul ; {@code speed} : blocs par tick d'un projectile.
+     * ennemi) ; {@code knock} : recul ; {@code speed} : blocs par tick d'un projectile ; {@code yaw} : rotation propre
+     * de la forme autour du lanceur, en degrés (même sens qu'un lacet Minecraft, 0 : devant) ; {@code bothWays} : une
+     * ligne s'étend aussi derrière le lanceur (le long de l'axe, dans les deux sens).
      */
     public record Hit(int t, Form form, float range, float width, float angle, float offset, float amount,
-                      boolean scaled, float knock, float speed) {
+                      boolean scaled, float knock, float speed, float yaw, boolean bothWays) {
+
+        /** Coup sans rotation ni double sens (le format des actions publiées avant le lot L6). */
+        public Hit(int t, Form form, float range, float width, float angle, float offset, float amount, boolean scaled,
+                   float knock, float speed) {
+            this(t, form, range, width, angle, offset, amount, scaled, knock, speed, 0, false);
+        }
+
+        /** Lacet de la forme pour un lanceur tourné de {@code casterYaw}. */
+        public float aim(float casterYaw) {
+            return casterYaw + yaw;
+        }
 
         /** Ticks de vol d'un projectile (1 pour les autres formes). */
         public int flight() {
@@ -143,6 +160,10 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
         }
         if (hook.startsWith(ENEMY)) {
             String rest = hook.substring(ENEMY.length());
+            // Ennemi générique : clé {@code custom:<espace>:<chemin>}, le reste a la même forme.
+            if (rest.startsWith(CUSTOM)) {
+                rest = rest.substring(CUSTOM.length());
+            }
             int at = rest.indexOf('@');
             int colon = rest.indexOf(':');
             return at > 0 && colon > 0 && colon < at && word(rest.substring(0, colon), false)
@@ -187,6 +208,7 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
         if (dy < -1 - half || dy > 3) {
             return false;
         }
+        yaw = hit.aim(yaw);
         double fx = forwardX(yaw);
         double fz = forwardZ(yaw);
         switch (hit.form()) {
@@ -211,7 +233,8 @@ public record FxAction(String label, int length, List<Anim> anims, List<Cue> eff
             case LINE -> {
                 double along = dx * fx + dz * fz;
                 double side = Math.abs(dx * fz - dz * fx);
-                return along >= -0.5 && along <= hit.range() + half && side <= hit.width() / 2 + half;
+                double back = hit.bothWays() ? -hit.range() - half : -0.5;
+                return along >= back && along <= hit.range() + half && side <= hit.width() / 2 + half;
             }
             default -> {
                 return false;

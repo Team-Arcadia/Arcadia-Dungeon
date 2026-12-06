@@ -133,7 +133,7 @@ final class AtelierAnimClip {
         serverWindup = serverLength = -1;
         Entity e = preview.entity();
         if (e instanceof EnemyEntity enemy) {
-            int move = AtelierPreview.attackMove(name);
+            int move = AtelierPreview.attackMove(name, enemy);
             if (move > 0 && move <= enemy.moveCount()) {
                 enemy.previewMove(move);
                 serverWindup = enemy.moveWindup();

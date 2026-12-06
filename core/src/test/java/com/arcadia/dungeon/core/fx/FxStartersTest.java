@@ -32,6 +32,20 @@ class FxStartersTest {
         assertTrue(FxPresets.template("fire", "").layers().stream().anyMatch(l -> l.emitter != null));
     }
 
+    /** Le projectile vise la cible : chaque calque sur une trajectoire la suit, impact compris (posé au bout). */
+    @Test
+    void projectileFollowsTheTarget() {
+        FxEffect fx = FxPresets.template("projectile", "");
+        long onPath = fx.layers().stream().filter(l -> l.path != null).count();
+        assertTrue(onPath >= 6, "calques sur trajectoire : " + onPath);
+        for (FxLayer l : fx.layers()) {
+            if (l.path != null) {
+                assertTrue(l.path.target, l.type + " ne suit pas la cible");
+                assertEquals(6, l.path.reach(), 1e-3);
+            }
+        }
+    }
+
     @Test
     void spinPutsKeysAndStretchesAShortEffect() {
         FxEffect e = FxEdit.length(FxPresets.template("empty", ""), 5);

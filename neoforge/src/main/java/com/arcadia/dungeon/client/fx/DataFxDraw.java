@@ -1,5 +1,6 @@
 package com.arcadia.dungeon.client.fx;
 
+import com.arcadia.dungeon.core.fx.FxEffectLimits;
 import com.arcadia.dungeon.core.fx.FxImage;
 import com.arcadia.dungeon.core.fx.FxLayer;
 import com.arcadia.dungeon.core.fx.FxProp;
@@ -138,6 +139,27 @@ final class DataFxDraw {
         vz = bz * cos - az * sin;
     }
 
+    /** Alpha de halo encore permis à cette instance pour l'image en cours (remis à zéro par {@code DataFx.render}). */
+    static float lightLeft = FxEffectLimits.MAX_LIGHT_ALPHA;
+
+    /**
+     * Halo de lumière : taille bornée, somme d'alpha bornée par instance, atténué quand la caméra est dans le halo
+     * (sinon le quad face caméra couvrirait tout le champ).
+     */
+    private static void light(float size, float alpha, int argb, FxDraw draw) {
+        size = FxEffectLimits.lightSize(size);
+        double dx = px - draw.cameraX();
+        double dy = py - draw.cameraY();
+        double dz = pz - draw.cameraZ();
+        alpha *= FxEffectLimits.lightFade((float) Math.sqrt(dx * dx + dy * dy + dz * dz), size);
+        alpha = Math.min(alpha, lightLeft);
+        if (alpha <= 0.002f) {
+            return;
+        }
+        lightLeft -= alpha;
+        draw.halo(px, py, pz, size, FxColors.withAlpha(argb, alpha));
+    }
+
     static void layer(FxInstance fx, FxLibrary.Compiled compiled, FxLayer layer, int copy, float t, int argb,
                       FxDraw draw) {
         if ((argb >>> 24) == 0) {
@@ -173,8 +195,7 @@ final class DataFxDraw {
             case LIGHTNING -> draw.lightning(px, py, pz, px + dirX() * height, py + dirY() * height,
                     pz + dirZ() * height, seed ^ (long) (t / 2), layer.params.segments(),
                     Math.abs(height) / layer.params.segments() * 0.8f, width, argb, 2);
-            case LIGHT -> draw.halo(px, py, pz, size, FxColors.withAlpha(argb,
-                    Math.min(1, layer.prop(FxProp.INTENSITY, t))));
+            case LIGHT -> light(size, Math.min(1, layer.prop(FxProp.INTENSITY, t)), argb, draw);
             case IMAGE -> image(compiled, layer, t, size, argb, draw);
             case TRAIL -> FxTrails.draw(fx, layer, t, width, argb, draw);
             case SHAPE -> FxShapes.draw(fx, compiled, layer, t, px, py, pz, hx, hz, argb, draw);

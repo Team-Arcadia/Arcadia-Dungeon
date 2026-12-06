@@ -82,7 +82,7 @@ public final class ModelJson {
                     cubeList.add(cube(object(c, "cube")));
                 }
                 out.add(new Bone(string(bone, "name"), bone.has("parent") ? string(bone, "parent") : "",
-                        vec(bone, "pivot"), vec(bone, "rotation"), bool(bone, "glow", false),
+                        vec(bone, "pivot"), vec(bone, "rotation").wrapped(), bool(bone, "glow", false),
                         bool(bone, "visible", true), cubeList));
             }
             return new ModelDefinition(integer(texture, "width"), integer(texture, "height"), out);
@@ -125,7 +125,7 @@ public final class ModelJson {
             }
         }
         return new Cube(string(c, "name"), vec(c, "from"), vec(c, "size"),
-                c.has("inflate") ? c.get("inflate").getAsDouble() : 0, vec(c, "pivot"), vec(c, "rotation"),
+                c.has("inflate") ? c.get("inflate").getAsDouble() : 0, vec(c, "pivot"), vec(c, "rotation").wrapped(),
                 bool(c, "mirror", false), u, v, faces);
     }
 

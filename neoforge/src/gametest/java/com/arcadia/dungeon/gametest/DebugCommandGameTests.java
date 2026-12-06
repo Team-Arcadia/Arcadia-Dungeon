@@ -4,6 +4,7 @@ import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.combat.CombatTracker;
 import com.arcadia.dungeon.combat.MobSpawner;
 import com.arcadia.dungeon.command.DebugCommand;
+import com.arcadia.dungeon.command.DebugGod;
 import com.arcadia.dungeon.core.run.EndReason;
 import com.arcadia.dungeon.core.run.Outcome;
 import com.arcadia.dungeon.core.run.RunResult;
@@ -147,6 +148,23 @@ public final class DebugCommandGameTests {
         helper.succeed();
     }
 
+    /** Déconnexion en mode dieu (audit M-1) : le joueur redevient vulnérable avant sa sauvegarde. */
+    @GameTest(template = "empty", batch = "debug_outside")
+    public static void godModeDoesNotSurviveLogout(GameTestHelper helper) {
+        ServerPlayer player = fake(helper);
+        DebugGod.on(player, 0);
+        helper.assertTrue(DebugGod.absorbs(player, player.damageSources().generic()), "mode dieu non posé");
+        // Le joueur reste une cible : les ennemis doivent continuer à l'attaquer pendant l'essai.
+        helper.assertFalse(player.isInvulnerable() || player.getAbilities().invulnerable,
+                "mode dieu rend le joueur invulnérable (il ne serait plus une cible)");
+        helper.assertFalse(DebugGod.absorbs(player, player.damageSources().fellOutOfWorld()), "le vide est absorbé");
+        DebugGod.forget(player);
+        helper.assertFalse(DebugGod.active(player.getUUID()), "mode dieu encore actif");
+        helper.assertFalse(DebugGod.absorbs(player, player.damageSources().generic()),
+                "dégâts encore absorbés après la déconnexion");
+        helper.succeed();
+    }
+
     // ---------------------------------------------------------------- en partie
 
     /** Téléportation par indice, par identifiant de pièce et vers le boss ; ligne d'état exacte. */
@@ -286,6 +304,53 @@ public final class DebugCommandGameTests {
                     int now = GearStore.get(f.player.server).bag(f.player.getUUID()).pieces().size();
                     helper.assertTrue(now == bag.get(), "butin donné par une mort forcée : " + bag.get() + " -> " + now);
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * Mode dieu et nettoyage (lot L11) : invulnérable après {@code god on}, plus après {@code god off} ni au départ
+     * de la partie ; {@code clear} laisse le boss et retire les 3 soldats sans butin ; {@code tp room … safe} nettoie
+     * et protège un temps.
+     */
+    @GameTest(template = "empty", timeoutTicks = TIMEOUT, batch = "debug_run")
+    public static void godModeAndClearKeepTheBoss(GameTestHelper helper) {
+        Fixture f = start(helper, SANCTUM, BASE);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(f.runs.isInside(f.player), "pas encore dans le donjon"))
+                .thenExecute(() -> {
+                    helper.assertFalse(DebugGod.active(f.player.getUUID()), "mode dieu avant god");
+                    helper.assertTrue(run(f.player, "debug god on") == 1, "god on refusé");
+                    float before = f.player.getHealth();
+                    f.player.hurt(f.player.damageSources().generic(), 5.0F);
+                    helper.assertTrue(DebugGod.active(f.player.getUUID()) && f.player.getHealth() == before,
+                            "dégâts non annulés après god on");
+                    helper.assertTrue(f.player.canBeSeenAsEnemy(), "le joueur n'est plus une cible en mode dieu");
+                    helper.assertTrue(f.run().debugForced(), "partie non marquée faussée par god");
+                    helper.assertTrue(run(f.player, "debug god off") == 1, "god off refusé");
+                    helper.assertFalse(DebugGod.active(f.player.getUUID()), "encore en mode dieu après god off");
+                    helper.assertTrue(run(f.player, "debug tp room boss") == 1, "tp boss refusé");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(f.combat.boss(f.run()).isPresent(), "boss absent"))
+                .thenExecute(() -> {
+                    helper.assertTrue(run(f.player, "debug spawn " + SOLDIER + " 3") == 3, "3 soldats non apparus");
+                    helper.assertTrue(f.combat.liveEnemies(f.run()) == 4, "ennemis : " + f.combat.liveEnemies(f.run()));
+                    helper.assertTrue(run(f.player, "debug clear") == 1, "clear refusé");
+                    helper.assertTrue(f.combat.liveEnemies(f.run()) == 1, "il reste : " + f.combat.liveEnemies(f.run()));
+                    helper.assertFalse(f.combat.boss(f.run()).orElseThrow().isRemoved(), "boss retiré par clear");
+                    // Option safe : renforts retirés et protection limitée dans le temps.
+                    helper.assertTrue(run(f.player, "debug spawn " + SOLDIER + " 2") == 2, "2 soldats non apparus");
+                    helper.assertTrue(run(f.player, "debug tp room 0 safe") == 1, "tp safe refusé");
+                    helper.assertTrue(f.combat.liveEnemies(f.run()) == 1, "safe n'a pas nettoyé : "
+                            + f.combat.liveEnemies(f.run()));
+                    helper.assertTrue(DebugGod.active(f.player.getUUID()), "safe sans protection");
+                    // Départ de la partie : le mode tombe.
+                    helper.assertTrue(run(f.player, "debug god on") == 1, "god on refusé (2)");
+                    f.runs.stop(f.player.getUUID());
+                })
+                .thenWaitUntil(() -> helper.assertFalse(DebugGod.active(f.player.getUUID()),
+                        "mode dieu resté après la partie"))
+                .thenExecute(() -> helper.assertFalse(DebugGod.absorbs(f.player, f.player.damageSources().generic()),
+                        "dégâts encore absorbés après la partie"))
                 .thenSucceed();
     }
 

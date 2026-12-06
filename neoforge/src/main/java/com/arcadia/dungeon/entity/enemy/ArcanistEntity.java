@@ -59,7 +59,7 @@ public final class ArcanistEntity extends EnemyEntity {
     private int scan;
 
     public ArcanistEntity(EntityType<? extends ArcanistEntity> type, Level level) {
-        super(type, level, DEFAULTS, "glyph", "mend", "seeker", "blink");
+        super(type, level, DEFAULTS, EnemyAttackNames.ARCANIST);
     }
 
     @Override

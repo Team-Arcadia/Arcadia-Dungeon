@@ -38,7 +38,7 @@ public final class PeaksBannerEntity extends PeaksEntity {
     private int pulses;
 
     public PeaksBannerEntity(EntityType<? extends PeaksBannerEntity> type, Level level) {
-        super(type, level, DEFAULTS, "pulse");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_BANNER);
         setPersistenceRequired();
     }
 

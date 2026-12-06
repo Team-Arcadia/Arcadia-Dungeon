@@ -68,7 +68,7 @@ public final class PeaksCaptainEntity extends PeaksEntity {
     private int alliesCountedAt = Integer.MIN_VALUE / 2;
 
     public PeaksCaptainEntity(EntityType<? extends PeaksCaptainEntity> type, Level level) {
-        super(type, level, DEFAULTS, "cleave", "charge", "rally", "plant", "stagger");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_CAPTAIN);
     }
 
     @Override

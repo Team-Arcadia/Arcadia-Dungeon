@@ -114,6 +114,28 @@ public final class JsonFields {
         return List.copyOf(result);
     }
 
+    /** Lit un tableau de nombres finis. */
+    public List<Double> numberList(String name) {
+        JsonArray array = array(name);
+        List<Double> result = new ArrayList<>(array.size());
+        for (int i = 0; i < array.size(); i++) {
+            if (!(array.get(i) instanceof JsonPrimitive primitive && primitive.isNumber())) {
+                throw new DataException(path + name + "[" + i + "] : " + Problem.of("json_number_expected"));
+            }
+            double value;
+            try {
+                value = new BigDecimal(primitive.getAsString()).doubleValue();
+            } catch (NumberFormatException e) {
+                throw new DataException(path + name + "[" + i + "] : " + Problem.of("json_number_unreadable"));
+            }
+            if (!Double.isFinite(value)) {
+                throw new DataException(path + name + "[" + i + "] : " + Problem.of("json_number_range"));
+            }
+            result.add(value);
+        }
+        return List.copyOf(result);
+    }
+
     /** Lit un objet dont toutes les valeurs sont des nombres, aux noms libres. */
     public Map<String, Double> numbers(String name) {
         return object(name, fields -> {

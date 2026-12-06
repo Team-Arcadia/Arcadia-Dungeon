@@ -54,6 +54,20 @@ class ModelValidatorE4Test {
         assertEquals(bottom, extent[1]);
     }
 
+    /** Un angle hors de -180..180 (le 450 d'un script) est ramené, pas perdu ; un os hors bornes dit « rotation ». */
+    @Test
+    void anglesAreBroughtBackIntoHalfTurn() {
+        assertEquals(90, Vec3.wrapDegrees(450));
+        assertEquals(180, Vec3.wrapDegrees(-180));
+        assertEquals(180, Vec3.wrapDegrees(540));
+        assertEquals(-170, Vec3.wrapDegrees(190));
+        assertEquals(new Vec3(90, -90, 0), new Vec3(450, -450, 720).wrapped());
+        ModelDefinition huge = new ModelDefinition(16, 16, List.of(new Bone("root", "", Vec3.ZERO,
+                new Vec3(0, 1e9, 0), false, true, List.of())));
+        assertTrue(ModelValidator.problems(huge).toString().contains("bone_rotation_range"),
+                ModelValidator.problems(huge).toString());
+    }
+
     @Test
     void shippedModelsStayValid() throws IOException {
         int read = 0;

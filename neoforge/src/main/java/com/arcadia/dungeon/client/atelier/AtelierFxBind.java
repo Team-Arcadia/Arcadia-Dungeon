@@ -89,7 +89,7 @@ public final class AtelierFxBind {
     public static List<String> subjects(String kind) {
         return switch (kind) {
             case FxBindings.EFFECT -> FxEngine.ids();
-            case FxBindings.ENTITY -> {
+            case FxBindings.ENTITY, FxBindings.BOSS -> {
                 List<String> out = new ArrayList<>();
                 for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
                     if (id.getNamespace().equals(com.arcadia.dungeon.ArcadiaDungeon.MOD_ID)) {
@@ -97,7 +97,13 @@ public final class AtelierFxBind {
                     }
                 }
                 out.sort(null);
-                out.add("minecraft:player");
+                // Ennemis génériques : custom:<id>.
+                for (var custom : com.arcadia.dungeon.client.hub.AdminCustomEnemiesView.known()) {
+                    out.add(com.arcadia.dungeon.core.fx.FxAction.CUSTOM + custom.id);
+                }
+                if (kind.equals(FxBindings.ENTITY)) {
+                    out.add("minecraft:player");
+                }
                 yield out;
             }
             case FxBindings.TRAP -> FxBindings.traps();
@@ -114,6 +120,7 @@ public final class AtelierFxBind {
             case FxBindings.ENTITY -> FxBindings.ENTITY_EVENTS;
             case FxBindings.TRAP -> FxBindings.TRAP_EVENTS;
             case FxBindings.CHEST -> FxBindings.CHEST_EVENTS;
+            case FxBindings.BOSS -> FxBindings.BOSS_EVENTS;
             default -> FxBindings.DECOR_EVENTS;
         };
     }
@@ -132,6 +139,11 @@ public final class AtelierFxBind {
             o.addProperty("mode", b.replace() ? "replace" : "add");
             o.addProperty("at", b.at());
             o.addProperty("follow", b.follow());
+            if (b.hasState()) {
+                o.addProperty("state", b.state());
+                o.addProperty("state_ticks", b.stateTicks());
+                o.addProperty("freeze_ticks", b.freezeTicks());
+            }
             o.addProperty("known", FxLibrary.get(b.fx()) != null);
             list.add(o);
         }
@@ -191,7 +203,7 @@ public final class AtelierFxBind {
             s.popup("fx.bind.subject", subjects, subject -> pick("fx.bind.event", events(kind),
                     kind.equals(FxBindings.EFFECT) ? "fx.bind.phase." : "fx.bind.event.", event -> {
                         String hook = FxBindings.hook(kind, subject, event.equals("any") ? "" : event);
-                        if (kind.equals(FxBindings.EFFECT)) {
+                        if (kind.equals(FxBindings.EFFECT) || kind.equals(FxBindings.BOSS)) {
                             pick("fx.bind.mode", List.of("add", "replace"), "fx.bind.mode.",
                                     mode -> anchor(hook, effect, mode.equals("replace")));
                         } else {
@@ -206,12 +218,41 @@ public final class AtelierFxBind {
         anchors.add("bone");
         pick("fx.bind.at", anchors, "fx.bind.at.", at -> {
             if (at.equals("bone")) {
-                s.ask("fx.bind.bone", bone -> done(new FxBinding(hook, effect, replace, FxBindings.BONE + bone,
+                s.ask("fx.bind.bone", bone -> state(new FxBinding(hook, effect, replace, FxBindings.BONE + bone,
                         true)));
             } else {
-                done(new FxBinding(hook, effect, replace, at, follows(at)));
+                state(new FxBinding(hook, effect, replace, at, follows(at)));
             }
         });
+    }
+
+    /**
+     * Liaison {@code boss:} : propose en plus un état joué par le boss ({@code state}, {@code state_ticks},
+     * {@code freeze_ticks}) ; les autres sortes passent tout droit.
+     */
+    private void state(FxBinding b) {
+        if (!FxBindings.BOSS.equals(FxBindings.kindOf(b.hook()))) {
+            done(b);
+            return;
+        }
+        pick("fx.bind.state", List.of("none", "state"), "fx.bind.state.", choice -> {
+            if (choice.equals("none")) {
+                done(b);
+                return;
+            }
+            s.ask("fx.bind.state_name", name -> s.ask("fx.bind.state_ticks", ticks -> s.ask("fx.bind.freeze_ticks",
+                    freeze -> done(new FxBinding(b.hook(), b.fx(), b.replace(), b.at(), b.follow(), name.strip(),
+                            ticks(ticks, FxBinding.DEFAULT_STATE_TICKS), ticks(freeze, 0))))));
+        });
+    }
+
+    /** Durée saisie en ticks, ou la valeur par défaut si ce n'est pas un nombre (la table bornera). */
+    static int ticks(String text, int fallback) {
+        try {
+            return Integer.parseInt(text.strip());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private void done(FxBinding binding) {

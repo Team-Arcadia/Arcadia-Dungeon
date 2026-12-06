@@ -98,8 +98,10 @@ final class AtelierViewport {
         } else if (s.tab == 2) {
             s.anim.renderView(g, pose, mesh);
         } else if (s.tab == AtelierFx.TAB) {
-            // Mannequin : le modèle ouvert, puis l'effet autour de lui.
-            if (!s.wire) {
+            // Mannequin : le modèle ouvert (lanceur animé dans le compositeur d'actions), puis l'effet autour de lui.
+            if (s.fx.act.on() && s.fx.act.view.caster(g, pose, partial)) {
+                g.flush();
+            } else if (!s.wire) {
                 PoseStack body = new PoseStack();
                 body.mulPose(pose.last().pose());
                 body.scale(1 / 16f, 1 / 16f, 1 / 16f);
@@ -439,6 +441,19 @@ final class AtelierViewport {
         to[2] = (float) c[2] / 16;
         to[3] = (float) Math.max(0.4, Math.min(40, radius / 16 / Math.tan(Math.toRadians(22.5)) * 1.25));
         tweenAt = Util.getMillis();
+    }
+
+    /** Cadre une sphère (blocs) en 250 ms ou tout de suite ; {@code yaw} et {@code pitch} posés aussi. */
+    void frameOn(double cx, double cy, double cz, double radius, float yaw, float pitch, boolean now) {
+        camera.yaw = yaw;
+        camera.pitch = pitch;
+        System.arraycopy(new float[] {camera.tx, camera.ty, camera.tz, camera.dist}, 0, from, 0, 4);
+        to[0] = (float) cx;
+        to[1] = (float) cy;
+        to[2] = (float) cz;
+        to[3] = (float) Math.max(0.4, Math.min(40, radius / Math.tan(Math.toRadians(22.5)) * 1.05));
+        // Tout de suite : le recadrage, déjà échu, se pose à la prochaine image.
+        tweenAt = now ? 1 : Util.getMillis();
     }
 
     /** Vrai le temps d'une capture pilotée : la vue ne dessine ni poignées ni arêtes de sélection. */

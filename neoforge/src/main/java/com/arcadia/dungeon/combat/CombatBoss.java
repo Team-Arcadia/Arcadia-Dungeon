@@ -4,6 +4,7 @@ import com.arcadia.dungeon.core.dungeon.BossDefinition;
 import com.arcadia.dungeon.core.dungeon.EffectSpec;
 import com.arcadia.dungeon.core.dungeon.Reinforcement;
 import com.arcadia.dungeon.core.fx.BossTimelines;
+import com.arcadia.dungeon.core.fx.FxBindings;
 import com.arcadia.dungeon.core.run.RunPhase;
 import com.arcadia.dungeon.entity.enemy.ArcadiaBoss;
 import com.arcadia.dungeon.run.RunInstance;
@@ -58,6 +59,9 @@ final class CombatBoss {
         if (state.boss != null) {
             applyPhaseTwo(run, state.boss.mob());
             tracker.bossFx(state, BossTimelines.PHASE_TWO, state.boss.mob());
+            if (!(state.boss.mob() instanceof ArcadiaBoss own && own.firesOwnPhases())) {
+                BossBindings.fire(state.boss.mob(), FxBindings.bossEvent(BossTimelines.PHASE_TWO));
+            }
             if (state.boss.mob() instanceof ArcadiaBoss boss) {
                 boss.enterPhaseTwo();
             }
@@ -124,7 +128,9 @@ final class CombatBoss {
         }
         state.bossHealthFraction = Math.max(0, Math.min(1, boss.getHealth() / boss.getMaxHealth()));
         state.bossBar.setProgress(state.bossHealthFraction);
-        if (!run.run().bossInPhaseTwo()
+        if (boss instanceof ArcadiaBoss own && own.threshold(2) > 0) {
+            ownPhases(run, boss, own);
+        } else if (!run.run().bossInPhaseTwo()
                 && run.definition().boss().phaseTwo().isReached(boss.getHealth(), boss.getMaxHealth())) {
             run.startBossPhaseTwo();
         }
@@ -146,6 +152,25 @@ final class CombatBoss {
             }
         }
         telegraph(state, boss);
+    }
+
+    /**
+     * Boss à seuils propres (ennemi générique) : ses seuils remplacent celui du donjon. La phase 2 passe par le chemin
+     * de la partie ({@link #phaseTwo} : barre, effets et renforts du donjon, HUD), les suivantes par le boss seul ;
+     * chaque phase appelle ses renforts (sans butin) et joue son passage. Les phases ne reculent pas.
+     */
+    private void ownPhases(RunInstance run, Mob boss, ArcadiaBoss own) {
+        double fraction = boss.getHealth() / Math.max(1e-4, boss.getMaxHealth());
+        int reached = own.phase();
+        while (reached < own.phaseCount() && own.threshold(reached + 1) > 0 && fraction <= own.threshold(reached + 1)) {
+            reached++;
+        }
+        if (reached >= 2 && !run.run().bossInPhaseTwo()) {
+            run.startBossPhaseTwo();
+        }
+        if (reached > own.phase()) {
+            own.enterPhase(reached);
+        }
     }
 
     /**
@@ -188,7 +213,10 @@ final class CombatBoss {
             int players = run.run().playerCount();
             MobSpawner.set(boss, Attributes.MAX_HEALTH, run.definition().bossHealth(players));
             MobSpawner.set(boss, Attributes.ATTACK_DAMAGE, run.definition().bossDamage(players));
-            MobSpawner.set(boss, Attributes.SCALE, definition.scale());
+            // L'échelle du donjon se multiplie à celle du réglage de l'ennemi (posée à sa préparation), elle ne l'écrase pas ;
+            // l'attribut du jeu borne le produit (16 au plus).
+            var scale = boss.getAttribute(Attributes.SCALE);
+            MobSpawner.set(boss, Attributes.SCALE, definition.scale() * (scale == null ? 1.0 : scale.getBaseValue()));
             boss.setHealth(Math.max(1, boss.getMaxHealth() * state.bossHealthFraction));
             boss.setCustomName(Component.translatable(definition.nameKey()));
             if (run.run().bossInPhaseTwo()) {
@@ -226,6 +254,7 @@ final class CombatBoss {
             state.bossTelegraphCooldown = BossTimelines.TELEGRAPH_COOLDOWN;
             if (!staged) {
                 tracker.bossFx(state, BossTimelines.SPAWN, boss);
+                BossBindings.fire(boss, FxBindings.bossEvent(BossTimelines.SPAWN));
             }
         }
         if (state.bossBar != null) {
@@ -306,6 +335,7 @@ final class CombatBoss {
         } else {
             state.bossGraceTicks = BossTimelines.INTRO_TICKS + tracker.bossIntro(state);
             tracker.bossFx(state, BossTimelines.SPAWN, boss);
+            BossBindings.fire(boss, FxBindings.bossEvent(BossTimelines.SPAWN));
         }
         boss.setNoAi(true);
         boss.setInvulnerable(state.bossStaged);
@@ -365,6 +395,7 @@ final class CombatBoss {
         CombatLog.info(state.run, "boss_defeated");
         if (state.boss != null) {
             tracker.bossFx(state, BossTimelines.DEATH, state.boss.mob());
+            BossBindings.fire(state.boss.mob(), FxBindings.bossEvent(BossTimelines.DEATH));
         }
         state.run.defeatBoss();
     }

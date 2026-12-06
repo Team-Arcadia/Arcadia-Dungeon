@@ -82,6 +82,21 @@ public final class AtelierActApi {
         JsonArray templates = new JsonArray();
         FxActionEdit.TEMPLATES.forEach(templates::add);
         out.add("templates", templates);
+        JsonArray ready = new JsonArray();
+        com.arcadia.dungeon.core.fx.FxActionReady.NAMES.forEach(ready::add);
+        out.add("ready_attacks", ready);
+        // Annonce au sol de chaque coup (lot FX4) : none, synced (exact ou approchée), stale.
+        JsonArray announces = new JsonArray();
+        for (int i = 0; i < d.action().hits().size(); i++) {
+            JsonObject a = new JsonObject();
+            a.addProperty("hit", i);
+            a.addProperty("state", com.arcadia.dungeon.core.fx.FxActionAnnounce.state(d.action(), i));
+            a.addProperty("zone", com.arcadia.dungeon.core.fx.FxActionAnnounce.zone(d.action().hits().get(i)));
+            a.addProperty("exact", com.arcadia.dungeon.core.fx.FxActionAnnounce.exact(d.action().hits().get(i)));
+            announces.add(a);
+        }
+        out.add("hit_announces", announces);
+        out.addProperty("large_view", AtelierAct.theater);
         JsonObject hooks = new JsonObject();
         JsonArray skills = new JsonArray();
         AtelierActPanels.hooks(true).forEach(skills::add);
@@ -132,6 +147,9 @@ public final class AtelierActApi {
             case "label" -> d.change("", a -> FxActionEdit.label(a, value));
             case "bind" -> d.change("", a -> FxActionEdit.bind(a, value, "replace".equals(field)));
             case "unbind" -> d.change("", a -> FxActionEdit.remove(a, "binds", i));
+            case "announce" -> d.change("", a -> com.arcadia.dungeon.core.fx.FxActionAnnounce.sync(a,
+                    index >= 0 ? index : d.track.equals(FxActionEdit.HITS) ? d.index : 0));
+            case "announce_all" -> d.change("", com.arcadia.dungeon.core.fx.FxActionAnnounce::syncAll);
             default -> "unknown op: " + op;
         };
         return problem == null ? "" : problem;
@@ -147,6 +165,12 @@ public final class AtelierActApi {
         act.play(playing);
     }
 
+    /** Vue du compositeur (lot FX4) : grande vue allumée ou non, recadrée sur l'action (tout de suite si demandé). */
+    public static void view(AtelierScreen s, boolean large, boolean frameNow) {
+        s.fx.act.theater(large);
+        s.fx.act.view.frame(frameNow);
+    }
+
     public static void undo(AtelierScreen s, boolean redo) {
         s.fx.act.run(redo ? "redo" : "undo");
     }
@@ -158,6 +182,10 @@ public final class AtelierActApi {
     /** Retire l'action publiée du serveur (le brouillon reste). */
     public static void reset(AtelierScreen s) {
         FxPublish.reset(FxEffectLimits.action(s.fx.act.draft().name));
+    }
+
+    public static String tryInGame(AtelierScreen s, String caster) {
+        return s.fx.act.tryInGame(caster);
     }
 
     public static String tryInGame(AtelierScreen s) {

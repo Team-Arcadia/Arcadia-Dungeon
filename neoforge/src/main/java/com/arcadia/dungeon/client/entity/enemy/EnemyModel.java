@@ -66,7 +66,7 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
     boolean split;
     private int only = -1;
 
-    /** Vrai : les animations codées ne sont pas jouées (modèle d'un autre gabarit, os requis absents). */
+    /** Vrai : les animations codées ne sont pas jouées (réservé à un échec de cuisson ; les os requis absents sont désormais des os vides). */
     private final boolean frozen;
 
     EnemyModel(String id, ModelPart root, String[] names, boolean[] glow, ModelPart[] parts, EnemyPoses.Poser poser) {
@@ -141,15 +141,17 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
         this.clips.last = null;
         String forced = enemy.clipState();
         if (!forced.isEmpty()) {
-            // Mannequin de l'Atelier : un état nommé (libre ou non) joué en boucle, une pause entre deux passages.
+            // État forcé (mannequin de l'Atelier, action composée) : joué depuis son début, en boucle avec une pause
+            // entre deux passages ; pendant la pause, l'animation habituelle reprend.
             CompiledClip free = this.clips.state(forced);
             if (free != null) {
-                float at = free.end == AnimClip.ONCE ? ageInTicks % (free.length + 20F) : ageInTicks;
+                float since = com.arcadia.dungeon.client.anim.ClipClock.since(enemy, forced, enemy.clipSeq(), ageInTicks);
+                float at = free.end == AnimClip.ONCE ? since % (free.length + 20F) : since;
                 if (free.end != AnimClip.ONCE || at <= free.length) {
                     this.clips.apply(free, free.time(at), 1F, this.parts, this.rest);
                     ClipEvents.events(enemy, free, free.time(at));
+                    return;
                 }
-                return;
             }
         }
         // État de l'image et son horloge (données d'entité déjà synchronisées) ; clip en données s'il existe.
@@ -161,7 +163,8 @@ public final class EnemyModel<T extends EnemyEntity> extends EntityModel<T> {
             clip = this.clips.get(2);
             time = enemy.deathTime + partial;
         } else if (move > 0) {
-            clip = this.clips.get(ClipLibrary.FIRST_ATTACK + move - 1);
+            // Clip nommé d'après l'attaque (attack_slam) d'abord, puis le numéroté (attack1).
+            clip = this.clips.attack(enemy.attackName(move), move);
             if (clip != null) {
                 // Le serveur fait foi : le repère d'impact du clip est recalé sur son anticipation.
                 time = AnimClip.retime(enemy.moveAge(partial), enemy.moveWindup(), clip.strike);

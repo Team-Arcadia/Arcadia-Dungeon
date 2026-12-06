@@ -313,7 +313,7 @@ final class AtelierAnimPose {
         String state = ed.state;
         boolean shown = ed.entity;
         ClipLibrary.draft(ed.doc.id, state, null);
-        int slot = AtelierPreview.attackMove(state);
+        int slot = AtelierPreview.attackMove(state, enemy);
         int length = ed.serverLength > 0 ? ed.serverLength : state.equals("hurt") ? 10 : 40;
         String[] names = model.boneNames();
         int deathBefore = enemy.deathTime;

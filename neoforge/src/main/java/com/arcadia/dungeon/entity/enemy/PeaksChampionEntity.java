@@ -75,7 +75,7 @@ public final class PeaksChampionEntity extends PeaksEntity implements ArcadiaBos
     private final PeaksChampionMoves moves = new PeaksChampionMoves(this);
 
     public PeaksChampionEntity(EntityType<? extends PeaksChampionEntity> type, Level level) {
-        super(type, level, DEFAULTS, "cleave", "sweep", "lunge", "pillars", "shockwave", "plunge", "collapse");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_CHAMPION);
     }
 
     @Override

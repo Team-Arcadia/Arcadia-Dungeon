@@ -169,7 +169,9 @@ final class AtelierFxTools {
                         + " fx (default: the open effect) to hook 'effect:<coded id>[@phase]' (skills, bosses,"
                         + " enemies, turret, familiar, chests, NPCs; mode replace allowed), 'entity:<type>[@death]'"
                         + " (no event: permanent aura), 'trap:<kind>[@telegraph|@active|@disarmed]',"
-                        + " 'chest:<style>[@open]' or 'decor:<kind>'; remove deletes by index. The table is"
+                        + " 'chest:<style>[@open]', 'decor:<kind>' or 'boss:<type>[@spawn|@phase<N>|@death]' (one"
+                        + " boss only, checked before the general effect: hook; may also make the server play a"
+                        + " clip state on the boss with state/state_ticks/freeze_ticks, fx then optional); remove deletes by index. The table is"
                         + " published with the same packets as an effect; the server checks the permission. Clips"
                         + " play data effects directly with the event fx:<id>[@anchor].",
                         McpSchema.object()
@@ -182,6 +184,12 @@ final class AtelierFxTools {
                                 .opt("at", McpSchema.pattern("add: anchor (target, feet, head, weapon,"
                                         + " bone:<name>).", 40, "[A-Za-z0-9_.:-]{1,40}"))
                                 .opt("follow", McpSchema.bool("add: follow the carrier (default: unless target)."))
+                                .opt("state", McpSchema.pattern("add, boss: hooks only: clip state the server plays"
+                                        + " on the boss (e.g. roar).", 32, "[a-z0-9_]{1,32}"))
+                                .opt("state_ticks", McpSchema.integer("add: state duration in ticks (default 40).",
+                                        1, FxBinding.MAX_STATE_TICKS))
+                                .opt("freeze_ticks", McpSchema.integer("add: ticks the boss does not attack.", 0,
+                                        FxBinding.MAX_STATE_TICKS))
                                 .opt("index", McpSchema.integer("remove: binding index.", 0, FxBindings.MAX - 1)),
                         false, AtelierFxTools::bind));
     }
@@ -191,9 +199,13 @@ final class AtelierFxTools {
         String open = AtelierFxApi.openEffect(atelier());
         if (op.equals("add")) {
             String at = McpKit.string(args, "at", FxBindings.TARGET);
+            String state = McpKit.string(args, "state", "");
             String problem = AtelierFxBind.add(new FxBinding(McpKit.string(args, "hook", ""),
-                    McpKit.string(args, "fx", open), "replace".equals(McpKit.string(args, "mode", "add")), at,
-                    McpKit.flag(args, "follow", AtelierFxBind.follows(at))));
+                    McpKit.string(args, "fx", state.isEmpty() ? open : ""),
+                    "replace".equals(McpKit.string(args, "mode", "add")), at,
+                    McpKit.flag(args, "follow", AtelierFxBind.follows(at)), state,
+                    state.isEmpty() ? 0 : McpKit.integer(args, "state_ticks", FxBinding.DEFAULT_STATE_TICKS),
+                    McpKit.integer(args, "freeze_ticks", 0)));
             if (!problem.isEmpty()) {
                 throw fail(problem);
             }

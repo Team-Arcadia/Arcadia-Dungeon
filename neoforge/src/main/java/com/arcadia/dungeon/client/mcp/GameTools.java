@@ -6,6 +6,7 @@ import com.arcadia.dungeon.client.atelier.AtelierScreen;
 import com.arcadia.dungeon.core.mcp.McpResult;
 import com.arcadia.dungeon.core.mcp.McpSchema;
 import com.arcadia.dungeon.core.mcp.McpTool;
+import com.arcadia.dungeon.core.model.BodyShape;
 import com.arcadia.dungeon.net.HubState;
 import com.arcadia.dungeon.net.RunHud;
 import com.google.gson.JsonArray;
@@ -59,7 +60,8 @@ final class GameTools {
                         + " For the 3D view of the Atelier alone use atelier_view_capture or atelier_view_sheet.",
                         McpSchema.object().opt("max_width", McpSchema.integer("Maximum width in pixels (default 960).",
                                 320, MAX_SHOT_W)).build(), true, GameTools::screenshot),
-                tool("close_screen", "Closes the open screen, like pressing Escape (the Atelier keeps its drafts).",
+                tool("close_screen", "Closes the open screen, like pressing Escape. Closing the Atelier drops its unpublished drafts: publish"
+                        + " the clips before model_play, or the dummy has nothing to play.",
                         McpSchema.object(), false, args -> {
                             if (mc().screen == null) {
                                 throw fail("No screen is open.");
@@ -68,21 +70,45 @@ final class GameTools {
                             mc().screen.onClose();
                             return McpKit.ok("closed", name);
                         }),
+                tool("player_look_at", "Turns the player's view (yaw and pitch of the local player, client side) to"
+                        + " an entity or to a point, e.g. before model_play_at, atelier_action_try (caster 'looked')"
+                        + " or a screenshot. Give 'entity' (UUID, from game_state; the entity must be loaded in the"
+                        + " player's dimension) or x, y and z together (inside the dimension's height and world"
+                        + " border). The game server learns the new view with the player's next movement packet:"
+                        + " wait a tick before a command that uses the looked-at target.",
+                        McpSchema.object()
+                                .opt("entity", McpSchema.pattern("Entity UUID.", 36, "[0-9a-fA-F-]{32,36}"))
+                                .opt("x", McpSchema.number("Block x of the point.", -3.0E7, 3.0E7))
+                                .opt("y", McpSchema.number("Block y of the point.", -2048, 2048))
+                                .opt("z", McpSchema.number("Block z of the point.", -3.0E7, 3.0E7)), false,
+                        GameTools::lookAt),
                 command("model_spawn", "Spawns a motionless dummy wearing a model in front of the player (command"
                                 + " 'model spawn'; needs the models permission). Works for every built-in model:"
                                 + " enemies, characters, familiar, turret, traps and chests. Optional animation"
                                 + " state to play and optional kind of dummy (default: the model's own kind; another"
                                 + " kind only where the entity can wear another model: enemy, npc). A refusal is a"
                                 + " tool error whose code is arcadia_dungeon.model.spawn.<unknown_model|bad_state|"
-                                + "bad_kind|kind_unsupported|cap|peaceful|no_entity|world_refused>.",
+                                + "bad_kind|kind_unsupported|cap|no_entity|world_refused>. The dummy stays in"
+                                + " peaceful. Optional scale and box [width, height] (blocks) size an enemy or"
+                                + " character dummy wearing a custom model (default: the content setting that"
+                                + " carries the model, else the entity's own size).",
                         McpSchema.object().req("id", McpSchema.pattern("Model id.", 48, McpKit.NAME))
                                 .opt("state", McpSchema.pattern("Animation state, e.g. idle, walk, attack1.", 48,
                                         McpKit.NAME))
-                                .opt("kind", McpSchema.choice("Kind of dummy.", KINDS)), false,
+                                .opt("kind", McpSchema.choice("Kind of dummy.", KINDS))
+                                .opt("scale", McpSchema.number("Body scale of a custom-model enemy or character"
+                                        + " dummy (0.25 to 4).", BodyShape.MIN_SCALE, BodyShape.MAX_SCALE))
+                                .opt("box", McpSchema.array("Collision box [width, height] in blocks (0.2 to 4"
+                                        + " wide, 0.2 to 6 high); needs scale.", McpSchema.number("", BodyShape.MIN_BOX,
+                                        BodyShape.MAX_HEIGHT), 2, 2)), false,
                         args -> "arcadia_dungeon model spawn " + args.get("id").getAsString()
                                 + (args.has("state") ? " " + args.get("state").getAsString()
-                                : args.has("kind") ? " -" : "")
-                                + (args.has("kind") ? " " + args.get("kind").getAsString() : "")),
+                                : args.has("kind") || args.has("scale") ? " -" : "")
+                                + (args.has("kind") ? " " + args.get("kind").getAsString()
+                                : args.has("scale") ? " -" : "")
+                                + (args.has("scale") ? " " + args.get("scale").getAsDouble()
+                                + (args.has("box") ? " " + args.getAsJsonArray("box").get(0).getAsDouble() + " "
+                                + args.getAsJsonArray("box").get(1).getAsDouble() : "") : "")),
                 command("model_despawn", "Removes the dummies spawned by model_spawn (command 'model despawn').",
                         McpSchema.object(), false, args -> "arcadia_dungeon model despawn"),
                 command("model_play", "Makes the player's dummies (model_spawn) play an animation state, built-in or"
@@ -137,6 +163,22 @@ final class GameTools {
                                 .opt("state", McpSchema.pattern("Published clip to remove.", 32, "[a-z0-9_]{1,32}")),
                         false, args -> "arcadia_dungeon model reset " + args.get("id").getAsString()
                                 + (args.has("state") ? " " + args.get("state").getAsString() : "")).asDestructive(),
+                command("world_time", "Sets the time of day of the world (vanilla command 'time set'); the game"
+                                + " server judges the operator permission and refuses otherwise. Give one of 'time'"
+                                + " (day = 1000, noon = 6000, night = 13000, midnight = 18000) or 'ticks' (0 to 24000).",
+                        McpSchema.object()
+                                .opt("time", McpSchema.choice("Named time.", "day", "noon", "night", "midnight"))
+                                .opt("ticks", McpSchema.integer("Time of day in ticks.", 0, 24000)), true, args -> {
+                            if (args.has("time") == args.has("ticks")) {
+                                throw fail("Give exactly one of 'time' and 'ticks'.");
+                            }
+                            return "time set " + (args.has("time") ? args.get("time").getAsString()
+                                    : Integer.toString(args.get("ticks").getAsInt()));
+                        }),
+                command("class_choose", "Chooses the adventure class the next run is played with (command"
+                                + " 'class'). Do it before dungeon_lobby_create; see help topic play_a_run.",
+                        McpSchema.object().req("id", McpSchema.pattern("Class id, e.g. arcadia_dungeon:guardian.", 129,
+                                ID)), false, args -> "arcadia_dungeon class " + args.get("id").getAsString()),
                 command("dungeon_generate", "Admin only. Generates a dungeon from a seed and teleports the player"
                                 + " into it (command 'generate'). The seed makes the layout reproducible.",
                         McpSchema.object().opt("seed", McpSchema.pattern("Seed (letters, digits, underscore).", 32,
@@ -163,6 +205,77 @@ final class GameTools {
                         + " is lost (command 'admin stop').",
                         McpSchema.object(), true, args -> "arcadia_dungeon admin stop "
                                 + mc().player.getGameProfile().getName()).asDestructive());
+    }
+
+    /** Tourne la vue du joueur local vers une entité chargée ou vers un point de la dimension (thread client). */
+    private static McpResult lookAt(JsonObject args) {
+        LocalPlayer player = mc().player;
+        net.minecraft.client.multiplayer.ClientLevel level = mc().level;
+        if (player == null || level == null) {
+            throw fail("The player is not in a world.");
+        }
+        boolean point = args.has("x") || args.has("y") || args.has("z");
+        if (args.has("entity") == point) {
+            throw fail("Give 'entity' or the three of x, y, z, not both and not neither.");
+        }
+        net.minecraft.world.phys.Vec3 target;
+        if (args.has("entity")) {
+            java.util.UUID id;
+            try {
+                id = java.util.UUID.fromString(args.get("entity").getAsString());
+            } catch (IllegalArgumentException e) {
+                throw fail("'entity' is not a UUID.");
+            }
+            net.minecraft.world.entity.Entity found = null;
+            for (net.minecraft.world.entity.Entity entity : level.entitiesForRendering()) {
+                if (entity.getUUID().equals(id)) {
+                    found = entity;
+                    break;
+                }
+            }
+            if (found == null) {
+                throw fail("No loaded entity has this UUID in the player's dimension.");
+            }
+            target = found.position().add(0, found.getBbHeight() * 0.5, 0);
+        } else {
+            if (!args.has("x") || !args.has("y") || !args.has("z")) {
+                throw fail("x, y and z go together.");
+            }
+            double x = args.get("x").getAsDouble();
+            double y = args.get("y").getAsDouble();
+            double z = args.get("z").getAsDouble();
+            if (y < level.getMinBuildHeight() || y > level.getMaxBuildHeight()
+                    || !level.getWorldBorder().isWithinBounds(x, z)) {
+                throw fail("The point is outside the dimension (height " + level.getMinBuildHeight() + " to "
+                        + level.getMaxBuildHeight() + ", world border).");
+            }
+            target = new net.minecraft.world.phys.Vec3(x, y, z);
+        }
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        double dx = target.x - eye.x;
+        double dy = target.y - eye.y;
+        double dz = target.z - eye.z;
+        if (dx * dx + dy * dy + dz * dz < 1.0E-6) {
+            throw fail("The target is at the player's eyes: nothing to look at.");
+        }
+        float yaw = (float) (net.minecraft.util.Mth.atan2(dz, dx) * 180 / Math.PI) - 90F;
+        float pitch = net.minecraft.util.Mth.clamp((float) -(net.minecraft.util.Mth.atan2(dy,
+                Math.sqrt(dx * dx + dz * dz)) * 180 / Math.PI), -90F, 90F);
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.yRotO = yaw;
+        player.xRotO = pitch;
+        player.setYHeadRot(yaw);
+        player.yHeadRotO = yaw;
+        JsonObject out = new JsonObject();
+        out.addProperty("yaw", net.minecraft.util.Mth.wrapDegrees(yaw));
+        out.addProperty("pitch", pitch);
+        JsonArray at = new JsonArray();
+        at.add(target.x);
+        at.add(target.y);
+        at.add(target.z);
+        out.add("target", at);
+        return McpResult.json(out);
     }
 
     interface Line {

@@ -45,7 +45,7 @@ public final class MarksmanEntity extends EnemyEntity {
     private boolean fanNext;
 
     public MarksmanEntity(EntityType<? extends MarksmanEntity> type, Level level) {
-        super(type, level, DEFAULTS, "shot", "fan", "retreat");
+        super(type, level, DEFAULTS, EnemyAttackNames.MARKSMAN);
     }
 
     @Override

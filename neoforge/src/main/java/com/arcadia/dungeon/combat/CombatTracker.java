@@ -154,6 +154,7 @@ public final class CombatTracker implements RunListener {
 
     @Override
     public void playerLeaving(RunInstance run, ServerPlayer player) {
+        com.arcadia.dungeon.command.DebugGod.release(player);
         CombatState state = states.get(run);
         if (state != null) {
             state.players.remove(player);
@@ -226,6 +227,7 @@ public final class CombatTracker implements RunListener {
         if (state == null) {
             return;
         }
+        state.players.forEach(com.arcadia.dungeon.command.DebugGod::release);
         close(state);
         CombatLog.info(run, "ended", "outcome", result.outcome(), "reason", result.reason(), "mobs_removed",
                 state.removed);
@@ -374,11 +376,27 @@ public final class CombatTracker implements RunListener {
 
     // ---------------------------------------------------------------- mobs
 
+    private static int customs(CombatState state) {
+        int count = 0;
+        for (CombatState.Tracked tracked : state.mobs.values()) {
+            if (tracked.mob() instanceof com.arcadia.dungeon.entity.enemy.CustomEnemyEntity && tracked.mob().isAlive()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     Mob spawn(CombatState state, ServerLevel level, String entity, BlockPos at, int room,
                       double health, double damage) {
         if (state.mobs.size() >= ServerSettings.maxLiveEnemiesPerRun()) {
             // Plafond d'ennemis vivants de la partie (réglage serveur maxLiveEnemiesPerRun).
             CombatLog.info(state.run, "spawn_capped", "entity", entity, "live", state.mobs.size());
+            return null;
+        }
+        if (com.arcadia.dungeon.entity.enemy.EnemyKey.custom(entity)
+                && customs(state) >= ServerSettings.maxLiveCustomEnemiesPerRun()) {
+            // Plafond d'ennemis génériques vivants (réglage serveur maxLiveCustomEnemiesPerRun).
+            CombatLog.info(state.run, "spawn_capped", "entity", entity, "live_custom", customs(state));
             return null;
         }
         Mob mob = MobSpawner.create(level, entity, at, state.token);
@@ -615,6 +633,32 @@ public final class CombatTracker implements RunListener {
         if (!com.arcadia.dungeon.server.ServerSettings.debugLoot()) {
             run.markDebugForced();
         }
+    }
+
+    /**
+     * Retire sans butin les ennemis suivis de la partie qui ne sont pas le boss (renforts compris) : tous si
+     * {@code room} est négatif, sinon ceux de la salle {@code room} (par leur salle d'origine ou par leur position
+     * actuelle, que rend {@code inRoom}). La partie est marquée comme faussée.
+     *
+     * @return le nombre d'ennemis retirés
+     */
+    public int debugClear(RunInstance run, int room, java.util.function.ToIntFunction<Mob> inRoom) {
+        CombatState state = states.get(run);
+        if (state == null || run.phase() != RunPhase.ACTIVE) {
+            return 0;
+        }
+        UUID bossId = state.boss == null ? null : state.boss.id();
+        int removed = 0;
+        for (CombatState.Tracked tracked : List.copyOf(state.mobs.values())) {
+            if (tracked.id().equals(bossId) || tracked.room() == CombatState.BOSS) {
+                continue;
+            }
+            if (room < 0 || tracked.room() == room || inRoom.applyAsInt(tracked.mob()) == room) {
+                removed += discard(tracked);
+            }
+        }
+        debugTouched(run);
+        return removed;
     }
 
     /** Rejoue l'introduction du boss en place ; faux sans boss. */

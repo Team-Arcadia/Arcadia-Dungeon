@@ -265,8 +265,10 @@ public final class AtelierScreen extends AtelierScreenProbes {
                 hot.action().run();
                 return true;
             }
+            // Poignées de trajectoire avant la cible d'aperçu : petites et précises, elles gagnent quand elles sont
+            // sous la souris, même si la silhouette de la cible les recouvre.
             if (tab == AtelierFx.TAB && (!inView(mx, my) || fx.act.on() && fx.act.view.press(mx, my)
-                    || fx.stage.press(mx, my) || !fx.act.on() && fx.props.path.press(mx, my))) {
+                    || !fx.act.on() && fx.props.path.press(mx, my) || fx.stage.press(mx, my))) {
                 return true;
             }
             if (tab == 2 && anim.click(mx, my, button, mesh, camera, view.handle(), inView(mx, my))

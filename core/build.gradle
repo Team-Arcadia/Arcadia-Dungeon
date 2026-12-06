@@ -52,5 +52,7 @@ tasks.named('test') {
     // Effets en données livrés avec le mod.
     def effects = rootProject.file('neoforge/src/main/resources/assets/arcadia_dungeon/arcadia_fx')
     systemProperty 'arcadia.testFx', effects.absolutePath
+    // Lot FX4 : -Darcadia.writeFx=true réécrit les effets livrés depuis le code (FxActionReadyTest).
+    systemProperty 'arcadia.writeFx', System.getProperty('arcadia.writeFx', 'false')
     inputs.dir effects
 }

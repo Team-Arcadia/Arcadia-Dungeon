@@ -46,7 +46,17 @@ public final class FxBindings {
     public static final String TRAP = "trap";
     public static final String CHEST = "chest";
     public static final String DECOR = "decor";
-    public static final List<String> KINDS = List.of(EFFECT, ENTITY, TRAP, CHEST, DECOR);
+    /**
+     * Moments d'un boss précis : {@code boss:<type d'entité>@spawn|phase<N>|death|aura}. Passe avant la liaison
+     * générale {@code effect:} des effets codés du boss, et seule elle peut faire jouer un état ({@link FxBinding}).
+     */
+    public static final String BOSS = "boss";
+    public static final List<String> KINDS = List.of(EFFECT, ENTITY, TRAP, CHEST, DECOR, BOSS);
+    public static final String BOSS_SPAWN = "spawn";
+    public static final String BOSS_DEATH = "death";
+    public static final String BOSS_PHASE = "phase";
+    /** Moments proposés d'un boss (les phases vont de {@code phase0} à {@code phase}{@value #MAX_PHASE}). */
+    public static final List<String> BOSS_EVENTS = List.of("aura", BOSS_SPAWN, "phase2", BOSS_DEATH);
 
     /** Moment « aura » : permanent, écrit sans {@code @}. */
     public static final String AURA = "aura";
@@ -156,6 +166,33 @@ public final class FxBindings {
         return hook(EFFECT, effectId, phase < 0 ? "" : Integer.toString(phase));
     }
 
+    /** Crochet d'un moment de ce boss ({@code type} : clé du type d'entité). */
+    public static String bossHook(String type, String event) {
+        return hook(BOSS, type, event);
+    }
+
+    /**
+     * Moment de boss correspondant à un effet codé du boss ({@code boss_spawn}, {@code boss_phase_two},
+     * {@code boss_death}), chaîne vide pour tout autre effet. L'identifiant peut porter son espace de noms.
+     */
+    public static String bossEvent(String effectId) {
+        String id = effectId == null ? "" : effectId.substring(effectId.indexOf(':') + 1);
+        return switch (id) {
+            case BossTimelines.SPAWN -> BOSS_SPAWN;
+            case BossTimelines.PHASE_TWO -> BOSS_PHASE + 2;
+            case BossTimelines.DEATH -> BOSS_DEATH;
+            default -> "";
+        };
+    }
+
+    /** Moment de boss permis : vide (aura), {@code aura}, {@code spawn}, {@code death} ou {@code phase<N>}. */
+    static boolean bossEventOk(String event) {
+        if (event.isEmpty() || AURA.equals(event) || BOSS_SPAWN.equals(event) || BOSS_DEATH.equals(event)) {
+            return true;
+        }
+        return event.startsWith(BOSS_PHASE) && phase(event.substring(BOSS_PHASE.length())) >= 0;
+    }
+
     /** Sorte du crochet ({@code effect}, {@code entity}...), chaîne vide s'il n'en a pas. */
     public static String kindOf(String hook) {
         int colon = hook == null ? -1 : hook.indexOf(':');
@@ -177,10 +214,11 @@ public final class FxBindings {
         }
         boolean ok = switch (kind) {
             case EFFECT -> resource(subject) && !subject.startsWith("fx:") && (event.isEmpty() || phase(event) >= 0);
-            case ENTITY -> resource(subject) && eventOk(ENTITY_EVENTS, event);
+            case ENTITY -> enemyKey(subject) && eventOk(ENTITY_EVENTS, event);
             case TRAP -> trap(subject) && eventOk(TRAP_EVENTS, event);
             case CHEST -> chest(subject) && eventOk(CHEST_EVENTS, event);
             case DECOR -> name(subject, 32) && eventOk(DECOR_EVENTS, event);
+            case BOSS -> enemyKey(subject) && bossEventOk(event);
             default -> false;
         };
         return ok ? "" : Problem.of("fx_bind_hook", clip(hook));
@@ -270,6 +308,11 @@ public final class FxBindings {
     }
 
     /** {@code espace:chemin} en {@code [a-z0-9_.-]} et {@code [a-z0-9_./-]}. */
+    /** Clé d'ennemi : type d'entité ({@code ns:chemin}) ou ennemi générique ({@code custom:ns:chemin}). */
+    static boolean enemyKey(String value) {
+        return resource(value.startsWith(FxAction.CUSTOM) ? value.substring(FxAction.CUSTOM.length()) : value);
+    }
+
     static boolean resource(String value) {
         int colon = value.indexOf(':');
         if (colon <= 0 || colon == value.length() - 1) {
@@ -334,8 +377,12 @@ public final class FxBindings {
         if (!mode.equals("add") && !mode.equals("replace")) {
             throw f.error("mode", Problem.of("fx_choice", mode, "add, replace"));
         }
-        return new FxBinding(f.string("hook"), f.string("fx"), mode.equals("replace"),
-                f.has("at") ? f.string("at") : TARGET, f.has("follow") && f.bool("follow"));
+        return new FxBinding(f.string("hook"), f.has("fx") ? f.string("fx") : "", mode.equals("replace"),
+                f.has("at") ? f.string("at") : TARGET, f.has("follow") && f.bool("follow"),
+                f.has("state") ? f.string("state") : "",
+                f.has("state_ticks") ? f.integer("state_ticks")
+                        : f.has("state") ? FxBinding.DEFAULT_STATE_TICKS : 0,
+                f.has("freeze_ticks") ? f.integer("freeze_ticks") : 0);
     }
 
     public byte[] bytes() {
@@ -357,6 +404,13 @@ public final class FxBindings {
             o.addProperty("at", binding.at());
             if (binding.follow()) {
                 o.addProperty("follow", true);
+            }
+            if (binding.hasState()) {
+                o.addProperty("state", binding.state());
+                o.addProperty("state_ticks", binding.stateTicks());
+            }
+            if (binding.freezeTicks() > 0) {
+                o.addProperty("freeze_ticks", binding.freezeTicks());
             }
             list.add(o);
         }

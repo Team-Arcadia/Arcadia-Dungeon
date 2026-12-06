@@ -24,7 +24,7 @@ import urllib.request
 
 PROTOCOL = "2025-06-18"
 # Nombre d'outils du serveur de pilotage (docs/MCP.md) : à tenir à jour avec la liste.
-TOOLS = 104
+TOOLS = 105
 # Plafond du corps d'une requête (McpHttpServer.MAX_BODY) et rafale d'échecs d'authentification (AUTH_BURST, puis
 # AUTH_PER_SECOND par seconde).
 MAX_BODY = 256 * 1024
@@ -202,6 +202,13 @@ def main():
               "%sx%s, %d octets%s" % (info.get("width"), info.get("height"), len(png), (", " + path) if path else ""))
         is_error, content = client.call("atelier_tree", {})
         check("éditeur intact après la capture", not is_error)
+        # Compositeur d'actions (lot FX4) : attaques prêtes proposées, annonce au sol de chaque coup (lecture seule).
+        is_error, content = client.call("atelier_action_state")
+        acted = {} if is_error else json.loads(text_of(content))
+        ready = acted.get("ready_attacks", [])
+        check("atelier_action_state : attaques prêtes et annonces des coups", not is_error and len(ready) >= 4
+              and all(name in acted.get("templates", []) for name in ready) and "hit_announces" in acted,
+              ", ".join(ready))
     else:
         print("      (Atelier fermé : atelier_tree et atelier_view_sheet non essayés)")
 

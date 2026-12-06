@@ -42,10 +42,16 @@ public final class ModPermissions {
 
     /** Atelier de modèles : publier ou retirer un modèle, {@code /arcadia_dungeon model}. */
     public static final PermissionNode<Boolean> MODELS_EDIT = node("models.edit", OPS);
+    /**
+     * Créer, régler, supprimer ou essayer un ennemi générique ({@code custom_enemies}). Sans gestionnaire, suit
+     * {@link #ADMIN} : qui administre peut aussi le faire.
+     */
+    public static final PermissionNode<Boolean> ENEMIES_EDIT = node("enemies.edit",
+            (player, id, context) -> player != null && has(player, ADMIN));
     /** Commandes {@code /arcadia_dungeon debug}, en plus de l'option serveur {@code debugCommands}. */
     public static final PermissionNode<Boolean> DEBUG = node("debug", OPS);
     public static final List<PermissionNode<Boolean>> ALL = List.of(GENERATE, ADMIN, EDITOR, CREATOR, SANCTUARY_PLACE,
-            SANCTUARY_GO, MIST, SPELLTEST, TRAPTEST, DUNGEON_COMMANDS, PROTECTION_BYPASS, MODELS_EDIT, DEBUG);
+            SANCTUARY_GO, MIST, SPELLTEST, TRAPTEST, DUNGEON_COMMANDS, PROTECTION_BYPASS, MODELS_EDIT, ENEMIES_EDIT, DEBUG);
 
     private ModPermissions() {}
 

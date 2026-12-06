@@ -1,0 +1,240 @@
+{
+  "schema_version": 1,
+  "length": 18,
+  "layers": [
+    {
+      "type": "particles",
+      "end": 2,
+      "rate": 0,
+      "gravity": -0.002,
+      "emitter": {
+        "shape": "circle",
+        "pitch": 8.0,
+        "spread": 25.0,
+        "outward": 1.0,
+        "drag": 0.1,
+        "size_end": 2.5,
+        "burst": 14
+      },
+      "image": {
+        "sprite": "smoke",
+        "blend": "normal"
+      },
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.7
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 0.15
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.5
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#b08a7b68"
+          }
+        ]
+      }
+    },
+    {
+      "type": "trail",
+      "end": 12,
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 6.0
+          }
+        ],
+        "orient": true,
+        "target": true
+      },
+      "trail": {
+        "length": 9,
+        "color_end": "#008fc8ff"
+      },
+      "fit": "range",
+      "keys": {
+        "opacity": [
+          {
+            "t": 0,
+            "v": 1.0
+          },
+          {
+            "t": 6,
+            "v": 1.0,
+            "e": "in"
+          },
+          {
+            "t": 12,
+            "v": 0.0
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 1.1
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffffff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "trail",
+      "end": 10,
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 6.0
+          }
+        ],
+        "orient": true,
+        "target": true
+      },
+      "trail": {
+        "length": 6,
+        "width_end": 0.0
+      },
+      "fit": "range",
+      "keys": {
+        "width": [
+          {
+            "t": 0,
+            "v": 0.3
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ff8fd0ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "image",
+      "end": 6,
+      "plane": "camera",
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 6.0
+          }
+        ],
+        "orient": true,
+        "target": true
+      },
+      "image": {
+        "sprite": "flare"
+      },
+      "fit": "range",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.9
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffe8f6ff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 6,
+      "rate": 6,
+      "life": 10,
+      "speed": 0.12,
+      "gravity": 0.03,
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.1,
+            "z": 6.0
+          }
+        ],
+        "orient": true,
+        "target": true
+      },
+      "emitter": {
+        "spread": 80.0,
+        "stretch": 3.0,
+        "facing": "velocity"
+      },
+      "image": {},
+      "fit": "range",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.2
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.06
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffd8ecff"
+          }
+        ]
+      }
+    }
+  ]
+}

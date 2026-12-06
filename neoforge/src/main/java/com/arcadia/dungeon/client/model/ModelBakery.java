@@ -44,14 +44,34 @@ public final class ModelBakery {
      * le conteneur (une animation qui les vise ne plante pas).
      */
     public static Result bake(ModelDefinition model, Collection<String> placeholders) {
+        return bake(model, placeholders, Map.of());
+    }
+
+    /**
+     * Comme {@link #bake(ModelDefinition, Collection)}, mais les os vides listés dans {@code parents} (os vers parent,
+     * {@code ""} pour la racine) sont rattachés à leur parent : un os du modèle ou un autre os vide. Le point vide
+     * suit alors les mouvements de son parent comme dans le gabarit.
+     */
+    public static Result bake(ModelDefinition model, Collection<String> placeholders, Map<String, String> parents) {
         Map<String, List<Bone>> children = new HashMap<>();
         for (Bone bone : model.bones()) {
             children.computeIfAbsent(bone.parent(), k -> new ArrayList<>()).add(bone);
         }
+        Map<String, List<String>> empties = new HashMap<>();
+        for (Map.Entry<String, String> e : parents.entrySet()) {
+            if (model.bone(e.getKey()) == null) {
+                String parent = e.getValue() == null ? "" : e.getValue();
+                boolean known = parent.isEmpty() || model.bone(parent) != null || parents.containsKey(parent);
+                empties.computeIfAbsent(known ? parent : "", k -> new ArrayList<>()).add(e.getKey());
+            }
+        }
         Map<String, ModelPart> bones = new HashMap<>();
         Map<String, ModelPart> top = new HashMap<>();
         for (Bone bone : children.getOrDefault("", List.of())) {
-            top.put(bone.name(), part(model, bone, GameSpace.ROOT_PARENT, children, bones, 0));
+            top.put(bone.name(), part(model, bone, GameSpace.ROOT_PARENT, children, bones, 0, empties));
+        }
+        for (String name : empties.getOrDefault("", List.of())) {
+            top.put(name, empty(name, empties, bones, 0));
         }
         for (String name : placeholders) {
             if (!bones.containsKey(name)) {
@@ -64,7 +84,8 @@ public final class ModelBakery {
     }
 
     private static ModelPart part(ModelDefinition model, Bone bone, Vec3 parentPivot,
-                                  Map<String, List<Bone>> children, Map<String, ModelPart> bones, int depth) {
+                                  Map<String, List<Bone>> children, Map<String, ModelPart> bones, int depth,
+                                  Map<String, List<String>> empties) {
         if (depth > 256) {
             throw new IllegalStateException("arbre d'os trop profond");
         }
@@ -84,11 +105,28 @@ public final class ModelBakery {
             }
         }
         for (Bone child : children.getOrDefault(bone.name(), List.of())) {
-            kids.put(child.name(), part(model, child, bone.pivot(), children, bones, depth + 1));
+            kids.put(child.name(), part(model, child, bone.pivot(), children, bones, depth + 1, empties));
+        }
+        for (String name : empties.getOrDefault(bone.name(), List.of())) {
+            kids.put(name, empty(name, empties, bones, depth + 1));
         }
         ModelPart part = new ModelPart(cubes, ordered(kids));
         pose(part, GameSpace.pose(bone.pivot(), bone.rotation(), parentPivot));
         bones.put(bone.name(), part);
+        return part;
+    }
+
+    /** Os vide (sans cube) posé sur le pivot de son parent, avec ses éventuels enfants vides. */
+    private static ModelPart empty(String name, Map<String, List<String>> empties, Map<String, ModelPart> bones,
+                                   int depth) {
+        Map<String, ModelPart> kids = new HashMap<>();
+        if (depth < 256) {
+            for (String child : empties.getOrDefault(name, List.of())) {
+                kids.put(child, empty(child, empties, bones, depth + 1));
+            }
+        }
+        ModelPart part = new ModelPart(List.of(), ordered(kids));
+        bones.put(name, part);
         return part;
     }
 

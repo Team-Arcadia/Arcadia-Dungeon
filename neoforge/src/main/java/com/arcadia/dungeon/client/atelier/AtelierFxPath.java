@@ -2,6 +2,7 @@ package com.arcadia.dungeon.client.atelier;
 
 import com.arcadia.dungeon.client.atelier.AtelierFxSession.Draft;
 import com.arcadia.dungeon.client.fx.FxPaths;
+import com.arcadia.dungeon.client.fx.FxPreview;
 import com.arcadia.dungeon.core.fx.FxColorTrack;
 import com.arcadia.dungeon.core.fx.FxEdit;
 import com.arcadia.dungeon.core.fx.FxLayer;
@@ -28,6 +29,8 @@ final class AtelierFxPath {
 
     private static final int ROW = AtelierFxUi.ROW;
     private static final int PICK = 7;
+    /** Hauteur de la cible d'aperçu au-dessus de l'effet (poitrine), comme {@code FxPreview}. */
+    private static final double TARGET_Y = 1.2;
     private final AtelierFxProps props;
     private final AtelierFx fx;
     private final AtelierScreen s;
@@ -275,14 +278,32 @@ final class AtelierFxPath {
             return;
         }
         float local = local(l);
+        // Cible d'aperçu active : le trajet joué (étiré jusqu'à elle) en trait plein ; la courbe de base, qu'on
+        // modifie par ses poignées, reste en trait pâle devant le lanceur.
+        boolean aimed = l.path.target && FxPreview.hasTarget();
         float[] prev = null;
         for (int k = 0; k <= 48; k++) {
             world(l, local, -1, k / 48f);
             float[] p = s.camera.project(tmp[0], tmp[1], tmp[2]);
             if (p != null && prev != null) {
-                AtelierFxUi.line(g, prev[0], prev[1], p[0], p[1], 1.2f, AtelierTheme.alpha(AtelierTheme.ARCANE, 0.8f));
+                AtelierFxUi.line(g, prev[0], prev[1], p[0], p[1], 1.2f,
+                        AtelierTheme.alpha(AtelierTheme.ARCANE, aimed ? 0.35f : 0.8f));
             }
             prev = p;
+        }
+        if (aimed) {
+            prev = null;
+            for (int k = 0; k <= 48; k++) {
+                FxPaths.previewTargetSample(l.path, k / 48f, FxPreview.targetX(), TARGET_Y, FxPreview.targetZ(), tmp);
+                tmp[0] = (tmp[0] - l.prop(FxProp.X, local)) * 16;
+                tmp[1] = (tmp[1] + l.prop(FxProp.Y, local)) * 16;
+                tmp[2] = (tmp[2] + l.prop(FxProp.Z, local)) * 16;
+                float[] p = s.camera.project(tmp[0], tmp[1], tmp[2]);
+                if (p != null && prev != null) {
+                    AtelierFxUi.line(g, prev[0], prev[1], p[0], p[1], 1.8f, AtelierTheme.alpha(AtelierTheme.ARCANE, 0.95f));
+                }
+                prev = p;
+            }
         }
         for (int i = 0; i < l.path.count(); i++) {
             world(l, local, i, 0);
@@ -297,7 +318,7 @@ final class AtelierFxPath {
             g.fill(Math.round(p[0]) - r, Math.round(p[1]) - r, Math.round(p[0]) + r, Math.round(p[1]) + r, c);
         }
         // Cible ou direction : un trait vers l'avant (+z), la courbe s'y étire quand le jeu fournit une cible.
-        if (l.path.target) {
+        if (l.path.target && !aimed) {
             float[] a = s.camera.project(0, 8, 0);
             float[] b = s.camera.project(0, 8, Math.max(2, l.path.reach()) * 16);
             if (a != null && b != null) {

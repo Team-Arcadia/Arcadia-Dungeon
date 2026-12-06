@@ -87,19 +87,45 @@ public final class FxBinds {
      * codé n'est alors pas joué).
      */
     static boolean onEffect(SkillFx fx) {
-        if (!table.uses(FxBindings.EFFECT) || fx.effectId().startsWith(FxEffectLimits.EFFECT_PREFIX)) {
+        boolean general = table.uses(FxBindings.EFFECT);
+        if (!general && !table.uses(FxBindings.BOSS) || fx.effectId().startsWith(FxEffectLimits.EFFECT_PREFIX)) {
             return false;
         }
-        List<FxBinding> any = table.forHook(FxBindings.effectHook(fx.effectId(), -1));
-        List<FxBinding> phase = table.forHook(FxBindings.effectHook(fx.effectId(), fx.phase()));
-        if (any.isEmpty() && phase.isEmpty()) {
+        Entity owner = null;
+        List<List<FxBinding>> lists = List.of();
+        // Liaison propre au boss lanceur d'abord ({@code boss:<type>@<moment>}), sinon la liaison générale.
+        String event = table.uses(FxBindings.BOSS) ? FxBindings.bossEvent(fx.effectId()) : "";
+        if (!event.isEmpty()) {
+            owner = entity(fx.casterId());
+            if (owner != null) {
+                List<FxBinding> own = table.forHook(FxBindings.bossHook(
+                        com.arcadia.dungeon.entity.enemy.EnemyKey.of(owner),
+                        event));
+                if (!own.isEmpty()) {
+                    lists = List.of(own);
+                }
+            }
+        }
+        if (lists.isEmpty() && general) {
+            List<FxBinding> any = table.forHook(FxBindings.effectHook(fx.effectId(), -1));
+            List<FxBinding> phase = table.forHook(FxBindings.effectHook(fx.effectId(), fx.phase()));
+            if (any.isEmpty() && phase.isEmpty()) {
+                return false;
+            }
+            lists = List.of(any, phase);
+            owner = entity(fx.casterId());
+        }
+        if (lists.isEmpty()) {
             return false;
         }
-        Entity owner = entity(fx.casterId());
         boolean replace = false;
         int n = 0;
-        for (List<FxBinding> list : List.of(any, phase)) {
+        for (List<FxBinding> list : lists) {
             for (FxBinding binding : list) {
+                if (!binding.hasFx()) {
+                    // État seul : joué par le serveur, rien à montrer ici ; l'effet codé reste.
+                    continue;
+                }
                 boolean ok = play(binding, owner, fx.x(), fx.y(), fx.z(), fx.yaw(), fx.seed() + 0x9E3779B9L * ++n,
                         fx.startTick());
                 replace |= ok && binding.replace();

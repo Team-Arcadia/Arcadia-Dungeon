@@ -117,6 +117,24 @@ final class AtelierFxProps {
 
     // ---------------------------------------------------------------- calque
 
+    /** Avertissements du calque : rafale ignorée (hors particules) et halo plus grand que le plafond. */
+    private int layerNotices(GuiGraphics g, int x, int y, int w, FxLayer l) {
+        if (l.type != FxLayerType.PARTICLES && l.emitter != null && l.emitterOrDefault().burst() > 0) {
+            y = notice(g, x, y, w, s.t("fx.burst_ignored"));
+        }
+        if (l.type == FxLayerType.LIGHT && l.peak(FxProp.SIZE) > FxEffectLimits.MAX_LIGHT_SIZE) {
+            y = notice(g, x, y, w, String.format(s.t("fx.light_big"), (int) FxEffectLimits.MAX_LIGHT_SIZE));
+        }
+        return y;
+    }
+
+    private int notice(GuiGraphics g, int x, int y, int w, String text) {
+        g.fill(x, y, x + w, y + AtelierFxUi.ROW - 1, AtelierTheme.alpha(AtelierTheme.WARNING, 0.18f));
+        AtelierIcons.draw(g, AtelierIcons.WARNING, x + 2, y + 2, 8, AtelierTheme.WARNING);
+        g.drawString(s.font(), AtelierUi.fit(s.font(), text, w - 14), x + 12, y + 3, AtelierTheme.WARNING, false);
+        return y + AtelierFxUi.ROW;
+    }
+
     private int layer(GuiGraphics g, int x, int y, int w) {
         Draft d = fx.draft();
         FxLayer l = d.selected();
@@ -129,6 +147,7 @@ final class AtelierFxProps {
         y = AtelierFxUi.fold(s, g, x, y, w, "layer", s.t("fx.section.layer") + " · " + s.t("fx.type."
                 + l.type.json()) + (on ? "" : " · " + s.t("fx.layer.locked")), row(y));
         y = AtelierFxSpin.warning(s, g, x, y, w, e, index);
+        y = layerNotices(g, x, y, w, l);
         Edit edit = (label, merge, op) -> d.change(label, merge, ef -> FxEdit.setLayer(ef, index,
                 op.apply(ef.layers().get(index))));
         y = AtelierFxUi.open("layer") ? timing(g, x, y, w, l, edit, on, e) : y;

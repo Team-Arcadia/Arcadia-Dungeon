@@ -6,6 +6,9 @@ import com.arcadia.dungeon.core.dungeon.DungeonWriter;
 import com.arcadia.dungeon.core.enemy.EnemyDefinition;
 import com.arcadia.dungeon.core.enemy.EnemyParser;
 import com.arcadia.dungeon.core.enemy.EnemyWriter;
+import com.arcadia.dungeon.core.enemy.custom.CustomEnemyDefinition;
+import com.arcadia.dungeon.core.enemy.custom.CustomEnemyParser;
+import com.arcadia.dungeon.core.enemy.custom.CustomEnemyWriter;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.json.Identifiers;
 import com.arcadia.dungeon.core.model.Problem;
@@ -26,12 +29,16 @@ import java.util.TreeMap;
  * datapack : chaque élément réglé est écrit en entier, au format de son dossier de datapack, et relu par la même
  * lecture stricte. Un élément faux est écarté (non appliqué) mais gardé tel quel à chaque réécriture.
  *
- * <pre>{ "schema_version": 1, "enemies": { "ns:entité": {...} }, "dungeons": { "ns:donjon": {...} } }</pre>
+ * Les ennemis génériques ({@code custom_enemies}, format {@code dungeon_custom_enemy}) peuvent aussi être créés
+ * de zéro : leur id n'a pas besoin d'exister dans le datapack.
+ *
+ * <pre>{ "schema_version": 1, "enemies": { "ns:entité": {...} }, "dungeons": { "ns:donjon": {...} },
+ *   "custom_enemies": { "ns:ennemi": {...} } }</pre>
  */
 public final class ContentOverrides {
 
     public enum Kind {
-        ENEMY("enemies"), DUNGEON("dungeons");
+        ENEMY("enemies"), DUNGEON("dungeons"), CUSTOM_ENEMY("custom_enemies");
 
         final String field;
 
@@ -49,12 +56,38 @@ public final class ContentOverrides {
 
     private final Map<String, EnemyDefinition> enemies = new TreeMap<>();
     private final Map<String, DungeonDefinition> dungeons = new TreeMap<>();
+    private final Map<String, CustomEnemyDefinition> customEnemies = new TreeMap<>();
     /** Texte de chaque élément, écartés compris : c'est lui qu'on réécrit. */
     private final Map<Kind, Map<String, JsonObject>> raw = new TreeMap<>();
 
     public ContentOverrides() {
         raw.put(Kind.ENEMY, new TreeMap<>());
         raw.put(Kind.DUNGEON, new TreeMap<>());
+        raw.put(Kind.CUSTOM_ENEMY, new TreeMap<>());
+    }
+
+    private Map<String, ?> applied(Kind kind) {
+        return switch (kind) {
+            case ENEMY -> enemies;
+            case DUNGEON -> dungeons;
+            case CUSTOM_ENEMY -> customEnemies;
+        };
+    }
+
+    /** Ennemis génériques réglés ou créés dans le monde (appliqués). */
+    public Map<String, CustomEnemyDefinition> customEnemies() {
+        return Collections.unmodifiableMap(customEnemies);
+    }
+
+    /** Texte réglé d'un élément (appliqué ou écarté), {@code null} s'il n'y en a pas. */
+    public JsonObject raw(Kind kind, String id) {
+        JsonObject json = raw.get(kind).get(id);
+        return json == null ? null : json.deepCopy();
+    }
+
+    /** Ids réglés de ce genre, écartés compris. */
+    public java.util.Set<String> ids(Kind kind) {
+        return Collections.unmodifiableSet(raw.get(kind).keySet());
     }
 
     public Map<String, EnemyDefinition> enemies() {
@@ -95,21 +128,32 @@ public final class ContentOverrides {
         return true;
     }
 
+    /** @return faux si la limite est atteinte (rien ne change) */
+    public boolean put(CustomEnemyDefinition enemy) {
+        if (!has(Kind.CUSTOM_ENEMY, enemy.id()) && count(Kind.CUSTOM_ENEMY) >= MAX_ENTRIES) {
+            return false;
+        }
+        customEnemies.put(enemy.id(), enemy);
+        raw.get(Kind.CUSTOM_ENEMY).put(enemy.id(), CustomEnemyWriter.json(enemy));
+        return true;
+    }
+
     /** Oublie le réglage : la définition du datapack revient. @return faux s'il n'y en avait pas */
     public boolean restore(Kind kind, String id) {
-        (kind == Kind.ENEMY ? enemies : dungeons).remove(id);
+        applied(kind).remove(id);
         return raw.get(kind).remove(id) != null;
     }
 
     /** Écarte un élément refusé par le serveur : non appliqué, gardé dans le fichier. */
     public void setAside(Kind kind, String id) {
-        (kind == Kind.ENEMY ? enemies : dungeons).remove(id);
+        applied(kind).remove(id);
     }
 
     public ContentOverrides copy() {
         ContentOverrides copy = new ContentOverrides();
         copy.enemies.putAll(enemies);
         copy.dungeons.putAll(dungeons);
+        copy.customEnemies.putAll(customEnemies);
         raw.forEach((kind, entries) -> entries.forEach((id, json) -> copy.raw.get(kind).put(id, json.deepCopy())));
         return copy;
     }
@@ -149,7 +193,8 @@ public final class ContentOverrides {
         ContentOverrides overrides = new ContentOverrides();
         List<String> problems = new ArrayList<>();
         for (String key : object.keySet()) {
-            if (!key.equals("schema_version") && !key.equals("enemies") && !key.equals("dungeons")) {
+            if (!key.equals("schema_version") && !key.equals("enemies") && !key.equals("dungeons")
+                    && !key.equals("custom_enemies")) {
                 throw new DataException(Problem.of("json_field_unknown", key));
             }
         }
@@ -173,6 +218,8 @@ public final class ContentOverrides {
                 try {
                     if (kind == Kind.ENEMY) {
                         overrides.enemies.put(id, EnemyParser.parse(id, json.toString()));
+                    } else if (kind == Kind.CUSTOM_ENEMY) {
+                        overrides.customEnemies.put(id, CustomEnemyParser.parse(id, json.toString()));
                     } else {
                         overrides.dungeons.put(id, DungeonParser.parse(id, json.toString()));
                     }

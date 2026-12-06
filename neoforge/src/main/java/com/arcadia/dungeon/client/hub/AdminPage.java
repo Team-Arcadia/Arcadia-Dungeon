@@ -33,6 +33,8 @@ public final class AdminPage extends HubPage {
     public static final int EXPORT = 7;
     public static final int HISTORY = 8;
     public static final int NPCS = 9;
+    /** Ennemis génériques : création, retouche, suppression en jeu. */
+    public static final int CUSTOMS = 10;
 
     private static final int BAR = 16;
     private static final long ANSWER_MS = 6000;
@@ -41,12 +43,12 @@ public final class AdminPage extends HubPage {
             "arcadia_dungeon.admin.section.cheats", "arcadia_dungeon.admin.section.loot",
             "arcadia_dungeon.admin.section.enemies", "arcadia_dungeon.admin.section.dungeons",
             "arcadia_dungeon.admin.section.export", "arcadia_dungeon.admin.section.history",
-            "arcadia_dungeon.admin.section.npcs"};
+            "arcadia_dungeon.admin.section.npcs", "arcadia_dungeon.admin.section.customs"};
 
     private final AdminView[] views = {new AdminQuestsView(this), new AdminPlayersView(this),
             new AdminDialoguesView(this), new AdminCheatView(this), new AdminLootView(this),
             new AdminEnemiesView(this), new AdminDungeonsView(this), new AdminExportView(this),
-            new AdminHistoryView(this), new AdminNpcsView(this)};
+            new AdminHistoryView(this), new AdminNpcsView(this), new AdminCustomEnemiesView(this)};
     private int section = QUESTS;
     private boolean requested;
     private AdminState answered;
@@ -175,6 +177,10 @@ public final class AdminPage extends HubPage {
 
     public AdminLootView lootView() {
         return (AdminLootView) views[LOOT];
+    }
+
+    public AdminCustomEnemiesView customsView() {
+        return (AdminCustomEnemiesView) views[CUSTOMS];
     }
 
     public AdminEnemiesView enemiesView() {

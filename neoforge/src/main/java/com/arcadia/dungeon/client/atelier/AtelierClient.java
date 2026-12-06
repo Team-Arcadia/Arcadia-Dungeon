@@ -266,21 +266,26 @@ public final class AtelierClient {
     }
 
     /**
-     * Ce qu'un modèle personnalisé donnera une fois attribué : pour chaque gabarit d'animations codées (humanoïde :
-     * soldat, quadrupède : molosse), prêt ou les os qui manquent. Texte d'une ligne pour la barre d'état.
+     * Ce qu'un modèle personnalisé donnera une fois attribué : pour les ennemis qui le portent vraiment (table de
+     * contenu reçue), sinon pour tous les ennemis, prêt ou les os qui manquent (os vides, immobiles). Texte d'une
+     * ligne pour la barre d'état : au plus trois hôtes incomplets sont nommés.
      */
-    public static String compat(ModelDefinition model) {
+    public static String compat(String id, ModelDefinition model) {
+        java.util.Map<String, List<String>> missing = com.arcadia.dungeon.client.model.ModelHosts.missing(id, model);
         StringBuilder out = new StringBuilder();
-        for (String[] host : new String[][] {{"sanctum_soldier", "compat.humanoid"}, {"peaks_hound",
-                "compat.quadruped"}}) {
-            List<String> missing = ModelLibrary.missingBones(host[0], model);
-            String kind = net.minecraft.client.resources.language.I18n.get("arcadia_dungeon.atelier." + host[1]);
-            out.append(out.isEmpty() ? "" : "  ·  ").append(missing.isEmpty()
-                    ? net.minecraft.client.resources.language.I18n.get("arcadia_dungeon.atelier.compat.ready", kind)
-                    : net.minecraft.client.resources.language.I18n.get("arcadia_dungeon.atelier.compat.missing", kind,
-                    String.join(", ", missing)));
+        int ready = 0;
+        int shown = 0;
+        for (java.util.Map.Entry<String, List<String>> e : missing.entrySet()) {
+            if (e.getValue().isEmpty()) {
+                ready++;
+            } else if (shown++ < 3) {
+                out.append(out.isEmpty() ? "" : "  ·  ").append(net.minecraft.client.resources.language.I18n.get(
+                        "arcadia_dungeon.atelier.compat.missing", e.getKey(), String.join(", ", e.getValue())));
+            }
         }
-        return out.toString();
+        String head = net.minecraft.client.resources.language.I18n.get("arcadia_dungeon.atelier.compat.ready",
+                ready, missing.size());
+        return out.isEmpty() ? head : head + "  ·  " + out;
     }
 
     /** Retire le brouillon ; même file que les écritures : une écriture demandée avant ne lui survit pas. */

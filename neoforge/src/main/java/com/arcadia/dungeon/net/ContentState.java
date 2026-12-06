@@ -18,9 +18,16 @@ import java.util.List;
  * @param bosses  entités possibles pour un boss (ennemis du mod)
  * @param tests   ennemis d'essai de l'opérateur encore en vie
  * @param npcs    personnages du lieu central (identifiant : rôle) et leur allure en vigueur
+ * @param customs ennemis génériques (format {@code dungeon_custom_enemy}), admins seulement
  */
 public record ContentState(int answer, String message, List<Entry> enemies, List<Entry> dungeons, List<String> kits,
-                           List<String> bosses, int tests, List<Entry> npcs) implements CustomPacketPayload {
+                           List<String> bosses, int tests, List<Entry> npcs, List<Entry> customs) implements CustomPacketPayload {
+
+    /** Sans ennemi générique. */
+    public ContentState(int answer, String message, List<Entry> enemies, List<Entry> dungeons, List<String> kits,
+                        List<String> bosses, int tests, List<Entry> npcs) {
+        this(answer, message, enemies, dungeons, kits, bosses, tests, npcs, List.of());
+    }
 
     /** Sans personnage (tests, états partiels). */
     public ContentState(int answer, String message, List<Entry> enemies, List<Entry> dungeons, List<String> kits,
@@ -32,6 +39,8 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
     public static final int DATAPACK = 0;
     /** Élément du datapack réglé dans le monde. */
     public static final int OVERRIDDEN = 2;
+    /** Ennemi générique créé dans le monde (absent du datapack). */
+    public static final int CREATED = 3;
     /** Réglage du monde écarté (faux), non appliqué. */
     public static final int SET_ASIDE = 4;
 
@@ -53,6 +62,7 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
         Wire.list(buf, state.bosses, Wire::text);
         buf.writeVarInt(state.tests);
         Wire.list(buf, state.npcs, ContentState::writeEntry);
+        Wire.list(buf, state.customs, ContentState::writeCustom);
     }
 
     private static ContentState read(FriendlyByteBuf buf) {
@@ -73,7 +83,8 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
         if (npcs.size() > 8) {
             throw new DecoderException("trop de personnages " + npcs.size());
         }
-        return new ContentState(answer, message, enemies, dungeons, kits, bosses, tests, npcs);
+        List<Entry> customs = Wire.list(buf, ContentState::readCustom);
+        return new ContentState(answer, message, enemies, dungeons, kits, bosses, tests, npcs, customs);
     }
 
     private static void writeEntry(FriendlyByteBuf buf, Entry entry) {
@@ -83,12 +94,26 @@ public record ContentState(int answer, String message, List<Entry> enemies, List
     }
 
     private static Entry readEntry(FriendlyByteBuf buf) {
+        return readEntry(buf, ContentAction.MAX_JSON);
+    }
+
+    private static void writeCustom(FriendlyByteBuf buf, Entry entry) {
+        Wire.text(buf, entry.id);
+        buf.writeVarInt(entry.source);
+        buf.writeUtf(entry.json, ContentAction.MAX_CUSTOM_JSON);
+    }
+
+    private static Entry readCustom(FriendlyByteBuf buf) {
+        return readEntry(buf, ContentAction.MAX_CUSTOM_JSON);
+    }
+
+    private static Entry readEntry(FriendlyByteBuf buf, int max) {
         String id = Wire.text(buf);
         int source = buf.readVarInt();
-        if (source != DATAPACK && source != OVERRIDDEN && source != SET_ASIDE) {
+        if (source != DATAPACK && source != OVERRIDDEN && source != SET_ASIDE && source != CREATED) {
             throw new DecoderException("source inconnue " + source);
         }
-        return new Entry(id, source, buf.readUtf(ContentAction.MAX_JSON));
+        return new Entry(id, source, buf.readUtf(max));
     }
 
     @Override

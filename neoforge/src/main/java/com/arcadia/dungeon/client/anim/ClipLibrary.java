@@ -3,6 +3,7 @@ package com.arcadia.dungeon.client.anim;
 import com.arcadia.dungeon.ArcadiaDungeon;
 import com.arcadia.dungeon.core.anim.AnimClip;
 import com.arcadia.dungeon.core.anim.AnimJson;
+import com.arcadia.dungeon.core.anim.ClipNames;
 import com.arcadia.dungeon.core.anim.CompiledClip;
 import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.model.ModelLimits;
@@ -131,6 +132,29 @@ public final class ClipLibrary {
     }
 
     /**
+     * Clips de base absents d'un modèle porté par un ennemi générique : {@code idle}, {@code walk}, et {@code attack}
+     * si aucun état d'attaque ({@code attack_<id>} ou {@code attackN}) n'existe. Avertissement de l'Atelier.
+     */
+    public static List<String> missingBasics(String model) {
+        Set<String> have = new HashSet<>(states(model));
+        for (String k : DRAFTS.keySet()) {
+            if (k.startsWith(model + "/")) {
+                have.add(k.substring(model.length() + 1));
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (String s : new String[] {IDLE, WALK}) {
+            if (!have.contains(s)) {
+                out.add(s);
+            }
+        }
+        if (have.stream().noneMatch(s -> s.startsWith("attack"))) {
+            out.add("attack");
+        }
+        return out;
+    }
+
+    /**
      * Clip publié par le serveur (ou retiré : {@code json} nul ou vide). Revérifié ici ; un clip invalide est refusé
      * et l'état retombe sur le défaut ou le code.
      */
@@ -243,6 +267,19 @@ public final class ClipLibrary {
                 free.put(state, compile(state));
             }
             return free.get(state);
+        }
+
+        /** État nommé de chaque identifiant d'attaque déjà vu (évite de reconstruire la chaîne à chaque image). */
+        private final Map<String, String> attackStates = new HashMap<>();
+
+        /**
+         * Clip de l'attaque {@code attackId} de rang {@code slot} (à partir de 1) : l'état nommé {@code attack_<id>}
+         * d'abord, puis l'état numéroté {@code attack<slot>} ; {@code null} : le code joue.
+         */
+        public CompiledClip attack(String attackId, int slot) {
+            String named = attackStates.computeIfAbsent(attackId, ClipNames::attackState);
+            CompiledClip clip = named.isEmpty() ? null : state(named);
+            return clip != null ? clip : get(FIRST_ATTACK + slot - 1);
         }
 
         /** Âge brut du clip rendu par {@link #choose} (avant bouclage). */

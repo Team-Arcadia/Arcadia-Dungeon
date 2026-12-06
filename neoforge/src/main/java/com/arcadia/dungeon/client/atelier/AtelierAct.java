@@ -35,6 +35,8 @@ public final class AtelierAct {
     static float time;
     static boolean playing = true;
     static boolean loop = true;
+    /** Grande vue (lot FX4) : la vue 3D sur toute la largeur, la ligne de temps dessous ({@link AtelierDock}). */
+    static boolean theater;
 
     final AtelierFx fx;
     final AtelierScreen s;
@@ -53,6 +55,9 @@ public final class AtelierAct {
         this.view = new AtelierActView(this);
     }
 
+    /** Caméra d'avant le compositeur (yaw, pitch, distance, cible), rendue à sa sortie. */
+    private float[] orbit;
+
     public boolean on() {
         return on;
     }
@@ -64,7 +69,24 @@ public final class AtelierAct {
             FxPreview.at(0, 0, 0);
             FxPreview.context(0, 0);
         }
+        boolean entering = value && !on;
+        if (!value && on && orbit != null) {
+            // Au retour, la caméra d'avant le compositeur (cadrage de trois quarts propre aux actions).
+            s.camera.yaw = orbit[0];
+            s.camera.pitch = orbit[1];
+            s.camera.dist = orbit[2];
+            s.camera.tx = orbit[3];
+            s.camera.ty = orbit[4];
+            s.camera.tz = orbit[5];
+            orbit = null;
+        }
         on = value;
+        if (entering) {
+            orbit = new float[] {s.camera.yaw, s.camera.pitch, s.camera.dist, s.camera.tx, s.camera.ty, s.camera.tz};
+            // Cadré sur le lanceur et ses coups, comme au tournage.
+            s.relayout();
+            view.frame(true);
+        }
         // Le panneau Cercle des effets porte ici les liaisons : déplié ; au retour, les effets décident à nouveau.
         fx.circled = null;
         if (value && s.dock.slotOf("fx_circle") >= 0) {
@@ -186,8 +208,16 @@ public final class AtelierAct {
                 () -> AtelierFx.speed = (AtelierFx.speed + 1) % AtelierFx.SPEEDS.length);
         ui.flowIcon(g, 8, AtelierIcons.TARGET, s.tr("fx.target"), FxPreview.hasTarget(),
                 () -> AtelierFxStage.toggle(!FxPreview.hasTarget()));
+        ui.flowIcon(g, 0, AtelierIcons.CAMERA, s.tr("act.theater"), theater, () -> theater(!theater));
         ui.flowIcon(g, 8, AtelierIcons.TRY, s.tr("act.try"), false, () -> run("fx.try"));
         ui.flowIcon(g, 0, AtelierIcons.TRASH, s.tr("act.reset"), false, () -> run("fx.reset"));
+    }
+
+    /** Allume ou éteint la grande vue, puis recadre sur l'action. */
+    public void theater(boolean value) {
+        theater = value;
+        s.relayout();
+        view.frame(true);
     }
 
     // ---------------------------------------------------------------- entrées
@@ -249,6 +279,8 @@ public final class AtelierAct {
                 s.say("act.forgotten", AtelierTheme.TEXT_DIM, d.name);
             }
             case "act.bind.add" -> panels.bindMenu();
+            case "frame", "act.frame" -> view.frame(false);
+            case "act.announce" -> announce(d.track.equals(FxActionEdit.HITS) ? d.index : 0);
             case "delete", "fx.layer.delete" -> say(edit("", a -> FxActionEdit.remove(a, d.track, d.index)));
             case "duplicate", "act.duplicate" -> panels.duplicate();
             default -> {
@@ -260,6 +292,20 @@ public final class AtelierAct {
             }
         }
         return true;
+    }
+
+    /**
+     * Crée ou remet d'accord l'annonce au sol du coup {@code hit} (lot FX4) : la forme et la portée viennent du coup ;
+     * rend le refus, ou une chaîne vide.
+     */
+    public String announce(int hit) {
+        String problem = edit("", a -> com.arcadia.dungeon.core.fx.FxActionAnnounce.sync(a, hit));
+        if (problem.isEmpty()) {
+            s.say("act.announce.done", AtelierTheme.SUCCESS, String.valueOf(hit + 1));
+        } else {
+            say(problem);
+        }
+        return problem;
     }
 
     /** Change l'action en cours ; rend le refus du geste, ou une chaîne vide. */
@@ -292,13 +338,18 @@ public final class AtelierAct {
      * depuis le joueur, liaisons ignorées ; l'Atelier se ferme puis revient sur ce volet.
      */
     public String tryInGame() {
+        return tryInGame("");
+    }
+
+    /** Essai depuis un lanceur voulu : {@code looked}, {@code nearest_dummy} ou l'UUID d'un mannequin. */
+    public String tryInGame(String caster) {
         Draft d = draft();
         d.check();
         if (!d.problem.isEmpty()) {
             s.status(Problems.text(d.problem), AtelierTheme.DANGER);
             return d.problem;
         }
-        return AtelierActTry.start(s, d.action());
+        return AtelierActTry.start(s, d.action(), caster);
     }
 
     void endMerge() {

@@ -128,6 +128,7 @@ final class FxAtelierScenario {
         FxStageScenario.atelier(s);
         FxDistortScenario.atelier(s);
         FxActionScenario.atelier(s);
+        FxReadyScenario.atelier(s);
         FxAnimScenario.add(s);
         AtelierTimelineScenario.add(s, false);
         s.act("retour : effet retiré, brouillons oubliés, fenêtre rendue", () -> {

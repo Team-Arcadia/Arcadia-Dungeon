@@ -33,6 +33,27 @@ public interface ArcadiaBoss {
     }
 
     /**
+     * Seuil de vie (fraction de la vie maximale) qui fait entrer dans la phase {@code phase} (2 ou plus), lu par le
+     * combat de la partie à la place du seuil du donjon ; négatif : le boss n'a pas ses propres seuils (défaut).
+     */
+    default double threshold(int phase) {
+        return -1;
+    }
+
+    /**
+     * Vrai si le boss joue lui-même les liaisons {@code boss:<clé>@phase<N>} en entrant dans une phase : le combat ne
+     * les rejoue pas (un état joué deux fois perdrait sa pause d'attaque).
+     */
+    default boolean firesOwnPhases() {
+        return false;
+    }
+
+    /** Faux pour une entité qui en porte l'interface sans être un boss (ennemi générique ordinaire) : elle a son butin. */
+    default boolean bossRole() {
+        return true;
+    }
+
+    /**
      * Durée en ticks de son introduction mise en scène ({@code brief} : version courte des joueurs « droit au
      * but ») ; 0 : aucune, le combat joue l'apparition commune.
      */

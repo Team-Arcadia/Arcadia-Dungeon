@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "length": 14,
+  "layers": [
+    {
+      "type": "trail",
+      "end": 13,
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 6.0
+          }
+        ],
+        "orient": true
+      },
+      "trail": {
+        "length": 7,
+        "width_end": 0.0,
+        "color_end": "#00ff6a2a"
+      },
+      "fit": "range",
+      "keys": {
+        "width": [
+          {
+            "t": 0,
+            "v": 0.6
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffb050"
+          }
+        ]
+      }
+    },
+    {
+      "type": "image",
+      "end": 10,
+      "plane": "camera",
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 6.0
+          }
+        ],
+        "orient": true
+      },
+      "image": {
+        "sprite": "flare"
+      },
+      "fit": "range",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 1.3
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffc86a"
+          }
+        ]
+      }
+    },
+    {
+      "type": "image",
+      "end": 10,
+      "plane": "camera",
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 6.0
+          }
+        ],
+        "orient": true
+      },
+      "fit": "range",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.55
+          }
+        ],
+        "y": [
+          {
+            "t": 0,
+            "v": 1.0
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffffff"
+          }
+        ]
+      }
+    },
+    {
+      "type": "particles",
+      "end": 10,
+      "rate": 4,
+      "life": 9,
+      "speed": 0.04,
+      "gravity": 0.01,
+      "path": {
+        "points": [
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 6.0
+          }
+        ],
+        "orient": true
+      },
+      "emitter": {
+        "shape": "sphere",
+        "spread": 180.0,
+        "size_end": 0.2
+      },
+      "image": {},
+      "fit": "range",
+      "keys": {
+        "size": [
+          {
+            "t": 0,
+            "v": 0.14
+          }
+        ],
+        "width": [
+          {
+            "t": 0,
+            "v": 0.08
+          }
+        ],
+        "color": [
+          {
+            "t": 0,
+            "v": "#ffffe0a0"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -17,8 +17,8 @@ import java.util.function.BiFunction;
  */
 public final class Network {
 
-    /** 37 : essai d'une action en brouillon ({@code ActionTry}, lot FX3). */
-    public static final String VERSION = "37";
+    /** 38 : point visé dans {@code SkillFx}, lanceur désigné dans {@code ActionTry}, ennemis génériques dans {@code ContentAction}/{@code ContentState}. */
+    public static final String VERSION = "38";
 
     private Network() {}
 

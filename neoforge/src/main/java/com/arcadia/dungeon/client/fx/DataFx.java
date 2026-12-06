@@ -77,8 +77,11 @@ public final class DataFx implements FxHandler {
         // Ligne de temps étirée sur la durée de l'action : ticks de la ligne franchis depuis le tick d'avant.
         float stretch = effect.stretch(fx.ctxDuration);
         int scaled = stretch == 1 ? age : (int) (age / stretch);
-        int step = age == 0 ? 1 : scaled - (stretch == 1 ? age - 1 : (int) ((age - 1) / stretch));
-        int t = effect.loop() ? scaled % effect.length() : scaled;
+        int prevScaled = age == 0 ? -1 : stretch == 1 ? age - 1 : (int) ((age - 1) / stretch);
+        int length = effect.length();
+        int t = effect.loop() ? scaled % length : scaled;
+        int prevT = age == 0 ? -1 : effect.loop() ? prevScaled % length : prevScaled;
+        boolean wrapped = effect.loop() && age > 0 && t < prevT;
         for (int l = 0; l < effect.layers().size(); l++) {
             FxLayer layer = effect.layers().get(l);
             FxLayerType type = layer.type;
@@ -98,19 +101,41 @@ public final class DataFx implements FxHandler {
                 continue;
             }
             for (int k = 0; k < layer.repeat; k++) {
-                int local = t - layer.startOf(k);
-                if (local < 0 || local >= layer.span()) {
+                int start = layer.startOf(k);
+                int span = layer.span();
+                // Début de l'exemplaire franchi depuis le tick d'avant : un calque court n'est jamais sauté.
+                boolean begun = crossed(prevT, t, wrapped, length, start, span);
+                int local = t - start;
+                if (!begun && (local < 0 || local >= span)) {
                     continue;
                 }
-                // Début de l'exemplaire franchi à ce tick (un seul tick de ligne si rien n'est étiré).
-                boolean begun = local < step;
+                int ticks = covered(prevT, t, wrapped, length, start, span);
+                local = Math.max(0, Math.min(span - 1, local));
                 if (type == FxLayerType.PARTICLES) {
-                    particles(fx, compiled, layer, k, local, age, begun);
+                    particles(fx, compiled, layer, k, local, age, begun, ticks);
                 } else if (begun) {
                     once(fx, effect, layer);
                 }
             }
         }
+    }
+
+    /** Début franchi entre deux ticks de la ligne de temps ; avec retour de boucle, la fin puis le début de cycle. */
+    private static boolean crossed(int prevT, int t, boolean wrapped, int length, int start, int span) {
+        return wrapped ? FxEffect.crossed(prevT, length, start, span) || FxEffect.crossed(-1, t, start, span)
+                : FxEffect.crossed(prevT, t, start, span);
+    }
+
+    /** Ticks de la ligne de temps franchis dans l'exemplaire depuis le tick d'avant (au moins 1). */
+    private static int covered(int prevT, int t, boolean wrapped, int length, int start, int span) {
+        int n = wrapped ? overlap(prevT, length - 1, start, span) + overlap(-1, t, start, span)
+                : overlap(prevT, t, start, span);
+        return Math.max(1, n);
+    }
+
+    /** Ticks de ]prev, t] dans [start, start + span[. */
+    private static int overlap(int prev, int t, int start, int span) {
+        return Math.max(0, Math.min(t, start + span - 1) - Math.max(prev + 1, start) + 1);
     }
 
     private static boolean firstBoneTrail(FxEffect effect, int index) {
@@ -157,11 +182,12 @@ public final class DataFx implements FxHandler {
 
     /** Particules d'un exemplaire pour ce tick : nombre réduit au loin, directions tirées de la graine. */
     private static void particles(FxInstance fx, FxLibrary.Compiled compiled, FxLayer layer, int copy, int local,
-                                  int age, boolean begun) {
+                                  int age, boolean begun, int ticks) {
         FxEffect effect = compiled.effect;
-        float rate = layer.params.rate() * fx.lod * layer.prop(FxProp.INTENSITY, local);
-        if (layer.free() && begun) {
-            // Rafale au début de l'exemplaire, réduite au loin comme le débit.
+        // Débit multiplié par les ticks de ligne franchis (ligne comprimée sur une action courte).
+        float rate = layer.params.rate() * fx.lod * layer.prop(FxProp.INTENSITY, local) * ticks;
+        if (begun) {
+            // Rafale au début de l'exemplaire (tout calque de particules), réduite au loin comme le débit.
             rate += layer.emitterOrDefault().burst() * fx.lod;
         }
         int count = (int) rate + (FxDraw.unit(fx.seed, age * 7 + copy) < rate - (int) rate ? 1 : 0);
@@ -206,6 +232,7 @@ public final class DataFx implements FxHandler {
         float stretch = effect.stretch(fx.ctxDuration);
         float t = effect.timeAt(age / stretch);
         FxTrails.partial = age - (float) Math.floor(age);
+        DataFxDraw.lightLeft = FxEffectLimits.MAX_LIGHT_ALPHA;
         for (int l = 0; l < effect.layers().size(); l++) {
             FxLayer layer = effect.layers().get(l);
             if (layer.type == FxLayerType.EFFECT) {

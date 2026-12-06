@@ -198,14 +198,13 @@ public final class LootService implements RunListener {
     /** Un ennemi d'une partie active tombe sous les coups d'un joueur : chaque joueur entré tire son butin. */
     public void onKill(LivingEntity dead, DamageSource source) {
         if (!(source.getEntity() instanceof ServerPlayer killer) || MobSpawner.tokenOf(dead) == null
-                || dead instanceof ArcadiaBoss || MobSpawner.isLootless(dead)) {
+                || dead instanceof ArcadiaBoss boss && boss.bossRole() || MobSpawner.isLootless(dead)) {
             return;
         }
         RunInstance run = runs.runOf(killer.getUUID()).orElse(null);
         RunLoot state = run == null ? null : byRun.get(run);
         if (state == null || run.phase() != RunPhase.ACTIVE || !run.hasEntered(killer.getUUID())
-                || BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString()
-                .equals(run.definition().boss().entity())) {
+                || com.arcadia.dungeon.entity.enemy.EnemyKey.of(dead).equals(run.definition().boss().entity())) {
             return;
         }
         int index = state.kills++;

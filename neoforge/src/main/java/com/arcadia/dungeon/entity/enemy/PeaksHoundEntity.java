@@ -44,7 +44,7 @@ public final class PeaksHoundEntity extends PeaksEntity {
     private double fromZ;
 
     public PeaksHoundEntity(EntityType<? extends PeaksHoundEntity> type, Level level) {
-        super(type, level, DEFAULTS, "bite", "pounce", "dart");
+        super(type, level, DEFAULTS, EnemyAttackNames.PEAKS_HOUND);
     }
 
     @Override

@@ -87,7 +87,7 @@ final class AtelierTools {
                         .opt("parent", McpSchema.pattern("Parent bone (default: none, a root bone).", 48, NAME))
                         .opt("pivot", McpSchema.vec3("Pivot in model pixels (default: the parent's pivot).", -COORD,
                                 COORD))
-                        .opt("rotation", McpSchema.vec3("Rest rotation in degrees.", -360, 360)), false,
+                        .opt("rotation", McpSchema.vec3("Rest rotation in degrees (any angle is brought back into -180..180).", -3600, 3600)), false,
                         AtelierTreeTools::addBone),
                 tool("atelier_add_cube", "Adds a cube to a bone of the open model. Box UV is placed in a free area of"
                         + " the texture unless given.", McpSchema.object()
@@ -106,7 +106,7 @@ final class AtelierTools {
                         .opt("name", McpSchema.pattern("New name.", 48, NAME))
                         .opt("from", McpSchema.vec3("Cube: lowest corner.", -COORD, COORD))
                         .opt("size", McpSchema.vec3("Cube: size.", 0, COORD))
-                        .opt("rotation", McpSchema.vec3("Rotation in degrees (bone: rest rotation).", -360, 360))
+                        .opt("rotation", McpSchema.vec3("Rotation in degrees (bone: rest rotation); any angle is brought back into -180..180.", -3600, 3600))
                         .opt("pivot", McpSchema.vec3("Pivot (bone pivot, or the cube's own rotation pivot).", -COORD,
                                 COORD))
                         .opt("inflate", McpSchema.number("Cube: inflation in pixels.", -8, 8))
@@ -243,8 +243,9 @@ final class AtelierTools {
                 if (cube.inflate() != 0) {
                     c.addProperty("inflate", cube.inflate());
                 }
+                // La rotation est toujours écrite, même nulle : son absence cacherait une rotation perdue.
+                c.add("rotation", array(cube.rotation()));
                 if (cube.rotated()) {
-                    c.add("rotation", array(cube.rotation()));
                     c.add("pivot", array(cube.pivot()));
                 }
                 if (cube.boxUv()) {

@@ -16,6 +16,14 @@ public interface ClipHost {
      */
     void playState(String state);
 
+    /**
+     * Numéro de relance : il change à chaque {@link #playState}, même pour l'état déjà joué, et le client repart alors
+     * du début du clip. 0 : l'hôte ne relance pas.
+     */
+    default int clipSeq() {
+        return 0;
+    }
+
     /** Modèle porté quand il est connu (ses clips publiés sont alors vérifiables), sinon vide. */
     default String clipModel() {
         return "";

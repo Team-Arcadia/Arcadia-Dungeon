@@ -184,7 +184,7 @@ public final class BbModel {
                 }
             }
         }
-        bones.set(slot, new Bone(name, parent, vec(group, "origin"), vec(group, "rotation"), glow, visible, own));
+        bones.set(slot, new Bone(name, parent, vec(group, "origin"), vec(group, "rotation").wrapped(), glow, visible, own));
     }
 
     private static Cube cube(JsonObject e, boolean boxDefault) {
@@ -216,7 +216,7 @@ public final class BbModel {
                         uv.get(2).getAsDouble(), uv.get(3).getAsDouble(), rotation));
             }
         }
-        Vec3 rotation = vec(e, "rotation");
+        Vec3 rotation = vec(e, "rotation").wrapped();
         return new Cube(ModelLimits.cleanName(text(e, "name"), "cube"), from, size,
                 e.has("inflate") ? e.get("inflate").getAsDouble() : 0, rotation.isZero() ? Vec3.ZERO : vec(e, "origin"),
                 rotation, box && e.has("mirror_uv") && e.get("mirror_uv").getAsBoolean(), u, v, faces);

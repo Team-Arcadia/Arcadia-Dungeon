@@ -210,8 +210,14 @@ abstract class AtelierPublish {
             AtelierClient.dropDraft(doc.id);
             if (ModelLimits.custom(doc.id)) {
                 // Modèle personnalisé : dit ce que les animations codées en feront une fois attribué à un ennemi.
+                // Ennemi générique : sans idle, walk ou clip d'attaque, il jouera la pose de repos balancée.
+                java.util.List<String> missing = result.reset() ? java.util.List.of()
+                        : com.arcadia.dungeon.client.anim.ClipLibrary.missingBasics(doc.id);
                 s.status(result.reset() ? s.t("status.model_deleted") : s.t("status.published") + "  "
-                        + AtelierClient.compat(doc.model()), AtelierTheme.SUCCESS);
+                        + AtelierClient.compat(doc.id, doc.model()) + (missing.isEmpty() ? "" : "  "
+                        + net.minecraft.network.chat.Component.translatable(AtelierScreen.K + "status.clips_missing",
+                                String.join(", ", missing)).getString()),
+                        missing.isEmpty() ? AtelierTheme.SUCCESS : AtelierTheme.AMBER);
             } else {
                 s.say(result.reset() ? "reset_done" : "published", AtelierTheme.SUCCESS);
             }

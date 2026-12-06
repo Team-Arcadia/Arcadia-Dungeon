@@ -5,6 +5,7 @@ import com.arcadia.dungeon.core.json.DataException;
 import com.arcadia.dungeon.core.model.ModelDefinition;
 import com.arcadia.dungeon.core.model.ModelJson;
 import com.arcadia.dungeon.core.model.ModelLimits;
+import com.arcadia.dungeon.core.model.RequiredBones;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -190,8 +191,8 @@ public final class ModelLibrary {
     }
 
     /**
-     * Os requis par les animations codées du type {@code host} que {@code model} n'a pas : non vide, ces animations
-     * ne sont pas jouées sur lui (il reste en pose de repos, sauf clips).
+     * Os requis par les animations codées du type {@code host} que {@code model} n'a pas. Ils sont remplacés au
+     * rendu par des os vides : les poses codées jouent sur les autres os, ceux-ci ne font bouger qu'un point vide.
      */
     public static List<String> missingBones(String host, ModelDefinition model) {
         List<String> out = new ArrayList<>();
@@ -217,11 +218,36 @@ public final class ModelLibrary {
             return null;
         }
         try {
+            // Os requis absents : remplacés par des os vides rattachés au parent du gabarit (plus de pose figée).
+            Map<String, String> empties = RequiredBones.placeholders(entry.required(), model.boneNames(),
+                    templateParents(host));
+            if (!empties.isEmpty()) {
+                once(host + "~" + id + "/manquants", "models event=missing_bones host={} model={} bones="
+                        + List.copyOf(empties.keySet()), host, id);
+            }
             return fromData(new Entry(host + "~" + id, entry.texture(), entry.names(), entry.glow(), entry.layer(),
-                    entry.parts(), entry.required()), model, texture(id));
+                    entry.parts(), entry.required()), model, texture(id), empties);
         } catch (RuntimeException e) {
             once(host + "~" + id + "/cuisson", "models event=bake_failed id={} (modèle d'origine) : {}", id,
                     e.toString());
+            return null;
+        }
+    }
+
+    /**
+     * Modèle {@code id} cuit seul, sans gabarit d'un type codé : ses os dans l'ordre de sa définition (ennemi
+     * générique, qui n'a ni géométrie ni poses Java). {@code null} si le modèle n'existe pas ou ne se cuit pas.
+     */
+    public static Baked bakeStandalone(String id) {
+        ModelDefinition model = preview != null && preview.id().equals(id) ? preview.model() : definition(id);
+        if (model == null) {
+            return null;
+        }
+        try {
+            return fromData(new Entry(id + "~seul", texture(id), new String[0], new boolean[0], null, null, List.of()),
+                    model, texture(id));
+        } catch (RuntimeException e) {
+            once(id + "/seul", "models event=bake_failed id={} (ennemi générique invisible) : {}", id, e.toString());
             return null;
         }
     }
@@ -339,9 +365,26 @@ public final class ModelLibrary {
                 .orElseThrow(() -> new IllegalStateException("os compilé introuvable : " + name));
     }
 
+    /** Parents des os dans le modèle par défaut du type (gabarit), {@code ""} pour la racine. */
+    private static Map<String, String> templateParents(String host) {
+        ModelDefinition template = defaultDefinition(host);
+        Map<String, String> out = new HashMap<>();
+        if (template != null) {
+            for (ModelDefinition.Bone bone : template.bones()) {
+                out.put(bone.name(), bone.parent());
+            }
+        }
+        return out;
+    }
+
     private static Baked fromData(Entry entry, ModelDefinition model, ResourceLocation texture) {
+        return fromData(entry, model, texture, Map.of());
+    }
+
+    private static Baked fromData(Entry entry, ModelDefinition model, ResourceLocation texture,
+                                  Map<String, String> empties) {
         List<String> compiled = Arrays.asList(entry.names());
-        ModelBakery.Result result = ModelBakery.bake(model, compiled);
+        ModelBakery.Result result = ModelBakery.bake(model, compiled, empties);
         List<String> names = new ArrayList<>(compiled);
         for (String name : model.boneNames()) {
             if (!compiled.contains(name)) {
@@ -356,7 +399,7 @@ public final class ModelLibrary {
             ModelDefinition.Bone bone = model.bone(name);
             if (bone == null) {
                 glow[i] = entry.glow()[i];
-                once(entry.id() + "/os/" + name, "models event=bone_missing id={} bone={} (animation ignorée)",
+                once(entry.id() + "/os/" + name, "models event=bone_missing id={} bone={} (os vide, il ne bouge qu'un point)",
                         entry.id(), name);
             } else {
                 glow[i] = bone.glow();

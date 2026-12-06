@@ -151,6 +151,39 @@ public final class FxBindingGameTests {
         helper.succeed();
     }
 
+    /**
+     * Liaison {@code boss:} avec état : en phase 2 du régent, le serveur lui fait jouer {@code roar} (clé de crochet
+     * {@code boss:arcadia_dungeon:sanctum_regent@phase2}), puis l'état redevient vide après {@code state_ticks}. Un
+     * autre boss n'est pas touché.
+     */
+    @GameTest(template = "empty", batch = "fx_bind_boss", timeoutTicks = 100)
+    public static void phaseBindingPlaysAState(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        FxService fx = service();
+        fx.reset(server, "test", ID);
+        String hook = FxBindings.bossHook("arcadia_dungeon:sanctum_regent",
+                FxBindings.bossEvent(com.arcadia.dungeon.core.fx.BossTimelines.PHASE_TWO));
+        helper.assertTrue(hook.equals("boss:arcadia_dungeon:sanctum_regent@phase2"), "clé : " + hook);
+        String problem = fx.publish(server, "test", ID, bytes("{\"schema_version\": 1, \"bindings\": [{\"hook\": \""
+                + hook + "\", \"fx\": \"rune_burst\", \"state\": \"roar\", \"state_ticks\": 20,"
+                + " \"freeze_ticks\": 20}]}"));
+        helper.assertTrue(problem.isEmpty(), "table refusée : " + problem);
+        com.arcadia.dungeon.entity.enemy.EnemyEntity regent = (com.arcadia.dungeon.entity.enemy.EnemyEntity)
+                helper.spawn(com.arcadia.dungeon.entity.enemy.ModEnemies.REGENT.get(), new net.minecraft.core.BlockPos(1, 2, 1));
+        String played = com.arcadia.dungeon.combat.BossBindings.fire(regent, "phase2");
+        helper.assertTrue(played.equals("roar") && regent.clipState().equals("roar"), "état : " + regent.clipState());
+        helper.assertTrue(regent.isNoAi(), "boss pas figé pendant le rugissement");
+        helper.assertTrue(com.arcadia.dungeon.combat.BossBindings.fire(regent, "death").isEmpty(),
+                "moment sans liaison joué");
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(regent.clipState().isEmpty(), "état resté : " + regent.clipState());
+            helper.assertTrue(!regent.isNoAi(), "boss resté figé");
+            fx.reset(server, "test", ID);
+            DeferredFiles.flush();
+            helper.succeed();
+        });
+    }
+
     private static byte[] clip(String model, String event) {
         return bytes("{\"schema_version\": 1, \"model\": \"" + model + "\", \"length\": 20, \"end\": \"loop\","
                 + " \"layers\": [], \"events\": [{\"at\": 5, \"type\": \"fx\", \"id\": \"" + event + "\"}]}");

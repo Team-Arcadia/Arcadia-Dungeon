@@ -6,7 +6,12 @@ import com.arcadia.dungeon.client.fx.FxPreview;
 import com.arcadia.dungeon.core.fx.FxAction;
 import com.arcadia.dungeon.core.fx.FxActionEdit;
 import com.arcadia.dungeon.model.Problems;
+import com.arcadia.dungeon.client.anim.ClipLibrary;
+import com.arcadia.dungeon.entity.enemy.EnemyEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Vector3f;
 
@@ -45,18 +50,22 @@ final class AtelierActView {
         return hit != null && c.at().equals(FxAction.AT_HIT) && hit.form() == FxAction.Form.CIRCLE ? hit.offset() : 0;
     }
 
-    /** Place l'aperçu sur une entrée ; rend l'effet compilé s'il est vivant à l'âge {@code age}, sinon null. */
-    private static FxLibrary.Compiled place(FxAction a, FxAction.Cue c, float age) {
+    /**
+     * Place l'aperçu sur une entrée ; rend l'effet compilé s'il est vivant à l'âge {@code age}, sinon null. Une
+     * annonce liée à un coup dure jusqu'à lui, comme en jeu : sa ligne de temps s'étire sur cette durée.
+     */
+    private static FxLibrary.Compiled place(FxAction a, FxAction.Cue c, float age, boolean announce) {
         if (age < 0) {
             return null;
         }
         FxLibrary.Compiled compiled = AtelierFxSession.preview(c.fx());
-        if (compiled == null || age >= compiled.effect.life()) {
+        FxAction.Hit hit = c.hit() >= 0 && c.hit() < a.hits().size() ? a.hits().get(c.hit()) : null;
+        int duration = announce && hit != null ? Math.max(0, hit.t() - c.t()) : 0;
+        if (compiled == null || age >= Math.ceil(compiled.effect.life() * compiled.effect.stretch(duration))) {
             return null;
         }
-        FxAction.Hit hit = c.hit() >= 0 && c.hit() < a.hits().size() ? a.hits().get(c.hit()) : null;
         FxPreview.at(0, 0, cueZ(a, c));
-        FxPreview.context(hit == null ? 0 : hit.contextRadius(), hit == null ? 0 : hit.contextRange());
+        FxPreview.context(hit == null ? 0 : hit.contextRadius(), hit == null ? 0 : hit.contextRange(), duration);
         return compiled;
     }
 
@@ -65,7 +74,7 @@ final class AtelierActView {
         try {
             for (int pass = 0; pass < 2; pass++) {
                 for (FxAction.Cue c : pass == 0 ? a.announces() : a.effects()) {
-                    FxLibrary.Compiled compiled = place(a, c, t - c.t());
+                    FxLibrary.Compiled compiled = place(a, c, t - c.t(), pass == 0);
                     if (compiled != null) {
                         FxPreview.tick(compiled, AtelierFx.classCode, t - c.t());
                     }
@@ -80,14 +89,13 @@ final class AtelierActView {
     void render(GuiGraphics g, PoseStack pose, float partial) {
         g.flush();
         FxAction a = act.draft().action();
-        float age = AtelierAct.playing ? Math.min(AtelierAct.time + partial * AtelierFx.SPEEDS[AtelierFx.speed],
-                act.span()) : AtelierAct.time;
+        float age = age(partial);
         boolean particles = AtelierFx.particles;
         FxPreview.captureDistortion(true);
         try {
             for (int pass = 0; pass < 2; pass++) {
                 for (FxAction.Cue c : pass == 0 ? a.announces() : a.effects()) {
-                    FxLibrary.Compiled compiled = place(a, c, age - c.t());
+                    FxLibrary.Compiled compiled = place(a, c, age - c.t(), pass == 0);
                     if (compiled != null) {
                         FxPreview.render(compiled, AtelierFx.classCode, age - c.t(), s.camera.view, s.camera.proj,
                                 partial, particles);
@@ -102,13 +110,165 @@ final class AtelierActView {
         }
     }
 
+    // ---------------------------------------------------------------- lanceur et cadrage
+
+    /** Âge lu à cette image (lecture en cours : entre deux ticks). */
+    private float age(float partial) {
+        return AtelierAct.playing ? Math.min(AtelierAct.time + partial * AtelierFx.SPEEDS[AtelierFx.speed],
+                act.span()) : AtelierAct.time;
+    }
+
+    /**
+     * Lanceur de l'aperçu (lot FX4) : l'entité du modèle ouvert tournée vers +z comme le serveur la tourne, qui joue
+     * l'état de la piste d'animation à son temps (geste codé {@code attackN} d'un ennemi, sinon clip de l'état) ;
+     * sans entité, le modèle immobile, tourné de même. Faux si rien n'est dessiné (vue en fil de fer).
+     */
+    boolean caster(GuiGraphics g, PoseStack pose, float partial) {
+        if (framing != 0) {
+            // Cadrage demandé : posé ici, à la taille de la vue de cette image (la disposition vient de changer).
+            boolean now = framing > 1;
+            framing = 0;
+            fit(now);
+        }
+        if (s.wire) {
+            return false;
+        }
+        if (!(s.preview.entity() instanceof LivingEntity living)) {
+            if (s.mesh == null) {
+                return false;
+            }
+            PoseStack body = new PoseStack();
+            body.mulPose(pose.last().pose());
+            body.mulPose(Axis.YP.rotationDegrees(180));
+            body.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            s.mesh.draw(body.last(), g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(AtelierView.TEXTURE)),
+                    q -> 0xFFB8BCC4);
+            return true;
+        }
+        FxAction a = act.draft().action();
+        float age = age(partial);
+        String state = "";
+        int from = 0;
+        for (FxAction.Anim an : a.anims()) {
+            if (an.t() <= age) {
+                state = an.state();
+                from = an.t();
+            }
+        }
+        float yaw = living.getYRot(), body = living.yBodyRot, head = living.yHeadRot;
+        turn(living, 0, 0, 0);
+        living.tickCount = (int) age;
+        living.deathTime = 0;
+        living.walkAnimation.setSpeed(0);
+        try {
+            if (living instanceof EnemyEntity enemy) {
+                // attack_2 vaut attack2 (action composée) ; attack_slam est l'état nommé de l'attaque slam.
+                String numbered = state.replace("attack_", "attack");
+                int move = Math.min(AtelierPreview.attackMove(AtelierPreview.attackMove(numbered) > 0 ? numbered : state,
+                        enemy), enemy.moveCount());
+                if (move > 0) {
+                    enemy.playState("");
+                    enemy.previewMove(move, (int) (age - from));
+                } else {
+                    enemy.previewMove(0);
+                    enemy.playState(state);
+                }
+            } else {
+                ClipLibrary.force(s.preview.id, state);
+            }
+            s.preview.render(g, pose, AtelierAct.playing ? partial : 0);
+        } finally {
+            turn(living, yaw, body, head);
+        }
+        return true;
+    }
+
+    private static void turn(LivingEntity living, float yaw, float body, float head) {
+        living.setYRot(yaw);
+        living.yRotO = yaw;
+        living.yBodyRot = living.yBodyRotO = body;
+        living.yHeadRot = living.yHeadRotO = head;
+    }
+
+    /** Cadrage en attente : 0 aucun, 1 en douceur, 2 tout de suite (posé à la prochaine image). */
+    private int framing;
+
+    /** Recadre la vue sur le lanceur et tous ses coups, de trois quarts : les coups partent vers la droite. */
+    void frame(boolean now) {
+        framing = Math.max(framing, now ? 2 : 1);
+    }
+
+    private void fit(boolean now) {
+        double x0 = -0.8, x1 = 0.8, z0 = -0.8, z1 = 0.8;
+        for (FxAction.Hit h : act.draft().action().hits()) {
+            double r = h.range();
+            switch (h.form()) {
+                case CIRCLE -> {
+                    x0 = Math.min(x0, -r);
+                    x1 = Math.max(x1, r);
+                    z0 = Math.min(z0, h.offset() - r);
+                    z1 = Math.max(z1, h.offset() + r);
+                }
+                case CONE -> {
+                    double half = Math.toRadians(Math.min(180, h.angle() / 2));
+                    double side = half >= Math.PI / 2 ? r : Math.sin(half) * r;
+                    x0 = Math.min(x0, -side);
+                    x1 = Math.max(x1, side);
+                    z0 = Math.min(z0, half > Math.PI / 2 ? Math.cos(half) * r : 0);
+                    z1 = Math.max(z1, r);
+                }
+                default -> {
+                    x0 = Math.min(x0, -h.width() / 2);
+                    x1 = Math.max(x1, h.width() / 2);
+                    z1 = Math.max(z1, r);
+                }
+            }
+        }
+        // Boîte (lanceur compris, 2,2 de haut) vue sous l'angle choisi : demi-largeur et demi-hauteur à l'écran.
+        float yaw = 112, pitch = 28;
+        double cy = 1.0, sy = Math.sin(Math.toRadians(yaw)), cyw = Math.cos(Math.toRadians(yaw));
+        double sp = Math.sin(Math.toRadians(pitch)), cp = Math.cos(Math.toRadians(pitch));
+        double cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hw = 0, hh = 0;
+        for (int i = 0; i < 8; i++) {
+            double x = ((i & 1) == 0 ? x0 : x1) - cx, y = ((i & 2) == 0 ? 0 : 2.2) - cy;
+            double z = ((i & 4) == 0 ? z0 : z1) - cz;
+            double vx = x * cyw + z * sy, vz = -x * sy + z * cyw;
+            hw = Math.max(hw, Math.abs(vx));
+            hh = Math.max(hh, Math.abs(y * cp - vz * sp));
+        }
+        double aspect = s.vw > 0 && s.vh > 0 ? (double) s.vw / s.vh : 1;
+        // frameOn met une sphère de ce rayon dans la hauteur ; la largeur, plus grande, compte selon le rapport.
+        double radius = Math.max(1.6, Math.max(hh, hw / aspect) * 1.3);
+        s.view.frameOn(cx, cy, cz, radius / 1.05, yaw, pitch, now);
+    }
+
+    /** Bouton et raccourci « Cadrer » : l'action dans le compositeur, sinon le modèle. */
+    static void frameView(AtelierScreen s) {
+        if (s.tab == AtelierFx.TAB && s.fx.act.on()) {
+            s.fx.act.view.frame(false);
+        } else {
+            s.view.frame();
+        }
+    }
+
     // ---------------------------------------------------------------- formes
 
     private float[] project(double bx, double by, double bz) {
         return s.camera.project((float) bx * 16, (float) by * 16, (float) bz * 16);
     }
 
+    /** Rotation (degrés) appliquée aux traits au sol pendant le dessin d'un coup tourné ; 0 sinon. */
+    private double turn;
+
     private void seg(GuiGraphics g, double x0, double z0, double x1, double z1, float width, int color) {
+        if (turn != 0) {
+            double sn = Math.sin(Math.toRadians(turn)), cs = Math.cos(Math.toRadians(turn));
+            double ax = x0 * cs - z0 * sn, az = x0 * sn + z0 * cs, bx = x1 * cs - z1 * sn, bz = x1 * sn + z1 * cs;
+            x0 = ax;
+            z0 = az;
+            x1 = bx;
+            z1 = bz;
+        }
         float[] p = project(x0, 0.03, z0), q = project(x1, 0.03, z1);
         if (p != null && q != null) {
             AtelierFxUi.line(g, p[0], p[1], q[0], q[1], width, color);
@@ -126,6 +286,15 @@ final class AtelierActView {
 
     /** Contour au sol d'un coup ; {@code inner} : second trait plus pâle (lisibilité sur fond clair). */
     private void shape(GuiGraphics g, FxAction.Hit h, float width, int color) {
+        turn = h.yaw();
+        try {
+            outline(g, h, width, color);
+        } finally {
+            turn = 0;
+        }
+    }
+
+    private void outline(GuiGraphics g, FxAction.Hit h, float width, int color) {
         int pale = AtelierTheme.alpha(color, 0.35f);
         switch (h.form()) {
             case CIRCLE -> {
@@ -145,7 +314,7 @@ final class AtelierActView {
                 arc(g, 0, 0, h.range() * 0.5, -Math.min(180, half), Math.min(180, half), 1, pale);
             }
             default -> {
-                double w = h.width() / 2, from = h.form() == FxAction.Form.LINE ? -0.5 : 0;
+                double w = h.width() / 2, from = h.form() == FxAction.Form.LINE ? h.bothWays() ? -h.range() : -0.5 : 0;
                 boolean dashed = h.form() == FxAction.Form.PROJECTILE;
                 for (int k = 0; k < (dashed ? 12 : 1); k++) {
                     double a = from + (h.range() - from) * k / (dashed ? 12 : 1);

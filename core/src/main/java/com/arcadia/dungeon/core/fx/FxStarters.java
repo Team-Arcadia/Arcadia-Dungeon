@@ -218,7 +218,9 @@ public final class FxStarters {
     private static FxEffect projectile() {
         int n = 30;
         int fly = 18;
-        FxPath line = FxPath.preset("line").with("target", "false");
+        // Vise la cible quand le jeu en fournit une (6 blocs devant sinon) ; l'impact se pose au bout de la courbe.
+        FxPath line = FxPath.preset("line");
+        FxPath end = new FxPath(new float[] {0, 1, 6, 0, 1, 6}, false, false, false, true, 1);
         FxLayer orb = FxEdit.path(at(FxEdit.image(base(FxLayerType.IMAGE, n), sprite("flare", true)), n, 0, fly),
                 line);
         orb = color(set(orb, FxProp.SIZE, 1.4f), 0xFF9FD8FF);
@@ -232,13 +234,12 @@ public final class FxStarters {
                 .with("spread", 180).with("size_end", 0.2f), sprite("dot", true)), n, 0, fly), line);
         sparks = color(set(set(sparks, FxProp.SIZE, 0.15f), FxProp.WIDTH, 0.08f), 0xFFBFE6FF);
         FxLayer hit = FxEdit.image(base(FxLayerType.IMAGE, n), sprite("shock", true));
-        hit = at(ramp(set(set(color(hit, 0xFFCFEAFF), FxProp.Y, 1), FxProp.Z, 6), FxProp.SIZE, 0, 8, 0.4f, 2.6f), n,
-                fly, fly + 8);
-        hit = ramp(hit, FxProp.OPACITY, 0, 8, 1, 0);
+        hit = at(ramp(color(hit, 0xFFCFEAFF), FxProp.SIZE, 0, 8, 0.4f, 2.6f), n, fly, fly + 8);
+        hit = FxEdit.path(ramp(hit, FxProp.OPACITY, 0, 8, 1, 0), end);
         FxLayer burst = at(particles(n, 0, 14, 0.2f, 0.02f, FxEmitter.DEFAULT.with("shape", "point")
                 .with("spread", 180).with("burst", 24).with("facing", "velocity").with("stretch", 3)
                 .with("drag", 0.1f), sprite("dot", true)), n, fly, fly + 2);
-        burst = color(set(set(set(burst, FxProp.WIDTH, 0.08f), FxProp.Y, 1), FxProp.Z, 6), 0xFFBFE6FF);
+        burst = FxEdit.path(color(set(burst, FxProp.WIDTH, 0.08f), 0xFFBFE6FF), end);
         return effect(n, false, new ArrayList<>(List.of(tail, orb, heart, sparks, hit, burst)));
     }
 
