@@ -1515,7 +1515,7 @@ public class ArcadiaCommands {
         String name = StringArgumentType.getString(ctx, "name");
 
         if (ConfigManager.getInstance().getDungeon(id) != null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Un donjon avec l'id '" + id + "' existe deja!"));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.dungeon.exists", "id", id));
             return 0;
         }
 
@@ -1532,7 +1532,7 @@ public class ArcadiaCommands {
         }
 
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon '" + name + "' cree avec succes! (id: " + id + ")")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.created", "name", name, "id", id)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1540,29 +1540,29 @@ public class ArcadiaCommands {
     private static int deleteDungeon(CommandContext<CommandSourceStack> ctx) {
         String id = StringArgumentType.getString(ctx, "dungeon");
         if (ConfigManager.getInstance().deleteDungeon(id)) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon '" + id + "' supprime.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.deleted", "id", id)
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+        ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
         return 0;
     }
 
     private static int listDungeons(CommandContext<CommandSourceStack> ctx) {
         Map<String, DungeonConfig> configs = ConfigManager.getInstance().getDungeonConfigs();
         if (configs.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Aucun donjon configure.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.none")
                     .withStyle(ChatFormatting.YELLOW), false);
             return 0;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Donjons Arcadia ===").withStyle(ChatFormatting.GOLD), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.list.title").withStyle(ChatFormatting.GOLD), false);
         for (DungeonConfig config : configs.values()) {
-            String status = config.enabled ? "&aActif" : "&cDesactive";
+            String status = Messages.text(ctx.getSource().getPlayer(), config.enabled ? "admin.list.enabled" : "admin.list.disabled");
             DungeonInstance active = DungeonManager.getInstance().getInstance(config.id);
-            String running = active != null ? " &e[EN COURS]" : "";
-            ctx.getSource().sendSuccess(() -> DungeonManager.parseColorCodes(
-                    " &7- &f" + config.name + " &7(id: " + config.id + ") " + status + running
+            String running = active != null ? Messages.text(ctx.getSource().getPlayer(), "admin.list.running") : "";
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.list.line",
+                    "name", config.name, "id", config.id, "status", status, "running", running
             ), false);
         }
         return 1;
@@ -1572,26 +1572,33 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
 
         ctx.getSource().sendSuccess(() -> Component.literal("=== " + config.name + " ===").withStyle(ChatFormatting.GOLD), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("ID: " + config.id).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Cooldown: " + config.cooldownSeconds + "s").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Disponible toutes les: " + (config.availableEverySeconds > 0 ? config.availableEverySeconds + "s" : "toujours")).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("TP retour: " + (config.teleportBackOnComplete ? "Oui" : "Non")).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Annonce debut: " + (config.announceStart ? "Oui" : "Non")).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Annonce fin: " + (config.announceCompletion ? "Oui" : "Non")).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Joueurs max: " + config.settings.maxPlayers).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Temps limite: " + config.settings.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Spawn: " + config.spawnPoint.dimension + " [" +
-                (int) config.spawnPoint.x + ", " + (int) config.spawnPoint.y + ", " + (int) config.spawnPoint.z + "]").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.id", "id", config.id).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.cooldown", "seconds", config.cooldownSeconds).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> (config.availableEverySeconds > 0
+                        ? text(ctx.getSource(), "admin.info.available_every", "seconds", config.availableEverySeconds)
+                        : text(ctx.getSource(), "admin.info.available_always")).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.teleport_back",
+                        "state", Messages.text(ctx.getSource().getPlayer(), config.teleportBackOnComplete ? "admin.yes" : "admin.no")).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.announce_start",
+                        "state", Messages.text(ctx.getSource().getPlayer(), config.announceStart ? "admin.yes" : "admin.no")).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.announce_end",
+                        "state", Messages.text(ctx.getSource().getPlayer(), config.announceCompletion ? "admin.yes" : "admin.no")).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.max_players", "count", config.settings.maxPlayers).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.time_limit", "seconds", config.settings.timeLimitSeconds).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.spawn",
+                        "dimension", config.spawnPoint.dimension, "x", (int) config.spawnPoint.x, "y", (int) config.spawnPoint.y,
+                        "z", (int) config.spawnPoint.z).withStyle(ChatFormatting.GRAY), false);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("Boss (" + config.bosses.size() + "):").withStyle(ChatFormatting.YELLOW), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.bosses", "count", config.bosses.size()).withStyle(ChatFormatting.YELLOW), false);
         for (BossConfig boss : config.bosses) {
-            ctx.getSource().sendSuccess(() -> Component.literal("  - " + boss.customName + " (" + boss.entityType + ") HP:" + boss.baseHealth + " DMG:" + boss.baseDamage +
-                    " Phases:" + boss.phases.size() + " Rewards:" + boss.rewards.size()).withStyle(ChatFormatting.GRAY), false);
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.boss_line",
+                            "name", boss.customName, "type", boss.entityType, "health", boss.baseHealth, "damage", boss.baseDamage, "phases", boss.phases.size(),
+                            "rewards", boss.rewards.size()).withStyle(ChatFormatting.GRAY), false);
         }
         return 1;
     }
@@ -1600,7 +1607,7 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
 
@@ -1616,7 +1623,7 @@ public class ArcadiaCommands {
                 player.getYRot(), player.getXRot()
         );
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Spawn du donjon defini a votre position!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.spawn_set")
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1628,12 +1635,12 @@ public class ArcadiaCommands {
         int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.cooldownSeconds = seconds;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Cooldown defini a " + seconds + "s.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.cooldown_set", "seconds", seconds)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1643,12 +1650,12 @@ public class ArcadiaCommands {
         int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.availableEverySeconds = seconds;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Disponibilite definie a toutes les " + seconds + "s (0 = toujours).")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.availability_set", "seconds", seconds)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1658,7 +1665,7 @@ public class ArcadiaCommands {
         boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         if ("start".equals(type)) {
@@ -1669,7 +1676,7 @@ public class ArcadiaCommands {
             config.announceCompletion = enabled;
         }
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Annonce " + type + " " + (enabled ? "activee" : "desactivee") + ".")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), enabled ? "admin.dungeon.announce_on" : "admin.dungeon.announce_off", "type", type)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1679,12 +1686,12 @@ public class ArcadiaCommands {
         String msg = StringArgumentType.getString(ctx, "msg");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.availabilityMessage = msg;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Message de disponibilite mis a jour.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.availability_message_set")
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1693,7 +1700,7 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
 
@@ -1712,7 +1719,7 @@ public class ArcadiaCommands {
         }
 
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Parametre " + setting + " mis a jour.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.setting.updated", "setting", setting)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1721,7 +1728,7 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         double value = DoubleArgumentType.getDouble(ctx, "value");
@@ -1733,7 +1740,7 @@ public class ArcadiaCommands {
         }
 
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Parametre " + setting + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.setting.value", "setting", setting, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1749,13 +1756,13 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         for (BossConfig existing : config.bosses) {
             if (existing.id.equals(bossId)) {
-                ctx.getSource().sendFailure(Component.literal("[Arcadia] Boss '" + bossId + "' existe deja!"));
+                ctx.getSource().sendFailure(text(ctx.getSource(), "admin.boss.exists", "id", bossId));
                 return 0;
             }
         }
@@ -1779,7 +1786,7 @@ public class ArcadiaCommands {
 
         config.bosses.add(boss);
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss '" + bossId + "' ajoute! (" + entityType + " HP:" + health + " DMG:" + damage + ")")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.added", "id", bossId, "type", entityType, "health", health, "damage", damage)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1790,18 +1797,18 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         boolean removed = config.bosses.removeIf(b -> b.id.equals(bossId));
         if (removed) {
             ConfigManager.getInstance().saveDungeon(config);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss '" + bossId + "' supprime.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.removed", "id", bossId)
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal("[Arcadia] Boss introuvable: " + bossId));
+        ctx.getSource().sendFailure(text(ctx.getSource(), "admin.boss.unknown", "id", bossId));
         return 0;
     }
 
@@ -1815,7 +1822,7 @@ public class ArcadiaCommands {
 
         boss.customName = name;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Nom du boss defini: " + name)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.name_set", "name", name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1839,7 +1846,7 @@ public class ArcadiaCommands {
                 player.getYRot(), player.getXRot()
         );
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Spawn du boss defini a votre position!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.spawn_set")
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1858,8 +1865,8 @@ public class ArcadiaCommands {
         boss.healthMultiplierPerPlayer = healthMult;
         boss.damageMultiplierPerPlayer = damageMult;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Puissance adaptive: " + (enabled ? "Oui" : "Non") +
-                " (HP x" + healthMult + "/joueur, DMG x" + damageMult + "/joueur)")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.adaptive",
+                        "state", Messages.text(ctx.getSource().getPlayer(), enabled ? "admin.yes" : "admin.no"), "health", healthMult, "damage", damageMult)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1875,7 +1882,7 @@ public class ArcadiaCommands {
         boss.showBossBar = true;
         boss.bossBarColor = color.toUpperCase();
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Barre de boss couleur: " + color)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.bar_color", "color", color)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1891,10 +1898,10 @@ public class ArcadiaCommands {
         boss.spawnAfterWave = waveNum;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
         if (waveNum == 0) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : spawn apres toutes les vagues (defaut)")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.after_all_waves", "id", bossId)
                     .withStyle(ChatFormatting.GREEN), true);
         } else {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : spawn apres la vague " + waveNum)
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.after_wave", "id", bossId, "wave", waveNum)
                     .withStyle(ChatFormatting.GREEN), true);
         }
         return 1;
@@ -1910,7 +1917,8 @@ public class ArcadiaCommands {
 
         boss.optional = enabled;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " optionnel: " + (enabled ? "Oui" : "Non"))
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.optional",
+                        "id", bossId, "state", Messages.text(ctx.getSource().getPlayer(), enabled ? "admin.yes" : "admin.no"))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1925,7 +1933,8 @@ public class ArcadiaCommands {
 
         boss.spawnAtStart = enabled;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " spawn au debut: " + (enabled ? "Oui" : "Non"))
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.at_start",
+                        "id", bossId, "state", Messages.text(ctx.getSource().getPlayer(), enabled ? "admin.yes" : "admin.no"))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1940,7 +1949,8 @@ public class ArcadiaCommands {
 
         boss.requiredKill = enabled;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " kill obligatoire: " + (enabled ? "Oui" : "Non"))
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.required_kill",
+                        "id", bossId, "state", Messages.text(ctx.getSource().getPlayer(), enabled ? "admin.yes" : "admin.no"))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1955,7 +1965,7 @@ public class ArcadiaCommands {
 
         boss.spawnMessage = msg;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : message de spawn mis a jour")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.spawn_message_set", "id", bossId)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1970,7 +1980,7 @@ public class ArcadiaCommands {
 
         boss.skipMessage = msg;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : message de skip mis a jour")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.skip_message_set", "id", bossId)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1985,7 +1995,7 @@ public class ArcadiaCommands {
 
         boss.spawnChance = chance;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " chance de spawn: " + (int)(chance * 100) + "%")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.spawn_chance", "id", bossId, "chance", (int)(chance * 100))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2000,7 +2010,7 @@ public class ArcadiaCommands {
 
         boss.baseHealth = health;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : vie de base = " + health)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.base_health", "id", bossId, "value", health)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2015,7 +2025,7 @@ public class ArcadiaCommands {
 
         boss.baseDamage = damage;
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : degats de base = " + damage)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.base_damage", "id", bossId, "value", damage)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2027,7 +2037,7 @@ public class ArcadiaCommands {
         String msg = StringArgumentType.getString(ctx, "msg");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         switch (type) {
@@ -2037,7 +2047,7 @@ public class ArcadiaCommands {
             case "recruitment" -> config.recruitmentMessage = msg;
         }
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Message " + type + " mis a jour.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.message_set", "type", type)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2047,12 +2057,12 @@ public class ArcadiaCommands {
         String name = StringArgumentType.getString(ctx, "name");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.name = name;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon renomme: " + name)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.renamed", "name", name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2065,13 +2075,13 @@ public class ArcadiaCommands {
         int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId)); return 0; }
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
-        if (wave == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum)); return 0; }
+        if (wave == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum)); return 0; }
 
         wave.delayBeforeSeconds = seconds;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Vague " + waveNum + " : delai = " + seconds + "s")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.delay", "wave", waveNum, "seconds", seconds)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2083,14 +2093,16 @@ public class ArcadiaCommands {
         int delay = IntegerArgumentType.getInteger(ctx, "delaySeconds");
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId)); return 0; }
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
-        if (wave == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum)); return 0; }
+        if (wave == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum)); return 0; }
 
         wave.glowingAfterDelay = enabled;
         wave.glowingDelaySeconds = delay;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Vague " + waveNum + " : glowing " + (enabled ? "actif apres " + delay + "s" : "desactive"))
+        ctx.getSource().sendSuccess(() -> (enabled
+                        ? text(ctx.getSource(), "admin.wave.glowing_on", "wave", waveNum, "seconds", delay)
+                        : text(ctx.getSource(), "admin.wave.glowing_off", "wave", waveNum))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2101,25 +2113,25 @@ public class ArcadiaCommands {
         int mobIndex = IntegerArgumentType.getInteger(ctx, "mobIndex");
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId)); return 0; }
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
-        if (wave == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum)); return 0; }
-        if (mobIndex < 0 || mobIndex >= wave.mobs.size()) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex)); return 0; }
+        if (wave == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum)); return 0; }
+        if (mobIndex < 0 || mobIndex >= wave.mobs.size()) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex)); return 0; }
 
         MobSpawnConfig mob = wave.mobs.get(mobIndex);
         String display;
         switch (prop) {
-            case "health" -> { mob.health = DoubleArgumentType.getDouble(ctx, "value"); display = "vie = " + mob.health; }
-            case "damage" -> { mob.damage = DoubleArgumentType.getDouble(ctx, "value"); display = "degats = " + mob.damage; }
-            case "speed" -> { mob.speed = DoubleArgumentType.getDouble(ctx, "value"); display = "vitesse = " + mob.speed; }
-            case "count" -> { mob.count = IntegerArgumentType.getInteger(ctx, "value"); display = "nombre = " + mob.count; }
-            case "name" -> { mob.customName = StringArgumentType.getString(ctx, "name"); display = "nom = " + mob.customName; }
+            case "health" -> { mob.health = DoubleArgumentType.getDouble(ctx, "value"); display = Messages.text(ctx.getSource().getPlayer(), "admin.mob.health", "value", mob.health); }
+            case "damage" -> { mob.damage = DoubleArgumentType.getDouble(ctx, "value"); display = Messages.text(ctx.getSource().getPlayer(), "admin.mob.damage", "value", mob.damage); }
+            case "speed" -> { mob.speed = DoubleArgumentType.getDouble(ctx, "value"); display = Messages.text(ctx.getSource().getPlayer(), "admin.mob.speed", "value", mob.speed); }
+            case "count" -> { mob.count = IntegerArgumentType.getInteger(ctx, "value"); display = Messages.text(ctx.getSource().getPlayer(), "admin.mob.count", "value", mob.count); }
+            case "name" -> { mob.customName = StringArgumentType.getString(ctx, "name"); display = Messages.text(ctx.getSource().getPlayer(), "admin.mob.name", "value", mob.customName); }
             default -> { return 0; }
         }
 
         ConfigManager.getInstance().saveDungeon(config);
         final String d = display;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : " + d)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.changed", "index", mobIndex, "wave", waveNum, "change", d)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2141,7 +2153,7 @@ public class ArcadiaCommands {
         boss.phases.sort((a, b) -> Double.compare(b.healthThreshold, a.healthThreshold));
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Phase " + phaseNum + " ajoutee (seuil: " + (healthThreshold * 100) + "% HP)")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.phase.added", "phase", phaseNum, "threshold", healthThreshold * 100)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2157,11 +2169,11 @@ public class ArcadiaCommands {
         boolean removed = boss.phases.removeIf(p -> p.phase == phaseNum);
         if (removed) {
             ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Phase " + phaseNum + " supprimee.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.phase.removed", "phase", phaseNum)
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+        ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
         return 0;
     }
 
@@ -2175,7 +2187,7 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
 
@@ -2192,7 +2204,7 @@ public class ArcadiaCommands {
         }
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Phase " + phaseNum + " " + property + " mis a jour.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.phase.updated", "phase", phaseNum, "property", property)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2209,13 +2221,13 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
 
         phase.summonMobs.add(new SummonConfig(entityType, count));
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Invocation ajoutee: " + count + "x " + entityType + " en phase " + phaseNum)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.added", "count", count, "type", entityType, "phase", phaseNum)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2234,7 +2246,7 @@ public class ArcadiaCommands {
 
         boss.rewards.add(new RewardConfig(item, count, chance));
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Recompense ajoutee: " + count + "x " + item + " (" + (chance * 100) + "%)")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.reward.added", "count", count, "item", item, "chance", chance * 100)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2247,13 +2259,13 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         config.completionRewards.add(new RewardConfig(item, count, chance));
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Recompense de completion ajoutee: " + count + "x " + item + " (" + (chance * 100) + "%)")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.reward.completion_added", "count", count, "item", item, "chance", chance * 100)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2267,7 +2279,7 @@ public class ArcadiaCommands {
 
         boss.rewards.clear();
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Recompenses du boss " + bossId + " effacees.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.reward.cleared", "id", bossId)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2299,7 +2311,7 @@ public class ArcadiaCommands {
     private static int stopDungeon(CommandContext<CommandSourceStack> ctx) {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonManager.getInstance().stopDungeon(dungeonId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon '" + dungeonId + "' arrete.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.stopped", "id", dungeonId)
                 .withStyle(ChatFormatting.YELLOW), true);
         return 1;
     }
@@ -2314,12 +2326,12 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         DungeonManager.getInstance().teleportToSpawn(player, config.spawnPoint);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Teleporte au donjon " + config.name + "!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.teleported", "name", config.name)
                 .withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
@@ -2346,12 +2358,12 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.enabled = enabled;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon " + (enabled ? "active" : "desactive") + ": " + config.name)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), enabled ? "admin.dungeon.enabled" : "admin.dungeon.disabled", "name", config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2483,11 +2495,11 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonInstance instance = DungeonManager.getInstance().getInstance(dungeonId);
         if (instance == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Aucune instance active: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.no_active", "id", dungeonId));
             return 0;
         }
         DungeonManager.getInstance().forceReset(dungeonId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Donjon " + dungeonId + " reinitialise. Joueurs expulses, mobs supprimes.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.reset", "id", dungeonId)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2498,11 +2510,11 @@ public class ArcadiaCommands {
         String playerName = StringArgumentType.getString(ctx, "player");
         PlayerProgress progress = PlayerProgressManager.getInstance().findByName(playerName);
         if (progress == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Joueur introuvable: " + playerName));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "stats.unknown_player", "player", playerName));
             return 0;
         }
         PlayerProgressManager.getInstance().resetPlayer(progress.uuid);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Progression de " + playerName + " entierement reinitialisee.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.progress.reset_all", "player", playerName)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2512,13 +2524,13 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         PlayerProgress progress = PlayerProgressManager.getInstance().findByName(playerName);
         if (progress == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Joueur introuvable: " + playerName));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "stats.unknown_player", "player", playerName));
             return 0;
         }
         PlayerProgressManager.getInstance().resetPlayerDungeon(progress.uuid, dungeonId);
         DungeonConfig dc = ConfigManager.getInstance().getDungeon(dungeonId);
         String dName = dc != null ? dc.name : dungeonId;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Progression de " + playerName + " pour " + dName + " reinitialisee.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.progress.reset", "player", playerName, "name", dName)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2541,11 +2553,11 @@ public class ArcadiaCommands {
                 if (target != null) {
                     uuid = target.getUUID().toString();
                 } else {
-                    ctx.getSource().sendFailure(Component.literal("[Arcadia] Joueur introuvable: " + playerName));
+                    ctx.getSource().sendFailure(text(ctx.getSource(), "stats.unknown_player", "player", playerName));
                     return 0;
                 }
             } else {
-                ctx.getSource().sendFailure(Component.literal("[Arcadia] Joueur introuvable: " + playerName));
+                ctx.getSource().sendFailure(text(ctx.getSource(), "stats.unknown_player", "player", playerName));
                 return 0;
             }
         }
@@ -2553,7 +2565,8 @@ public class ArcadiaCommands {
         PlayerProgressManager.getInstance().setPlayerDungeon(uuid, playerName, dungeonId, completions, bestTime);
         DungeonConfig dc = ConfigManager.getInstance().getDungeon(dungeonId);
         String dName = dc != null ? dc.name : dungeonId;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] " + playerName + " -> " + dName + ": " + completions + " completions, record " + formatTime(bestTime) + ".")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.progress.set",
+                        "player", playerName, "name", dName, "count", completions, "time", formatTime(bestTime))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2563,9 +2576,8 @@ public class ArcadiaCommands {
     private static int debugReload(CommandContext<CommandSourceStack> ctx) {
         ConfigManager.getInstance().loadAll();
         PlayerProgressManager.getInstance().loadAll();
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Configs rechargees! " +
-                ConfigManager.getInstance().getDungeonConfigs().size() + " donjon(s), " +
-                PlayerProgressManager.getInstance().getAll().size() + " joueur(s).")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.reloaded",
+                        "dungeons", ConfigManager.getInstance().getDungeonConfigs().size(), "players", PlayerProgressManager.getInstance().getAll().size())
                 .withStyle(ChatFormatting.AQUA), true);
         com.vyrriox.arcadiadungeon.config.DungeonValidator.logProblems(ctx.getSource().getServer());
         return 1;
@@ -2582,7 +2594,7 @@ public class ArcadiaCommands {
             }
         }
         int found = total;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] " + found + " probleme(s) trouve(s).")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.problems", "count", found)
                 .withStyle(found == 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
         return 1;
     }
@@ -2592,7 +2604,7 @@ public class ArcadiaCommands {
         DungeonInstance instance = DungeonManager.getInstance().getInstance(dungeonId);
 
         if (instance == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia Debug] Aucune instance active pour: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.debug.no_active", "id", dungeonId));
             return 0;
         }
 
@@ -2607,27 +2619,29 @@ public class ArcadiaCommands {
         int waveIndex = instance.getCurrentWaveIndex();
         int totalWaves = instance.getWaveInstances().size();
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Debug " + dungeonId + " ===").withStyle(ChatFormatting.AQUA), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Etat: " + state).withStyle(ChatFormatting.WHITE), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Joueurs: " + playerCount).withStyle(ChatFormatting.WHITE), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Temps ecoule: " + formatTime(elapsed)).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.title", "id", dungeonId).withStyle(ChatFormatting.AQUA), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.state", "state", state).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.players", "count", playerCount).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.elapsed", "time", formatTime(elapsed)).withStyle(ChatFormatting.WHITE), false);
 
         // Wave info
         if (totalWaves > 0) {
-            ctx.getSource().sendSuccess(() -> Component.literal("  Vagues: " + (wavesComplete ? "TERMINEES" : (waveIndex + 1) + "/" + totalWaves))
+            ctx.getSource().sendSuccess(() -> (wavesComplete
+                            ? text(ctx.getSource(), "admin.debug.waves_done")
+                            : text(ctx.getSource(), "admin.debug.waves", "wave", waveIndex + 1, "total", totalWaves))
                     .withStyle(wavesComplete ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
             if (!wavesComplete) {
                 WaveInstance currentWave = instance.getCurrentWave();
                 if (currentWave != null) {
                     int remaining = currentWave.getRemainingMobs();
-                    ctx.getSource().sendSuccess(() -> Component.literal("    Vague actuelle: " + remaining + " mob(s) restant(s)")
+                    ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.current_wave", "count", remaining)
                             .withStyle(ChatFormatting.GRAY), false);
                 }
             }
         }
 
         // Boss info
-        ctx.getSource().sendSuccess(() -> Component.literal("  Boss: " + bossIndex + "/" + totalBosses + " (actifs: " + bossCount + ")")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.bosses", "index", bossIndex, "total", totalBosses, "active", bossCount)
                 .withStyle(ChatFormatting.WHITE), false);
 
         for (Map.Entry<String, BossInstance> entry : new ArrayList<>(instance.getActiveBosses().entrySet())) {
@@ -2637,13 +2651,16 @@ public class ArcadiaCommands {
             int phase = boss.getCurrentPhase() + 1;
             String hp = "";
             if (boss.getBossEntity() != null) {
-                hp = " HP: " + String.format("%.1f", boss.getBossEntity().getHealth()) + "/" + String.format("%.1f", boss.getBossEntity().getMaxHealth());
+                hp = Messages.text(ctx.getSource().getPlayer(), "admin.debug.boss_health",
+                        "health", String.format("%.1f", boss.getBossEntity().getHealth()), "max", String.format("%.1f", boss.getBossEntity().getMaxHealth()));
             }
             boolean trans = boss.isTransitioning();
             boolean needKill = boss.requiresKillSummons();
             String finalHp = hp;
-            ctx.getSource().sendSuccess(() -> Component.literal("    " + bossId + ": " + (alive ? "Vivant" : "Mort") + " Phase:" + phase + finalHp
-                    + (trans ? " [TRANSITION]" : "") + (needKill ? " [KILL SUMMONS]" : ""))
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.boss_line",
+                            "id", bossId, "state", Messages.text(ctx.getSource().getPlayer(), alive ? "admin.debug.alive" : "admin.debug.dead"), "phase", phase,
+                            "health", finalHp, "transition", trans ? Messages.text(ctx.getSource().getPlayer(), "admin.debug.transition") : "",
+                            "lock", needKill ? Messages.text(ctx.getSource().getPlayer(), "admin.debug.kill_summons") : "")
                     .withStyle(alive ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         }
 
@@ -2653,20 +2670,19 @@ public class ArcadiaCommands {
     private static int debugActive(CommandContext<CommandSourceStack> ctx) {
         Map<String, DungeonInstance> active = DungeonManager.getInstance().getActiveInstances();
         if (active.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Aucun donjon actif.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.none_active")
                     .withStyle(ChatFormatting.YELLOW), false);
             return 0;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Donjons Actifs ===").withStyle(ChatFormatting.AQUA), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.active_title").withStyle(ChatFormatting.AQUA), false);
         for (Map.Entry<String, DungeonInstance> entry : new ArrayList<>(active.entrySet())) {
             String key = entry.getKey();
             DungeonInstance inst = entry.getValue();
             String st = inst.getState().toString();
             int pc = inst.getPlayerCount();
             long el = inst.getElapsedSeconds();
-            ctx.getSource().sendSuccess(() -> Component.literal(" - " + key + " | Etat: " + st +
-                    " | Joueurs: " + pc + " | Temps: " + formatTime(el))
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.active_line", "id", key, "state", st, "count", pc, "time", formatTime(el))
                     .withStyle(ChatFormatting.WHITE), false);
         }
         return 1;
@@ -2676,11 +2692,11 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonInstance instance = DungeonManager.getInstance().getInstance(dungeonId);
         if (instance == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia Debug] Aucune instance active: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.debug.no_active", "id", dungeonId));
             return 0;
         }
         boolean spawned = BossManager.getInstance().spawnNextBoss(instance);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss spawn: " + (spawned ? "Oui" : "Non (plus de boss)"))
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), spawned ? "admin.debug.boss_spawned" : "admin.debug.no_more_boss")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -2689,12 +2705,12 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonInstance instance = DungeonManager.getInstance().getInstance(dungeonId);
         if (instance == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia Debug] Aucune instance active: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.debug.no_active", "id", dungeonId));
             return 0;
         }
 
         if (instance.getActiveBosses().isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia Debug] Aucun boss actif a skip!"));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.debug.no_boss_to_skip"));
             return 0;
         }
 
@@ -2709,7 +2725,7 @@ public class ArcadiaCommands {
                 ServerPlayer player = DungeonManager.getInstance().getServer().getPlayerList().getPlayer(playerId);
                 if (player != null) {
                     instance.giveRewards(player, boss.getConfig().rewards);
-                    player.sendSystemMessage(Component.literal("[Arcadia Debug] Boss " + boss.getConfig().customName + " skip!")
+                    player.sendSystemMessage(Messages.get(player, "admin.debug.boss_skipped", "name", boss.getConfig().customName)
                             .withStyle(ChatFormatting.AQUA));
                 }
             }
@@ -2724,28 +2740,28 @@ public class ArcadiaCommands {
             if (instance.areWavesCompleted()) {
                 if (instance.hasNextBoss()) {
                     BossManager.getInstance().spawnNextBoss(instance);
-                    ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss inter-vague skip, progression reprise.")
+                    ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.wave_boss_skipped")
                             .withStyle(ChatFormatting.AQUA), false);
                 } else if (instance.allRequiredBossesDefeated()) {
                     DungeonManager.getInstance().completeDungeon(dungeonId);
-                    ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss inter-vague skip, donjon termine!")
+                    ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.wave_boss_skipped_end")
                             .withStyle(ChatFormatting.AQUA), false);
                 }
             } else {
-                ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss inter-vague skip, vague suivante reprise.")
+                ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.wave_boss_skipped_wave")
                         .withStyle(ChatFormatting.AQUA), false);
             }
         } else if (instance.hasNextBoss()) {
             BossManager.getInstance().spawnNextBoss(instance);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss skip, prochain boss spawn!")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.skipped_next")
                     .withStyle(ChatFormatting.AQUA), false);
         } else if (instance.allRequiredBossesDefeated() && (!instance.hasWaves() || instance.areWavesCompleted())) {
             DungeonManager.getInstance().completeDungeon(dungeonId);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss skip, donjon termine!")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.skipped_end")
                     .withStyle(ChatFormatting.AQUA), false);
         } else {
             instance.setState(DungeonState.ACTIVE);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Boss skip, progression du donjon reprise.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.skipped")
                     .withStyle(ChatFormatting.AQUA), false);
         }
 
@@ -2756,11 +2772,11 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonInstance instance = DungeonManager.getInstance().getInstance(dungeonId);
         if (instance == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia Debug] Aucune instance active: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.debug.no_active", "id", dungeonId));
             return 0;
         }
         DungeonManager.getInstance().completeDungeon(dungeonId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Donjon " + dungeonId + " force complete! Mobs nettoyes, joueurs TP.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.force_completed", "id", dungeonId)
                 .withStyle(ChatFormatting.AQUA), true);
         return 1;
     }
@@ -2772,7 +2788,7 @@ public class ArcadiaCommands {
             return 0;
         }
         DungeonManager.getInstance().clearCooldown(player.getUUID());
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Debug] Tous vos cooldowns ont ete reset!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.debug.cooldowns_reset")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -2830,7 +2846,7 @@ public class ArcadiaCommands {
             MutableComponent line = Component.literal(" ");
             line.append(Component.literal("[" + bar + "] ").withStyle(color));
             line.append(Component.literal(dungeon.order + ". ").withStyle(ChatFormatting.WHITE));
-            line.append(Component.literal(dungeon.name).withStyle(color, ChatFormatting.BOLD));
+            line.append(DungeonManager.parseColorCodes(dungeon.name).withStyle(color, ChatFormatting.BOLD));
             line.append(Component.literal(" ").withStyle(ChatFormatting.RESET));
             line.append(Component.literal("[" + status + "]").withStyle(color));
 
@@ -2970,12 +2986,12 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.order = order;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Ordre du donjon defini a " + order + ".")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.order_set", "order", order)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -2986,18 +3002,18 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         if (ConfigManager.getInstance().getDungeon(required) == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon requis introuvable: " + required));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.requirement.unknown", "id", required));
             return 0;
         }
 
         config.requiredDungeon = required;
         ConfigManager.getInstance().saveDungeon(config);
         DungeonConfig req = ConfigManager.getInstance().getDungeon(required);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] " + config.name + " necessite maintenant: " + req.name)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.requirement.set", "name", config.name, "required", req.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3006,12 +3022,12 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.requiredDungeon = "";
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Prerequis supprime pour " + config.name + ".")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.requirement.removed", "name", config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3024,13 +3040,13 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         for (WaveConfig wave : config.waves) {
             if (wave.waveNumber == waveNum) {
-                ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague " + waveNum + " existe deja!"));
+                ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.exists", "wave", waveNum));
                 return 0;
             }
         }
@@ -3040,7 +3056,7 @@ public class ArcadiaCommands {
         config.waves.sort(Comparator.comparingInt(w -> w.waveNumber));
         ConfigManager.getInstance().saveDungeon(config);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Vague " + waveNum + " ajoutee au donjon " + config.name + ".")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.added", "wave", waveNum, "name", config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3051,18 +3067,18 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         boolean removed = config.waves.removeIf(w -> w.waveNumber == waveNum);
         if (removed) {
             ConfigManager.getInstance().saveDungeon(config);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Vague " + waveNum + " supprimee.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.removed", "wave", waveNum)
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+        ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
         return 0;
     }
 
@@ -3074,13 +3090,13 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
 
@@ -3102,7 +3118,7 @@ public class ArcadiaCommands {
         ConfigManager.getInstance().saveDungeon(config);
 
         int mobIndex = wave.mobs.size() - 1;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] " + count + "x " + entityType + " ajoute a la vague " + waveNum + " (index: " + mobIndex + ")")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.added", "count", count, "type", entityType, "wave", waveNum, "index", mobIndex)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3114,18 +3130,20 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
 
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index de mob invalide: " + mobIndex + " (max: " + (wave.mobs.size() - 1) + ")"));
+            ctx.getSource().sendFailure(wave.mobs.isEmpty()
+                    ? text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex)
+                    : text(ctx.getSource(), "admin.mob.bad_index_max", "index", mobIndex, "max", wave.mobs.size() - 1));
             return 0;
         }
 
@@ -3143,7 +3161,7 @@ public class ArcadiaCommands {
         );
         ConfigManager.getInstance().saveDungeon(config);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Position du mob " + mobIndex + " (vague " + waveNum + ") definie a votre position!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.spawn_set", "index", mobIndex, "wave", waveNum)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3155,20 +3173,20 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
 
         wave.startMessage = message;
         ConfigManager.getInstance().saveDungeon(config);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Message de la vague " + waveNum + " defini.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.message_set", "wave", waveNum)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3178,20 +3196,20 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         if (config.waves.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Aucune vague configuree pour " + config.name + ".")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.none", "name", config.name)
                     .withStyle(ChatFormatting.YELLOW), false);
             return 0;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Vagues de " + config.name + " ===").withStyle(ChatFormatting.GOLD), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.list_title", "name", config.name).withStyle(ChatFormatting.GOLD), false);
         for (WaveConfig wave : config.waves) {
             int totalMobs = wave.mobs.stream().mapToInt(m -> m.count).sum();
-            ctx.getSource().sendSuccess(() -> Component.literal("  Vague " + wave.waveNumber + ": " + wave.mobs.size() + " type(s), " + totalMobs + " mobs total")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wave.list_line", "wave", wave.waveNumber, "types", wave.mobs.size(), "count", totalMobs)
                     .withStyle(ChatFormatting.YELLOW), false);
             for (int i = 0; i < wave.mobs.size(); i++) {
                 MobSpawnConfig mob = wave.mobs.get(i);
@@ -3215,18 +3233,18 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
 
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
@@ -3234,7 +3252,7 @@ public class ArcadiaCommands {
         applyEquipSlot(mob, slot, item);
         ConfigManager.getInstance().saveDungeon(config);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Vague " + waveNum + " mob " + mobIndex + " : " + slot + " = " + item)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.value", "index", mobIndex, "wave", waveNum, "key", slot, "value", item)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3252,12 +3270,14 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
 
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex + " (max: " + (phase.summonMobs.size() - 1) + ")"));
+            ctx.getSource().sendFailure(phase.summonMobs.isEmpty()
+                    ? text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex)
+                    : text(ctx.getSource(), "admin.summon.bad_index_max", "index", summonIndex, "max", phase.summonMobs.size() - 1));
             return 0;
         }
 
@@ -3270,13 +3290,13 @@ public class ArcadiaCommands {
             case "leggings" -> summon.leggings = item;
             case "boots" -> summon.boots = item;
             default -> {
-                ctx.getSource().sendFailure(Component.literal("[Arcadia] Slot invalide: " + slot + " (mainhand/offhand/helmet/chestplate/leggings/boots)"));
+                ctx.getSource().sendFailure(text(ctx.getSource(), "admin.slot.invalid_list", "slot", slot));
                 return 0;
             }
         }
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : " + slot + " = " + item)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.value", "index", summonIndex, "phase", phaseNum, "key", slot, "value", item)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3311,13 +3331,13 @@ public class ArcadiaCommands {
             case "leggings" -> boss.leggings = item;
             case "boots" -> boss.boots = item;
             default -> {
-                ctx.getSource().sendFailure(Component.literal("[Arcadia] Slot invalide: " + slot));
+                ctx.getSource().sendFailure(text(ctx.getSource(), "admin.slot.invalid", "slot", slot));
                 return 0;
             }
         }
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : " + slot + " = " + item)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.value", "id", bossId, "key", slot, "value", item)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3343,7 +3363,7 @@ public class ArcadiaCommands {
         boss.boots = getItemId(player, net.minecraft.world.entity.EquipmentSlot.FEET);
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Equipement copie sur le boss " + bossId + "!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.equipment_copied", "id", bossId)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3355,17 +3375,17 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
@@ -3384,7 +3404,7 @@ public class ArcadiaCommands {
         mob.boots = getItemId(player, net.minecraft.world.entity.EquipmentSlot.FEET);
 
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Equipement copie sur le mob " + mobIndex + " (vague " + waveNum + ")!")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.equipment_copied", "index", mobIndex, "wave", waveNum)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3408,7 +3428,7 @@ public class ArcadiaCommands {
 
         boss.customAttributes.put(attribute, value);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : " + attribute + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.value", "id", bossId, "key", attribute, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3422,12 +3442,12 @@ public class ArcadiaCommands {
         if (boss == null) return 0;
 
         if (boss.customAttributes.remove(attribute) == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Attribut non defini: " + attribute));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.attribute.not_set", "attribute", attribute));
             return 0;
         }
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : attribut " + attribute + " supprime")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.attribute_removed", "id", bossId, "attribute", attribute)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3440,12 +3460,12 @@ public class ArcadiaCommands {
         if (boss == null) return 0;
 
         if (boss.customAttributes.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : aucun attribut personnalise")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.no_attributes", "id", bossId)
                     .withStyle(ChatFormatting.YELLOW), false);
             return 1;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Attributs du boss " + bossId + " :")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.attributes", "id", bossId)
                 .withStyle(ChatFormatting.GOLD), false);
         for (Map.Entry<String, Double> entry : boss.customAttributes.entrySet()) {
             ctx.getSource().sendSuccess(() -> Component.literal("  " + entry.getKey() + " = " + entry.getValue())
@@ -3464,7 +3484,7 @@ public class ArcadiaCommands {
 
         boss.customAttributes.put(key, value);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.value", "id", bossId, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3479,7 +3499,7 @@ public class ArcadiaCommands {
 
         boss.customAttributes.put(key, value ? 1.0D : 0.0D);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Boss " + bossId + " : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.boss.value", "id", bossId, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3495,23 +3515,23 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
         wave.mobs.get(mobIndex).customAttributes.put(attribute, value);
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : " + attribute + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.value", "index", mobIndex, "wave", waveNum, "key", attribute, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3524,27 +3544,27 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
         if (wave.mobs.get(mobIndex).customAttributes.remove(attribute) == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Attribut non defini: " + attribute));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.attribute.not_set", "attribute", attribute));
             return 0;
         }
 
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : attribut " + attribute + " supprime")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.attribute_removed", "index", mobIndex, "wave", waveNum, "attribute", attribute)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3556,28 +3576,28 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
         Map<String, Double> attrs = wave.mobs.get(mobIndex).customAttributes;
         if (attrs.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : aucun attribut personnalise")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.no_attributes", "index", mobIndex, "wave", waveNum)
                     .withStyle(ChatFormatting.YELLOW), false);
             return 1;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Attributs du mob " + mobIndex + " (vague " + waveNum + ") :")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.attributes", "index", mobIndex, "wave", waveNum)
                 .withStyle(ChatFormatting.GOLD), false);
         for (Map.Entry<String, Double> entry : attrs.entrySet()) {
             ctx.getSource().sendSuccess(() -> Component.literal("  " + entry.getKey() + " = " + entry.getValue())
@@ -3594,23 +3614,23 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
         wave.mobs.get(mobIndex).customAttributes.put(key, value);
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.value", "index", mobIndex, "wave", waveNum, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3623,23 +3643,23 @@ public class ArcadiaCommands {
 
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return 0;
         }
 
         WaveConfig wave = config.waves.stream().filter(w -> w.waveNumber == waveNum).findFirst().orElse(null);
         if (wave == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Vague introuvable: " + waveNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.wave.unknown", "wave", waveNum));
             return 0;
         }
         if (mobIndex < 0 || mobIndex >= wave.mobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index mob invalide: " + mobIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.mob.bad_index", "index", mobIndex));
             return 0;
         }
 
         wave.mobs.get(mobIndex).customAttributes.put(key, value ? 1.0D : 0.0D);
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Mob " + mobIndex + " (vague " + waveNum + ") : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.mob.value", "index", mobIndex, "wave", waveNum, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3659,17 +3679,17 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex));
             return 0;
         }
 
         phase.summonMobs.get(summonIndex).customAttributes.put(attribute, value);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : " + attribute + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.value", "index", summonIndex, "phase", phaseNum, "key", attribute, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3686,21 +3706,21 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex));
             return 0;
         }
 
         if (phase.summonMobs.get(summonIndex).customAttributes.remove(attribute) == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Attribut non defini: " + attribute));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.attribute.not_set", "attribute", attribute));
             return 0;
         }
 
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : attribut " + attribute + " supprime")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.attribute_removed", "index", summonIndex, "phase", phaseNum, "attribute", attribute)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3716,22 +3736,22 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex));
             return 0;
         }
 
         Map<String, Double> attrs = phase.summonMobs.get(summonIndex).customAttributes;
         if (attrs.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : aucun attribut personnalise")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.no_attributes", "index", summonIndex, "phase", phaseNum)
                     .withStyle(ChatFormatting.YELLOW), false);
             return 1;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Attributs du sbire " + summonIndex + " (phase " + phaseNum + ") :")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.attributes", "index", summonIndex, "phase", phaseNum)
                 .withStyle(ChatFormatting.GOLD), false);
         for (Map.Entry<String, Double> entry : attrs.entrySet()) {
             ctx.getSource().sendSuccess(() -> Component.literal("  " + entry.getKey() + " = " + entry.getValue())
@@ -3752,17 +3772,17 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex));
             return 0;
         }
 
         phase.summonMobs.get(summonIndex).customAttributes.put(key, value);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.value", "index", summonIndex, "phase", phaseNum, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3779,17 +3799,17 @@ public class ArcadiaCommands {
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
         if (phase == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum));
             return 0;
         }
         if (summonIndex < 0 || summonIndex >= phase.summonMobs.size()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Index invocation invalide: " + summonIndex));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.summon.bad_index", "index", summonIndex));
             return 0;
         }
 
         phase.summonMobs.get(summonIndex).customAttributes.put(key, value ? 1.0D : 0.0D);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Sbire " + summonIndex + " (phase " + phaseNum + ") : " + key + " = " + value)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.summon.value", "index", summonIndex, "phase", phaseNum, "key", key, "value", value)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3817,7 +3837,7 @@ public class ArcadiaCommands {
         // Ask which dungeon
         Map<String, DungeonConfig> dungeons = ConfigManager.getInstance().getDungeonConfigs();
         if (dungeons.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Aucun donjon configure!"));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.dungeon.none"));
             return 0;
         }
 
@@ -3830,12 +3850,12 @@ public class ArcadiaCommands {
         String firstId = dungeons.keySet().iterator().next();
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandDungeon.put(player.getUUID(), firstId);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Wand recue! Donjon: " + firstId).withStyle(ChatFormatting.GOLD), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Clic gauche = Pos1 | Clic droit = Pos2").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  /arcadia_dungeon admin wand_select <dungeon> pour la zone du donjon").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  La pelle en or sert uniquement a la zone globale du donjon").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Les zones de boss/vagues ont ete retirees pour ne plus casser l'IA").withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Changer de donjon:").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.received", "id", firstId).withStyle(ChatFormatting.GOLD), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.clicks").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.select_command").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.area_only").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.no_boss_areas").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.change").withStyle(ChatFormatting.GRAY), false);
 
         for (DungeonConfig cfg : dungeons.values()) {
             MutableComponent line = Component.literal("    [" + cfg.name + "]").withStyle(ChatFormatting.YELLOW)
@@ -3843,7 +3863,7 @@ public class ArcadiaCommands {
                             .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
                                     "/arcadia_dungeon admin wand_select " + cfg.id))
                             .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal("Cliquer pour selectionner " + cfg.name))));
+                                    text(ctx.getSource(), "admin.wand.hover_select", "name", cfg.name))));
             ctx.getSource().sendSuccess(() -> line, false);
         }
 
@@ -3858,14 +3878,14 @@ public class ArcadiaCommands {
 
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId)); return 0; }
 
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandDungeon.put(player.getUUID(), dungeonId);
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandWall.remove(player.getUUID());
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandPos1.remove(player.getUUID());
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandPos2.remove(player.getUUID());
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Wand] Donjon selectionne: " + config.name)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wand.selected", "name", config.name)
                 .withStyle(ChatFormatting.GOLD), false);
         return 1;
     }
@@ -3884,9 +3904,9 @@ public class ArcadiaCommands {
             player.drop(wand, false);
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Hoe recue! Selectionnez un mur avec /arcadia_dungeon admin wall_select <dungeon> <wallId>, puis cliquez sur les blocs.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wall.received")
                 .withStyle(ChatFormatting.GOLD), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] TODO: systeme de conditions/activation des murs scriptes a venir.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wall.conditions_todo")
                 .withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
@@ -3898,7 +3918,7 @@ public class ArcadiaCommands {
         String dungeonId = StringArgumentType.getString(ctx, "dungeon");
         String wallId = StringArgumentType.getString(ctx, "wallId");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId)); return 0; }
 
         var wall = config.scriptedWalls.stream().filter(w -> w.id.equals(wallId)).findFirst().orElse(null);
         if (wall == null) {
@@ -3914,11 +3934,11 @@ public class ArcadiaCommands {
         com.vyrriox.arcadiadungeon.event.DungeonEventHandler.wandPos2.remove(player.getUUID());
 
         int count = wall.blocks == null ? 0 : wall.blocks.size();
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Wall] Mur scripté selectionne: " + wallId + " (" + count + " bloc(s))")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wall.selected", "id", wallId, "count", count)
                 .withStyle(ChatFormatting.GOLD), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Wall] Cliquez sur les blocs avec la hoe en or pour les ajouter/retirer.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wall.click_blocks")
                 .withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia Wall] TODO: conditions d'activation et logique runtime.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.wall.logic_todo")
                 .withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
@@ -3937,12 +3957,13 @@ public class ArcadiaCommands {
         if (boss == null) return 0;
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
-        if (phase == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum)); return 0; }
+        if (phase == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum)); return 0; }
 
         phase.playerEffects.add(new PhaseConfig.PhaseEffect(effect, duration, amplifier));
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Effet " + effect + " (lvl " + (amplifier + 1) + ", " + duration + "s) ajoute a la phase " + phaseNum)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.phase.effect_added",
+                        "effect", effect, "level", amplifier + 1, "seconds", duration, "phase", phaseNum)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3957,12 +3978,12 @@ public class ArcadiaCommands {
         if (boss == null) return 0;
 
         PhaseConfig phase = boss.phases.stream().filter(p -> p.phase == phaseNum).findFirst().orElse(null);
-        if (phase == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Phase introuvable: " + phaseNum)); return 0; }
+        if (phase == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "admin.phase.unknown", "phase", phaseNum)); return 0; }
 
         phase.phaseCommands.add(cmd);
         ConfigManager.getInstance().saveDungeon(ConfigManager.getInstance().getDungeon(dungeonId));
 
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Commande ajoutee a la phase " + phaseNum + ": " + cmd)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.phase.command_added", "phase", phaseNum, "command", cmd)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3975,7 +3996,7 @@ public class ArcadiaCommands {
         int count = IntegerArgumentType.getInteger(ctx, "count");
 
         WeeklyLeaderboard.getInstance().setReward(top, item, count);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Recompense top " + top + " definie: " + count + "x " + item)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.reward_set", "rank", top, "count", count, "item", item)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -3985,10 +4006,10 @@ public class ArcadiaCommands {
         try {
             java.time.DayOfWeek day = java.time.DayOfWeek.valueOf(dayStr);
             WeeklyLeaderboard.getInstance().setResetDay(day);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Jour de reset: " + dayStr).withStyle(ChatFormatting.GREEN), true);
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.day_set", "day", dayStr).withStyle(ChatFormatting.GREEN), true);
             return 1;
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Jour invalide! (MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY)"));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "admin.weekly.bad_day"));
             return 0;
         }
     }
@@ -3996,7 +4017,7 @@ public class ArcadiaCommands {
     private static int setWeeklyHour(CommandContext<CommandSourceStack> ctx) {
         int hour = IntegerArgumentType.getInteger(ctx, "hour");
         WeeklyLeaderboard.getInstance().setAnnounceHour(hour);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Heure d'annonce: " + hour + "h").withStyle(ChatFormatting.GREEN), true);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.hour_set", "hour", hour).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -4004,11 +4025,11 @@ public class ArcadiaCommands {
         var config = WeeklyLeaderboard.getInstance().getConfig();
         var data = WeeklyLeaderboard.getInstance().getData();
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Leaderboard Hebdo ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Semaine: " + data.weekId).withStyle(ChatFormatting.WHITE), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Reset: " + config.resetDay + " a " + config.announceHour + "h").withStyle(ChatFormatting.WHITE), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Joueurs: " + data.playerCompletions.size()).withStyle(ChatFormatting.WHITE), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("  Recompenses:").withStyle(ChatFormatting.YELLOW), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.week", "week", data.weekId).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.reset_time", "day", config.resetDay, "hour", config.announceHour).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.players", "count", data.playerCompletions.size()).withStyle(ChatFormatting.WHITE), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.rewards").withStyle(ChatFormatting.YELLOW), false);
 
         for (int i = 1; i <= 3; i++) {
             List<com.vyrriox.arcadiadungeon.config.RewardConfig> rewards = switch (i) {
@@ -4020,9 +4041,9 @@ public class ArcadiaCommands {
             final int rank = i;
             if (!rewards.isEmpty()) {
                 var r = rewards.get(0);
-                ctx.getSource().sendSuccess(() -> Component.literal("    Top " + rank + ": " + r.count + "x " + r.item).withStyle(ChatFormatting.GRAY), false);
+                ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.reward_line", "rank", rank, "count", r.count, "item", r.item).withStyle(ChatFormatting.GRAY), false);
             } else {
-                ctx.getSource().sendSuccess(() -> Component.literal("    Top " + rank + ": aucune").withStyle(ChatFormatting.GRAY), false);
+                ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.no_reward", "rank", rank).withStyle(ChatFormatting.GRAY), false);
             }
         }
         return 1;
@@ -4030,7 +4051,7 @@ public class ArcadiaCommands {
 
     private static int weeklyForceReset(CommandContext<CommandSourceStack> ctx) {
         WeeklyLeaderboard.getInstance().forceReset(ctx.getSource().getServer());
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Leaderboard hebdo reset! Annonce envoyee et recompenses distribuees.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.weekly.reset")
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -4041,14 +4062,14 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id)); return 0; }
 
         if (!config.settings.timerWarnings.contains(seconds)) {
             config.settings.timerWarnings.add(seconds);
             config.settings.timerWarnings.sort(java.util.Collections.reverseOrder());
             ConfigManager.getInstance().saveDungeon(config);
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Avertissement a " + seconds + "s ajoute.").withStyle(ChatFormatting.GREEN), true);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.warning.added", "seconds", seconds).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -4056,21 +4077,22 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id)); return 0; }
 
         config.settings.timerWarnings.remove(Integer.valueOf(seconds));
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Avertissement a " + seconds + "s retire.").withStyle(ChatFormatting.GREEN), true);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.warning.removed", "seconds", seconds).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
     private static int listTimerWarnings(CommandContext<CommandSourceStack> ctx) {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
-        if (config == null) { ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id)); return 0; }
+        if (config == null) { ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id)); return 0; }
 
-        String warnings = config.settings.timerWarnings.stream().map(s -> s + "s").reduce((a, b) -> a + ", " + b).orElse("aucun");
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Avertissements pour " + config.name + ": " + warnings).withStyle(ChatFormatting.YELLOW), false);
+        String warnings = config.settings.timerWarnings.stream().map(s -> s + "s").reduce((a, b) -> a + ", " + b)
+                .orElseGet(() -> Messages.text(ctx.getSource().getPlayer(), "admin.warning.none"));
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.warning.list", "name", config.name, "warnings", warnings).withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 
@@ -4080,7 +4102,7 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
 
@@ -4104,7 +4126,7 @@ public class ArcadiaCommands {
         ConfigManager.getInstance().saveDungeon(config);
 
         String coordStr = pos.x + ", " + pos.y + ", " + pos.z;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Zone du donjon pos" + posNumber + " definie: " + coordStr)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.area.pos_set", "number", posNumber, "position", coordStr)
                 .withStyle(ChatFormatting.GREEN), true);
 
         if (config.hasArea()) {
@@ -4115,11 +4137,11 @@ public class ArcadiaCommands {
             int minZ = Math.min(config.areaPos1.z, config.areaPos2.z);
             int maxZ = Math.max(config.areaPos1.z, config.areaPos2.z);
             int volume = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Zone complete! " +
-                    (maxX - minX + 1) + "x" + (maxY - minY + 1) + "x" + (maxZ - minZ + 1) + " (" + volume + " blocs)")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.area.complete",
+                            "width", maxX - minX + 1, "height", maxY - minY + 1, "depth", maxZ - minZ + 1, "count", volume)
                     .withStyle(ChatFormatting.AQUA), false);
         } else {
-            ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Definissez maintenant pos" + (posNumber == 1 ? "2" : "1") + " pour completer la zone.")
+            ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.area.set_other", "number", posNumber == 1 ? "2" : "1")
                     .withStyle(ChatFormatting.YELLOW), false);
         }
 
@@ -4130,13 +4152,13 @@ public class ArcadiaCommands {
         String id = StringArgumentType.getString(ctx, "dungeon");
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", id));
             return 0;
         }
         config.areaPos1 = null;
         config.areaPos2 = null;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Arcadia] Zone du donjon " + config.name + " supprimee.")
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.area.removed", "name", config.name)
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -4152,15 +4174,15 @@ public class ArcadiaCommands {
         DungeonConfig config = ConfigManager.getInstance().getDungeon(id);
         CommandSourceStack source = ctx.getSource();
         if (config == null) {
-            source.sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + id));
+            source.sendFailure(text(source, "error.unknown_dungeon", "id", id));
             return 0;
         }
         if (CourseHoles.busy()) {
-            source.sendFailure(Component.literal("[Arcadia] Un remplissage est deja en cours, patientez."));
+            source.sendFailure(text(source, "admin.holes.busy"));
             return 0;
         }
         if (action != HolesAction.SCAN && DungeonManager.getInstance().getInstance(config.id) != null) {
-            source.sendFailure(Component.literal("[Arcadia] Une partie de " + config.name + " est en cours: reessayez quand elle sera finie."));
+            source.sendFailure(text(source, "admin.holes.running", "name", config.name));
             return 0;
         }
         java.nio.file.Path undoFile = ConfigManager.getInstance().getConfigDir().resolve("holes").resolve(config.id + ".bin");
@@ -4168,17 +4190,17 @@ public class ArcadiaCommands {
         if (action == HolesAction.UNDO) {
             try {
                 boolean started = CourseHoles.startUndo(source.getServer(), undoFile, removed ->
-                        source.sendSuccess(() -> Component.literal("[Arcadia] " + removed + " barrieres retirees dans " + config.name + ".")
+                        source.sendSuccess(() -> text(source, "admin.holes.undone", "count", removed, "name", config.name)
                                 .withStyle(ChatFormatting.GREEN), true));
                 if (!started) {
-                    source.sendFailure(Component.literal("[Arcadia] Rien a annuler pour " + config.name + "."));
+                    source.sendFailure(text(source, "admin.holes.nothing_to_undo", "name", config.name));
                     return 0;
                 }
             } catch (java.io.IOException e) {
-                source.sendFailure(Component.literal("[Arcadia] Annulation impossible: " + e.getMessage()));
+                source.sendFailure(text(source, "admin.holes.undo_failed", "error", e.getMessage()));
                 return 0;
             }
-            source.sendSuccess(() -> Component.literal("[Arcadia] Retrait des barrieres en cours...").withStyle(ChatFormatting.YELLOW), false);
+            source.sendSuccess(() -> text(source, "admin.holes.undoing").withStyle(ChatFormatting.YELLOW), false);
             return 1;
         }
 
@@ -4187,49 +4209,47 @@ public class ArcadiaCommands {
             scan = CourseHoles.scan(source.getServer(), config);
         } catch (CourseHoles.Refused refused) {
             String why = switch (refused.reason) {
-                case "no_area" -> "ce donjon n'a pas de zone (setdungeonarea pos1/pos2).";
-                case "no_level" -> "la dimension de la zone n'est pas chargee.";
-                case "too_big" -> "la zone depasse " + CourseHoles.MAX_CELLS + " blocs.";
-                case "no_course_point" -> "aucun point du donjon (spawn, vagues, boss) n'est dans la zone.";
+                case "no_area" -> Messages.text(source.getPlayer(), "admin.holes.no_area");
+                case "no_level" -> Messages.text(source.getPlayer(), "admin.holes.no_level");
+                case "too_big" -> Messages.text(source.getPlayer(), "admin.holes.too_big", "max", CourseHoles.MAX_CELLS);
+                case "no_course_point" -> Messages.text(source.getPlayer(), "admin.holes.no_course_point");
                 default -> refused.reason;
             };
-            source.sendFailure(Component.literal("[Arcadia] Recherche impossible: " + why));
+            source.sendFailure(text(source, "admin.holes.scan_failed", "reason", why));
             return 0;
         }
 
-        source.sendSuccess(() -> Component.literal("[Arcadia] " + config.name + ": zone " + scan.sizeX + "x" + scan.sizeY + "x" + scan.sizeZ
-                + ", " + scan.seeds + " point(s) de depart, " + scan.courseCells + " blocs de parcours, "
-                + scan.outsideCells + " ouverts sur l'exterieur (non touches).").withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> text(source, "admin.holes.summary",
+                        "name", config.name, "width", scan.sizeX, "height", scan.sizeY, "depth", scan.sizeZ, "seeds", scan.seeds, "course", scan.courseCells,
+                        "outside", scan.outsideCells).withStyle(ChatFormatting.AQUA), false);
         if (scan.pockets.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("[Arcadia] Aucun trou ferme hors parcours.").withStyle(ChatFormatting.GREEN), false);
+            source.sendSuccess(() -> text(source, "admin.holes.none").withStyle(ChatFormatting.GREEN), false);
             return 1;
         }
-        source.sendSuccess(() -> Component.literal("[Arcadia] " + scan.pockets.size() + " trou(s) ferme(s) hors parcours, "
-                + scan.fillable + " blocs d'air a boucher:").withStyle(ChatFormatting.YELLOW), false);
+        source.sendSuccess(() -> text(source, "admin.holes.found", "count", scan.pockets.size(), "blocks", scan.fillable).withStyle(ChatFormatting.YELLOW), false);
         for (int k = 0; k < Math.min(CourseHoles.POCKETS_SHOWN, scan.pockets.size()); k++) {
             CourseHoles.Pocket pocket = scan.pockets.get(k);
-            String line = " - " + pocket.cells() + " blocs vers " + pocket.first().getX() + " " + pocket.first().getY() + " " + pocket.first().getZ();
-            source.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GRAY), false);
+            MutableComponent line = text(source, "admin.holes.pocket", "count", pocket.cells(),
+                    "x", pocket.first().getX(), "y", pocket.first().getY(), "z", pocket.first().getZ());
+            source.sendSuccess(() -> line.withStyle(ChatFormatting.GRAY), false);
         }
 
         if (action == HolesAction.SCAN) {
-            source.sendSuccess(() -> Component.literal("[Arcadia] Pour les boucher avec des barrieres invisibles: /arcadia_dungeon admin holes fill "
-                    + config.id + " (annulable avec holes undo).").withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> text(source, "admin.holes.how_to_fill", "id", config.id).withStyle(ChatFormatting.GRAY), false);
             return 1;
         }
         if (scan.fillable == 0) {
-            source.sendSuccess(() -> Component.literal("[Arcadia] Rien a boucher: ces trous ne contiennent pas d'air libre.").withStyle(ChatFormatting.GREEN), false);
+            source.sendSuccess(() -> text(source, "admin.holes.nothing_to_fill").withStyle(ChatFormatting.GREEN), false);
             return 1;
         }
         try {
             CourseHoles.startFill(scan, undoFile, placed ->
-                    source.sendSuccess(() -> Component.literal("[Arcadia] " + placed + " barrieres posees dans " + config.name
-                            + ". Annuler: /arcadia_dungeon admin holes undo " + config.id).withStyle(ChatFormatting.GREEN), true));
+                    source.sendSuccess(() -> text(source, "admin.holes.filled", "count", placed, "name", config.name, "id", config.id).withStyle(ChatFormatting.GREEN), true));
         } catch (java.io.IOException e) {
-            source.sendFailure(Component.literal("[Arcadia] Remplissage impossible: " + e.getMessage()));
+            source.sendFailure(text(source, "admin.holes.fill_failed", "error", e.getMessage()));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("[Arcadia] Remplissage en cours...").withStyle(ChatFormatting.YELLOW), false);
+        source.sendSuccess(() -> text(source, "admin.holes.filling").withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 
@@ -4238,7 +4258,7 @@ public class ArcadiaCommands {
     private static BossConfig findBoss(CommandContext<CommandSourceStack> ctx, String dungeonId, String bossId) {
         DungeonConfig config = ConfigManager.getInstance().getDungeon(dungeonId);
         if (config == null) {
-            ctx.getSource().sendFailure(Component.literal("[Arcadia] Donjon introuvable: " + dungeonId));
+            ctx.getSource().sendFailure(text(ctx.getSource(), "error.unknown_dungeon", "id", dungeonId));
             return null;
         }
         for (BossConfig boss : config.bosses) {
@@ -4246,7 +4266,7 @@ public class ArcadiaCommands {
                 return boss;
             }
         }
-        ctx.getSource().sendFailure(Component.literal("[Arcadia] Boss introuvable: " + bossId));
+        ctx.getSource().sendFailure(text(ctx.getSource(), "admin.boss.unknown", "id", bossId));
         return null;
     }
 
@@ -4257,5 +4277,10 @@ public class ArcadiaCommands {
             return (seconds / 60) + "m " + (seconds % 60) + "s";
         }
         return seconds + "s";
+    }
+
+    /** The console has no player and reads the server language. */
+    private static MutableComponent text(CommandSourceStack source, String key, Object... args) {
+        return Messages.get(source.getPlayer(), key, args);
     }
 }

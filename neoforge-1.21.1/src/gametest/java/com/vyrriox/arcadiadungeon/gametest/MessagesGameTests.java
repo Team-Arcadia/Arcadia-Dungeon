@@ -6,6 +6,8 @@ import com.vyrriox.arcadiadungeon.config.DungeonConfig;
 import com.vyrriox.arcadiadungeon.config.Messages;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonManager;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -16,7 +18,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -101,6 +105,62 @@ public class MessagesGameTests {
                     "placeholders differ on " + line.getKey());
         }
         h.succeed();
+    }
+
+    /** A key missing from the files, or an argument the code forgot, shows as it is in the chat. */
+    @GameTest(template = T)
+    public static void adminCommandsAnswerInWords(GameTestHelper h) {
+        String id = "gametest_admin";
+        for (String command : List.of("create * Test", "list", "info *", "cooldown * 60", "availability * 30",
+                "announce * start true", "settings * maxplayers 4", "rename * Renamed",
+                "boss add * boss minecraft:zombie 100 5", "boss add * boss minecraft:zombie 100 5",
+                "boss adaptive * boss true 0.5 0.1", "boss spawnafterwave * boss 0", "boss spawnchance * boss 0.5",
+                "boss equip * boss mainhand minecraft:stone_sword", "boss attribute list * boss",
+                "boss phase add * boss 1 0.5", "boss phase set * boss 1 damage 2",
+                "boss phase summon * boss 1 minecraft:zombie 2", "boss phase set * boss 9 damage 2",
+                "reward add * boss minecraft:diamond 1 0.5", "wave add * 1", "wave setmob * 1 0 health 20",
+                "wave equip * 1 3 mainhand minecraft:stone_sword", "wave mob * 1 minecraft:pig 2",
+                "wave setmob * 1 0 health 20", "wave glowing * 1 true 5", "wave list *", "timerwarnings * list",
+                "require * nowhere", "order * 2", "holes scan *", "info *", "debug info *", "debug active",
+                "weekly info", "delete *", "info *")) {
+            List<String> answers = new ArrayList<>();
+            run(h, "arcadia_dungeon admin " + command.replace("*", id), answers);
+            check(h, !answers.isEmpty(), command + " answered nothing");
+            for (String answer : answers) {
+                check(h, !answer.contains("admin.") && placeholders(answer).isEmpty(), command + " answered " + answer);
+            }
+        }
+        h.succeed();
+    }
+
+    private static void run(GameTestHelper h, String command, List<String> answers) {
+        CommandSource reader = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                answers.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        CommandSourceStack source = h.getLevel().getServer().createCommandSourceStack().withSource(reader);
+        try {
+            h.getLevel().getServer().getCommands().getDispatcher().execute(command, source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            h.fail("the command did not parse: " + command + ": " + e.getMessage());
+        }
     }
 
     /** This is the report: an edited line reaches the chat, and an update does not undo the edit. */
