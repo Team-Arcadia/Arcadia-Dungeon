@@ -1030,11 +1030,10 @@ public class DungeonManager {
     }
 
     public static String formatTime(long seconds) {
-        if (seconds >= 3600) {
-            return (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m";
-        } else if (seconds >= 60) {
-            return (seconds / 60) + "m " + (seconds % 60) + "s";
-        }
-        return seconds + "s";
+        if (seconds < 60) return seconds + "s";
+        String time = seconds >= 3600
+                ? (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m"
+                : (seconds / 60) + "m " + (seconds % 60) + "s";
+        return time.replaceFirst(" 0[ms]$", "");
     }
 }

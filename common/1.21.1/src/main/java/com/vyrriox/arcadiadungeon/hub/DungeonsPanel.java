@@ -18,9 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,30 +49,13 @@ public final class DungeonsPanel implements PanelProvider {
     public static final String CARD_ID = "dungeon";
     public static final String OPEN_ACTION = "dungeon.open";
 
-    /** Stones of the two rows that stand out; 0 leaves the others to the copper of the theme. */
-    private static final int GOLD = 0xFFD4A847;
-    private static final int RED = 0xFFC04040;
-
     /**
      * A shorter list shows whole under the castle that Arcadia Lib draws in the head of the panel.
      * Headings would take the height of that picture, and the order and the icons are enough.
      */
     private static final int HEADINGS_FROM = 7;
 
-    /** The headings of the list, a team waiting for players first. */
-    private enum Gate {
-        RECRUITING("panel.gate.recruiting"),
-        OPEN("panel.gate.open"),
-        CLOSED("panel.gate.closed");
-
-        private final String heading;
-
-        Gate(String heading) {
-            this.heading = heading;
-        }
-    }
-
-    private record Row(Gate gate, PanelEntry entry) {}
+    private record Row(DungeonOffer offer, PanelEntry entry) {}
 
     /** Who has the list open: its timers and teams move while they read it. Server thread only. */
     private static final Set<UUID> VIEWERS = new HashSet<>();
@@ -126,8 +107,9 @@ public final class DungeonsPanel implements PanelProvider {
         long cleared = configs.stream()
                 .filter(config -> PlayerProgressManager.getInstance().hasCompleted(uuid, config.id)).count();
         List<Row> rows = configs.stream().map(config -> rowFor(config, player))
-                .sorted(Comparator.comparing(Row::gate)).toList();
-        boolean headed = rows.size() >= HEADINGS_FROM && rows.stream().map(Row::gate).distinct().count() > 1;
+                .sorted(Comparator.comparing(row -> row.offer().gate())).toList();
+        boolean headed = rows.size() >= HEADINGS_FROM
+                && rows.stream().map(row -> row.offer().gate()).distinct().count() > 1;
 
         // Resolved here, not by the client: without this mod on the client a translation key has
         // no language file to be looked up in, and the player reads the key itself.
@@ -137,115 +119,43 @@ public final class DungeonsPanel implements PanelProvider {
             builder.subtitle(Messages.get(player, "panel.cleared", "done", cleared, "total", configs.size()));
         }
         for (Row row : rows) {
-            builder.entry(headed ? row.entry().inGroup(Messages.get(player, row.gate().heading)) : row.entry());
+            builder.entry(headed ? row.entry().inGroup(Messages.get(player, row.offer().gate().heading)) : row.entry());
         }
         return builder.build();
     }
 
+    /** Only the first line of the lore shows on the row, the others are its tooltip. */
     private Row rowFor(DungeonConfig config, ServerPlayer player) {
-        DungeonManager manager = DungeonManager.getInstance();
-        DungeonInstance running = manager.getInstance(config.id);
-        DungeonInstance own = manager.getPlayerDungeon(player.getUUID());
-
-        if (running != null && running.getState() == DungeonState.RECRUITING) {
-            int count = running.getPlayerCount();
-            int max = running.getConfig().settings.maxPlayers;
-            long time = running.getRecruitmentRemainingSeconds();
-            if (running == own) {
-                return row(Gate.RECRUITING, config, player, Items.BELL, GOLD,
-                        Messages.get(player, "panel.joined", "time", time));
-            }
-            if (count >= max) {
-                return row(Gate.RECRUITING, config, player, Items.BELL, 0,
-                        Messages.get(player, "panel.full", "count", count, "max", max));
-            }
-            if (own != null) {
-                return row(Gate.RECRUITING, config, player, Items.BELL, 0, Messages.get(player, "panel.in_another"));
-            }
-            long wait = manager.getAntiMonopoleWaitSeconds(running, player.getUUID());
-            if (wait > 0) {
-                return row(Gate.RECRUITING, config, player, Items.BELL, 0,
-                        Messages.get(player, "panel.new_players_first", "time", DungeonManager.formatTime(wait)));
-            }
-            return clickable(Gate.RECRUITING, config, player, Items.BELL, GOLD,
-                    Messages.get(player, "panel.join", "count", count, "max", max, "time", time));
-        }
-        if (running != null) {
-            String time = DungeonManager.formatTime(running.getElapsedSeconds());
-            return row(Gate.CLOSED, config, player, Items.IRON_DOOR, RED,
-                    Messages.get(player, running == own ? "panel.playing" : "panel.running_for", "time", time));
-        }
-
-        if (config.bosses.isEmpty() && config.waves.isEmpty()) {
-            return row(Gate.CLOSED, config, player, Items.IRON_BARS, 0, Messages.get(player, "panel.nothing_inside"));
-        }
-        if (manager.isStoppedByPeaceful(config)) {
-            return row(Gate.CLOSED, config, player, Items.IRON_BARS, 0, Messages.get(player, "panel.peaceful"));
-        }
-        String locked = lockedBy(config, player.getUUID().toString());
-        if (locked != null) {
-            return row(Gate.CLOSED, config, player, Items.IRON_BARS, 0,
-                    Messages.get(player, "panel.clear_first", "dungeon", locked));
-        }
-        long availability = manager.getAvailabilityRemainingSeconds(config.id);
-        if (availability > 0) {
-            return row(Gate.CLOSED, config, player, Items.CLOCK, 0,
-                    Messages.get(player, "panel.available_in", "time", DungeonManager.formatTime(availability)));
-        }
-        long cooldown = manager.getCooldownRemainingSeconds(player.getUUID(), config.id);
-        if (cooldown > 0) {
-            return row(Gate.CLOSED, config, player, Items.CLOCK, 0,
-                    Messages.get(player, "panel.cooldown", "time", DungeonManager.formatTime(cooldown)));
-        }
-        DungeonInstance neighbour = manager.getRunInSameArea(config);
-        if (neighbour != null) {
-            return row(Gate.CLOSED, config, player, Items.IRON_DOOR, 0,
-                    Messages.get(player, "panel.same_area", "dungeon", nameOf(neighbour.getConfig())));
-        }
-
-        boolean cleared = PlayerProgressManager.getInstance().hasCompleted(player.getUUID().toString(), config.id);
-        Item sword = cleared ? Items.GOLDEN_SWORD : Items.IRON_SWORD;
-        if (own != null) {
-            return row(Gate.CLOSED, config, player, sword, 0, Messages.get(player, "panel.in_another"));
-        }
-        return clickable(Gate.OPEN, config, player, sword, 0, Messages.get(player, "panel.click_start"));
-    }
-
-    private Row clickable(Gate gate, DungeonConfig config, ServerPlayer player, Item icon, int accent,
-                          MutableComponent state) {
-        return new Row(gate, entryFor(config, player, icon, accent, state.withStyle(ChatFormatting.GOLD)));
-    }
-
-    private Row row(Gate gate, DungeonConfig config, ServerPlayer player, Item icon, int accent, Component state) {
-        return new Row(gate, entryFor(config, player, icon, accent, state).disabled());
-    }
-
-    /** Only the first line shows on the row, the others are its tooltip. */
-    private PanelEntry entryFor(DungeonConfig config, ServerPlayer player, Item icon, int accent, Component state) {
+        DungeonOffer offer = DungeonOffer.of(config, player);
         List<Component> lore = new ArrayList<>();
-        lore.add(state);
+        lore.add(offer.clickable() ? offer.state().withStyle(ChatFormatting.GOLD) : offer.state());
 
         DungeonInstance running = DungeonManager.getInstance().getInstance(config.id);
         String team = running == null ? "" : running.getPlayerNames(DungeonManager.getInstance().getServer());
         if (!team.isEmpty()) lore.add(Messages.get(player, "panel.team", "players", team));
 
         DungeonSettings settings = config.settings;
-        lore.add(Messages.get(player, "panel.players", "players", settings.minPlayers >= settings.maxPlayers
-                ? settings.maxPlayers : settings.minPlayers + "-" + settings.maxPlayers));
+        lore.add(Messages.get(player, "panel.team_size", "players", DungeonOffer.teamSize(settings)));
         if (settings.maxDeaths > 0) lore.add(Messages.get(player, "panel.lives", "lives", settings.maxDeaths));
         if (settings.timeLimitSeconds > 0) {
             lore.add(Messages.get(player, "panel.time_limit",
                     "time", DungeonManager.formatTime(settings.timeLimitSeconds)));
         }
 
+        MutableComponent title = Component.literal(DungeonOffer.nameOf(config));
         PlayerProgress progress = PlayerProgressManager.getInstance().get(player.getUUID().toString());
         if (progress != null && progress.hasCompleted(config.id)) {
+            title.append(Component.literal(" \u2714").withStyle(ChatFormatting.GREEN));
             PlayerProgress.DungeonProgress record = progress.completedDungeons.get(config.id);
             lore.add(Messages.get(player, "panel.record", "count", record.completions,
                     "time", DungeonManager.formatTime(record.bestTimeSeconds)));
         }
-        return new PanelEntry(refOf(config.id), new ItemStack(icon),
-                DungeonManager.parseColorCodes(nameOf(config)), List.copyOf(lore), Component.empty(), accent, true);
+        boolean own = offer.gate() == DungeonOffer.Gate.OWN;
+        if (own) lore.add(Messages.get(player, "panel.leave_hint").withStyle(ChatFormatting.GRAY));
+
+        // The own run stays lit: greyed out, it would read as one more closed dungeon.
+        return new Row(offer, new PanelEntry(refOf(config.id), new ItemStack(offer.icon()), title,
+                List.copyOf(lore), Component.empty(), offer.accent(), offer.clickable() || own));
     }
 
     private int refOf(String dungeonId) {
@@ -255,18 +165,6 @@ public final class DungeonsPanel implements PanelProvider {
         return refs.size() - 1;
     }
 
-    /** The dungeon this one is gated behind, by name, or null when it is open. */
-    private static String lockedBy(DungeonConfig config, String uuid) {
-        if (config.requiredDungeon == null || config.requiredDungeon.isEmpty()) return null;
-        if (PlayerProgressManager.getInstance().hasCompleted(uuid, config.requiredDungeon)) return null;
-        DungeonConfig required = ConfigManager.getInstance().getDungeon(config.requiredDungeon);
-        return required != null ? nameOf(required) : config.requiredDungeon;
-    }
-
-    private static String nameOf(DungeonConfig config) {
-        return config.name == null || config.name.isEmpty() ? config.id : config.name;
-    }
-
     @Override
     public void onEntry(ServerPlayer player, int ref, int button, Runnable refresh) {
         if (ref < 0 || ref >= refs.size()) return;
@@ -274,6 +172,10 @@ public final class DungeonsPanel implements PanelProvider {
         DungeonManager manager = DungeonManager.getInstance();
         DungeonInstance running = manager.getInstance(dungeonId);
 
+        if (running != null && running == manager.getPlayerDungeon(player.getUUID())) {
+            PanelService.close(player);
+            return;
+        }
         // The manager owns every rule and messages the player itself when it refuses, so this
         // does not re-check anything: it picks join or start and lets the manager answer.
         if (running != null && running.getState() == DungeonState.RECRUITING) {

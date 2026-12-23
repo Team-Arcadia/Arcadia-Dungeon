@@ -93,7 +93,8 @@ public final class DungeonTestFunctions {
         r.register(id("a_click_lands_on_the_dungeon_it_was_meant_for"), DungeonsPanelGameTests::aClickLandsOnTheDungeonItWasMeantFor);
         r.register(id("a_dungeon_waits_for_the_one_that_uses_its_rooms"), DungeonsPanelGameTests::aDungeonWaitsForTheOneThatUsesItsRooms);
         r.register(id("a_player_in_a_run_is_offered_nothing_else"), DungeonsPanelGameTests::aPlayerInARunIsOfferedNothingElse);
-        r.register(id("the_record_and_the_colours_of_a_name_are_shown"), DungeonsPanelGameTests::theRecordAndTheColoursOfANameAreShown);
+        r.register(id("a_cleared_dungeon_shows_its_record_and_a_plain_name"), DungeonsPanelGameTests::aClearedDungeonShowsItsRecordAndAPlainName);
+        r.register(id("the_chat_offers_what_the_list_offers"), DungeonsPanelGameTests::theChatOffersWhatTheListOffers);
         r.register(id("a_regular_is_not_offered_a_team_too_early"), DungeonsPanelGameTests::aRegularIsNotOfferedATeamTooEarly);
         r.register(id("a_dungeon_with_nothing_inside_is_not_offered"), DungeonsPanelGameTests::aDungeonWithNothingInsideIsNotOffered);
     }

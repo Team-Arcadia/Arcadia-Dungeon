@@ -14,6 +14,7 @@ import com.vyrriox.arcadiadungeon.boss.BossManager;
 import com.vyrriox.arcadiadungeon.config.*;
 import com.vyrriox.arcadiadungeon.dungeon.CombatTuning;
 import com.vyrriox.arcadiadungeon.dungeon.*;
+import com.vyrriox.arcadiadungeon.hub.DungeonOffer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -1576,11 +1577,11 @@ public class ArcadiaCommands {
             return 0;
         }
 
-        ctx.getSource().sendSuccess(() -> Component.literal("=== " + config.name + " ===").withStyle(ChatFormatting.GOLD), false);
+        ctx.getSource().sendSuccess(() -> DungeonManager.parseColorCodes(config.name).withStyle(ChatFormatting.GOLD), false);
         ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.id", "id", config.id).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.cooldown", "seconds", config.cooldownSeconds).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.cooldown", "time", DungeonManager.formatTime(config.cooldownSeconds)).withStyle(ChatFormatting.GRAY), false);
         ctx.getSource().sendSuccess(() -> (config.availableEverySeconds > 0
-                        ? text(ctx.getSource(), "admin.info.available_every", "seconds", config.availableEverySeconds)
+                        ? text(ctx.getSource(), "admin.info.available_every", "time", DungeonManager.formatTime(config.availableEverySeconds))
                         : text(ctx.getSource(), "admin.info.available_always")).withStyle(ChatFormatting.GRAY), false);
         ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.teleport_back",
                         "state", Messages.text(ctx.getSource().getPlayer(), config.teleportBackOnComplete ? "admin.yes" : "admin.no")).withStyle(ChatFormatting.GRAY), false);
@@ -1589,12 +1590,16 @@ public class ArcadiaCommands {
         ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.announce_end",
                         "state", Messages.text(ctx.getSource().getPlayer(), config.announceCompletion ? "admin.yes" : "admin.no")).withStyle(ChatFormatting.GRAY), false);
         ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.max_players", "count", config.settings.maxPlayers).withStyle(ChatFormatting.GRAY), false);
-        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.time_limit", "seconds", config.settings.timeLimitSeconds).withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> (config.settings.timeLimitSeconds > 0
+                        ? text(ctx.getSource(), "admin.info.time_limit", "time", DungeonManager.formatTime(config.settings.timeLimitSeconds))
+                        : text(ctx.getSource(), "admin.info.no_time_limit")).withStyle(ChatFormatting.GRAY), false);
         ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.spawn",
                         "dimension", config.spawnPoint.dimension, "x", (int) config.spawnPoint.x, "y", (int) config.spawnPoint.y,
                         "z", (int) config.spawnPoint.z).withStyle(ChatFormatting.GRAY), false);
 
-        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.bosses", "count", config.bosses.size()).withStyle(ChatFormatting.YELLOW), false);
+        ctx.getSource().sendSuccess(() -> (config.bosses.isEmpty()
+                        ? text(ctx.getSource(), "admin.info.no_boss")
+                        : text(ctx.getSource(), "admin.info.bosses", "count", config.bosses.size())).withStyle(ChatFormatting.YELLOW), false);
         for (BossConfig boss : config.bosses) {
             ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.info.boss_line",
                             "name", boss.customName, "type", boss.entityType, "health", boss.baseHealth, "damage", boss.baseDamage, "phases", boss.phases.size(),
@@ -2440,33 +2445,26 @@ public class ArcadiaCommands {
             DungeonConfig cfg = entry.getValue();
             if (!cfg.enabled) continue;
 
-            boolean unlocked = cfg.requiredDungeon == null || cfg.requiredDungeon.isEmpty()
-                    || progress.hasCompleted(cfg.requiredDungeon);
-            boolean completed = progress.hasCompleted(cfg.id);
-
+            DungeonOffer offer = DungeonOffer.of(cfg, player);
             DungeonInstance active = DungeonManager.getInstance().getInstance(cfg.id);
 
             String status;
             String color;
 
-            if (!unlocked) {
-                DungeonConfig req = ConfigManager.getInstance().getDungeon(cfg.requiredDungeon);
-                status = Messages.text(player, "state.locked", "dungeon", req != null ? req.name : cfg.requiredDungeon);
-                color = "&c";
-            } else if (active != null) {
+            if (active != null) {
                 status = active.getState() == DungeonState.RECRUITING
                         ? Messages.text(player, "state.recruiting", "time", active.getRecruitmentRemainingSeconds())
                         : Messages.text(player, "state.running_players", "count", active.getPlayerCount());
                 color = "&b";
+            } else if (!offer.clickable()) {
+                status = offer.state().getString();
+                color = "&c";
             } else {
-                status = Messages.text(player, "state.available");
+                PlayerProgress.DungeonProgress dp = progress.hasCompleted(cfg.id)
+                        ? progress.completedDungeons.get(cfg.id) : null;
+                status = dp == null ? Messages.text(player, "state.available")
+                        : Messages.text(player, "state.record", "count", dp.completions, "time", formatTime(dp.bestTimeSeconds));
                 color = "&a";
-                if (completed) {
-                    PlayerProgress.DungeonProgress dp = progress.completedDungeons.get(cfg.id);
-                    if (dp != null) {
-                        status = Messages.text(player, "state.record", "count", dp.completions, "time", formatTime(dp.bestTimeSeconds));
-                    }
-                }
             }
 
             final String fStatus = status;
@@ -2485,7 +2483,6 @@ public class ArcadiaCommands {
         int weeklyCount = weeklyData.playerCompletions.getOrDefault(uuid, 0);
         ctx.getSource().sendSuccess(() -> Messages.get(player, "status.weekly", "count", weeklyCount), false);
 
-        ctx.getSource().sendSuccess(() -> Component.literal("===================================").withStyle(ChatFormatting.GOLD), false);
         return 1;
     }
 
@@ -2813,66 +2810,32 @@ public class ArcadiaCommands {
         for (DungeonConfig dungeon : dungeons) {
             if (!dungeon.enabled) continue;
 
-            boolean completed = progress.hasCompleted(dungeon.id);
-            boolean unlocked = dungeon.requiredDungeon == null || dungeon.requiredDungeon.isEmpty()
-                    || progress.hasCompleted(dungeon.requiredDungeon);
+            DungeonOffer offer = DungeonOffer.of(dungeon, player);
+            boolean own = offer.gate() == DungeonOffer.Gate.OWN;
+            PlayerProgress.DungeonProgress dp = progress.hasCompleted(dungeon.id)
+                    ? progress.completedDungeons.get(dungeon.id) : null;
+            String record = dp == null ? "" : Messages.text(player, "state.record",
+                    "count", dp.completions, "time", formatTime(dp.bestTimeSeconds));
 
-            PlayerProgress.DungeonProgress dp = progress.completedDungeons.get(dungeon.id);
-
-            // Build progress bar
-            String bar;
-            ChatFormatting color;
-            String status;
-            String details;
-
-            if (completed) {
-                bar = "##########";
-                color = ChatFormatting.GREEN;
-                status = Messages.text(player, "progression.complete");
-                details = Messages.text(player, "state.record", "count", dp.completions, "time", formatTime(dp.bestTimeSeconds));
-            } else if (unlocked) {
-                bar = ">>--------";
-                color = ChatFormatting.YELLOW;
-                status = Messages.text(player, "progression.available");
-                details = Messages.text(player, "progression.click_enter");
-            } else {
-                bar = "----------";
-                color = ChatFormatting.RED;
-                status = Messages.text(player, "progression.locked");
-                DungeonConfig req = ConfigManager.getInstance().getDungeon(dungeon.requiredDungeon);
-                details = Messages.text(player, "progression.requires", "dungeon", req != null ? req.name : dungeon.requiredDungeon);
-            }
-
-            MutableComponent line = Component.literal(" ");
-            line.append(Component.literal("[" + bar + "] ").withStyle(color));
+            MutableComponent line = Component.literal(dp == null ? "   " : " \u2714 ").withStyle(ChatFormatting.GREEN);
             line.append(Component.literal(dungeon.order + ". ").withStyle(ChatFormatting.WHITE));
-            line.append(DungeonManager.parseColorCodes(dungeon.name).withStyle(color, ChatFormatting.BOLD));
-            line.append(Component.literal(" ").withStyle(ChatFormatting.RESET));
-            line.append(Component.literal("[" + status + "]").withStyle(color));
+            line.append(DungeonManager.parseColorCodes(dungeon.name).withStyle(ChatFormatting.BOLD,
+                    offer.clickable() || own ? ChatFormatting.WHITE : ChatFormatting.GRAY));
+            line.append("  " + record + "\n     ");
+            line.append(offer.state().withStyle(offer.clickable() ? ChatFormatting.GOLD
+                    : own ? ChatFormatting.GREEN : ChatFormatting.GRAY));
 
-            // Add click event if unlocked
-            if (unlocked && !completed) {
+            if (offer.clickable()) {
+                boolean joins = offer.gate() == DungeonOffer.Gate.RECRUITING;
+                String command = "/arcadia_dungeon " + (joins ? "join " : "start ") + dungeon.id;
+                Component hint = joins ? Messages.get(player, "hover.join", "dungeon", dungeon.name, "command", command)
+                        : dp == null ? Messages.get(player, "hover.start", "dungeon", dungeon.name)
+                        : Messages.get(player, "hover.restart", "dungeon", dungeon.name, "details", record);
                 line.withStyle(style -> style
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/arcadia_dungeon start " + dungeon.id))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Messages.get(player, "hover.start", "dungeon", dungeon.name)))
-                );
-            } else if (completed) {
-                line.withStyle(style -> style
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/arcadia_dungeon start " + dungeon.id))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Messages.get(player, "hover.restart", "dungeon", dungeon.name, "details", details)))
-                );
-            } else {
-                line.withStyle(style -> style
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, DungeonManager.parseColorCodes(details)))
-                );
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hint)));
             }
-
             ctx.getSource().sendSuccess(() -> line, false);
-
-            // Details line
-            MutableComponent detailLine = Component.literal("   ");
-            detailLine.append(DungeonManager.parseColorCodes(details).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            ctx.getSource().sendSuccess(() -> detailLine, false);
         }
 
         // Total stats
@@ -2880,7 +2843,6 @@ public class ArcadiaCommands {
         int completed = (int) dungeons.stream().filter(d -> d.enabled && progress.hasCompleted(d.id)).count();
         int totalEnabled = (int) dungeons.stream().filter(d -> d.enabled).count();
 
-        ctx.getSource().sendSuccess(() -> Component.literal("====================================").withStyle(ChatFormatting.GOLD), false);
         ctx.getSource().sendSuccess(() -> Messages.get(player, "progression.summary", "done", completed, "total", totalEnabled, "count", total), false);
 
         return 1;

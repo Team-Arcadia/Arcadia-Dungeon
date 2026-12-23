@@ -13,6 +13,7 @@ import com.vyrriox.arcadiadungeon.hub.DungeonsPanel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -58,7 +59,7 @@ public class DungeonsPanelGameTests {
 
     private static PanelEntry row(GameTestHelper h, List<PanelEntry> list, DungeonConfig config) {
         String title = DungeonManager.parseColorCodes(config.name).getString();
-        return list.stream().filter(entry -> entry.title().getString().equals(title)).findFirst()
+        return list.stream().filter(entry -> entry.title().getString().startsWith(title)).findFirst()
                 .orElseThrow(() -> RunTestKit.waiting(h, config.id + " is not in the list"));
     }
 
@@ -147,10 +148,17 @@ public class DungeonsPanelGameTests {
         DungeonConfig other = dungeon(h);
         DungeonManager.getInstance().startDungeon(own.id, reader);
 
-        boolean offered = new DungeonsPanel().build(reader).entries().stream().anyMatch(PanelEntry::enabled);
+        DungeonsPanel panel = new DungeonsPanel();
+        List<PanelEntry> list = panel.build(reader).entries();
+        PanelEntry first = list.get(0);
+        long lit = list.stream().filter(PanelEntry::enabled).count();
+        panel.onEntry(reader, first.ref(), 0, () -> {});
+        var after = DungeonManager.getInstance().getPlayerDungeon(reader.getUUID());
         end(own, other);
 
-        check(h, !offered, "a row can be clicked by a player who is already in a run");
+        check(h, first == row(h, list, own) && first.enabled(), "the player's own run is not at the top, lit");
+        check(h, lit == 1, "another dungeon can be clicked by a player who is already in a run");
+        check(h, after != null && after.getConfig() == own, "a click on the own run left it");
         h.succeed();
     }
 
@@ -190,10 +198,37 @@ public class DungeonsPanelGameTests {
     }
 
     @GameTest(template = T)
-    public static void theRecordAndTheColoursOfANameAreShown(GameTestHelper h) {
+    public static void theChatOffersWhatTheListOffers(GameTestHelper h) {
+        ServerPlayer reader = RunTestKit.fakePlayer(h, "reader");
+        DungeonConfig recruiting = dungeon(h);
+        DungeonConfig sameRooms = dungeon(h);
+        BlockPos rooms = h.absolutePos(new BlockPos(0, 60, 0));
+        area(h, recruiting, rooms);
+        area(h, sameRooms, rooms);
+        DungeonManager.getInstance().startDungeon(recruiting.id, RunTestKit.fakePlayer(h, "host"));
+
+        List<Component> chat = RunTestKit.answers(h, reader.createCommandSourceStack(), "arcadia_dungeon progression");
+        String join = click(h, chat, recruiting);
+        String wait = click(h, chat, sameRooms);
+        end(recruiting, sameRooms);
+
+        check(h, join.contains("/arcadia_dungeon join " + recruiting.id), "the team cannot be joined from the chat: " + join);
+        check(h, wait.equals("null"), "the chat offers a dungeon the manager refuses: " + wait);
+        h.succeed();
+    }
+
+    private static String click(GameTestHelper h, List<Component> chat, DungeonConfig config) {
+        return chat.stream().filter(line -> line.getString().contains(". " + config.id)).findFirst()
+                .map(line -> String.valueOf(line.getStyle().getClickEvent()))
+                .orElseThrow(() -> RunTestKit.waiting(h, config.id + " is not in the chat"));
+    }
+
+    @GameTest(template = T)
+    public static void aClearedDungeonShowsItsRecordAndAPlainName(GameTestHelper h) {
         ServerPlayer reader = RunTestKit.fakePlayer(h, "reader");
         DungeonConfig config = dungeon(h);
         config.name = "&6" + config.id;
+        config.settings.timeLimitSeconds = 1800;
         String uuid = reader.getUUID().toString();
         PlayerProgressManager.getInstance().setPlayerDungeon(uuid, "reader", config.id, 3, 754);
 
@@ -201,7 +236,9 @@ public class DungeonsPanelGameTests {
         PlayerProgressManager.getInstance().resetPlayer(uuid);
         end(config);
 
-        check(h, shown.title().getString().equals(config.id), "the name shows its codes: " + shown.title().getString());
+        check(h, shown.title().getString().equals(config.id + " \u2714"), "the name is " + shown.title().getString());
+        check(h, shown.title().getStyle().getColor() == null, "the name does not take the colour of the theme");
+        check(h, shown.lore().stream().anyMatch(line -> line.getString().endsWith(" 30m")), "the time limit is not round: " + shown.lore());
         check(h, shown.lore().get(shown.lore().size() - 1).getString().contains("12m 34s"), "the record is not shown: " + shown.lore());
         h.succeed();
     }

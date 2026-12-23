@@ -1,6 +1,6 @@
 {
   "type": "minecraft:function",
-  "function": "arcadia_dungeon:the_record_and_the_colours_of_a_name_are_shown",
+  "function": "arcadia_dungeon:the_chat_offers_what_the_list_offers",
   "structure": "arcadia_dungeon:floor",
   "environment": "minecraft:default",
   "max_ticks": 4000000
