@@ -135,7 +135,9 @@ public final class DungeonsPanel implements PanelProvider {
         if (!team.isEmpty()) lore.add(Messages.get(player, "panel.team", "players", team));
 
         DungeonSettings settings = config.settings;
-        lore.add(Messages.get(player, "panel.team_size", "players", DungeonOffer.teamSize(settings)));
+        if (offer.gate() != DungeonOffer.Gate.OPEN) {
+            lore.add(Messages.get(player, "panel.team_size", "players", DungeonOffer.teamSize(settings)));
+        }
         if (settings.maxDeaths > 0) lore.add(Messages.get(player, "panel.lives", "lives", settings.maxDeaths));
         if (settings.timeLimitSeconds > 0) {
             lore.add(Messages.get(player, "panel.time_limit",
