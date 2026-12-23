@@ -11,17 +11,18 @@ panel protocol in Arcadia Lib.
 
 ---
 
-## [2.1.0] - 2026-12-23
+## [2.1.0] - 2026-12-24
 
 **Needs Arcadia Lib 2.3.0 or newer.**
 
 ### Added
 
 - **A dungeon list you can read at a glance** - It opens on the castle scene of Arcadia Lib 2.3.0, in
-  the theme the player picked. Teams that wait for players come first, then the dungeons you can
-  start, then the closed ones, under headings when the list is long. The icon says the state: a bell
-  for a team that recruits, a sword for a dungeon that is ready, bars for a locked one, a clock for a
-  wait. Hover a dungeon for its team, player count, lives, time limit and your record.
+  the theme the player picked. Your own run is at the top, then the teams that wait for players, the
+  dungeons you can start and the closed ones, under headings when the list is long. The icon says the
+  state: a bell for a team that recruits, a sword for a dungeon that is ready, bars for a locked one, a
+  clock for a wait. A tick marks the dungeons you have cleared, and the row says how many players it
+  takes. Hover it for the team, the lives, the time limit and your record.
 - **The list keeps itself up to date** - Timers and teams move every second while it is open.
 
 ### Changed
@@ -29,7 +30,13 @@ panel protocol in Arcadia Lib.
 - **A dungeon that would turn you down is greyed out and says why** - Team full, rooms used by another
   run, already in a run, new players first, nothing to fight in it yet. Before, the row could be
   clicked and the answer came in the chat.
-- Colour codes in a dungeon's name show as colours in the list and in `/arcadia_dungeon progression`.
+- **`/arcadia_dungeon progression` and `status` say what the list says** - A dungeon on cooldown, in use
+  or already recruiting was shown as available. A click in `progression` now joins the team that
+  recruits, and does nothing on a closed dungeon. Colour codes in a name show as colours there; in the
+  list, a name takes the colour of the theme so it stays readable in all ten.
+- **Chat lines are shorter** - No more bars of `====`, no more `player(s)`, and `30m` instead of `1800s`.
+  A line you never touched in `config/arcadia/dungeon/lang/` takes its new wording, a line you rewrote
+  stays yours.
 
 ### Fixed
 
@@ -46,11 +53,12 @@ panel protocol in Arcadia Lib.
 ### Ajouts
 
 - **Une liste des donjons qui se lit d'un coup d'œil** - Elle s'ouvre sur le château d'Arcadia Lib
-  2.3.0, dans le thème choisi par le joueur. Les équipes qui attendent du monde passent en premier,
-  puis les donjons à lancer, puis ceux qui sont fermés, avec des titres quand la liste est longue.
-  L'icône dit l'état : une cloche pour une équipe qui recrute, une épée pour un donjon prêt, des
-  barreaux pour un donjon verrouillé, une horloge pour une attente. Au survol : l'équipe, le nombre
-  de joueurs, les vies, le temps limite et ton record.
+  2.3.0, dans le thème choisi par le joueur. Ta partie en cours est tout en haut, puis les équipes qui
+  attendent du monde, les donjons à lancer et ceux qui sont fermés, avec des titres quand la liste est
+  longue. L'icône dit l'état : une cloche pour une équipe qui recrute, une épée pour un donjon prêt,
+  des barreaux pour un donjon verrouillé, une horloge pour une attente. Une coche marque les donjons
+  que tu as terminés, et la ligne dit à combien on y va. Au survol : l'équipe, les vies, le temps
+  limite et ton record.
 - **La liste se met à jour toute seule** - Les temps et les équipes bougent chaque seconde tant
   qu'elle est ouverte.
 
@@ -59,8 +67,14 @@ panel protocol in Arcadia Lib.
 - **Un donjon qui te refuserait est grisé et dit pourquoi** - Équipe complète, salles prises par une
   autre partie, déjà en partie, priorité aux nouveaux, rien à combattre pour l'instant. Avant, on
   pouvait cliquer et la réponse arrivait dans le chat.
-- Les codes couleur du nom d'un donjon s'affichent en couleur dans la liste et dans
-  `/arcadia_dungeon progression`.
+- **`/arcadia_dungeon progression` et `status` disent la même chose que la liste** - Un donjon en
+  recharge, occupé ou déjà en recrutement s'affichait comme disponible. Un clic dans `progression`
+  rejoint maintenant l'équipe qui recrute, et ne fait rien sur un donjon fermé. Les codes couleur d'un
+  nom y sont en couleur ; dans la liste, le nom prend la couleur du thème pour rester lisible dans les
+  dix.
+- **Les lignes du chat sont plus courtes** - Fini les barres de `====`, les `joueur(s)`, et `30m` au lieu
+  de `1800s`. Une ligne jamais touchée dans `config/arcadia/dungeon/lang/` prend sa nouvelle
+  formulation, une ligne que tu as réécrite reste la tienne.
 
 ### Correctifs
 
