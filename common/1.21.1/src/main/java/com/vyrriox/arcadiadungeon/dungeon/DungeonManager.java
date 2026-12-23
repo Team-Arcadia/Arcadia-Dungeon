@@ -318,15 +318,14 @@ public class DungeonManager {
 
         beginRun(instance);
 
+        if (config.announceStart) {
+            broadcast(null, "start.gates_closing", "dungeon", config.name, "count", instance.getPlayerCount());
+        }
         for (UUID playerId : instance.getPlayers()) {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player != null) {
                 player.sendSystemMessage(Messages.get(player, "start.begins", "count", instance.getPlayerCount()));
             }
-        }
-
-        if (config.announceStart) {
-            broadcast(null, "start.gates_closing", "dungeon", config.name, "count", instance.getPlayerCount());
         }
     }
 

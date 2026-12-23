@@ -1645,7 +1645,7 @@ public class ArcadiaCommands {
         }
         config.cooldownSeconds = seconds;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.cooldown_set", "seconds", seconds)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.cooldown_set", "time", DungeonManager.formatTime(seconds))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -1660,7 +1660,7 @@ public class ArcadiaCommands {
         }
         config.availableEverySeconds = seconds;
         ConfigManager.getInstance().saveDungeon(config);
-        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.availability_set", "seconds", seconds)
+        ctx.getSource().sendSuccess(() -> text(ctx.getSource(), "admin.dungeon.availability_set", "time", DungeonManager.formatTime(seconds))
                 .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }

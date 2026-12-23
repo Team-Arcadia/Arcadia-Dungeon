@@ -63,8 +63,7 @@ public record DungeonOffer(Gate gate, boolean clickable, Item icon, int accent, 
                         Messages.get(player, "panel.full", "count", count, "max", max));
             }
             if (own != null) {
-                return new DungeonOffer(Gate.RECRUITING, false, Items.BELL, 0,
-                        Messages.get(player, "panel.in_another"));
+                return new DungeonOffer(Gate.RECRUITING, false, Items.BELL, 0, leaveFirst(own, player));
             }
             long wait = manager.getAntiMonopoleWaitSeconds(running, player.getUUID());
             if (wait > 0) {
@@ -108,9 +107,10 @@ public record DungeonOffer(Gate gate, boolean clickable, Item icon, int accent, 
                     Messages.get(player, "panel.same_area", "dungeon", nameOf(neighbour.getConfig())));
         }
 
+        if (own != null) return closed(Items.IRON_DOOR, 0, leaveFirst(own, player));
+
         Item sword = PlayerProgressManager.getInstance().hasCompleted(player.getUUID().toString(), config.id)
                 ? Items.GOLDEN_SWORD : Items.IRON_SWORD;
-        if (own != null) return closed(sword, 0, Messages.get(player, "panel.in_another"));
         return new DungeonOffer(Gate.OPEN, true, sword, 0, config.settings.maxPlayers <= 1
                 ? Messages.get(player, "panel.start_solo")
                 : Messages.get(player, "panel.start_team", "players", teamSize(config.settings)));
@@ -118,6 +118,10 @@ public record DungeonOffer(Gate gate, boolean clickable, Item icon, int accent, 
 
     private static DungeonOffer closed(Item icon, int accent, MutableComponent state) {
         return new DungeonOffer(Gate.CLOSED, false, icon, accent, state);
+    }
+
+    private static MutableComponent leaveFirst(DungeonInstance own, ServerPlayer player) {
+        return Messages.get(player, own.getState() == DungeonState.RECRUITING ? "panel.in_team" : "panel.in_another");
     }
 
     /** The dungeon this one is gated behind, by name, or null when it is open. */

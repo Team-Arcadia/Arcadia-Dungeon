@@ -35,6 +35,7 @@ panel protocol in Arcadia Lib.
   recruits, and does nothing on a closed dungeon. Colour codes in a name show as colours there; in the
   list, a name takes the colour of the theme so it stays readable in all ten.
 - **Chat lines are shorter** - No more bars of `====`, no more `player(s)`, and `30m` instead of `1800s`.
+  In French the mod now says "tu", like the hub.
   A line you never touched in `config/arcadia/dungeon/lang/` takes its new wording, a line you rewrote
   stays yours.
 
@@ -73,7 +74,7 @@ panel protocol in Arcadia Lib.
   nom y sont en couleur ; dans la liste, le nom prend la couleur du thème pour rester lisible dans les
   dix.
 - **Les lignes du chat sont plus courtes** - Fini les barres de `====`, les `joueur(s)`, et `30m` au lieu
-  de `1800s`. Une ligne jamais touchée dans `config/arcadia/dungeon/lang/` prend sa nouvelle
+  de `1800s`. Le mod te tutoie, comme le hub. Une ligne jamais touchée dans `config/arcadia/dungeon/lang/` prend sa nouvelle
   formulation, une ligne que tu as réécrite reste la tienne.
 
 ### Correctifs
