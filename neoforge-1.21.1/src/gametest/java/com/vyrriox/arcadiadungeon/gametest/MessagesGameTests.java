@@ -6,8 +6,6 @@ import com.vyrriox.arcadiadungeon.config.DungeonConfig;
 import com.vyrriox.arcadiadungeon.config.Messages;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonManager;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSource;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -18,7 +16,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -123,44 +120,15 @@ public class MessagesGameTests {
                 "wave setmob * 1 0 health 20", "wave glowing * 1 true 5", "wave list *", "timerwarnings * list",
                 "require * nowhere", "order * 2", "holes scan *", "info *", "debug info *", "debug active",
                 "weekly info", "delete *", "info *")) {
-            List<String> answers = new ArrayList<>();
-            run(h, "arcadia_dungeon admin " + command.replace("*", id), answers);
+            List<Component> answers = RunTestKit.answers(h, h.getLevel().getServer().createCommandSourceStack(),
+                    "arcadia_dungeon admin " + command.replace("*", id));
             check(h, !answers.isEmpty(), command + " answered nothing");
-            for (String answer : answers) {
+            for (Component line : answers) {
+                String answer = line.getString();
                 check(h, !answer.contains("admin.") && placeholders(answer).isEmpty(), command + " answered " + answer);
             }
         }
         h.succeed();
-    }
-
-    private static void run(GameTestHelper h, String command, List<String> answers) {
-        CommandSource reader = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                answers.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
-        CommandSourceStack source = h.getLevel().getServer().createCommandSourceStack().withSource(reader);
-        try {
-            h.getLevel().getServer().getCommands().getDispatcher().execute(command, source);
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            h.fail("the command did not parse: " + command + ": " + e.getMessage());
-        }
     }
 
     /** This is the report: an edited line reaches the chat, and an update does not undo the edit. */
@@ -177,6 +145,23 @@ public class MessagesGameTests {
             check(h, after.contains("\"end.failed\""), "the missing lines were not added");
             check(h, Files.exists(dir.resolve("lang/fr_fr.json")), "fr_fr.json was not written");
             check(h, Files.exists(dir.resolve("language.json")), "language.json was not written");
+        });
+        h.succeed();
+    }
+
+    /** Whoever never touched a line reads the wording of today, whoever rewrote one keeps theirs. */
+    @GameTest(template = T)
+    public static void anUntouchedLineFollowsTheVersion(GameTestHelper h) {
+        withConfig(h, dir -> {
+            Path file = dir.resolve("lang/en_us.json");
+            write(file, """
+                    {"run.death":"&c[Arcadia] You died! %lives% life/lives left.","status.title":"&6My server"}""");
+            Messages.load(dir);
+
+            String today = Messages.bundled("en_us").get("run.death");
+            check(h, Messages.textIn("en_us", "run.death").equals(today), "the old wording is still shown");
+            check(h, Files.readString(file, StandardCharsets.UTF_8).contains(today), "the old wording is still in the file");
+            check(h, Messages.textIn("en_us", "status.title").equals("&6My server"), "a rewritten line was replaced");
         });
         h.succeed();
     }

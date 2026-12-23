@@ -1,0 +1,60 @@
+{
+  "error.cooldown": [
+    "&e[Arcadia] Temps de recharge : %time% restant(s)."
+  ],
+  "start.begins": [
+    "&6[Arcadia] Le donjon commence ! %count% joueur(s) !"
+  ],
+  "start.gates_closing": [
+    "&6[Donjon] &7Les portes de &e%dungeon%&7 se ferment ! &f%count%&7 joueur(s) à l'intérieur."
+  ],
+  "run.player_left": [
+    "&e[Arcadia] %player% a quitté le donjon ! (%count% joueur(s) restant(s))"
+  ],
+  "run.respawn": [
+    "&e[Arcadia] Réapparition au début du donjon. (%lives% vie(s) restante(s))"
+  ],
+  "run.death": [
+    "&c[Arcadia] Mort ! %lives% vie(s) restante(s)."
+  ],
+  "boss.kill_summons": [
+    "&c[Boss] Éliminez les sbires d'abord !",
+    "&c[Boss] Éliminez les sbires d'abord ! (%count% restant(s))"
+  ],
+  "status.title": [
+    "&6&l========= Statut Arcadia ========="
+  ],
+  "status.total": [
+    "&7 Total : &f%count% victoires &7(%dungeons% donjons)"
+  ],
+  "status.weekly": [
+    "&7 Cette semaine : &e%count% victoires"
+  ],
+  "state.running_players": [
+    "En cours (%count% joueurs)"
+  ],
+  "progression.title": [
+    "&6&l========= Donjons Arcadia ========="
+  ],
+  "progression.summary": [
+    "&b Progression : %done%/%total% donjons | %count% victoires au total"
+  ],
+  "top.dungeon_title": [
+    "&6&l=== Top %dungeon%&6&l ==="
+  ],
+  "top.players_title": [
+    "&6&l=== Top Joueurs Arcadia ==="
+  ],
+  "top.player_line": [
+    "%color%&l %rank%. &f%player% &7- &e%count% victoires &7(%dungeons% donjons)"
+  ],
+  "stats.title": [
+    "&6&l=== Stats : %player% ==="
+  ],
+  "weekly.title": [
+    "&6&l======= Top Joueurs de la Semaine ======="
+  ],
+  "weekly.line": [
+    "%color%&l  %rank% - &f%player% &7(%count% victoires)"
+  ]
+}
