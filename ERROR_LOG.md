@@ -152,3 +152,15 @@ search for its uses when adding one, not only for its assignment.
 **Fix:** Ran the game tests with JAVA_TOOL_OPTIONS=-Xmx3g (the Gradle daemon keeps its own -Xmx3G): 56 of 56 passed
 
 **Prevention:** On this machine run the game tests of every target with JAVA_TOOL_OPTIONS=-Xmx3g, and read the 'N tests passed' line before trusting an OK verdict
+
+## [2026-12-23 23:30] — Game tests spent ten minutes writing their world to disk
+
+**Context:** Running runGameTestServer of neoforge-1.21.1 on the Debian box
+
+**Error:** 71 of 74 tests passed in eight minutes, then no line for four minutes; the server thread was in ChunkMap.processUnloads, waiting for chunk reads in isExistingChunkFull
+
+**Root cause:** server.properties has sync-chunk-writes=true, so each of the thousands of chunks the far test sites generate is written with an fsync, and one tick unloads them all
+
+**Fix:** Linked the run folder of the game tests to /tmp, which is in memory there: 75 tests in 96 seconds
+
+**Prevention:** On this machine, put the game test run folder in memory before the run; a silent game test server is read with jstack before it is called stuck
