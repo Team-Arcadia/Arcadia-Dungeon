@@ -53,10 +53,11 @@ public class ArcadiaDungeon {
         com.arcadia.lib.ArcadiaModRegistry.registerCard(new com.arcadia.lib.client.ArcadiaModCard(
                 com.vyrriox.arcadiadungeon.hub.DungeonsPanel.CARD_ID,
                 "⚔",
-                // Plain text, not translation keys: this mod is not installed on the client,
-                // so its language file is not there either and a key would print raw.
-                "Donjons",
-                "Lancez un donjon",
+                // Plain text, not translation keys: this mod is not installed on the client, so a
+                // key would print raw. Arcadia Lib translates the card there by its id
+                // (arcadia_lib.hub.card.dungeon.*); this is what an older lib shows.
+                "Dungeons",
+                "Start a run",
                 0xC0504A,
                 1,      // sortOrder
                 0,      // row
