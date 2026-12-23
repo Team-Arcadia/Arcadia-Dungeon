@@ -11,6 +11,70 @@ panel protocol in Arcadia Lib.
 
 ---
 
+## [2.1.0] - 2026-12-23
+
+**Needs Arcadia Lib 2.3.0 or newer.**
+
+### Added
+
+- **A dungeon list you can read at a glance** - It opens on the castle scene of Arcadia Lib 2.3.0, in
+  the theme the player picked. Teams that wait for players come first, then the dungeons you can
+  start, then the closed ones, under headings when the list is long. The icon says the state: a bell
+  for a team that recruits, a sword for a dungeon that is ready, bars for a locked one, a clock for a
+  wait. Hover a dungeon for its team, player count, lives, time limit and your record.
+- **The list keeps itself up to date** - Timers and teams move every second while it is open.
+
+### Changed
+
+- **A dungeon that would turn you down is greyed out and says why** - Team full, rooms used by another
+  run, already in a run, new players first, nothing to fight in it yet. Before, the row could be
+  clicked and the answer came in the chat.
+- Colour codes in a dungeon's name show as colours in the list and in `/arcadia_dungeon progression`.
+
+### Fixed
+
+- **A click could open another dungeon** - When the list moved between what you saw and your click,
+  the click went to the row that had taken its place.
+- **Admin commands and wands answer in your language** - They were in French for everyone. Their text
+  is in `config/arcadia/dungeon/lang/` with the rest, under `admin.*`.
+- **The hub card on Forge 1.20.1 and NeoForge 26.1.2** was in French for everyone. Arcadia Lib 2.3.0
+  now translates it.
+- An error about a wave without mobs or a phase without minions no longer says `max: -1`.
+
+**Il faut Arcadia Lib 2.3.0 ou plus récent.**
+
+### Ajouts
+
+- **Une liste des donjons qui se lit d'un coup d'œil** - Elle s'ouvre sur le château d'Arcadia Lib
+  2.3.0, dans le thème choisi par le joueur. Les équipes qui attendent du monde passent en premier,
+  puis les donjons à lancer, puis ceux qui sont fermés, avec des titres quand la liste est longue.
+  L'icône dit l'état : une cloche pour une équipe qui recrute, une épée pour un donjon prêt, des
+  barreaux pour un donjon verrouillé, une horloge pour une attente. Au survol : l'équipe, le nombre
+  de joueurs, les vies, le temps limite et ton record.
+- **La liste se met à jour toute seule** - Les temps et les équipes bougent chaque seconde tant
+  qu'elle est ouverte.
+
+### Changements
+
+- **Un donjon qui te refuserait est grisé et dit pourquoi** - Équipe complète, salles prises par une
+  autre partie, déjà en partie, priorité aux nouveaux, rien à combattre pour l'instant. Avant, on
+  pouvait cliquer et la réponse arrivait dans le chat.
+- Les codes couleur du nom d'un donjon s'affichent en couleur dans la liste et dans
+  `/arcadia_dungeon progression`.
+
+### Correctifs
+
+- **Un clic pouvait ouvrir un autre donjon** - Quand la liste bougeait entre ce que tu voyais et ton
+  clic, le clic partait sur la ligne qui avait pris la place.
+- **Les commandes d'administration et les baguettes répondent dans ta langue** - Elles étaient en
+  français pour tout le monde. Leurs textes sont dans `config/arcadia/dungeon/lang/` avec les autres,
+  sous `admin.*`.
+- **La carte du hub sur Forge 1.20.1 et NeoForge 26.1.2** était en français pour tout le monde.
+  Arcadia Lib 2.3.0 la traduit maintenant.
+- Une erreur sur une vague sans mob ou une phase sans sbire n'affiche plus `max: -1`.
+
+---
+
 ## [2.0.3] - 2026-11-17
 
 ### Fixed
