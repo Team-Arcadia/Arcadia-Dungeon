@@ -1499,7 +1499,7 @@ public class RunReliabilityGameTests {
 
     /** Puts a fake player in the player list, for what looks players up by id, or takes it out. */
     @SuppressWarnings("unchecked")
-    private static void listPlayer(GameTestHelper h, ServerPlayer player, boolean listed) {
+    static void listPlayer(GameTestHelper h, ServerPlayer player, boolean listed) {
         try {
             java.lang.reflect.Field field = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
             field.setAccessible(true);

@@ -48,9 +48,13 @@ public class DungeonManager {
     private final Set<String> pendingFails = ConcurrentHashMap.newKeySet();
     // Players who were dead when the run sent them home, waiting for their respawn
     private final Set<UUID> returnOnRespawn = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, List<RewardConfig>> rewardsOnRespawn = new ConcurrentHashMap<>();
+    private final Map<UUID, WaitingRewards> rewardsOnRespawn = new ConcurrentHashMap<>();
+    // How the last run of a player ended, until they have been shown
+    private final Map<UUID, RunResult> runResults = new ConcurrentHashMap<>();
     // Set while a run executes one of its own commands, so what the command summons is let in
     private DungeonInstance commandRun = null;
+
+    private record WaitingRewards(List<RewardConfig> rewards, RunLoot loot) {}
 
     private DungeonManager() {}
 
@@ -73,6 +77,7 @@ public class DungeonManager {
             pendingPlayerRemovals.clear();
             returnOnRespawn.clear();
             rewardsOnRespawn.clear();
+            runResults.clear();
         } else {
             PlayerProgressManager.getInstance().loadAll();
             DungeonTimerStore.load(playerCooldowns, dungeonAvailability);
@@ -448,11 +453,13 @@ public class DungeonManager {
         instance.setState(DungeonState.COMPLETED);
 
         long completionTime = instance.getElapsedSeconds();
+        List<String> team = instance.getTeam(server);
 
         for (UUID playerId : instance.getPlayers()) {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player != null) {
                 instance.giveRewards(player, config.completionRewards);
+                reportResult(instance, playerId, RunResult.Ending.CLEARED, completionTime, team);
 
                 PlayerProgressManager.getInstance().recordCompletion(
                         playerId.toString(), player.getName().getString(), dungeonId, completionTime
@@ -503,6 +510,7 @@ public class DungeonManager {
 
         // Capture player names BEFORE teleporting them back
         String playerNames = instance.getPlayerNames(server);
+        List<String> team = instance.getTeam(server);
 
         for (UUID playerId : instance.getPlayers()) {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
@@ -511,6 +519,9 @@ public class DungeonManager {
                     teleportBack(player);
                 }
                 player.sendSystemMessage(Messages.get(player, "end.failed"));
+                if (instance.getLostTo() != null) {
+                    reportResult(instance, playerId, instance.getLostTo(), instance.getElapsedSeconds(), team);
+                }
             }
         }
 
@@ -529,6 +540,23 @@ public class DungeonManager {
         for (UUID pid : instance.getPlayers()) clearAllowedBeneficialEffects(pid);
         instance.cleanup();
         activeInstances.remove(dungeonId);
+    }
+
+    /** Before the clear is recorded: the previous best is read here. */
+    private void reportResult(DungeonInstance instance, UUID playerId, RunResult.Ending ending,
+                              long seconds, List<String> team) {
+        DungeonConfig config = instance.getConfig();
+        if (!config.settings.endScreen) return;
+        PlayerProgress progress = PlayerProgressManager.getInstance().get(playerId.toString());
+        PlayerProgress.DungeonProgress record = progress == null ? null : progress.completedDungeons.get(config.id);
+        runResults.put(playerId, new RunResult(config, ending, seconds,
+                record == null ? 0 : record.bestTimeSeconds, team, instance.lootOf(playerId),
+                server.getTickCount() + RunResult.DELAY_TICKS));
+    }
+
+    /** Results nobody has been shown yet, by player. */
+    public Map<UUID, RunResult> getRunResults() {
+        return runResults;
     }
 
     public void stopDungeon(String dungeonId) {
@@ -593,6 +621,10 @@ public class DungeonManager {
             List<UUID> removals = new ArrayList<>(pendingPlayerRemovals);
             pendingPlayerRemovals.clear();
             for (UUID id : removals) {
+                DungeonInstance lost = getPlayerDungeon(id);
+                if (lost != null) {
+                    reportResult(lost, id, RunResult.Ending.NO_LIVES, lost.getElapsedSeconds(), lost.getTeam(server));
+                }
                 removePlayerFromDungeon(id);
             }
         }
@@ -757,15 +789,16 @@ public class DungeonManager {
         }
     }
 
-    public void deferRewards(UUID playerId, List<RewardConfig> rewards) {
-        rewardsOnRespawn.computeIfAbsent(playerId, id -> new ArrayList<>()).addAll(rewards);
+    void deferRewards(UUID playerId, List<RewardConfig> rewards, RunLoot loot) {
+        rewardsOnRespawn.computeIfAbsent(playerId, id -> new WaitingRewards(new ArrayList<>(), loot))
+                .rewards().addAll(rewards);
     }
 
     /** What was waiting for this player to come back from the death screen. */
     public void onPlayerRespawned(ServerPlayer player) {
         if (returnOnRespawn.remove(player.getUUID())) teleportBack(player);
-        List<RewardConfig> rewards = rewardsOnRespawn.remove(player.getUUID());
-        if (rewards != null) DungeonInstance.grantRewards(server, player, rewards);
+        WaitingRewards waiting = rewardsOnRespawn.remove(player.getUUID());
+        if (waiting != null) DungeonInstance.grantRewards(server, player, waiting.rewards(), waiting.loot());
     }
 
     public void teleportToSpawn(ServerPlayer player, SpawnPointConfig spawn) {

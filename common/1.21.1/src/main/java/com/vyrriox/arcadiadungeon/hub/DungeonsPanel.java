@@ -10,7 +10,6 @@ import com.vyrriox.arcadiadungeon.config.DungeonSettings;
 import com.vyrriox.arcadiadungeon.config.Messages;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonInstance;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonManager;
-import com.vyrriox.arcadiadungeon.dungeon.DungeonState;
 import com.vyrriox.arcadiadungeon.dungeon.PlayerProgress;
 import com.vyrriox.arcadiadungeon.dungeon.PlayerProgressManager;
 import net.minecraft.ChatFormatting;
@@ -57,7 +56,7 @@ public final class DungeonsPanel implements PanelProvider {
 
     private record Row(DungeonOffer offer, PanelEntry entry) {}
 
-    /** Who has the list open: its timers and teams move while they read it. Server thread only. */
+    /** Who has a dungeon panel open: its timers and teams move while they read it. Server thread only. */
     private static final Set<UUID> VIEWERS = new HashSet<>();
 
     /**
@@ -73,13 +72,22 @@ public final class DungeonsPanel implements PanelProvider {
 
     /** Opens the dungeon list for this player. */
     public static void open(ServerPlayer player) {
-        PanelService.open(player, new DungeonsPanel());
+        open(player, new DungeonsPanel());
+    }
+
+    /** Opens a panel that {@link #refreshOpen} keeps up to date until {@link #closed}. */
+    static void open(ServerPlayer player, PanelProvider panel) {
+        PanelService.open(player, panel);
         VIEWERS.add(player.getUUID());
+    }
+
+    static void closed(ServerPlayer player) {
+        VIEWERS.remove(player.getUUID());
     }
 
     @Override
     public void onClose(ServerPlayer player) {
-        VIEWERS.remove(player.getUUID());
+        closed(player);
     }
 
     /** Called once a second. */
@@ -91,7 +99,7 @@ public final class DungeonsPanel implements PanelProvider {
     }
 
     /** The death screen and containers take the place of the list without the client closing it. */
-    private static boolean mayBeReading(ServerPlayer player) {
+    static boolean mayBeReading(ServerPlayer player) {
         return player != null && player.isAlive() && player.containerMenu == player.inventoryMenu;
     }
 
@@ -178,18 +186,9 @@ public final class DungeonsPanel implements PanelProvider {
             PanelService.close(player);
             return;
         }
-        // The manager owns every rule and messages the player itself when it refuses, so this
-        // does not re-check anything: it picks join or start and lets the manager answer.
-        if (running != null && running.getState() == DungeonState.RECRUITING) {
-            if (manager.joinDungeon(dungeonId, player)) {
-                PanelService.close(player);
-                return;
-            }
-        } else if (running == null) {
-            if (manager.startDungeon(dungeonId, player) != null) {
-                PanelService.close(player);
-                return;
-            }
+        if (DungeonOffer.take(dungeonId, player)) {
+            PanelService.close(player);
+            return;
         }
         // Refused, and the player has been told why: show them the list as it is now.
         refresh.run();

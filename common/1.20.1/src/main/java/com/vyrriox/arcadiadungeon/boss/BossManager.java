@@ -6,6 +6,7 @@ import com.vyrriox.arcadiadungeon.config.BossConfig;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonInstance;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonManager;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonState;
+import com.vyrriox.arcadiadungeon.dungeon.RunResult;
 import com.vyrriox.arcadiadungeon.dungeon.TrackedMob;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -330,6 +331,7 @@ public class BossManager {
         }
         instance.removeBossInstance(bossId);
         boss.cleanup();
+        instance.setLostTo(RunResult.Ending.BOSS_LOST);
         DungeonManager.getInstance().scheduleFailDungeon(dungeonId);
     }
 }

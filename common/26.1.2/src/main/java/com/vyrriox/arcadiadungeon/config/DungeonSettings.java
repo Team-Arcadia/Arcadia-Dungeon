@@ -25,6 +25,9 @@ public class DungeonSettings {
             "tp", "teleport"
     ));
 
+    /** Opens a panel when the run ends: time, record, team and rewards, or why it was lost. */
+    public boolean endScreen = true;
+
     /** Brings back mobs nobody can reach: out of the area, inside a wall, or left alone for minutes. */
     public boolean rescueStuckMobs = true;
     /** Seconds a boss stays immune while its summons stand. 0 keeps it immune until they are dead. */

@@ -97,5 +97,11 @@ public final class DungeonTestFunctions {
         r.register(id("the_chat_offers_what_the_list_offers"), DungeonsPanelGameTests::theChatOffersWhatTheListOffers);
         r.register(id("a_regular_is_not_offered_a_team_too_early"), DungeonsPanelGameTests::aRegularIsNotOfferedATeamTooEarly);
         r.register(id("a_dungeon_with_nothing_inside_is_not_offered"), DungeonsPanelGameTests::aDungeonWithNothingInsideIsNotOffered);
+        r.register(id("the_items_of_a_command_are_named"), RunResultGameTests::theItemsOfACommandAreNamed);
+        r.register(id("a_cleared_run_names_what_it_gave"), RunResultGameTests::aClearedRunNamesWhatItGave);
+        r.register(id("a_dead_player_reads_the_result_after_the_respawn"), RunResultGameTests::aDeadPlayerReadsTheResultAfterTheRespawn);
+        r.register(id("a_lost_run_says_why"), RunResultGameTests::aLostRunSaysWhy);
+        r.register(id("nothing_is_shown_to_whoever_leaves_or_when_turned_off"), RunResultGameTests::nothingIsShownToWhoeverLeavesOrWhenTurnedOff);
+        r.register(id("play_again_starts_the_dungeon_when_it_may"), RunResultGameTests::playAgainStartsTheDungeonWhenItMay);
     }
 }
