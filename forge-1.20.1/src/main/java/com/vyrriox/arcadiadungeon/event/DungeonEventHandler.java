@@ -11,6 +11,7 @@ import com.vyrriox.arcadiadungeon.config.WaveConfig;
 import com.vyrriox.arcadiadungeon.config.PhaseConfig;
 import com.vyrriox.arcadiadungeon.dungeon.*;
 import com.vyrriox.arcadiadungeon.hub.DungeonsPanel;
+import com.vyrriox.arcadiadungeon.hub.RunResultPanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -346,6 +347,7 @@ public class DungeonEventHandler {
         if (tickingServer != null && tickingServer.getTickCount() % 20 == 0) {
             guarded("chunk hold", manager::holdRunChunks);
             guarded("dungeon list", () -> DungeonsPanel.refreshOpen(tickingServer));
+            guarded("end screen", () -> RunResultPanel.openWaiting(tickingServer));
         }
         if (tickingServer != null && tickingServer.getTickCount() % RunItemLock.RENEW_TICKS == 0) {
             guarded("item lock", () -> RunItemLock.tick(tickingServer));
@@ -905,6 +907,7 @@ public class DungeonEventHandler {
                     ServerPlayer player = DungeonManager.getInstance().getServer().getPlayerList().getPlayer(playerId);
                     if (player != null) player.sendSystemMessage(Messages.get(player, "end.time_up"));
                 }
+                instance.setLostTo(RunResult.Ending.TIME_UP);
                 DungeonManager.getInstance().failDungeon(dungeonId);
                 continue;
             }

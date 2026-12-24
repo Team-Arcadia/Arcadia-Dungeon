@@ -37,6 +37,9 @@ public class DungeonInstance {
     private final Set<Integer> announcedMilestones = new HashSet<>();
     /** Mobs this run let into its area without spawning them itself, removed when it ends. */
     private final List<LivingEntity> extras = new ArrayList<>();
+    private final Map<UUID, RunLoot> loot = new HashMap<>();
+    /** Why the run is being lost, null while nothing went wrong. */
+    private RunResult.Ending lostTo;
     /** Mod ids of the mobs this dungeon is made of, minecraft excluded. */
     private Set<String> ownNamespaces;
 
@@ -103,6 +106,14 @@ public class DungeonInstance {
 
     public void setState(DungeonState state) {
         this.state = state;
+    }
+
+    public RunResult.Ending getLostTo() {
+        return lostTo;
+    }
+
+    public void setLostTo(RunResult.Ending cause) {
+        lostTo = cause;
     }
 
     public long getStartTime() {
@@ -306,17 +317,21 @@ public class DungeonInstance {
 
     // === REWARDS ===
 
+    public RunLoot lootOf(UUID playerId) {
+        return loot.computeIfAbsent(playerId, id -> new RunLoot());
+    }
+
     public void giveRewards(ServerPlayer player, List<RewardConfig> rewards) {
         // Items given to a dead player are lost with the inventory it drops: the rewards wait for
         // the respawn. This hit whoever was on the death screen when a teammate finished the boss.
         if (player.isDeadOrDying()) {
-            DungeonManager.getInstance().deferRewards(player.getUUID(), rewards);
+            DungeonManager.getInstance().deferRewards(player.getUUID(), rewards, lootOf(player.getUUID()));
             return;
         }
-        grantRewards(server, player, rewards);
+        grantRewards(server, player, rewards, lootOf(player.getUUID()));
     }
 
-    public static void grantRewards(MinecraftServer server, ServerPlayer player, List<RewardConfig> rewards) {
+    static void grantRewards(MinecraftServer server, ServerPlayer player, List<RewardConfig> rewards, RunLoot loot) {
         for (RewardConfig reward : rewards) {
             if (server.overworld().getRandom().nextDouble() <= reward.chance) {
                 if (reward.item != null && !reward.item.isEmpty()) {
@@ -325,6 +340,7 @@ public class DungeonInstance {
                         Optional<Item> itemOpt = BuiltInRegistries.ITEM.getOptional(loc);
                         itemOpt.ifPresent(item -> {
                             ItemStack stack = new ItemStack(item, reward.count);
+                            loot.addItem(stack);
                             if (!player.getInventory().add(stack)) {
                                 player.drop(stack, false);
                             }
@@ -334,13 +350,14 @@ public class DungeonInstance {
 
                 if (reward.experience > 0) {
                     player.giveExperiencePoints(reward.experience);
+                    loot.addExperience(reward.experience);
                 }
 
                 if (reward.command != null && !reward.command.isEmpty()) {
                     String cmd = reward.command.replace("%player%", player.getName().getString());
-                    server.getCommands().performPrefixedCommand(
+                    loot.addWhatItGives(player, () -> server.getCommands().performPrefixedCommand(
                             server.createCommandSourceStack(), cmd
-                    );
+                    ));
                 }
             }
         }
@@ -349,15 +366,17 @@ public class DungeonInstance {
     // === UTILS ===
 
     public String getPlayerNames(MinecraftServer server) {
-        StringBuilder sb = new StringBuilder();
+        return String.join(", ", getTeam(server));
+    }
+
+    /** Names of the players of this run who are online. */
+    public List<String> getTeam(MinecraftServer server) {
+        List<String> names = new ArrayList<>();
         for (UUID id : players) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null) {
-                if (!sb.isEmpty()) sb.append(", ");
-                sb.append(p.getName().getString());
-            }
+            if (p != null) names.add(p.getName().getString());
         }
-        return sb.toString();
+        return names;
     }
 
     public void cleanup() {

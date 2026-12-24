@@ -1382,13 +1382,14 @@ public class RunReliabilityGameTests {
         ServerPlayer player = playerAt(h, site.entrance());
         listPlayer(h, player, true);
         ConfigManager.getInstance().saveDungeon(config);
-        DungeonManager.getInstance().startDungeon(config.id, player);
+        boolean started = DungeonManager.getInstance().startDungeon(config.id, player) != null;
         boolean over = DungeonManager.getInstance().getInstance(config.id) == null;
         int rewards = player.getInventory().countItem(Items.DIAMOND);
         long timer = DungeonManager.getInstance().getAvailabilityRemainingSeconds(config.id);
         listPlayer(h, player, false);
         end(h, player, config);
         if (!over) h.fail("the run waits for a boss that cannot come");
+        if (started) h.fail("a run that ended at once counts as started");
         if (rewards != 0) h.fail("the run paid its rewards with nothing to fight");
         if (timer != 0) h.fail("a run with nothing in it put the dungeon on its timer");
         h.succeed();
@@ -1498,7 +1499,7 @@ public class RunReliabilityGameTests {
 
     /** Puts a fake player in the player list, for what looks players up by id, or takes it out. */
     @SuppressWarnings("unchecked")
-    private static void listPlayer(GameTestHelper h, ServerPlayer player, boolean listed) {
+    static void listPlayer(GameTestHelper h, ServerPlayer player, boolean listed) {
         try {
             java.lang.reflect.Field field = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
             field.setAccessible(true);
