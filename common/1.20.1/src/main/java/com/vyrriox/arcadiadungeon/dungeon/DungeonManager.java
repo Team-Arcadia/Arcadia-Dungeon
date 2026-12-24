@@ -230,6 +230,7 @@ public class DungeonManager {
             initiator.sendSystemMessage(recruitMsg.append(leaveBtn2));
         } else {
             beginRun(instance);
+            if (activeInstances.get(dungeonId) != instance) return null;
             if (config.announceStart) {
                 broadcast(config.startMessage, "announce.start",
                         "player", initiator.getName().getString(), "dungeon", config.name, "id", config.id);
@@ -317,6 +318,7 @@ public class DungeonManager {
         }
 
         beginRun(instance);
+        if (activeInstances.get(dungeonId) != instance) return;
 
         if (config.announceStart) {
             broadcast(null, "start.gates_closing", "dungeon", config.name, "count", instance.getPlayerCount());
