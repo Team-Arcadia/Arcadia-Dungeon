@@ -10,6 +10,7 @@ import com.vyrriox.arcadiadungeon.config.MobSpawnConfig;
 import com.vyrriox.arcadiadungeon.config.WaveConfig;
 import com.vyrriox.arcadiadungeon.config.PhaseConfig;
 import com.vyrriox.arcadiadungeon.dungeon.*;
+import com.vyrriox.arcadiadungeon.hub.DungeonsPanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -77,7 +78,7 @@ public class DungeonEventHandler {
             toggleScriptedWallBlock(player, pos);
         } else {
             wandPos1.put(player.getUUID(), pos);
-            player.sendSystemMessage(Component.literal("[Arcadia Wand] Pos1 definie: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()).withStyle(ChatFormatting.GREEN));
+            player.sendSystemMessage(Messages.get(player, "admin.wand.pos_set", "number", 1, "position", pos.toShortString()).withStyle(ChatFormatting.GREEN));
             trySaveWandArea(player);
         }
         event.setCanceled(true);
@@ -95,7 +96,7 @@ public class DungeonEventHandler {
             toggleScriptedWallBlock(player, pos);
         } else {
             wandPos2.put(player.getUUID(), pos);
-            player.sendSystemMessage(Component.literal("[Arcadia Wand] Pos2 definie: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()).withStyle(ChatFormatting.AQUA));
+            player.sendSystemMessage(Messages.get(player, "admin.wand.pos_set", "number", 2, "position", pos.toShortString()).withStyle(ChatFormatting.AQUA));
             trySaveWandArea(player);
         }
         event.setCanceled(true);
@@ -110,11 +111,11 @@ public class DungeonEventHandler {
 
     private boolean ensureWandSelection(ServerPlayer player, String toolTag) {
         if (!wandDungeon.containsKey(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("[Arcadia] Aucun donjon selectionne pour cet outil.").withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Messages.get(player, "admin.wand.no_dungeon").withStyle(ChatFormatting.RED));
             return false;
         }
         if (WALL_WAND_TAG.equals(toolTag) && !wandWall.containsKey(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("[Arcadia] Selectionnez un mur scripté avec /arcadia_dungeon admin wall_select <dungeon> <wallId>.").withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Messages.get(player, "admin.wall.not_selected").withStyle(ChatFormatting.RED));
             return false;
         }
         return true;
@@ -135,13 +136,13 @@ public class DungeonEventHandler {
 
         config.areaPos1 = pos1;
         config.areaPos2 = pos2;
-        String label = config.name;
         ConfigManager.getInstance().saveDungeon(config);
 
         int sx = Math.abs(p2.getX() - p1.getX()) + 1;
         int sy = Math.abs(p2.getY() - p1.getY()) + 1;
         int sz = Math.abs(p2.getZ() - p1.getZ()) + 1;
-        player.sendSystemMessage(Component.literal("[Arcadia Wand] Zone sauvegardee pour " + label + "! " + sx + "x" + sy + "x" + sz + " (" + (sx*sy*sz) + " blocs)")
+        player.sendSystemMessage(Messages.get(player, "admin.wand.area_saved",
+                        "name", config.name, "width", sx, "height", sy, "depth", sz, "count", sx * sy * sz)
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 
         wandPos1.remove(player.getUUID());
@@ -163,10 +164,10 @@ public class DungeonEventHandler {
         var existing = wall.blocks.stream().filter(b -> b.dimension.equals(dim) && b.x == pos.getX() && b.y == pos.getY() && b.z == pos.getZ()).findFirst().orElse(null);
         if (existing != null) {
             wall.blocks.remove(existing);
-            player.sendSystemMessage(Component.literal("[Arcadia Wall] Bloc retire: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()).withStyle(ChatFormatting.YELLOW));
+            player.sendSystemMessage(Messages.get(player, "admin.wall.block_removed", "position", pos.toShortString()).withStyle(ChatFormatting.YELLOW));
         } else {
             wall.blocks.add(new DungeonConfig.AreaPos(dim, pos.getX(), pos.getY(), pos.getZ()));
-            player.sendSystemMessage(Component.literal("[Arcadia Wall] Bloc ajoute: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()).withStyle(ChatFormatting.GREEN));
+            player.sendSystemMessage(Messages.get(player, "admin.wall.block_added", "position", pos.toShortString()).withStyle(ChatFormatting.GREEN));
         }
         ConfigManager.getInstance().saveDungeon(config);
     }
@@ -341,6 +342,7 @@ public class DungeonEventHandler {
         MinecraftServer tickingServer = manager.getServer();
         if (tickingServer != null && tickingServer.getTickCount() % 20 == 0) {
             guarded("chunk hold", manager::holdRunChunks);
+            guarded("dungeon list", () -> DungeonsPanel.refreshOpen(tickingServer));
         }
         if (tickingServer != null && tickingServer.getTickCount() % RunItemLock.RENEW_TICKS == 0) {
             guarded("item lock", () -> RunItemLock.tick(tickingServer));

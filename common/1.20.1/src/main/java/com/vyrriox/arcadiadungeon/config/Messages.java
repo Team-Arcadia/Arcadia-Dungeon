@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -41,6 +42,7 @@ public final class Messages {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Type TEXT_MAP = new TypeToken<LinkedHashMap<String, String>>() {}.getType();
+    private static final Type FORMER_TEXTS = new TypeToken<LinkedHashMap<String, List<String>>>() {}.getType();
     private static final String FALLBACK_LANGUAGE = "en_us";
     private static final String AUTO = "auto";
     private static final String[] BUNDLED_LANGUAGES = {FALLBACK_LANGUAGE, "fr_fr"};
@@ -58,7 +60,8 @@ public final class Messages {
         try {
             Files.createDirectories(langDir);
             for (String language : BUNDLED_LANGUAGES) {
-                writeMissingLines(langDir.resolve(language + ".json"), bundled(language));
+                bringUpToDate(langDir.resolve(language + ".json"), bundled(language),
+                        inJar("former/" + language, FORMER_TEXTS));
             }
             try (DirectoryStream<Path> files = Files.newDirectoryStream(langDir, "*.json")) {
                 for (Path file : files) {
@@ -103,15 +106,19 @@ public final class Messages {
 
     /** The lines shipped in the jar for a language, empty when there is no such file. */
     public static Map<String, String> bundled(String language) {
-        String path = "/arcadia_dungeon/lang/" + language + ".json";
+        return inJar(language, TEXT_MAP);
+    }
+
+    private static <V> Map<String, V> inJar(String name, Type type) {
+        String path = "/arcadia_dungeon/lang/" + name + ".json";
         try (InputStream in = Messages.class.getResourceAsStream(path)) {
             if (in == null) return new LinkedHashMap<>();
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                Map<String, String> lines = GSON.fromJson(reader, TEXT_MAP);
+                Map<String, V> lines = GSON.fromJson(reader, type);
                 return lines != null ? lines : new LinkedHashMap<>();
             }
         } catch (IOException | JsonParseException e) {
-            ArcadiaDungeon.LOGGER.error("Failed to read the built-in language {}", language, e);
+            ArcadiaDungeon.LOGGER.error("Failed to read the built-in language {}", name, e);
             return new LinkedHashMap<>();
         }
     }
@@ -146,14 +153,22 @@ public final class Messages {
         return all;
     }
 
-    /** Creates the file, or adds the lines a new version brought, and never changes an existing line. */
-    private static void writeMissingLines(Path file, Map<String, String> defaults) throws IOException {
+    /**
+     * Creates the file, or adds the lines a new version brought. A line still worded as an earlier version
+     * shipped it takes its text of today; one that the server owner wrote never changes.
+     */
+    private static void bringUpToDate(Path file, Map<String, String> defaults, Map<String, List<String>> former)
+            throws IOException {
         Map<String, String> lines = Files.exists(file) ? read(file) : new LinkedHashMap<>();
         // A file that does not parse is someone's unfinished work: leave it for them to fix.
         if (lines == null) return;
         boolean changed = !Files.exists(file);
         for (Map.Entry<String, String> line : defaults.entrySet()) {
-            if (lines.putIfAbsent(line.getKey(), line.getValue()) == null) changed = true;
+            String current = lines.get(line.getKey());
+            if (current == null || former.getOrDefault(line.getKey(), List.of()).contains(current)) {
+                lines.put(line.getKey(), line.getValue());
+                changed = true;
+            }
         }
         if (changed) Files.writeString(file, GSON.toJson(lines) + "\n", StandardCharsets.UTF_8);
     }

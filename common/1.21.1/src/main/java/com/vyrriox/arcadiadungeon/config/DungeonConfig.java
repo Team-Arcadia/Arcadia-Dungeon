@@ -72,7 +72,7 @@ public class DungeonConfig {
     }
 
     public boolean hasArea() {
-        return areaPos1 != null && areaPos2 != null;
+        return areaPos1 != null && areaPos2 != null && areaPos1.dimension != null;
     }
 
     public static class ScriptedWallConfig {

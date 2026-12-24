@@ -1,27 +1,31 @@
 package com.vyrriox.arcadiadungeon.hub;
 
-import com.arcadia.lib.ui.PanelButton;
-import com.arcadia.lib.ui.PanelButtonStyle;
 import com.arcadia.lib.ui.PanelEntry;
 import com.arcadia.lib.ui.PanelProvider;
 import com.arcadia.lib.ui.PanelService;
 import com.arcadia.lib.ui.PanelSpec;
-import com.vyrriox.arcadiadungeon.config.Messages;
-import com.vyrriox.arcadiadungeon.config.DungeonConfig;
 import com.vyrriox.arcadiadungeon.config.ConfigManager;
+import com.vyrriox.arcadiadungeon.config.DungeonConfig;
+import com.vyrriox.arcadiadungeon.config.DungeonSettings;
+import com.vyrriox.arcadiadungeon.config.Messages;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonInstance;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonManager;
 import com.vyrriox.arcadiadungeon.dungeon.DungeonState;
+import com.vyrriox.arcadiadungeon.dungeon.PlayerProgress;
 import com.vyrriox.arcadiadungeon.dungeon.PlayerProgressManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The dungeon list in the Arcadia hub.
@@ -45,139 +49,135 @@ public final class DungeonsPanel implements PanelProvider {
     public static final String CARD_ID = "dungeon";
     public static final String OPEN_ACTION = "dungeon.open";
 
-    private static final int BUTTON_CLOSE = -1;
+    /**
+     * A shorter list shows whole under the castle that Arcadia Lib draws in the head of the panel.
+     * Headings would take the height of that picture, and the order and the icons are enough.
+     */
+    private static final int HEADINGS_FROM = 7;
 
-    /** Dungeon ids in the order the last build emitted them; an entry ref indexes this. */
-    private final List<String> shown = new ArrayList<>();
+    private record Row(DungeonOffer offer, PanelEntry entry) {}
+
+    /** Who has the list open: its timers and teams move while they read it. Server thread only. */
+    private static final Set<UUID> VIEWERS = new HashSet<>();
+
+    /**
+     * Dungeon ids by entry ref. A ref keeps its dungeon until the panel closes: rows change place
+     * under the cursor, and a click may arrive after the one it was meant for has moved.
+     */
+    private final List<String> refs = new ArrayList<>();
+
+    @Override
+    public String cardId() {
+        return CARD_ID;
+    }
 
     /** Opens the dungeon list for this player. */
     public static void open(ServerPlayer player) {
         PanelService.open(player, new DungeonsPanel());
+        VIEWERS.add(player.getUUID());
+    }
+
+    @Override
+    public void onClose(ServerPlayer player) {
+        VIEWERS.remove(player.getUUID());
+    }
+
+    /** Called once a second. */
+    public static void refreshOpen(MinecraftServer server) {
+        VIEWERS.removeIf(id -> !mayBeReading(server.getPlayerList().getPlayer(id)));
+        for (UUID id : List.copyOf(VIEWERS)) {
+            PanelService.refresh(server.getPlayerList().getPlayer(id));
+        }
+    }
+
+    /** The death screen and containers take the place of the list without the client closing it. */
+    private static boolean mayBeReading(ServerPlayer player) {
+        return player != null && player.isAlive() && player.containerMenu == player.inventoryMenu;
     }
 
     @Override
     public PanelSpec build(ServerPlayer player) {
-        shown.clear();
-        DungeonManager manager = DungeonManager.getInstance();
-        PlayerProgressManager progress = PlayerProgressManager.getInstance();
-        String uuid = player.getUUID().toString();
-
         List<DungeonConfig> configs = new ArrayList<>(
                 ConfigManager.getInstance().getDungeonConfigs().values());
         configs.removeIf(config -> !config.enabled);
         configs.sort(Comparator.comparingInt((DungeonConfig c) -> c.order)
                 .thenComparing(c -> c.name == null ? "" : c.name));
 
-        int cleared = 0;
-        for (DungeonConfig config : configs) {
-            if (progress.hasCompleted(uuid, config.id)) cleared++;
-        }
+        String uuid = player.getUUID().toString();
+        long cleared = configs.stream()
+                .filter(config -> PlayerProgressManager.getInstance().hasCompleted(uuid, config.id)).count();
+        List<Row> rows = configs.stream().map(config -> rowFor(config, player))
+                .sorted(Comparator.comparing(row -> row.offer().gate())).toList();
+        boolean headed = rows.size() >= HEADINGS_FROM
+                && rows.stream().map(row -> row.offer().gate()).distinct().count() > 1;
 
         // Resolved here, not by the client: without this mod on the client a translation key has
         // no language file to be looked up in, and the player reads the key itself.
-        PanelSpec.Builder builder = PanelSpec
-                .builder(Messages.get(player, "panel.title").withStyle(ChatFormatting.GOLD))
-                .subtitle(Messages.get(player, "panel.cleared", "done", cleared, "total", configs.size())
-                        .withStyle(ChatFormatting.GRAY));
-
-        for (DungeonConfig config : configs) {
-            int ref = shown.size();
-            shown.add(config.id);
-            builder.entry(entryFor(ref, config, player, manager, progress, uuid));
+        PanelSpec.Builder builder = PanelSpec.builder(Messages.get(player, "panel.title"))
+                .empty(Messages.get(player, "panel.empty"));
+        if (!configs.isEmpty()) {
+            builder.subtitle(Messages.get(player, "panel.cleared", "done", cleared, "total", configs.size()));
         }
-
-        // No close button. The panel prints "Press ESC to close" under its toolbar and Escape has
-        // always closed a panel, so the button spent a column repeating the keyboard. 1.21.1
-        // dropped it for that reason; this is the same screen catching up. BUTTON_CLOSE and its
-        // handler stay, since answering a ref the panel no longer draws costs nothing.
+        for (Row row : rows) {
+            builder.entry(headed ? row.entry().inGroup(Messages.get(player, row.offer().gate().heading)) : row.entry());
+        }
         return builder.build();
     }
 
-    private PanelEntry entryFor(int ref, DungeonConfig config, ServerPlayer player,
-                                DungeonManager manager, PlayerProgressManager progress,
-                                String uuid) {
-        DungeonInstance running = manager.getInstance(config.id);
-        boolean completed = progress.hasCompleted(uuid, config.id);
-        List<Component> lore = new ArrayList<>(3);
-        boolean clickable = true;
-        int accent;
+    /** Only the first line of the lore shows on the row, the others are its tooltip. */
+    private Row rowFor(DungeonConfig config, ServerPlayer player) {
+        DungeonOffer offer = DungeonOffer.of(config, player);
+        List<Component> lore = new ArrayList<>();
+        lore.add(offer.clickable() ? offer.state().withStyle(ChatFormatting.GOLD) : offer.state());
 
-        if (running != null) {
-            DungeonState state = running.getState();
-            if (state == DungeonState.RECRUITING) {
-                lore.add(Messages.get(player, "panel.recruiting", "count", running.getPlayerCount(),
-                                "time", running.getRecruitmentRemainingSeconds())
-                        .withStyle(ChatFormatting.YELLOW));
-                lore.add(Messages.get(player, "panel.click_join").withStyle(ChatFormatting.GREEN));
-                accent = 0xFFD4A847;
-            } else {
-                lore.add(Messages.get(player, "panel.running_for",
-                                "time", DungeonManager.formatTime(running.getElapsedSeconds()))
-                        .withStyle(ChatFormatting.RED));
-                clickable = false;
-                accent = 0xFFC04040;
-            }
-        } else {
-            long cooldown = manager.getCooldownRemainingSeconds(player.getUUID(), config.id);
-            long availability = manager.getAvailabilityRemainingSeconds(config.id);
-            String locked = lockedBy(config, progress, uuid);
+        DungeonInstance running = DungeonManager.getInstance().getInstance(config.id);
+        String team = running == null ? "" : running.getPlayerNames(DungeonManager.getInstance().getServer());
+        if (!team.isEmpty()) lore.add(Messages.get(player, "panel.team", "players", team));
 
-            if (locked != null) {
-                lore.add(Messages.get(player, "panel.clear_first", "dungeon", locked)
-                        .withStyle(ChatFormatting.RED));
-                clickable = false;
-                accent = 0xFF6A5A4A;
-            } else if (availability > 0) {
-                lore.add(Messages.get(player, "panel.available_in",
-                                "time", DungeonManager.formatTime(availability))
-                        .withStyle(ChatFormatting.YELLOW));
-                clickable = false;
-                accent = 0xFF6A5A4A;
-            } else if (cooldown > 0) {
-                lore.add(Messages.get(player, "panel.cooldown",
-                                "time", DungeonManager.formatTime(cooldown))
-                        .withStyle(ChatFormatting.YELLOW));
-                clickable = false;
-                accent = 0xFF6A5A4A;
-            } else {
-                lore.add(Messages.get(player, "panel.click_start").withStyle(ChatFormatting.GREEN));
-                accent = completed ? 0xFF4ECCA3 : 0xFFB87333;
-            }
+        DungeonSettings settings = config.settings;
+        if (offer.gate() != DungeonOffer.Gate.OPEN) {
+            lore.add(Messages.get(player, "panel.team_size", "players", DungeonOffer.teamSize(settings)));
+        }
+        if (settings.maxDeaths > 0) lore.add(Messages.get(player, "panel.lives", "lives", settings.maxDeaths));
+        if (settings.timeLimitSeconds > 0) {
+            lore.add(Messages.get(player, "panel.time_limit",
+                    "time", DungeonManager.formatTime(settings.timeLimitSeconds)));
         }
 
-        if (completed) {
-            lore.add(Messages.get(player, "panel.already_cleared").withStyle(ChatFormatting.DARK_GRAY));
+        MutableComponent title = Component.literal(DungeonOffer.nameOf(config));
+        PlayerProgress progress = PlayerProgressManager.getInstance().get(player.getUUID().toString());
+        if (progress != null && progress.hasCompleted(config.id)) {
+            title.append(Component.literal(" \u2714").withStyle(ChatFormatting.GREEN));
+            PlayerProgress.DungeonProgress record = progress.completedDungeons.get(config.id);
+            lore.add(Messages.get(player, "panel.record", "count", record.completions,
+                    "time", DungeonManager.formatTime(record.bestTimeSeconds)));
         }
+        boolean own = offer.gate() == DungeonOffer.Gate.OWN;
+        if (own) lore.add(Messages.get(player, "panel.leave_hint").withStyle(ChatFormatting.GRAY));
 
-        PanelEntry entry = new PanelEntry(ref, iconFor(config, running, completed),
-                Component.literal(config.name == null || config.name.isEmpty()
-                        ? config.id : config.name).withStyle(ChatFormatting.WHITE),
-                List.copyOf(lore), Component.empty(), accent, clickable);
-        return entry;
+        // The own run stays lit: greyed out, it would read as one more closed dungeon.
+        return new Row(offer, new PanelEntry(refOf(config.id), new ItemStack(offer.icon()), title,
+                List.copyOf(lore), Component.empty(), offer.accent(), offer.clickable() || own));
     }
 
-    /** The dungeon this one is gated behind, by name, or null when it is open. */
-    private static String lockedBy(DungeonConfig config, PlayerProgressManager progress, String uuid) {
-        if (config.requiredDungeon == null || config.requiredDungeon.isEmpty()) return null;
-        if (progress.hasCompleted(uuid, config.requiredDungeon)) return null;
-        DungeonConfig required = ConfigManager.getInstance().getDungeon(config.requiredDungeon);
-        return required != null && required.name != null && !required.name.isEmpty()
-                ? required.name : config.requiredDungeon;
-    }
-
-    private static ItemStack iconFor(DungeonConfig config, DungeonInstance running, boolean completed) {
-        if (running != null) return new ItemStack(Items.NETHER_STAR);
-        if (completed) return new ItemStack(Items.FILLED_MAP);
-        return new ItemStack(Items.IRON_SWORD);
+    private int refOf(String dungeonId) {
+        int ref = refs.indexOf(dungeonId);
+        if (ref >= 0) return ref;
+        refs.add(dungeonId);
+        return refs.size() - 1;
     }
 
     @Override
     public void onEntry(ServerPlayer player, int ref, int button, Runnable refresh) {
-        if (ref < 0 || ref >= shown.size()) return;
-        String dungeonId = shown.get(ref);
+        if (ref < 0 || ref >= refs.size()) return;
+        String dungeonId = refs.get(ref);
         DungeonManager manager = DungeonManager.getInstance();
         DungeonInstance running = manager.getInstance(dungeonId);
 
+        if (running != null && running == manager.getPlayerDungeon(player.getUUID())) {
+            PanelService.close(player);
+            return;
+        }
         // The manager owns every rule and messages the player itself when it refuses, so this
         // does not re-check anything: it picks join or start and lets the manager answer.
         if (running != null && running.getState() == DungeonState.RECRUITING) {
@@ -193,10 +193,5 @@ public final class DungeonsPanel implements PanelProvider {
         }
         // Refused, and the player has been told why: show them the list as it is now.
         refresh.run();
-    }
-
-    @Override
-    public void onButton(ServerPlayer player, int ref, int button, Runnable refresh) {
-        if (ref == BUTTON_CLOSE) PanelService.close(player);
     }
 }

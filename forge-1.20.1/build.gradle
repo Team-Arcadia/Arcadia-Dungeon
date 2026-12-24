@@ -81,8 +81,8 @@ dependencies {
     // fg.deobf(fileTree(...)), which looks like it remaps the jar and does not: a files(...)
     // dependency is never deobfuscated. So the lib stayed SRG-mapped, and this target's dev
     // server died on NoSuchMethodError for Item$Properties.m_41487_ the moment the lib
-    // registered an item. The jar is named "-dev" but carries SRG names and no Mojang name.
-    implementation fg.deobf("localjars:arcadia-lib-forge-1.20.1:2.0.0-dev")
+    // registered an item. The jar carries SRG names and no Mojang name.
+    implementation fg.deobf("localjars:arcadia-lib-forge-1.20.1:2.3.0")
 }
 
 tasks.withType(ProcessResources).configureEach {

@@ -107,6 +107,31 @@ public class DungeonManager {
         return Math.max(Math.min(a1, a2), Math.min(b1, b2)) <= Math.min(Math.max(a1, a2), Math.max(b1, b2));
     }
 
+    /** The run that keeps this dungeon from starting because they share a build, or null. */
+    public DungeonInstance getRunInSameArea(DungeonConfig config) {
+        for (DungeonInstance other : activeInstances.values()) {
+            if (areasOverlap(config, other.getConfig())) return other;
+        }
+        return null;
+    }
+
+    /** On peaceful the game removes monsters on their first tick, so a dungeon that has some cannot run. */
+    public boolean isStoppedByPeaceful(DungeonConfig config) {
+        return server.overworld().getDifficulty() == Difficulty.PEACEFUL && hasMonsters(config);
+    }
+
+    /** Seconds before this player may join: those who play a lot leave the first half to the others. */
+    public long getAntiMonopoleWaitSeconds(DungeonInstance instance, UUID playerId) {
+        DungeonConfig config = instance.getConfig();
+        if (!config.settings.antiMonopole || config.recruitmentDurationSeconds <= 0) return 0;
+        if (weeklyCompletions(playerId) < config.settings.antiMonopoleThreshold) return 0;
+        return Math.max(0, instance.getRecruitmentRemainingSeconds() - config.recruitmentDurationSeconds / 2);
+    }
+
+    private static int weeklyCompletions(UUID playerId) {
+        return WeeklyLeaderboard.getInstance().getData().playerCompletions.getOrDefault(playerId.toString(), 0);
+    }
+
     public MinecraftServer getServer() {
         return server;
     }
@@ -139,20 +164,17 @@ public class DungeonManager {
             return null;
         }
 
-        // On peaceful every monster is removed on its first tick, persistent or not, so the run
-        // would announce its waves as cleared and its boss would never be there.
-        if (server.overworld().getDifficulty() == Difficulty.PEACEFUL && hasMonsters(config)) {
+        // The run would announce its waves as cleared and its boss would never be there.
+        if (isStoppedByPeaceful(config)) {
             initiator.sendSystemMessage(Messages.get(initiator, "error.peaceful"));
             ArcadiaDungeon.LOGGER.warn("Refused to start {}: the server is on peaceful and this dungeon spawns monsters", dungeonId);
             return null;
         }
 
-        for (DungeonInstance other : activeInstances.values()) {
-            DungeonConfig otherConfig = other.getConfig();
-            if (areasOverlap(config, otherConfig)) {
-                initiator.sendSystemMessage(Messages.get(initiator, "error.same_area", "dungeon", otherConfig.name));
-                return null;
-            }
+        DungeonInstance neighbour = getRunInSameArea(config);
+        if (neighbour != null) {
+            initiator.sendSystemMessage(Messages.get(initiator, "error.same_area", "dungeon", neighbour.getConfig().name));
+            return null;
         }
 
         // Check progression requirement
@@ -244,21 +266,11 @@ public class DungeonManager {
             return false;
         }
 
-        // Anti-monopole: frequent players can only join after half the recruitment timer
-        if (config.settings.antiMonopole && config.recruitmentDurationSeconds > 0) {
-            int weeklyCount = WeeklyLeaderboard.getInstance().getData()
-                    .playerCompletions.getOrDefault(player.getUUID().toString(), 0);
-
-            if (weeklyCount >= config.settings.antiMonopoleThreshold) {
-                long remaining = instance.getRecruitmentRemainingSeconds();
-                long halfTime = config.recruitmentDurationSeconds / 2;
-                if (remaining > halfTime) {
-                    long waitSeconds = remaining - halfTime;
-                    player.sendSystemMessage(Messages.get(player, "error.anti_monopole",
-                            "count", weeklyCount, "time", formatTime(waitSeconds)));
-                    return false;
-                }
-            }
+        long wait = getAntiMonopoleWaitSeconds(instance, player.getUUID());
+        if (wait > 0) {
+            player.sendSystemMessage(Messages.get(player, "error.anti_monopole",
+                    "count", weeklyCompletions(player.getUUID()), "time", formatTime(wait)));
+            return false;
         }
 
         saveReturnPoint(player);
@@ -306,15 +318,14 @@ public class DungeonManager {
 
         beginRun(instance);
 
+        if (config.announceStart) {
+            broadcast(null, "start.gates_closing", "dungeon", config.name, "count", instance.getPlayerCount());
+        }
         for (UUID playerId : instance.getPlayers()) {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player != null) {
                 player.sendSystemMessage(Messages.get(player, "start.begins", "count", instance.getPlayerCount()));
             }
-        }
-
-        if (config.announceStart) {
-            broadcast(null, "start.gates_closing", "dungeon", config.name, "count", instance.getPlayerCount());
         }
     }
 
@@ -1018,11 +1029,10 @@ public class DungeonManager {
     }
 
     public static String formatTime(long seconds) {
-        if (seconds >= 3600) {
-            return (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m";
-        } else if (seconds >= 60) {
-            return (seconds / 60) + "m " + (seconds % 60) + "s";
-        }
-        return seconds + "s";
+        if (seconds < 60) return seconds + "s";
+        String time = seconds >= 3600
+                ? (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m"
+                : (seconds / 60) + "m " + (seconds % 60) + "s";
+        return time.replaceFirst(" 0[ms]$", "");
     }
 }

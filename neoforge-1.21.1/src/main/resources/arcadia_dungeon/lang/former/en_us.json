@@ -1,0 +1,56 @@
+{
+  "start.begins": [
+    "&6[Arcadia] The dungeon begins! %count% player(s)!"
+  ],
+  "start.gates_closing": [
+    "&6[Dungeon] &7The gates of &e%dungeon%&7 are closing! &f%count%&7 player(s) inside."
+  ],
+  "run.player_left": [
+    "&e[Arcadia] %player% left the dungeon! (%count% player(s) left)"
+  ],
+  "run.respawn": [
+    "&e[Arcadia] Respawned at the start of the dungeon. (%lives% life/lives left)"
+  ],
+  "run.death": [
+    "&c[Arcadia] You died! %lives% life/lives left."
+  ],
+  "boss.kill_summons": [
+    "&c[Boss] Kill the minions first!"
+  ],
+  "status.title": [
+    "&6&l========= Arcadia Status ========="
+  ],
+  "status.total": [
+    "&7 Total: &f%count% clears &7(%dungeons% dungeons)"
+  ],
+  "status.weekly": [
+    "&7 This week: &e%count% clears"
+  ],
+  "state.running_players": [
+    "Running (%count% players)"
+  ],
+  "progression.title": [
+    "&6&l========= Arcadia Dungeons ========="
+  ],
+  "progression.summary": [
+    "&b Progress: %done%/%total% dungeons | %count% total clears"
+  ],
+  "top.dungeon_title": [
+    "&6&l=== Top %dungeon%&6&l ==="
+  ],
+  "top.players_title": [
+    "&6&l=== Top Arcadia Players ==="
+  ],
+  "top.player_line": [
+    "%color%&l %rank%. &f%player% &7- &e%count% clears &7(%dungeons% dungeons)"
+  ],
+  "stats.title": [
+    "&6&l=== Stats: %player% ==="
+  ],
+  "weekly.title": [
+    "&6&l======= Top Players of the Week ======="
+  ],
+  "weekly.line": [
+    "%color%&l  %rank% - &f%player% &7(%count% clears)"
+  ]
+}
