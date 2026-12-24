@@ -11,6 +11,40 @@ panel protocol in Arcadia Lib.
 
 ---
 
+## [2.2.0] - 2026-12-24
+
+### Added
+
+- **An end screen** - When a run ends, a panel opens on the castle of the dungeon list: your time, whether
+  it beats your record, the team, and every reward you received during the run, by name. That includes the
+  items of a reward command, such as a lootbox. When the run is lost, Rivet tells you why: time is up, no
+  lives left, or a boss that left.
+- **Play again from there** - The button starts the dungeon, or joins the team that is already forming. On
+  cooldown it is greyed out and the wait counts down next to it.
+- **`settings.endScreen`** - `false` in the file of a dungeon turns the screen off for that dungeon, and so
+  does `/arcadia_dungeon admin settings <dungeon> endscreen false`. The chat lines stay either way.
+
+### Fixed
+
+- A dungeon where nothing could spawn was still announced to everyone as started.
+
+### Ajouts
+
+- **Un écran de fin** - À la fin d'une partie, un panneau s'ouvre sur le château de la liste des donjons :
+  ton temps, s'il bat ton record, l'équipe, et chaque récompense reçue pendant la partie, avec son nom. Les
+  objets donnés par une commande, comme une lootbox, y sont aussi. Si la partie est perdue, Rivet te dit
+  pourquoi : temps écoulé, plus de vies, ou un boss qui est parti.
+- **Relancer depuis cet écran** - Le bouton lance le donjon, ou rejoint l'équipe qui se forme déjà. Pendant
+  la recharge il est grisé, et l'attente défile à côté.
+- **`settings.endScreen`** - `false` dans le fichier d'un donjon coupe l'écran pour ce donjon, tout comme
+  `/arcadia_dungeon admin settings <donjon> endscreen false`. Les messages du chat restent dans tous les cas.
+
+### Corrections
+
+- Un donjon où rien ne pouvait apparaître était quand même annoncé à tout le monde.
+
+---
+
 ## [2.1.0] - 2026-12-24
 
 **Needs Arcadia Lib 2.3.0 or newer.**

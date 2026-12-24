@@ -42,7 +42,7 @@ public record DungeonOffer(Gate gate, boolean clickable, Item icon, int accent, 
         }
     }
 
-    private static final int GOLD = 0xFFD4A847;
+    static final int GOLD = 0xFFD4A847;
     private static final int RED = 0xFFC04040;
 
     public static DungeonOffer of(DungeonConfig config, ServerPlayer player) {
@@ -114,6 +114,17 @@ public record DungeonOffer(Gate gate, boolean clickable, Item icon, int accent, 
         return new DungeonOffer(Gate.OPEN, true, sword, 0, config.settings.maxPlayers <= 1
                 ? Messages.get(player, "panel.start_solo")
                 : Messages.get(player, "panel.start_team", "players", teamSize(config.settings)));
+    }
+
+    /**
+     * Joins the team that recruits, or starts the dungeon. The manager checks every rule and tells
+     * the player when it refuses.
+     */
+    static boolean take(String dungeonId, ServerPlayer player) {
+        DungeonManager manager = DungeonManager.getInstance();
+        DungeonInstance running = manager.getInstance(dungeonId);
+        if (running == null) return manager.startDungeon(dungeonId, player) != null;
+        return running.getState() == DungeonState.RECRUITING && manager.joinDungeon(dungeonId, player);
     }
 
     private static DungeonOffer closed(Item icon, int accent, MutableComponent state) {

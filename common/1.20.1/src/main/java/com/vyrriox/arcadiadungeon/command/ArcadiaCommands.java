@@ -299,6 +299,11 @@ public class ArcadiaCommands {
                                                 .executes(ctx -> setSetting(ctx, "blockteleport"))
                                         )
                                 )
+                                .then(Commands.literal("endscreen")
+                                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                                .executes(ctx -> setSetting(ctx, "endscreen"))
+                                        )
+                                )
                         )
                 )
 
@@ -1721,6 +1726,7 @@ public class ArcadiaCommands {
             case "antimonopole" -> config.settings.antiMonopole = BoolArgumentType.getBool(ctx, "value");
             case "antimonopolethreshold" -> config.settings.antiMonopoleThreshold = IntegerArgumentType.getInteger(ctx, "value");
             case "blockteleport" -> config.settings.blockTeleportCommands = BoolArgumentType.getBool(ctx, "value");
+            case "endscreen" -> config.settings.endScreen = BoolArgumentType.getBool(ctx, "value");
         }
 
         ConfigManager.getInstance().saveDungeon(config);
