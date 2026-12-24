@@ -74,8 +74,9 @@ panel protocol in Arcadia Lib.
   nom y sont en couleur ; dans la liste, le nom prend la couleur du thème pour rester lisible dans les
   dix.
 - **Les lignes du chat sont plus courtes** - Fini les barres de `====`, les `joueur(s)`, et `30m` au lieu
-  de `1800s`. Le mod te tutoie, comme le hub. Une ligne jamais touchée dans `config/arcadia/dungeon/lang/` prend sa nouvelle
-  formulation, une ligne que tu as réécrite reste la tienne.
+  de `1800s`. Le mod te tutoie, comme le hub. Une ligne jamais touchée dans
+  `config/arcadia/dungeon/lang/` prend sa nouvelle formulation, une ligne que tu as réécrite reste la
+  tienne.
 
 ### Correctifs
 
