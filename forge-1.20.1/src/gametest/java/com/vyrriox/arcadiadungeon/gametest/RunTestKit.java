@@ -1,8 +1,12 @@
 package com.vyrriox.arcadiadungeon.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -14,6 +18,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -62,6 +68,38 @@ final class RunTestKit {
 
     static void kill(GameTestHelper h, LivingEntity entity) {
         entity.kill();
+    }
+
+    /** What the chat says to this source when it runs the command. */
+    static List<Component> answers(GameTestHelper h, CommandSourceStack source, String command) {
+        List<Component> answers = new ArrayList<>();
+        CommandSource reader = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                answers.add(message);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        try {
+            h.getLevel().getServer().getCommands().getDispatcher().execute(command, source.withSource(reader));
+        } catch (CommandSyntaxException e) {
+            h.fail("the command did not parse: " + command + ": " + e.getMessage());
+        }
+        return answers;
     }
 
     /** Whether the world refuses this entity, as it would on spawning or on loading from disk. */

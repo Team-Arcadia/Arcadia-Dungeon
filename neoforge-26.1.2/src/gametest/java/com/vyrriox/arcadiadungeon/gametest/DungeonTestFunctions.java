@@ -89,5 +89,13 @@ public final class DungeonTestFunctions {
         r.register(id("the_closed_holes_off_the_course_are_found"), OffCourseGameTests::theClosedHolesOffTheCourseAreFound);
         r.register(id("a_scan_without_area_or_course_point_is_refused"), OffCourseGameTests::aScanWithoutAreaOrCoursePointIsRefused);
         r.register(id("holes_are_filled_and_undone_by_the_commands"), OffCourseGameTests::holesAreFilledAndUndoneByTheCommands);
+        r.register(id("a_team_that_recruits_comes_first_and_a_locked_dungeon_last"), DungeonsPanelGameTests::aTeamThatRecruitsComesFirstAndALockedDungeonLast);
+        r.register(id("a_click_lands_on_the_dungeon_it_was_meant_for"), DungeonsPanelGameTests::aClickLandsOnTheDungeonItWasMeantFor);
+        r.register(id("a_dungeon_waits_for_the_one_that_uses_its_rooms"), DungeonsPanelGameTests::aDungeonWaitsForTheOneThatUsesItsRooms);
+        r.register(id("a_player_in_a_run_is_offered_nothing_else"), DungeonsPanelGameTests::aPlayerInARunIsOfferedNothingElse);
+        r.register(id("a_cleared_dungeon_shows_its_record_and_a_plain_name"), DungeonsPanelGameTests::aClearedDungeonShowsItsRecordAndAPlainName);
+        r.register(id("the_chat_offers_what_the_list_offers"), DungeonsPanelGameTests::theChatOffersWhatTheListOffers);
+        r.register(id("a_regular_is_not_offered_a_team_too_early"), DungeonsPanelGameTests::aRegularIsNotOfferedATeamTooEarly);
+        r.register(id("a_dungeon_with_nothing_inside_is_not_offered"), DungeonsPanelGameTests::aDungeonWithNothingInsideIsNotOffered);
     }
 }

@@ -1,0 +1,123 @@
+{
+  "error.same_area": [
+    "&c[Arcadia] %dungeon%&c est en cours dans la même zone. Réessayez quand il sera terminé."
+  ],
+  "error.requires_dungeon": [
+    "&c[Arcadia] Vous devez d'abord terminer : %dungeon%"
+  ],
+  "error.cooldown": [
+    "&e[Arcadia] Temps de recharge : %time% restant(s)."
+  ],
+  "error.already_in_dungeon": [
+    "&c[Arcadia] Vous êtes déjà dans un donjon !"
+  ],
+  "error.anti_monopole": [
+    "&e[Arcadia] Vous avez déjà fait %count% donjons cette semaine. Priorité aux nouveaux joueurs ! Revenez dans %time%."
+  ],
+  "error.not_in_dungeon": [
+    "&c[Arcadia] Vous n'êtes dans aucun donjon !"
+  ],
+  "recruit.opened": [
+    "&a[Arcadia] Recrutement ouvert ! Vos amis ont %time%s pour rejoindre."
+  ],
+  "join.joined": [
+    "&a[Arcadia] Vous avez rejoint %dungeon%&a !"
+  ],
+  "start.begins": [
+    "&6[Arcadia] Le donjon commence ! %count% joueur(s) !"
+  ],
+  "start.gates_closing": [
+    "&6[Donjon] &7Les portes de &e%dungeon%&7 se ferment ! &f%count%&7 joueur(s) à l'intérieur."
+  ],
+  "hover.join": [
+    "Cliquez pour rejoindre %dungeon% !\n%command%"
+  ],
+  "hover.leave": [
+    "Cliquez pour quitter le donjon"
+  ],
+  "hover.start": [
+    "Cliquez pour lancer %dungeon%"
+  ],
+  "announce.start": [
+    "&6[Donjon] &e%player% &7lance &e%dungeon%&7 ! Rejoignez avec &f/arcadia_dungeon join %id%&7 !"
+  ],
+  "announce.availability": [
+    "&6[Donjon] &e%dungeon% &7est de nouveau accessible ! &fLancez-le avec &e/arcadia_dungeon start %id%"
+  ],
+  "run.player_left": [
+    "&e[Arcadia] %player% a quitté le donjon ! (%count% joueur(s) restant(s))"
+  ],
+  "run.you_left": [
+    "&e[Arcadia] Vous avez quitté le donjon."
+  ],
+  "run.you_abandoned": [
+    "&e[Arcadia] Vous avez abandonné %dungeon%&e."
+  ],
+  "run.respawn": [
+    "&e[Arcadia] Réapparition au début du donjon. (%lives% vie(s) restante(s))"
+  ],
+  "run.death": [
+    "&c[Arcadia] Mort ! %lives% vie(s) restante(s)."
+  ],
+  "run.excluded": [
+    "&c[Arcadia] Maximum de morts (%max%) atteint ! Vous êtes exclu du donjon."
+  ],
+  "run.cannot_leave_area": [
+    "&c[Arcadia] Vous ne pouvez pas quitter la zone du donjon !"
+  ],
+  "area.kicked_starting": [
+    "&c[Arcadia] Un donjon démarre dans cette zone ! Vous avez été téléporté au spawn."
+  ],
+  "area.kicked_running": [
+    "&c[Arcadia] Un donjon est en cours dans cette zone ! Vous avez été téléporté au spawn."
+  ],
+  "boss.kill_summons": [
+    "&c[Boss] Éliminez les sbires d'abord !",
+    "&c[Boss] Éliminez les sbires d'abord ! (%count% restant(s))"
+  ],
+  "status.title": [
+    "&6&l========= Statut Arcadia ========="
+  ],
+  "status.total": [
+    "&7 Total : &f%count% victoires &7(%dungeons% donjons)"
+  ],
+  "status.weekly": [
+    "&7 Cette semaine : &e%count% victoires"
+  ],
+  "state.running_players": [
+    "En cours (%count% joueurs)"
+  ],
+  "progression.title": [
+    "&6&l========= Donjons Arcadia ========="
+  ],
+  "progression.summary": [
+    "&b Progression : %done%/%total% donjons | %count% victoires au total"
+  ],
+  "top.dungeon_title": [
+    "&6&l=== Top %dungeon%&6&l ==="
+  ],
+  "top.players_title": [
+    "&6&l=== Top Joueurs Arcadia ==="
+  ],
+  "top.player_line": [
+    "%color%&l %rank%. &f%player% &7- &e%count% victoires &7(%dungeons% donjons)"
+  ],
+  "stats.title": [
+    "&6&l=== Stats : %player% ==="
+  ],
+  "weekly.title": [
+    "&6&l======= Top Joueurs de la Semaine ======="
+  ],
+  "weekly.line": [
+    "%color%&l  %rank% - &f%player% &7(%count% victoires)"
+  ],
+  "weekly.reward": [
+    "&6[Arcadia] Félicitations ! Vous êtes %rank% cette semaine ! Récompenses reçues !"
+  ],
+  "panel.clear_first": [
+    "Terminez d'abord %dungeon%"
+  ],
+  "boss.lost": [
+    "&c[Arcadia] %boss%&c ne peut pas rester dans le monde, la partie est terminée. Prévenez un admin."
+  ]
+}
