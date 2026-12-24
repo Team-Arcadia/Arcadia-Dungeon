@@ -164,3 +164,15 @@ search for its uses when adding one, not only for its assignment.
 **Fix:** Linked the run folder of the game tests to /tmp, which is in memory there: 75 tests in 96 seconds
 
 **Prevention:** On this machine, put the game test run folder in memory before the run; a silent game test server is read with jstack before it is called stuck
+
+## [2026-12-24 01:03] — 26.1.2 build fails with Node action for decompile failed
+
+**Context:** Game tests of neoforge-26.1.2 right after those of the two other targets, on an 8 GB machine, first run of that target.
+
+**Error:** Execution failed for task ':createMinecraftArtifacts'. Node action for decompile failed. The kernel counts one oom_kill in the memory.events of the session.
+
+**Root cause:** The first run of the target decompiles Minecraft 26.1.2 in a process of its own that grows to 4.4 GB. The idle Gradle daemons of the targets built before it still held their memory, so the kernel killed the decompiler.
+
+**Fix:** Ended the idle daemon of the previous target by its pid and ran 26.1.2 again: the decompiler finished in about two minutes, and its output stays in the Gradle cache.
+
+**Prevention:** On a machine with 8 GB, run the first build of 26.1.2 alone, before the other targets. Later runs read the cache and need no such memory.
