@@ -18,3 +18,7 @@ _temp/
 *.sqlite
 *.sqlite-*
 __pycache__/
+tools/
+docs/manuel/build.py
+CLAUDE.md
+AGENTS.md
